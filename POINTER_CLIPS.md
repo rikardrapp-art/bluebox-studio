@@ -182,7 +182,7 @@ Test: `tests/test_bpage.py` (28).
 
 ## Strukna eller vilande
 
-- **DUP**: stryks, COPY + PASTE och REP täcker det.
+- **DUP**: byggd i steg 11 (File → Dup), efter Rikards önskan 2026-12-13.
 - **FADE**: stryks. Stocks övertoning vid skarvar har fast längd (256 steg,
   cirka 5 ms, rampen i `0x0805cfb0`/`0x0805cfd0` i spelaren `0x08056e34`).
   Längre fades per klipp skulle kräva en egen volymramp i M7-uppspelningen,
@@ -247,3 +247,13 @@ stockens. Test: `tests/test_make_wav.py` (SD-kortet simulerat).
 Att prova på maskinen: att filen skrivs och spelar likadant som klippet,
 hur lång väntan blir (uppskattat ~1 s per 10 s stereo), att projektet
 laddas om med den nya filen, och att Del unused WAVs inte tar den.
+
+## Steg 11: Dup (klart i emulatorn)
+
+**File → Dup** på B-sidan, med transporten stoppad: en kopia av vald
+tagning (inspelad eller klipp) läggs direkt efter den, som ett pekarklipp
+överst (nästa tagningsnummer): samma fil, start i filen och varv. Originalet
+ändras inte. Välj den nya raden och Dup igen för nästa kopia. UNDO tar bort
+kopian. Menyhändelse 0x1b4.
+
+Test: `tests/test_bpage.py` (Dup-kontrollerna efter UNDO).

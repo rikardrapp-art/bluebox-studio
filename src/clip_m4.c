@@ -80,7 +80,7 @@ void clip_take_defaults(void *set) {
     SET_ADD(set,CLIP_ID_OFS,0);SET_ADD(set,CLIP_ID_LOOP,0);
 }
 __attribute__((naked)) void clip_take_defaults_shim(void) {
-    __asm volatile("mov r0,r4\nbl clip_take_defaults\nldr r0,=0x08120539\nbx r0");  /* r4: set; r5: type */
+    __asm volatile("mov r0,r4\nbl clip_take_defaults\nldr r0,=0x08120539\nbx r0\n.ltorg");  /* r4: set; r5: type */
 }
 static const char *file_of(unsigned i) {return *(const char *const *)(ASSET(i)+16u);}
 static int used(unsigned i) {const char *n=file_of(i);return n && n[0];}
@@ -721,10 +721,29 @@ int b_notify(uint8_t *view,const uint8_t *ev) {
 #define B_STOCK_EVENT ((int (*)(uint8_t *,const uint8_t *))0x08129791u)
 #define B_MENU_SORT  0x12bu
 #define B_MENU_WAV   0x1b3u
+#define B_MENU_DUP   0x1b4u
 void b_menu(void *menu,const char *label,unsigned id,int c) {
     MENU_ADD(menu,label,id,c);
     MENU_ADD(menu,"Sort",B_MENU_SORT,c);
+    MENU_ADD(menu,"Dup",B_MENU_DUP,c);
     MENU_ADD(menu,"Make WAV",B_MENU_WAV,c);
+}
+
+/* ---- Dup (File menu): a copy of the selected take right after it ----
+ * Same file, start in the file and laps, starting where the take ends, as
+ * a clip on top (next take number). The original is not changed. Pick it
+ * again for the next copy after that one (select the new row). UNDO takes
+ * it away. */
+static int dup(struct clip_store *s,unsigned i) {
+    unsigned n=name_of(s,file_of(i));
+    if(n==CLIP_NONE)return 0;
+    uint8_t *a=ASSET(i);
+    int32_t st=GET(a,A_START),e=GET(a,A_END),no=GET(TAKES,0x165);
+    if(e<=st || e-st>0x3fffffff-e)return 0;
+    if(no<=GET(a,A_TAKE))no=GET(a,A_TAKE)+1;      /* above the original */
+    PUT(TAKES,0x165,no+1);
+    s->group++;
+    return make(s,s->names[n],(unsigned)GET(a,A_TRACK),no,e,e+(e-st),GET(a,CLIP_ID_OFS),loop_of(i))!=CLIP_NONE;
 }
 
 /* ---- Make WAV (File menu): the selected clip gets a file of its own ----
@@ -758,12 +777,13 @@ int b_event(uint8_t *view,const uint8_t *ev) {
         return 0;
     }
     if(*(const uint16_t *)ev==2u && id==REP_VALUE)return 0;
-    if(*(const uint16_t *)ev==2u && id==B_MENU_WAV) {
+    if(*(const uint16_t *)ev==2u && (id==B_MENU_WAV || id==B_MENU_DUP)) {
         int32_t i=b_selected(view);
         struct clip_store *s=store();
         MENU_SHOW(view+0x3acu,1);
         PANEL_SHOW(view+0x16bcu,0);
-        if(s && i>=0 && pointer((unsigned)i) && !PLAYING && !RECORDING && make_wav(s,(unsigned)i)) {
+        if(s && i>=0 && used((unsigned)i) && !PLAYING && !RECORDING &&
+           (id==B_MENU_DUP ? dup(s,(unsigned)i) : pointer((unsigned)i) && make_wav(s,(unsigned)i))) {
             uint16_t tr=(uint16_t)GET(ASSET(i),A_TRACK);
             if(tr<CLIP_TRACKS)TRACK_BUILD(SESSION,&tr);
             SESSION[0x73a1]=1;

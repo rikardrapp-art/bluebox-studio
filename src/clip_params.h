@@ -52,5 +52,5 @@ enum {CLIP_B_COPY,CLIP_B_CUT,CLIP_B_PASTE,CLIP_B_UNDO,CLIP_B_COUNT};
 /* zoom: timeline level (0 = the whole song, as stock); turn_*: knob
  * acceleration (last event in ms, direction, speed in raw units per ms). */
 struct edit_state {uint32_t page;char play_title[32];struct clip_copy copy;struct clip_store *store;
-    uint32_t zoom,turn_last;int32_t turn_dir;float turn_rate;};
+    uint32_t zoom,turn_last;int32_t turn_dir;float turn_rate;uint32_t tl_mute;};
 #endif

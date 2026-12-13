@@ -47,3 +47,11 @@ Ett loopande klipp (Play på) får ett svart streck tvärs över sin rad vid
 varje varv, så att det syns att det är upprepat. Ligger varven tätare än 3
 px (utzoomat) ritas vart k:te. Strecken ritas även där en nyare tagning
 döljer klippet. Test: `tests/test_edit_page.py`.
+
+## Arm och mute uppdateras direkt (2026-12-13)
+
+Stock kopierar arm-rutorna (+0x30e0+i) bara när vyn byggs, så en arm via
+MIDI syntes först efter sidbyte. Nu läses arm (0x162) och mute (0x160) för
+varje spår från sessionen varje gång tidslinjen ritas; ändras något ritas
+den om. Ett **mutat spår** får sina tagningar gråa i stället för rosa.
+Mute-masken ligger i sidans `struct edit_state` (`tl_mute`).

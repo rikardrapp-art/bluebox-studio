@@ -80,7 +80,26 @@ static int tl_x(const struct tl_geo *g,int64_t tick) {
 }
 static int tl_row_y(const struct tl_geo *g,int i) {return g->top-(i+1)*(g->row_h+2);}
 
+/* The stock arm boxes (+0x30e0+i) are copied from the session only when the
+ * view is built, so arming by MIDI showed only after a page change. Synced
+ * every frame here, with mute (a bit per track in the page state) to grey a
+ * muted row; a change draws again. */
+#define TL_ARM   0x30e0u
+static uint32_t *tl_mute_mask(void);
+static uint32_t tl_sync(uint8_t *tl) {
+    int rows=*(const int *)(tl+TL_ROWS);
+    uint32_t *mask=tl_mute_mask(),m=0;
+    for(int i=0;i<rows && i<12;i++) {
+        uint8_t *ch=MK_SESSION+0xc08u+(unsigned)i*0x30u;
+        uint8_t arm=MK_GET(ch,0x162u)!=0;
+        if(MK_GET(ch,0x160u))m|=1u<<i;
+        if(tl[TL_ARM+i]!=arm){tl[TL_ARM+i]=arm;tl_redraw(tl);}
+    }
+    if(mask && *mask!=m){*mask=m;tl_redraw(tl);}
+    return m;
+}
 void edit_timeline_draw(uint8_t *tl,uint8_t *ctx) {
+    uint32_t muted=tl_sync(tl);
     int dirty=ctx[0];
     TL_DRAW(tl,ctx);
     struct tl_geo g;
@@ -145,6 +164,18 @@ void edit_timeline_draw(uint8_t *tl,uint8_t *ctx) {
             int x=tl_x(&g,p);
             if(x>=0)tl_rect(surface,x,y,1,g.row_h,C_BLACK);
         }
+    }
+    /* muted tracks: their takes grey instead of pink */
+    for(unsigned i=0;i<1024u;i++) {
+        uint8_t *a=MK_SESSION+0xef8u+i*20u;
+        const char *f=*(const char *const *)(a+16);
+        if(!f || !f[0] || !MK_GET(a,0x16du))continue;
+        int32_t st=MK_GET(a,0x166u),e=MK_GET(a,0x167u),t=MK_GET(a,0x164u);
+        if(t<0 || t>=g.rows || t>=12 || !(muted>>t&1u) || e<=st)continue;
+        if(e<=g.start || st>=g.start+g.span)continue;
+        int xa=st<g.start ? g.x0 : tl_x(&g,st),xb=tl_x(&g,e);
+        if(xb<0)xb=g.x0+g.width;
+        tl_rect(surface,xa,tl_row_y(&g,t),xb-xa+1,g.row_h,C_GREY);
     }
     /* selected track */
     int sel=TL_SELECTED;

@@ -105,6 +105,10 @@ static struct edit_state *state(void) {
     uint8_t *b=button(0);
     return b ? (struct edit_state *)(b+B_COUNT*BUTTON_BYTES) : 0;
 }
+static uint32_t *tl_mute_mask(void) {
+    struct edit_state *s=state();
+    return s ? &s->tl_mute : 0;
+}
 /* The timeline: stock adds one clip box per take (clips are takes,
  * POINTER_CLIPS.md); the range is set here for the zoom. */
 #define EDIT_REFRESH ((void (*)(uint8_t *))0x081305cdu)
@@ -401,7 +405,35 @@ static int64_t knob_move(int64_t from,int dir,int clicks,unsigned sn,float px) {
     if(dir>0 ? to<=from : to>=from)to=markers_snap_step(from,dir,sn);
     return to<0 ? 0 : to;
 }
-/* Knobs (both pages): 0 zoom, 1 cursor, 2 track, 3 the IN-OUT range. The
+/* Knob 3: the cursor to the next (or previous) point, one per click: the
+ * song start, IN, OUT, the markers and the edges of the active takes on the
+ * selected track. */
+static int64_t hop(int64_t from,int dir) {
+    int64_t best=-1;
+    int32_t beats[MARKERS_MAX];
+    markers_read(beats);
+    struct transport t;
+    read_t(&t);
+    for(unsigned i=0;i<1024u+MARKERS_MAX+3u;i++) {
+        int64_t p;
+        if(i<1024u) {
+            uint8_t *a=SESSION+0xef8u+i*20u;
+            const char *f=*(const char *const *)(a+16);
+            if(!f || !f[0] || !MK_GET(a,0x16du) || (unsigned)MK_GET(a,0x164u)!=TL_SELECTED)continue;
+            for(unsigned e=0;e<2u;e++) {
+                p=MK_GET(a,e ? 0x167u : 0x166u);
+                if(dir>0 ? p>from && (best<0 || p<best) : p<from && p>best)best=p;
+            }
+            continue;
+        }
+        unsigned m=i-1024u;
+        if(m<MARKERS_MAX){if(beats[m]<0)continue;p=(int64_t)beats[m]*MARKERS_BEAT;}
+        else p=m==MARKERS_MAX ? 0 : m==MARKERS_MAX+1u ? t.in : t.out;
+        if(dir>0 ? p>from && (best<0 || p<best) : p<from && p>best)best=p;
+    }
+    return best<0 ? from : best;
+}
+/* Knobs (both pages): 0 zoom, 1 cursor, 2 track, 3 hop between points. The
  * stock model counts the turn (0 and 1 share the PLAY FROM model); steps are
  * SNAP steps from where the point is. */
 static void knob(uint8_t *view,unsigned k,int delta) {
@@ -432,14 +464,9 @@ static void knob(uint8_t *view,unsigned k,int delta) {
     int clicks=d*dir;
     struct transport t;
     read_t(&t);
-    if(k==1u) {
-        if(SESSION[0x7408])t.cursor=markers_position();   /* playing: from where it plays */
-        t.cursor=knob_move(t.cursor,dir,clicks,sn,px);
-    } else {                        /* the range: IN on the grid, OUT keeps the length */
-        int64_t len=t.out-t.in;
-        t.in=knob_move(t.in,dir,clicks,sn,px);
-        t.out=t.in+len;
-    }
+    if(SESSION[0x7408])t.cursor=markers_position();   /* playing: from where it plays */
+    if(k==1u)t.cursor=knob_move(t.cursor,dir,clicks,sn,px);
+    else for(;clicks;clicks--)t.cursor=hop(t.cursor,dir);
     T_WRITE(SESSION,&t);
 }
 

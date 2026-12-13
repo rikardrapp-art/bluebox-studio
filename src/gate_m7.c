@@ -160,7 +160,11 @@ __attribute__((naked)) void gate_meter_stereo_shim(void) {__asm volatile("mov r2
     {SYN_LFO2_RATE,1,0,0,0,127},{SYN_LFO2_DEST,5,0,SYN_DEST_COUNT,0,0},{SYN_LFO2_AMOUNT,8,0,0,0,1000}, \
     {SYN_LFO2_SHAPE,5,0,SYN_LFO_SHAPE_COUNT,0,0},{SYN_LFO2_SYNC,1,0,0,0,127},{SYN_LFO2_MODE,5,0,2,0,0}, \
     {SYN_RESO,8,0,0,0,1000},
-#define LEARN_EXTRA_TRACK(id) (((id)>=INS_MODE && (id)<=INS_ON) || (id)==INS_CHORD || ((id)>=SYN_LFO2_FIRST && (id)<=SYN_LFO2_MODE) || (id)==SYN_RESO)
+/* 0x162 chrecenable (stock): a MIDI-mapped Rec button armed only on paper.
+ * The M4 showed it armed and opened a take, but the track player, which
+ * monitors and records the input, reads arm from its own queue only: the
+ * take came out empty and nothing was heard. */
+#define LEARN_EXTRA_TRACK(id) (((id)>=INS_MODE && (id)<=INS_ON) || (id)==INS_CHORD || ((id)>=SYN_LFO2_FIRST && (id)<=SYN_LFO2_MODE) || (id)==SYN_RESO || (id)==0x162u)
 /* S16: log controls follow the same curve by CC as by encoder: the CC
  * fraction of the linear value maps to lo*(hi/lo)^fraction over value +
  * offset. S17: an LFO speed CC (learned on LFO S or on its division) acts

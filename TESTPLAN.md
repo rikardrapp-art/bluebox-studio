@@ -29,6 +29,7 @@ Rapportera som "steg 23, B-sidan punkt 3".
 | 21-bpage-start-rep | B-sidan: ratt 1 start, 2 slut, 3 flytta; REP − xN + i knappraden | POINTER_CLIPS.md steg 9 |
 | 22-timeline-laps | Streck vid varje varv på upprepade klipp i tidslinjen | TIMELINE.md |
 | 23-make-wav | B-sidan File → Make WAV: pekarklipp blir egen fil | POINTER_CLIPS.md steg 10 |
+| 24-midi-arm-dup | Arm via MIDI spelar in och monitorerar; tidslinjen visar arm direkt och mutade spår gråa; B-sidan File → Dup; ratt 3 hoppar mellan punkter | nedan |
 
 ## Titta extra på
 
@@ -52,3 +53,15 @@ Rapportera som "steg 23, B-sidan punkt 3".
 9. **Export** (stock, för planen i EXPORT.md): arma Main, spela in med
    uppspelning; tas WAV-uppspelningen med eller inte? Slå på Rec FX WAV och
    se vad FX1/FX2-filerna innehåller.
+
+## Steg 24
+
+1. MIDI-mappa Rec på ett spår (Learn). Arma med MIDI-knappen: ingången hörs,
+   spela in: tagningen innehåller ljud (stock: tom tagning, ingen monitor).
+2. Stå på EDIT och arma/avarma med MIDI: den röda rutan i tidslinjen
+   ändras direkt, utan sidbyte.
+3. Muta ett spår (mixern eller MIDI): dess klipp blir gråa på EDIT.
+4. B-sidan: välj en tagning, File → Dup: en kopia direkt efter, spelar
+   likadant. UNDO (EDIT sida 2) tar bort den.
+5. EDIT, ratt 3: markören hoppar till nästa/föregående punkt (början, IN,
+   OUT, markers, klippkanter på valt spår), en per klick.

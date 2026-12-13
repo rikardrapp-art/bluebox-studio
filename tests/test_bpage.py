@@ -67,7 +67,7 @@ def bl_at(image,a):
 check(bl_at(stock,0x8129c66)==0x813dd90 and bl_at(patched,0x8129c66)==L['b_menu'] and struct.unpack('<I',patched[0x814b540-0x8040000:0x814b544-0x8040000])[0]==L['b_event']|1,'the File menu add of Delete goes through b_menu; the menu picks through b_event')
 added=[];stub(u,0x813dd90,lambda q:added.append((cstr(q,q.reg_read(UC_ARM_REG_R1)),q.reg_read(UC_ARM_REG_R2))))
 call(u,L['b_menu'],0x24019000,0x8146adc,0x128,15)
-check(added==[('Delete',0x128),('Sort',0x12b),('Make WAV',0x1b3)],'the File menu: Add, Remove, Rename, Delete, then Sort (event 0x12b) and Make WAV (0x1b3): '+str(added))
+check(added==[('Delete',0x128),('Sort',0x12b),('Dup',0x1b4),('Make WAV',0x1b3)],'the File menu: Add, Remove, Rename, Delete, then Sort (event 0x12b), Dup (0x1b4) and Make WAV (0x1b3): '+str(added))
 shown=[];stub(u,0x813dc66,lambda q:shown.append(q.reg_read(UC_ARM_REG_R1)));stub(u,0x8138220,lambda q:None)
 stockev=[];stub(u,0x8129790,lambda q:(stockev.append(1),q.reg_write(UC_ARM_REG_R0,1)))
 ev=0x24017200;u.mem_write(ev,struct.pack('<H10xH',2,0x128)+bytes(8))
@@ -132,6 +132,17 @@ for n in range(4):call(u,L['clip_button'],3,0)
 check(tk(3)==(8,9.5,0) and play(3)==1 and call(u,0x8120234,APP+0xef8+j*20,0x16d)==0 and tk(1)==(20,26,1),'four UNDOs (T5 active again, its clip gone): T5, the lap start, both end turns (one UNDO) and the move: '+str((tk(1),tk(3))))
 call(u,L['clip_button'],3,0)
 check(tk(1)==(20,24,1),'one more UNDO: the two REP presses, as it was')
+# Dup (File menu): a clip of the selected take right after it, on top
+def fname(i):
+ a=u32(u,APP+0xef8+i*20+16)
+ return cstr(u,a) if a else ''
+w32(u,u.view+0x1a2c,1);before=[i for i in range(1024) if fname(i)]
+check(rep(0x1b4)==0,'Dup is handled by b_event')
+new=[i for i in range(1024) if fname(i) and i not in before]
+check(len(new)==1 and tk(new[0])==(24,28,1) and fname(new[0])=='T3.WAV' and tk(1)==(20,24,1) and u.mem_read(u.view+0x1a30,1)==b'\1','Dup on the looping T3 clip (bars 21-25): a copy at bars 25-29, same file and laps, the original unchanged: '+str([tk(i) for i in new]))
+check(call(u,0x8120234,APP+0xef8+new[0]*20,0x169)>call(u,0x8120234,APP+0xef8+20,0x169),'the copy is on top (newer take number)')
+call(u,L['clip_button'],3,0)
+check(not fname(new[0]) and tk(1)==(20,24,1),'UNDO takes the copy away')
 # REP buttons in the bar: made on the stock layout event, File and Learn narrowed
 stub(u,0x8137d04,lambda q:q.mem_write(q.reg_read(UC_ARM_REG_R0)+4,bytes(q.mem_read(q.reg_read(UC_ARM_REG_R1),16))))
 texts={};stub(u,0x813820c,lambda q:texts.update({q.reg_read(UC_ARM_REG_R0):cstr(q,q.reg_read(UC_ARM_REG_R1))}))
