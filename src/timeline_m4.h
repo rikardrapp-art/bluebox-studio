@@ -86,7 +86,9 @@ static int tl_row_y(const struct tl_geo *g,int i) {return g->top-(i+1)*(g->row_h
  * muted row; a change draws again. */
 #define TL_ARM   0x30e0u
 static uint32_t *tl_mute_mask(void);
-static uint32_t tl_sync(uint8_t *tl) {
+static unsigned tl_zoomed(void);
+#define TL_SEC __attribute__((section(".cave2"),noinline))
+TL_SEC static uint32_t tl_sync(uint8_t *tl) {
     int rows=*(const int *)(tl+TL_ROWS);
     uint32_t *mask=tl_mute_mask(),m=0;
     for(int i=0;i<rows && i<12;i++) {
@@ -98,7 +100,24 @@ static uint32_t tl_sync(uint8_t *tl) {
     if(mask && *mask!=m){*mask=m;tl_redraw(tl);}
     return m;
 }
-void edit_timeline_draw(uint8_t *tl,uint8_t *ctx) {
+/* Zoomed in, the view follows the play position (or the cursor, stopped):
+ * when it leaves the view or passes 7/8 of it, the view jumps so that it
+ * stands 1/8 in from the left, from a bar line. A page at a time, not a
+ * scroll every frame, which would draw the whole timeline all the time. */
+#define TL_SET_RANGE ((void (*)(uint8_t *,const int64_t *,const int64_t *))0x0812fcf5u)
+TL_SEC static void tl_follow(uint8_t *tl) {
+    if(!tl_zoomed())return;
+    struct tl_geo g;
+    if(!tl_geo(tl,&g))return;                    /* ticks fit 30 bits */
+    int64_t p=markers_position();
+    int32_t pos=p<0 ? 0 : p>0x3fffffff ? 0x3fffffff : (int32_t)p;
+    if(pos>=g.start && pos<g.start+g.span-g.span/8)return;
+    int32_t f=pos-g.span/8;
+    int64_t from=f<=0 ? 0 : f/MK_BAR*MK_BAR,span=g.span;
+    if(from!=g.start)TL_SET_RANGE(tl,&from,&span);
+}
+TL_SEC void edit_timeline_draw(uint8_t *tl,uint8_t *ctx) {
+    tl_follow(tl);
     uint32_t muted=tl_sync(tl);
     int dirty=ctx[0];
     TL_DRAW(tl,ctx);
@@ -187,7 +206,7 @@ void edit_timeline_draw(uint8_t *tl,uint8_t *ctx) {
 }
 
 /* A touch on a row selects that track; the stock touch then moves the cursor. */
-int edit_timeline_touch(uint8_t *tl,const int *point) {
+TL_SEC int edit_timeline_touch(uint8_t *tl,const int *point) {
     struct tl_geo g;
     tl_geo(tl,&g);
     for(int i=0;i<g.rows;i++) {

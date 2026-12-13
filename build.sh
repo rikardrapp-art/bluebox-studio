@@ -96,7 +96,7 @@ done
 "$OBJCOPY" -O binary -j .cave build/cue7.elf build/cue7.bin
 "$NM" build/cue7.elf > build/cue7.symbols
 # Transport loop (LOOP.md): own M7 payload at 0x0809A000, after the cue code.
-[ "$(wc -c < build/cue7.bin)" -le $((0x0809A000-0x08098000)) ] || { echo "cue7 grew into the loop cave" >&2; exit 1; }
+[ "$(wc -c < build/cue7.bin)" -le $((0x08099000-0x08098000)) ] || { echo "cue7 grew into the EDIT timeline cave" >&2; exit 1; }
 "$CC" $M7_FLAGS -Os -Wl,--build-id=none,-e,0 -T src/loop7.ld -o build/loop7.elf src/loop_m7.c
 "$OBJCOPY" -O binary -j .cave build/loop7.elf build/loop7.bin
 "$NM" build/loop7.elf > build/loop7.symbols
@@ -106,6 +106,7 @@ done
   -Wl,--defsym=clip_button=0x$(awk '$3=="clip_button"{print $1}' build/clip4.symbols) \
   -T src/edit4.ld -o build/edit4.elf src/edit_page_m4.c
 "$OBJCOPY" -O binary -j .cave build/edit4.elf build/edit4.bin
+"$OBJCOPY" -O binary -j .cave2 build/edit4.elf build/edit4b.bin
 "$NM" build/edit4.elf > build/edit4.symbols
 "$CC" -mcpu=cortex-m4 -mfpu=fpv4-sp-d16 -mthumb -mfloat-abi=hard -Os   -ffreestanding -nostdlib -fno-builtin -fno-unwind-tables -fno-asynchronous-unwind-tables   -Wall -Wextra -Werror -Wl,--build-id=none,-e,0   -Wl,--defsym=pc_present=0x$(awk '$3=="pc_present"{print $1}' build/pcm4.symbols)   -Wl,--defsym=gate_ui_tick=0x$(awk '$3=="gate_ui_tick"{print $1}' build/cm4.symbols) \
   -Wl,--defsym=theme_knob_palette=0x$(awk '$3=="theme_knob_palette"{print $1}' build/cm4.symbols)   -T src/cue4.ld -o build/cue4.elf src/cue_m4.c

@@ -30,6 +30,7 @@ Rapportera som "steg 23, B-sidan punkt 3".
 | 22-timeline-laps | Streck vid varje varv på upprepade klipp i tidslinjen | TIMELINE.md |
 | 23-make-wav | B-sidan File → Make WAV: pekarklipp blir egen fil | POINTER_CLIPS.md steg 10 |
 | 24-midi-arm-dup | Arm via MIDI spelar in och monitorerar; tidslinjen visar arm direkt och mutade spår gråa; B-sidan File → Dup; ratt 3 hoppar mellan punkter | nedan |
+| 25-follow | EDIT inzoomat: vyn följer spelhuvudet och markören, en sida i taget | nedan |
 
 ## Titta extra på
 
@@ -65,3 +66,12 @@ Rapportera som "steg 23, B-sidan punkt 3".
    likadant. UNDO (EDIT sida 2) tar bort den.
 5. EDIT, ratt 3: markören hoppar till nästa/föregående punkt (början, IN,
    OUT, markers, klippkanter på valt spår), en per klick.
+
+## Steg 25
+
+1. Zooma in (ratt 0) till 8 eller 4 takter och spela: när strecket når
+   nära högerkanten hoppar vyn fram så att strecket står strax in från
+   vänster. Inga hack i ljudet när vyn hoppar.
+2. Stoppat: vrid markören (ratt 1) eller hoppa (ratt 3) förbi kanten: vyn
+   följer med, åt båda hållen.
+3. Hela låten (ratt 0 längst ut): vyn står still som förut.

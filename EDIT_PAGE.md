@@ -65,7 +65,8 @@ DUP, SORT, FADE, Clean up. Först spåras B-sidan.
 
 ## Kod
 
-- `src/edit_page_m4.c` + `src/edit4.ld` (0x0809A800, 0x1800 byte; Auto
+- `src/edit_page_m4.c` + `src/edit4.ld` (0x0809A800, 0x1800 byte, och
+  tidslinjens ritning på 0x08099000, 0x1000 byte, sedan 2026-12-13; Auto
   Disarm flyttad till slutet av cue4-området, 0x0809DC00, cue4 krympt till
   0x1C00 där under 0x700 används). Använder 5212 byte.
 - Vyn byggs av 0x08130bbc in i UI-roten (+0x126000, 0x4538 byte, ingen plats

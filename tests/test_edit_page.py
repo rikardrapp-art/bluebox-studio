@@ -245,8 +245,10 @@ at(12*BAR);button(0x17d);check(struct.unpack('<qq',u.mem_read(IN,16))==(4*BAR,9*
 # draw
 call(u,0x8120264,SET,MARK_IDS[0],(8+1)|((20+1)<<15));u.mem_write(IN,struct.pack('<qq',4*BAR,6*BAR));call(u,0x8120264,SET,0x17d,1)
 u.mem_write(TL+0x30c0,struct.pack('<qq',0,16*BAR));u.mem_write(TL+0x30d0,b'\1\1')
-for q in range(8):call(u,0x8120264,APP+0xc08+q*0x30,0x162,0)
-u.mem_write(TL+0x30e0,bytes([0,1,0,0,0,0,0,0,0,0,0,0]))
+for q in range(12):   # the fixture's channel sets are empty: give each Arm and Mute
+ e=0x24019000+q*16;u.mem_write(e,struct.pack('<HHiHHi',0x162,0,int(q==1),0x160,0,0))
+ c=APP+0xc08+q*0x30;w32(u,c+4,e);u.mem_write(c+10,struct.pack('<HH',2,2))
+u.mem_write(TL+0x30e0,bytes(12))
 FB=0xc0180000;CTX=0x24012000;SURF=CTX+0x100
 def fill(q):
  col=q.reg_read(UC_ARM_REG_R1);r=q.reg_read(UC_ARM_REG_R2)
@@ -269,4 +271,23 @@ Image.frombytes('RGBA',(320,240),bytes(u.mem_read(FB,320*240*4)),'raw','BGRA').c
 call(u,0x8120264,SET,0x180,3);call(u,L['edit_page_flip']);u.mem_write(TL+0x30d0,b'\1\1')
 u.mem_write(FB,bytes(320*240*4));call(u,0x813a1f8,V,CTX)
 Image.frombytes('RGBA',(320,240),bytes(u.mem_read(FB,320*240*4)),'raw','BGRA').convert('RGB').resize((960,720),Image.Resampling.NEAREST).save(ROOT/'tests/edit-page2-preview.png')
+check(u.mem_read(TL+0x30e0,12)==bytes([0,1]+[0]*10),'arm boxes follow the session every frame (stock copied them only when the view was built)')
+# arm by MIDI while EDIT shows: the box changes and the timeline draws again
+u.mem_write(CTX,b'\0');u.mem_write(TL+0x30d0,b'\0\0');call(u,0x8120264,APP+0xc08+4*0x30,0x162,1);call(u,L['edit_timeline_draw'],TL,CTX)
+check(u.mem_read(TL+0x30e4,1)==b'\1' and u.mem_read(TL+0x30d0,2)==b'\1\1','arming track 5 elsewhere (MIDI): its box is set and the timeline is drawn again')
+call(u,0x8120264,APP+0xc08+4*0x30,0x162,0)
+# mute: the takes of a muted track grey
+call(u,0x8120264,APP+0xc08+2*0x30,0x160,1);u.mem_write(CTX,b'\1');fills=[];call(u,L['edit_timeline_draw'],TL,CTX)
+gy=[f for f in fills if f[1]==rh and f[0]>20]
+check(u32(u,ST+84)==4 and gy,'track 3 muted: mask kept in the page state, its clip drawn over grey: '+str(gy[:2]))
+call(u,0x8120264,APP+0xc08+2*0x30,0x160,0)
+# zoomed in, the view follows the cursor / play position a page at a time
+stub(u,0x812fcf4,lambda q:q.mem_write(q.reg_read(UC_ARM_REG_R0)+0x30c0,bytes(q.mem_read(q.reg_read(UC_ARM_REG_R1),8))+bytes(q.mem_read(q.reg_read(UC_ARM_REG_R2),8))))   # stock set range
+def view_bars():return tuple(x//BAR for x in struct.unpack('<qq',u.mem_read(TL+0x30c0,16)))
+u.mem_write(CTX,b'\0');w32(u,ST+68,4);u.mem_write(TL+0x30c0,struct.pack('<qq',0,8*BAR))
+at(6*BAR);call(u,L['edit_timeline_draw'],TL,CTX);a=view_bars()
+at(7*BAR+BEAT*2);call(u,L['edit_timeline_draw'],TL,CTX);b=view_bars()
+at(3*BAR);call(u,L['edit_timeline_draw'],TL,CTX);c=view_bars()
+w32(u,ST+68,0);u.mem_write(TL+0x30c0,struct.pack('<qq',0,8*BAR));at(20*BAR);call(u,L['edit_timeline_draw'],TL,CTX);d=view_bars()
+check(a==(0,8) and b==(6,8) and c==(2,8) and d==(0,8),'8 bars wide: bar 7 stays; past 7/8 (7:3) the view jumps to start at bar 7 (an eighth before, on a bar line); before the view it jumps back; zoom 0 (whole song) never moves: '+str((a,b,c,d)))
 print(H.checks,'EDIT page checks passed; the 6 px titles are not drawn by this harness; hardware look and feel untested.')

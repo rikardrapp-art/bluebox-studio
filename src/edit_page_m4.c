@@ -105,6 +105,10 @@ static struct edit_state *state(void) {
     uint8_t *b=button(0);
     return b ? (struct edit_state *)(b+B_COUNT*BUTTON_BYTES) : 0;
 }
+static unsigned tl_zoomed(void) {
+    struct edit_state *s=state();
+    return s ? s->zoom : 0u;
+}
 static uint32_t *tl_mute_mask(void) {
     struct edit_state *s=state();
     return s ? &s->tl_mute : 0;
@@ -112,7 +116,6 @@ static uint32_t *tl_mute_mask(void) {
 /* The timeline: stock adds one clip box per take (clips are takes,
  * POINTER_CLIPS.md); the range is set here for the zoom. */
 #define EDIT_REFRESH ((void (*)(uint8_t *))0x081305cdu)
-#define TL_SET_RANGE ((void (*)(uint8_t *,const int64_t *,const int64_t *))0x0812fcf5u)
 static int64_t clamp_tick(int64_t v) {return v<0 ? 0 : v>0x3fffffff ? 0x3fffffff : v;}
 /* Zoom levels in bars (0: the whole song, the stock range). */
 #define ZOOMS 6u

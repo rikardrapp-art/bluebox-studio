@@ -55,3 +55,16 @@ MIDI syntes först efter sidbyte. Nu läses arm (0x162) och mute (0x160) för
 varje spår från sessionen varje gång tidslinjen ritas; ändras något ritas
 den om. Ett **mutat spår** får sina tagningar gråa i stället för rosa.
 Mute-masken ligger i sidans `struct edit_state` (`tl_mute`).
+
+## Följer spelhuvudet (2026-12-13)
+
+Inzoomat (ratt 0 inte på hela låten) följer vyn spelpositionen, eller
+markören när transporten står: när den hamnar utanför vyn eller passerar
+7/8 av den hoppar vyn så att den står 1/8 in från vänster, på en
+taktgräns. En sida i taget (som "nästa ruta"), inte rullning varje bildruta,
+eftersom stock då skulle rita hela tidslinjen hela tiden. Sätts med stockens
+`0x0812fcf4` (start/omfång, räknar om klipprutorna, ritar om).
+
+Kod: tidslinjens ritning (`TL_SEC` i `src/timeline_m4.h`) ligger i ett
+andra område för edit4, 0x08099000 (0x1000 byte, efter M7-cue-koden som
+använder under 0x600), `build/edit4b.bin`.
