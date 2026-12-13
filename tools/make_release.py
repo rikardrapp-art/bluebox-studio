@@ -341,12 +341,12 @@ for at,reg in ((0x0811e164,0x26),(0x0811e174,0x24),(0x0811e186,0x24),(0x0811e198
                (0x08126cce,0x27),(0x08126ce2,0x27),(0x08126cf6,0x25),(0x08126d0a,0x21)):
  add('parameter set capacity 68 to 112 '+hex(at),at,bytes([0x44,reg]),bytes([0x70,reg]))
 add('PC map settings capacity 68 to 160',0x08120a56,bytes.fromhex('4421'),bytes.fromhex('a021'))  # S27: 144 was full with User Settings
-for at,old,new in ((0x08134cce,'43f63410','44f64c00'),(0x08134ce0,'43f63412','44f64e02')):  # 0x295 records (Bank # slots + scene/MIDI tags + DIN Out/Sync + Clock Src)
+for at,old,new in ((0x08134cce,'43f63410','44f69c10'),(0x08134ce0,'43f63412','44f69e12')):  # 0x2a1 records (Bank # slots + scene/MIDI tags + DIN Out/Sync + Clock Src + MIDI Controls 0x295..0x2a0)
  add('PC map name table size '+hex(at),at,bytes.fromhex(old),bytes.fromhex(new))
-add('PC map name table bound 0x08134c06',0x08134c06,bytes.fromhex('40f20a23'),bytes.fromhex('40f29423'))
+add('PC map name table bound 0x08134c06',0x08134c06,bytes.fromhex('40f20a23'),bytes.fromhex('40f2a023'))
 for at in (0x0813600c,0x0813603a,0x0813606c,0x0813609a,0x081360ca,0x081360fa,0x0813613c):
- add('PC map name table bound '+hex(at),at,bytes.fromhex('40f20a22'),bytes.fromhex('40f29422'))
-add('PC map name lookup end',0x08136180,bytes.fromhex('04f564553435'),bytes.fromhex('04f590454c35'))  # +0x484c
+ add('PC map name table bound '+hex(at),at,bytes.fromhex('40f20a22'),bytes.fromhex('40f2a022'))
+add('PC map name lookup end',0x08136180,bytes.fromhex('04f564553435'),bytes.fromhex('04f592459c35'))  # +0x499c
 add('PC map rename follows name',0x0813e822,branch(0x0813e822,0x08122468),branch(0x0813e822,PC['pc_rename']))
 add('PC map delete clears slot',0x0813e5c0,branch(0x0813e5c0,0x08122f50),branch(0x0813e5c0,PC['pc_delete']))
 add('PC map Load page after PC',0x08125e2a,branch(0x08125e2a,0x08122508),branch(0x08125e2a,PC['pc_after_load']))

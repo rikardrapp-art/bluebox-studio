@@ -38,6 +38,15 @@ done
 "$OBJCOPY" -O binary -j .cave build/disarm4.elf build/disarm4.bin
 "$NM" build/disarm4.elf > build/disarm4.symbols
 # PC map experiment: separate M4 payload so Cobalt's cm4 layout is unchanged.
+# EDIT page (needs clip4); before the PC map, which calls edit_action.
+"$CC" -mcpu=cortex-m4 -mfpu=fpv4-sp-d16 -mthumb -mfloat-abi=hard -Os \
+  -ffreestanding -nostdlib -fno-builtin -fno-unwind-tables -fno-asynchronous-unwind-tables \
+  -Wall -Wextra -Werror -Wl,--build-id=none,-e,0 \
+  -Wl,--defsym=clip_button=0x$(awk '$3=="clip_button"{print $1}' build/clip4.symbols) \
+  -T src/edit4.ld -o build/edit4.elf src/edit_page_m4.c
+"$OBJCOPY" -O binary -j .cave build/edit4.elf build/edit4.bin
+"$OBJCOPY" -O binary -j .cave2 build/edit4.elf build/edit4b.bin
+"$NM" build/edit4.elf > build/edit4.symbols
 "$CC" -mcpu=cortex-m4 -mfpu=fpv4-sp-d16 -mthumb -mfloat-abi=hard -Os \
   -ffreestanding -nostdlib -fno-builtin -fno-unwind-tables -fno-asynchronous-unwind-tables \
   -Wall -Wextra -Werror -Wl,--build-id=none,-e,0 \
@@ -46,6 +55,7 @@ done
   -Wl,--defsym=clip_defs=0x$(awk '$3=="clip_defs"{print $1}' build/clip4.symbols) \
   -Wl,--defsym=clip_tick=0x$(awk '$3=="clip_tick"{print $1}' build/clip4.symbols) \
   -Wl,--defsym=disarm_tick=0x$(awk '$3=="disarm_tick"{print $1}' build/disarm4.symbols) \
+  -Wl,--defsym=edit_action=0x$(awk '$3=="edit_action"{print $1}' build/edit4.symbols) \
   -T src/pcm4.ld -o build/pcm4.elf src/pc_m4.c
 "$OBJCOPY" -O binary -j .cave build/pcm4.elf build/pcm4.bin
 "$NM" build/pcm4.elf > build/pcm4.symbols
@@ -100,14 +110,6 @@ done
 "$CC" $M7_FLAGS -Os -Wl,--build-id=none,-e,0 -T src/loop7.ld -o build/loop7.elf src/loop_m7.c
 "$OBJCOPY" -O binary -j .cave build/loop7.elf build/loop7.bin
 "$NM" build/loop7.elf > build/loop7.symbols
-"$CC" -mcpu=cortex-m4 -mfpu=fpv4-sp-d16 -mthumb -mfloat-abi=hard -Os \
-  -ffreestanding -nostdlib -fno-builtin -fno-unwind-tables -fno-asynchronous-unwind-tables \
-  -Wall -Wextra -Werror -Wl,--build-id=none,-e,0 \
-  -Wl,--defsym=clip_button=0x$(awk '$3=="clip_button"{print $1}' build/clip4.symbols) \
-  -T src/edit4.ld -o build/edit4.elf src/edit_page_m4.c
-"$OBJCOPY" -O binary -j .cave build/edit4.elf build/edit4.bin
-"$OBJCOPY" -O binary -j .cave2 build/edit4.elf build/edit4b.bin
-"$NM" build/edit4.elf > build/edit4.symbols
 "$CC" -mcpu=cortex-m4 -mfpu=fpv4-sp-d16 -mthumb -mfloat-abi=hard -Os   -ffreestanding -nostdlib -fno-builtin -fno-unwind-tables -fno-asynchronous-unwind-tables   -Wall -Wextra -Werror -Wl,--build-id=none,-e,0   -Wl,--defsym=pc_present=0x$(awk '$3=="pc_present"{print $1}' build/pcm4.symbols)   -Wl,--defsym=gate_ui_tick=0x$(awk '$3=="gate_ui_tick"{print $1}' build/cm4.symbols) \
   -Wl,--defsym=theme_knob_palette=0x$(awk '$3=="theme_knob_palette"{print $1}' build/cm4.symbols)   -T src/cue4.ld -o build/cue4.elf src/cue_m4.c
 "$OBJCOPY" -O binary -j .cave build/cue4.elf build/cue4.bin

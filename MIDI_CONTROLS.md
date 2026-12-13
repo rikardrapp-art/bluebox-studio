@@ -1,0 +1,56 @@
+# MIDI Controls
+
+TOOLS → **MIDI Settings**, längst ned: transport, spårval, loop och markers
+från vilken MIDI-kontroller som helst. Globalt (settings.tml), inte per
+projekt, så en kontroller lärs in en gång.
+
+| Rad | Gör |
+|---|---|
+| Ctrl Ch | kanal för alla kontroller: All, None (av), 1–16 |
+| Play / Stop / Rec | som maskinens knappar |
+| Track − / Track + | valt spår (mixern, EDIT, det som redigeras) |
+| Loop | LOOP av/på (som EDIT-knappen) |
+| Marker − / Marker + | hoppa till föregående / nästa marker (som < och >) |
+| Set Marker | MARK vid markören |
+| Rewind / Forward | markören en takt; hålls knappen spolar det (efter 300 ms, var 80:e ms; 4 takter per steg efter 1,5 s) |
+
+Värden: Off, CC 0–127, Note 0–127. **Lära in:** öppna sidan, välj raden
+och tryck på knappen på kontrollern: raden får meddelandet och Ctrl Ch dess
+kanal. Värdet kan också vridas fram. Medan sidan visas gör kontrollerna
+ingenting annat än att läras in.
+
+Tryck = CC med värde > 0 eller Note On med anslag; släpp (CC 0, Note Off,
+anslag 0) avslutar spolningen. Meddelandet går vidare till stock som förut
+(stockens MIDI-karta och synthspår påverkas inte).
+
+## Kod
+
+- `src/pc_m4.c`: id 0x295 (Ctrl Ch) och 0x296–0x2a0 (Play … Forward),
+  enum med `src/midi_ctrl_names.h` (257 namn). Rader på MIDI-sidan.
+- Fångst i `mo_next` (Cobalts ersättning för stockens sammanslagning av
+  ingångarna, TIM4-avbrottet: DIN, USB-värd och dator): `mc_irq` sätter
+  tryck- och hållbitar i `struct sc_bank` mot en kopia av inställningarna.
+- `mc_main` i huvudloopen (efter `mo_main`): kopierar inställningarna var
+  250:e ms; Play/Stop/Rec anropar stockens knapphanterare `0x08123c04` med
+  händelse 0xf5 / 0xf6 / 0xf4; Track med `0x08121c90`; Loop, markers och
+  spolning med `edit_action` i edit4 (bygget länkar edit4 före pcm4).
+- Definitionstabellen växte från 0x295 till 0x2a1 poster (allokering
+  0x499c, gränser 0x2a0, namnsökningens slut). Scen-sidans Select-knapp
+  flyttade från id 0x2a0 till 0x2b0. Inställningarna använder nu 158 av 160
+  platser: nästa globala inställning kräver att kapaciteten höjs.
+- Kostnad: en jämförelse per inkommande not/CC mot elva värden i avbrottet,
+  och en kort koll per varv i huvudloopen.
+
+Test: `tests/test_midi_out.py` (MIDI Controls-delen), `tests/test_scenes.py`.
+
+## Teststeg på maskinen
+
+1. MIDI Settings visar Ctrl Ch och elva rader, alla Off.
+2. Välj Play, tryck PLAY på kontrollern: raden visar CC (eller Note) och
+   Ctrl Ch kanalen. Gör samma för de andra.
+3. Lämna sidan: Play, Stop, Rec gör som knapparna; Rec spelar in.
+4. Track − / + byter spår (syns på mixern och i EDIT-tidslinjen).
+5. Loop, Marker −/+ och Set Marker gör som EDIT-knapparna.
+6. Håll Forward / Rewind: markören spolar, snabbare efter en stund,
+   stannar när knappen släpps; även under uppspelning.
+7. Starta om: inlärningen finns kvar, även i ett annat projekt.

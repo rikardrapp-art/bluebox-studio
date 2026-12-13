@@ -31,6 +31,7 @@ Rapportera som "steg 23, B-sidan punkt 3".
 | 23-make-wav | B-sidan File → Make WAV: pekarklipp blir egen fil | POINTER_CLIPS.md steg 10 |
 | 24-midi-arm-dup | Arm via MIDI spelar in och monitorerar; tidslinjen visar arm direkt och mutade spår gråa; B-sidan File → Dup; ratt 3 hoppar mellan punkter | nedan |
 | 25-follow | EDIT inzoomat: vyn följer spelhuvudet och markören, en sida i taget | nedan |
+| 26-midi-controls | MIDI Settings: Play, Stop, Rec, Track ±, Loop, markers, spola från valfri kontroller (lär in) | MIDI_CONTROLS.md |
 
 ## Titta extra på
 

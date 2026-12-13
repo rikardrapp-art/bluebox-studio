@@ -369,6 +369,26 @@ int edit_page_event(uint8_t *view,const uint8_t *ev) {
     return 0;
 }
 
+/* MIDI Controls (pc_m4.c): the EDIT buttons and a cursor move by bars, from
+ * any page. 0 LOOP, 1 MARK, 2 <, 3 >, 4 the cursor by `bars` (from where it
+ * plays while playing). */
+void edit_action(unsigned which,int bars) {
+    if(which==0u) {
+        void *set=loop_transport_set();
+        if(set){MK_PUT(set,LOOP_ID_ON,!MK_GET(set,LOOP_ID_ON));DIRTY=1;}
+    }
+    else if(which==1u)markers_toggle(markers_position(),markers_grid(snap()));
+    else if(which<4u)jump(which==2u ? -1 : 1);
+    else {
+        struct transport t;
+        read_t(&t);
+        int64_t p=markers_position()+(int64_t)bars*MK_BAR;
+        t.cursor=p<0 ? 0 : p;
+        T_WRITE(SESSION,&t);
+    }
+    edit_show();
+}
+
 /* Turn speed, raw units per ms (as gate_ux.h), smoothed over the last
  * clicks; a pause over 250 ms or a direction change starts again from 0. */
 #define UI_NOW (*(volatile uint32_t *)0x3001eb3cu)   /* stock ms clock */

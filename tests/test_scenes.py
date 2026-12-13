@@ -27,8 +27,8 @@ def heap_machine(image=patched):
 def definitions(image,size):
  u=heap_machine(image);call(u,0x8134cb8,0)
  return u,bytes(u.mem_read(0xc0010000,size))
-a,old=definitions(stock,0x3934);u,new=definitions(patched,0x484c)
-check(patched[0x08134cce-0x08040000:][:4]==bytes.fromhex('44f64c00') and patched[0x08134ce0-0x08040000:][:4]==bytes.fromhex('44f64e02'),'definition table: allocation (r0) 0x484c = 0x295 records, clear length (r2) 0x484e')
+a,old=definitions(stock,0x3934);u,new=definitions(patched,0x499c)
+check(patched[0x08134cce-0x08040000:][:4]==bytes.fromhex('44f69c10') and patched[0x08134ce0-0x08040000:][:4]==bytes.fromhex('44f69e12'),'definition table: allocation (r0) 0x499c = 0x2a1 records, clear length (r2) 0x499e')
 cobalt={0x43,0x3a,0x3d,0x4a,0x4b,0x155,*range(0x1a0,0x1ba)}
 # S9: the insert (0x1ba-0x1be, 0x1d5) and synth (0x1bf-0x1d4) parameters are
 # Cobalt definitions too; the name table still ends at 0x294 for the PC map.
@@ -57,7 +57,9 @@ check(string(u,call(u,0x8136134,TAG0))==b'pcmap0' and string(u,call(u,0x8136134,
 check(string(u,call(u,0x8136134,0x28b))==b'bankcc' and struct.unpack('<H',new[0x28b*28:0x28b*28+2])[0]==0x28b,'Bank CC setting registered at 0x28b (bankcc)')
 keys={0x28b:b'bankcc',0x28c:b'scenesel',0x28d:b'scenesave',0x28e:b'bankassign',0x28f:b'scenech',0x290:b'dimnoinput',0x291:b'midimenu',0x292:b'dinout',0x293:b'ccsync',0x294:b'clksrc'}
 check(all(string(u,call(u,0x8136134,i))==k for i,k in keys.items()),'scene/MIDI tags registered at 0x28b..0x294')
-check(call(u,0x8136134,0x295)==0,'tag->name still refuses ids past the table')
+mc={0x295:b'mcch',0x296:b'mcplay',0x297:b'mcstop',0x298:b'mcrec',0x299:b'mctrkdn',0x29a:b'mctrkup',0x29b:b'mcloop',0x29c:b'mcmrkdn',0x29d:b'mcmrkup',0x29e:b'mcmark',0x29f:b'mcrew',0x2a0:b'mcff'}
+check(all(string(u,call(u,0x8136134,i))==k for i,k in mc.items()),'MIDI Controls tags registered at 0x295..0x2a0')
+check(call(u,0x8136134,0x2a1)==0,'tag->name still refuses ids past the table')
 u.mem_write(0x24010000,b'bankcc\0');check(call(u,0x8136164,0x24010000)==0x28b,'name->tag finds bankcc')
 check(string(u,call(u,0x8136134,0x43))==b'mstdrive','tag->name keeps Cobalt/stock names')
 u.mem_write(0x24010000,b'pcmap5\0');check(call(u,0x8136164,0x24010000)==TAG0+5,'name->tag finds pcmap5 in the extended table')
@@ -73,7 +75,7 @@ def defaults(image):
 _,sold,scap=defaults(stock);u,snew,cap=defaults(patched)
 check(scap==0x44 and cap==0xa0,'settings capacity 68 -> 160 (S27)')
 check(snew[:7]==sold and len(sold)==7,'stock settings defaults unchanged and first')
-check(snew[7:]==[(TAG0+i,0) for i in range(SLOTS)]+[(0x28b,0),(0x28f,0),(0x290,0),(0x291,0),(0x292,0),(0x293,1),(0x294,0),(0x1e8,0),(0x1e9,0),(0x1ea,0),(0x157,0)] and len(snew)<=cap,'Bank # slots, Bank CC (MSB), Scene/Bank channels (All), the MIDI row, MIDI Out (Default), Map CC Sync (USB), Clock Src (MIDI In) and Track Knob 8 (Gate, S24), Hide DEFAULT and Auto Disarm (Off) appended within capacity')
+check(snew[7:]==[(TAG0+i,0) for i in range(SLOTS)]+[(0x28b,0),(0x28f,0),(0x290,0),(0x291,0),(0x292,0),(0x293,1),(0x294,0),(0x1e8,0),(0x1e9,0),(0x1ea,0),(0x157,0)]+[(t,0) for t in range(0x295,0x2a1)] and len(snew)<=cap,'Bank # slots, Bank CC (MSB), Scene/Bank channels (All), the MIDI row, MIDI Out (Default), Map CC Sync (USB), Clock Src (MIDI In) and Track Knob 8 (Gate, S24), Hide DEFAULT, Auto Disarm (Off) and the MIDI Controls (Ctrl Ch All, all Off) appended within capacity (%d of %d)'%(len(snew),cap))
 
 # settings.tml writer/reader loops with the XML object boundary stubbed.
 u=heap_machine();call(u,0x8134cb8,0);call(u,0x8120a52,SETTINGS)
@@ -86,7 +88,7 @@ stub(u,0x81074dc,key);stub(u,0x8106dc6,lambda u:saved.update({last[0]:u.reg_read
 call(u,0x8120264,SETTINGS,TAG0+4,0xdeadbeef);call(u,0x8120264,SETTINGS,TAG0+127,0x1234)
 call(u,0x8137698,0x24010000,0,0,SETTINGS,end=0x813774e)
 check(saved.get('pcmap4')==0xdeadbeef and saved.get('pcmap127')==0x1234 and saved.get('pcmap0')==0,'settings writer emits every PC slot attribute')
-check(len([k for k in saved if k.startswith('pcmap')])==SLOTS and len(saved)==7+SLOTS+11 and saved.get('autodisarm')==0 and saved.get('hidedefault')==0 and saved.get('usermenu')==0 and saved.get('trkknob8')==0 and saved.get('dimnoinput')==0 and saved.get('bankcc')==0 and saved.get('scenech')==0 and saved.get('midimenu')==0 and saved.get('dinout')==0 and saved.get('ccsync')==1 and saved.get('clksrc')==0,'writer emits 7 stock + 128 slot + 7 MIDI attributes + Track Knob 8 (S24) + Hide DEFAULT + Auto Disarm')
+check(len([k for k in saved if k.startswith('pcmap')])==SLOTS and len(saved)==7+SLOTS+11+12 and saved.get('mcch')==0 and saved.get('mcplay')==0 and saved.get('mcff')==0 and saved.get('autodisarm')==0 and saved.get('hidedefault')==0 and saved.get('usermenu')==0 and saved.get('trkknob8')==0 and saved.get('dimnoinput')==0 and saved.get('bankcc')==0 and saved.get('scenech')==0 and saved.get('midimenu')==0 and saved.get('dinout')==0 and saved.get('ccsync')==1 and saved.get('clksrc')==0,'writer emits 7 stock + 128 slot + 7 MIDI attributes + Track Knob 8 (S24) + Hide DEFAULT + Auto Disarm + 12 MIDI Controls')
 stub(u,0x8137be8,lambda u:u.reg_write(UC_ARM_REG_R0,1))
 def find(u):last[0]=string(u,u.reg_read(UC_ARM_REG_R1)).decode();u.reg_write(UC_ARM_REG_R0,XML if last[0] in saved else 0)
 stub(u,0x810747c,find)
@@ -316,7 +318,7 @@ def current(u):return u32(u,SB(u)+12)
 def val(u,k,j):return u32(u,SB(u)+0x20+768*4+(k*768+j)*4)
 def page(p):u.mem_write(SESSION+0x739a,bytes([p]))
 def press_a():call(u,PC['pc_button_a'],SESSION,0)
-def select(id=0x2a0):u.mem_write(0x24011400,struct.pack('<HHIHHIII',2,0,0x8148664,0,0,id,0,0));return call(u,PC['pc_edit_event'],EDIT,0x24011400)
+def select(id=0x2b0):u.mem_write(0x24011400,struct.pack('<HHIHHIII',2,0,0x8148664,0,0,id,0,0));return call(u,PC['pc_edit_event'],EDIT,0x24011400)
 def act(row,value=None):
  page(0x19);w32(u,field(4),1);w32(u,ROW,row)
  if value is not None:w32(u,field(row),value)
@@ -475,9 +477,9 @@ def page_rows(cell):
 w32(u,field(0),2);w32(u,field(1),3);w32(u,field(2),6)
 del button[:]
 check(page_rows(0x17)==(1,0,[(0x28c,2),(0x28d,3),(0x28e,6)]),'scene page rows: Scene 2, Save to 3, Bank # 6')
-check(button==[('label','Select'),('rect',(226,182,93,38))] and u32(u,EDIT+0x888+0x14)==0x2a0,'scene page: bottom button labelled "Select" at the right (id 0x2a0)')
+check(button==[('label','Select'),('rect',(226,182,93,38))] and u32(u,EDIT+0x888+0x14)==0x2b0,'scene page: bottom button labelled "Select" at the right (id 0x2b0, past the definition table)')
 call(u,0x8120264,SETTINGS,0x28b,1);call(u,0x8120264,SETTINGS,0x28f,3)
-check(page_rows(0x1b)[2]==[(0x28b,1),(0x28f,3),(0x117,1),(0x292,0),(0x293,1),(0x294,0)],'MIDI page rows: Bank CC, PC Ch, MIDIStopRcv (stock default on), MIDI Out, Map CC Sync (USB), Clock Src')
+check(page_rows(0x1b)[2]==[(0x28b,1),(0x28f,3),(0x117,1),(0x292,0),(0x293,1),(0x294,0)]+[(t,0) for t in range(0x295,0x2a1)],'MIDI page rows: Bank CC, PC Ch, MIDIStopRcv (stock default on), MIDI Out, Map CC Sync (USB), Clock Src, then Ctrl Ch and the eleven MIDI Controls')
 call(u,0x8120264,SETTINGS,0x28b,0);call(u,0x8120264,SETTINGS,0x28f,0)
 call(u,0x8120264,SETTINGS,0x1e8,1)
 check(page_rows(0x1c)[2]==[(0x290,0),(0x1e8,1),(0x1ea,0),(0x157,0)],'User Settings page rows: Dim No Input, Track Knob 8, Hide _DEFAULT (S27), Auto Disarm')

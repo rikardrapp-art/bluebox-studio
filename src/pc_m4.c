@@ -13,6 +13,7 @@
 #include "duck_params.h"
 #include "loop_m4.h"   /* transport loop (LOOP.md) */
 #include "disarm_params.h" /* Auto Disarm (DISARM.md) */
+#include "midi_ctrl_names.h" /* MIDI Controls value names */
 typedef int (*get_fn)(void *,unsigned);
 #define fw_get ((get_fn)0x08120235u)
 typedef void (*def_fn)(void *,unsigned,unsigned,const char *,int,int,const char *);
@@ -36,7 +37,12 @@ static void sc_boot(void);
 #define PC_DIN_OUT 0x292u /* m3 MIDI page "DIN Out" (key dinout): 0 Default, 1 USB Thru, 2 All Thru */
 #define PC_CC_SYNC 0x293u /* m8 MIDI page "Map CC Sync" (key ccsync, was m3 dinsync): 0 Off, 1 USB, 2 USB+MIDI Out, 3 MIDI Out */
 #define PC_CLK_SRC 0x294u /* m6 MIDI page "Clock Src" (key clksrc): 0 MIDI In first, 1 USB first */
-#define PC_LAST_TAG 0x294u
+/* MIDI Controls (MIDI_CONTROLS.md), on the MIDI page: Ctrl Ch (enum as PC Ch)
+ * and eleven controls (0 Off, 1..128 CC 0..127, 129..256 Note 0..127). */
+#define MC_CH 0x295u
+#define MC_FIRST 0x296u
+#define MC_COUNT 11u
+#define PC_LAST_TAG 0x2a0u
 #define PC_USER_ROW 0x1e9u /* S25 Tools row "User Settings" (key usermenu): a tap, or B with the row
                             selected, opens the User Settings page (Dim No Input, Track Knob 8) */
 #define PC_CELL_USER 0x1cu /* S25: User Settings page cell, like PC_CELL_MIDI */
@@ -191,6 +197,10 @@ void pc_defs_hook(void *table,unsigned id,unsigned type,const char *label,int mi
     def_enum(table,PC_CC_SYNC,"Map CC Sync:",cc_sync,4,"ccsync");
     static const char *const clk_src[2]={"MIDI In","USB"};
     def_enum(table,PC_CLK_SRC,"Clock Src:",clk_src,2,"clksrc");
+    static const char *const mc_label[MC_COUNT]={"Play:","Stop:","Rec:","Track -:","Track +:","Loop:","Marker -:","Marker +:","Set Marker:","Rewind:","Forward:"};
+    static const char *const mc_key[MC_COUNT]={"mcplay","mcstop","mcrec","mctrkdn","mctrkup","mcloop","mcmrkdn","mcmrkup","mcmark","mcrew","mcff"};
+    def_enum(table,MC_CH,"Ctrl Ch:",channels,18,"mcch");
+    for(unsigned i=0;i<MC_COUNT;i++)def_enum(table,MC_FIRST+i,mc_label[i],mc_names,MC_VALUES,mc_key[i]);
     static const char *const knob8[2]={"Gate","OUT3"};
     def_enum(table,PC_TRACK_KNOB8,"Track Knob 8:",knob8,2,"trkknob8");
     def_enum(table,PC_USER_ROW,"User Settings",midi_open,1,"usermenu"); /* one value, like MIDI Settings */
@@ -233,6 +243,8 @@ void pc_settings_defaults(void *set,unsigned id,int value) {
     STOCK_ADD(set,PC_USER_ROW,0);    /* Tools row; a tap opens the User Settings page */
     STOCK_ADD(set,PC_HIDE_TEMPLATE,0); /* User Settings: DEFAULT shown in PROJ */
     STOCK_ADD(set,DISARM_ID,0);      /* User Settings: Auto Disarm Off */
+    STOCK_ADD(set,MC_CH,0);          /* MIDI page: Ctrl Ch All */
+    for(unsigned i=0;i<MC_COUNT;i++)STOCK_ADD(set,MC_FIRST+i,0); /* controls Off */
 }
 
 /* MIDI poll (TIM4 IRQ) at 0x0810341a: r0=status, r4=message (data1 at +1).
@@ -423,6 +435,7 @@ static uint32_t pc_bank_target(unsigned value) {
  *   is done.
  * - Hold A on MAIN: quick save; a scene save then saves the project.
  * - Keeps the message band on screen (pc_band_refresh). */
+static void mc_main(uint32_t now);
 void pc_main(void *inputs) {
     ((void (*)(void *))0x08100731u)(inputs);
     loop_sync();
@@ -481,6 +494,7 @@ void pc_main(void *inputs) {
     pc_band_refresh(now);
     pc_list_scroll(now);
     mo_main(now);
+    mc_main(now);                  /* MIDI Controls */
 }
 /* Load event 0x18 then shows MIXER (0x08125e2a). After a PC load, show the
  * page that was current instead (keyboard 0x0a / keypad 0x1e overlays excepted). */
@@ -577,7 +591,7 @@ static unsigned pc_menu_row(unsigned id) {return id==PC_MIDI_ROW || id==PC_USER_
  * +0x14) that stock leaves empty, full width. The scene page labels it
  * "Select" at the right, where the browser's Load button sits; a tap posts
  * event 2 with the id (caught in pc_edit_event). */
-#define PC_SELECT_ID 0x2a0u
+#define PC_SELECT_ID 0x2b0u  /* a button id, past the definition table (0x2a1 records) */
 static void pc_select_button(int on) {
     uint8_t *edit=pc_app_view(0x1e978u,PC_EDIT_VT);
     if(!edit)return;
@@ -600,7 +614,8 @@ int pc_page_rows(void *session,uint16_t *cell,void *list) {
         return 1;
     }
     if(*cell==PC_CELL_MIDI){
-        static const uint16_t ids[]={PC_BANK_CC,PC_CH,0x117,PC_DIN_OUT,PC_CC_SYNC,PC_CLK_SRC};
+        static const uint16_t ids[]={PC_BANK_CC,PC_CH,0x117,PC_DIN_OUT,PC_CC_SYNC,PC_CLK_SRC,MC_CH,
+            MC_FIRST,MC_FIRST+1,MC_FIRST+2,MC_FIRST+3,MC_FIRST+4,MC_FIRST+5,MC_FIRST+6,MC_FIRST+7,MC_FIRST+8,MC_FIRST+9,MC_FIRST+10};
         *(uint32_t *)list=0;
         for(unsigned i=0;i<sizeof ids/sizeof ids[0];i++)append(list,ids[i],fw_get(PC_SETTINGS,ids[i]));
         return 1;
@@ -1096,6 +1111,10 @@ struct sc_bank {
     uint32_t tpl_seen,tpl_wait,tpl_at;
     char tpl_name[64];
     char tpl_src[16];
+    /* MIDI Controls: copies of the settings for the TIM4 IRQ (mc_code: row
+     * values, mc_ch: Ctrl Ch), set there: presses and held controls (a bit
+     * per control), the last press (0x80000000|channel<<16|value) to learn */
+    uint32_t mc_code[MC_COUNT],mc_ch,mc_press,mc_held,mc_last,mc_sync,mc_rep,mc_step;
 };
 struct sc_ptr {uint32_t magic;struct sc_bank *bank;};
 #define SC_PTR ((volatile struct sc_ptr *)0x38800fd0u)
@@ -1531,6 +1550,24 @@ static int mo_clock_ok(struct sc_bank *b,unsigned from) {
     b->mo_clk_at=now;
     return 1;
 }
+/* MIDI Controls, in the IRQ: a CC (on = value > 0) or a note (Note On with
+ * velocity, off = Note Off or velocity 0) on Ctrl Ch sets the press / held
+ * bits of the controls bound to it. Every press is kept for learning. The
+ * message goes on to stock as before. */
+static void mc_irq(struct sc_bank *b,const uint8_t *msg) {
+    unsigned st=msg[0]&0xf0u,ch=msg[0]&0x0fu,v,on;
+    if(msg[4]!=3u)return;
+    if(st==0xb0u){v=1u+(msg[1]&0x7fu);on=msg[2]!=0;}
+    else if(st==0x90u || st==0x80u){v=129u+(msg[1]&0x7fu);on=st==0x90u && msg[2]!=0;}
+    else return;
+    if(on)b->mc_last=0x80000000u|ch<<16|v;
+    if(b->mc_ch==1u || (b->mc_ch>=2u && ch!=b->mc_ch-2u))return;
+    for(unsigned k=0;k<MC_COUNT;k++)
+        if(b->mc_code[k]==v){
+            if(on){b->mc_press|=1u<<k;b->mc_held|=1u<<k;}
+            else b->mc_held&=~(1u<<k);
+        }
+}
 int mo_next(uint8_t *port,uint8_t *msg,uint8_t *src) {
     struct sc_bank *b=mo_irq_bank();
     for(;;){
@@ -1548,7 +1585,73 @@ int mo_next(uint8_t *port,uint8_t *msg,uint8_t *src) {
         if(!b)return 1;
         if(msg[4] && mo_clock(msg[0]) && !mo_clock_ok(b,from))continue;
         mo_thru(b,msg,from>=3u);
+        mc_irq(b,msg);
         return 1;
+    }
+}
+/* MIDI Controls, in the main loop. Settings copied for the IRQ every 250 ms.
+ * On the MIDI page a press is learnt by the selected control row (with its
+ * channel as Ctrl Ch) and nothing else happens. Otherwise: Play, Stop and
+ * Rec as the keys (stock handler 0x08123c04, events 0xf5 / 0xf6 / 0xf4),
+ * Track -/+ the stock selection (0x08121c90), Loop and the markers as the
+ * EDIT buttons, Rewind / Forward move the cursor a bar, repeating while held
+ * (after 300 ms, every 80 ms; 4 bars a step after 1.5 s). */
+enum {MC_PLAY,MC_STOP,MC_REC,MC_TRK_DN,MC_TRK_UP,MC_LOOP,MC_MRK_DN,MC_MRK_UP,MC_MARK,MC_REW,MC_FF};
+#define MC_SPOOL ((1u<<MC_REW)|(1u<<MC_FF))
+void edit_action(unsigned which,int bars);   /* edit4, --defsym: 0 LOOP, 1 MARK, 2 <, 3 >, 4 cursor by bars */
+static void mc_key(unsigned id) {
+    struct pc_event e={(uint16_t)id,0,0x08148664u,0,0,0,0,0};
+    ((void (*)(void *,void *))0x08123c05u)(PC_SESSION,&e);
+}
+static void mc_main(uint32_t now) {
+    struct sc_bank *b=sc_bank();
+    if(!b)return;
+    if(now-b->mc_sync>=250u) {
+        b->mc_sync=now;
+        b->mc_ch=(uint32_t)fw_get(PC_SETTINGS,MC_CH);
+        for(unsigned k=0;k<MC_COUNT;k++)b->mc_code[k]=(uint32_t)fw_get(PC_SETTINGS,MC_FIRST+k);
+    }
+    uint32_t primask;
+    __asm volatile("mrs %0,primask\ncpsid i":"=r"(primask)::"memory");
+    uint32_t p=b->mc_press,last=b->mc_last,held=b->mc_held;b->mc_press=0;b->mc_last=0;
+    __asm volatile("msr primask,%0"::"r"(primask):"memory");
+    uint32_t app=PC_APP;
+    if(pc_ram(app,0x150cb0u) && *(uint32_t *)(app+0x2b4u)==app+0x1e978u && *(uint16_t *)(app+0x1e978u+0xa3e0u)==PC_CELL_MIDI) {
+        uint8_t *list=(uint8_t *)(app+0x1e978u+0x9c8u);
+        uint32_t sel=*(uint32_t *)(list+0x99ecu);
+        if(last && sel<*(uint32_t *)(list+0x99e8u)) {
+            unsigned id=*(uint16_t *)(list+0xe8u+sel*0x330u+0x32cu);
+            if(id>=MC_FIRST && id<MC_FIRST+MC_COUNT) {
+                uint16_t cell=0x18;
+                SC_KNOB(PC_SESSION,&cell,id,(int)(last&0x1ffu),0);
+                SC_KNOB(PC_SESSION,&cell,MC_CH,(int)(((last>>16)&0xfu)+2u),0);
+                pc_save();
+                b->mc_sync=now-250u;
+            }
+        }
+        return;
+    }
+    if(pc_loading())return;
+    if(p&1u<<MC_PLAY)mc_key(0xf5u);
+    if(p&1u<<MC_STOP)mc_key(0xf6u);
+    if(p&1u<<MC_REC)mc_key(0xf4u);
+    if(p&(1u<<MC_TRK_DN|1u<<MC_TRK_UP)) {
+        uint16_t t=*(volatile uint16_t *)(PC_SESSION+0x7398u),was=t;
+        if(p&1u<<MC_TRK_DN && t>0u)t--;
+        if(p&1u<<MC_TRK_UP && t<11u)t++;
+        if(t!=was)((void (*)(void *,const uint16_t *))0x08121c91u)(PC_SESSION,&t);
+    }
+    if(p&1u<<MC_LOOP)edit_action(0,0);
+    if(p&1u<<MC_MARK)edit_action(1,0);
+    if(p&1u<<MC_MRK_DN)edit_action(2,0);
+    if(p&1u<<MC_MRK_UP)edit_action(3,0);
+    if(p&MC_SPOOL) {
+        edit_action(4,p&1u<<MC_REW ? -1 : 1);
+        b->mc_rep=b->mc_step=now;
+    } else if(held&MC_SPOOL && now-b->mc_rep>=300u && now-b->mc_step>=80u) {
+        b->mc_step=now;
+        int n=now-b->mc_rep>=1500u ? 4 : 1;
+        edit_action(4,held&1u<<MC_REW ? -n : n);
     }
 }
 /* Next batch of the dump: map items from the cursor until a batch is full (USB: MO_BATCH messages,
