@@ -73,7 +73,7 @@ def defaults(image):
  n,cap=struct.unpack('<HH',u.mem_read(SETTINGS+10,4))
  return u,[struct.unpack('<H2xi',u.mem_read(u32(u,SETTINGS+4)+8*i,8)) for i in range(n)],cap
 _,sold,scap=defaults(stock);u,snew,cap=defaults(patched)
-check(scap==0x44 and cap==0xa0,'settings capacity 68 -> 160 (S27)')
+check(scap==0x44 and cap==0xc8,'settings capacity 68 -> 200 (160 in S27; 158 used with the MIDI Controls)')
 check(snew[:7]==sold and len(sold)==7,'stock settings defaults unchanged and first')
 check(snew[7:]==[(TAG0+i,0) for i in range(SLOTS)]+[(0x28b,0),(0x28f,0),(0x290,0),(0x291,0),(0x292,0),(0x293,1),(0x294,0),(0x1e8,0),(0x1e9,0),(0x1ea,0),(0x157,0)]+[(t,0) for t in range(0x295,0x2a1)] and len(snew)<=cap,'Bank # slots, Bank CC (MSB), Scene/Bank channels (All), the MIDI row, MIDI Out (Default), Map CC Sync (USB), Clock Src (MIDI In) and Track Knob 8 (Gate, S24), Hide DEFAULT, Auto Disarm (Off) and the MIDI Controls (Ctrl Ch All, all Off) appended within capacity (%d of %d)'%(len(snew),cap))
 

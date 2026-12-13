@@ -257,3 +257,23 @@ tagning (inspelad eller klipp) läggs direkt efter den, som ett pekarklipp
 kopian. Menyhändelse 0x1b4.
 
 Test: `tests/test_bpage.py` (Dup-kontrollerna efter UNDO).
+
+## Steg 12: Flatten (B-sidan, File → Flatten)
+
+Det som hörs på ett spår (spåret för vald rad, annars valt spår), från
+första tagningens start till sista tagningens slut, skrivs till en fil
+`<första filen>-F<n>.wav` med stockens 512-byte-huvud. Underlaget är samma
+lista som COPY bygger (så urklippet får den också): bitar ur filerna,
+loopande klipp varv för varv, tystnad mellan bitarna. Alla filer måste ha
+den första filens samplingsfrekvens och ramstorlek, annars görs inget.
+Tagningarna som spelade slås av och en vanlig tagning spelar den nya filen.
+UNDO slår på dem igen och tar bort den nya tagningen; filen ligger kvar
+(Del unused WAVs tar den). Inte under uppspelning eller inspelning.
+
+Kod: `wav_flatten` i wav4 (`src/wav_m4.c`), `flatten` i clip4. B-sidans
+menykod ligger i clip4:s andra område 0x08096000 (PC map-området krympte
+från 32 till 24 KB; pcm4 använder 21 KB).
+
+Tid: kopieringen går i huvudloopen, så skärmen står still medan filen
+skrivs (ungefär som Make WAV, men för hela spåret: några sekunder per
+minut ljud, beroende på kortet).

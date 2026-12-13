@@ -28,8 +28,10 @@ done
   -ffreestanding -nostdlib -fno-builtin -fno-unwind-tables -fno-asynchronous-unwind-tables \
   -Wall -Wextra -Werror -Wl,--build-id=none,-e,0 \
   -Wl,--defsym=wav_copy=0x$(awk '$3=="wav_copy"{print $1}' build/wav4.symbols) \
+  -Wl,--defsym=wav_flatten=0x$(awk '$3=="wav_flatten"{print $1}' build/wav4.symbols) \
   -T src/clip4.ld -o build/clip4.elf src/clip_m4.c
 "$OBJCOPY" -O binary -j .cave build/clip4.elf build/clip4.bin
+"$OBJCOPY" -O binary -j .cave2 build/clip4.elf build/clip4b.bin
 "$NM" build/clip4.elf > build/clip4.symbols
 # Auto Disarm (DISARM.md): own M4 payload at 0x0809DC00, end of the cue icon cave.
 "$CC" -mcpu=cortex-m4 -mfpu=fpv4-sp-d16 -mthumb -mfloat-abi=hard -Os \

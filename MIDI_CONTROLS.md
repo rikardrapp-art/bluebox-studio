@@ -36,8 +36,8 @@ anslag 0) avslutar spolningen. Meddelandet går vidare till stock som förut
   spolning med `edit_action` i edit4 (bygget länkar edit4 före pcm4).
 - Definitionstabellen växte från 0x295 till 0x2a1 poster (allokering
   0x499c, gränser 0x2a0, namnsökningens slut). Scen-sidans Select-knapp
-  flyttade från id 0x2a0 till 0x2b0. Inställningarna använder nu 158 av 160
-  platser: nästa globala inställning kräver att kapaciteten höjs.
+  flyttade från id 0x2a0 till 0x2b0. Inställningarna använder 158 platser;
+  kapaciteten höjdes från 160 till 200 (`0x08120a56`).
 - Kostnad: en jämförelse per inkommande not/CC mot elva värden i avbrottet,
   och en kort koll per varv i huvudloopen.
 

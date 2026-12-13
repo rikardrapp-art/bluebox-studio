@@ -31,6 +31,7 @@ Rapportera som "steg 23, B-sidan punkt 3".
 | 23-make-wav | B-sidan File → Make WAV: pekarklipp blir egen fil | POINTER_CLIPS.md steg 10 |
 | 24-midi-arm-dup | Arm via MIDI spelar in och monitorerar; tidslinjen visar arm direkt och mutade spår gråa; B-sidan File → Dup; ratt 3 hoppar mellan punkter | nedan |
 | 25-follow | EDIT inzoomat: vyn följer spelhuvudet och markören, en sida i taget | nedan |
+| 27-rec-live | EDIT: rött block växer på armade spår under inspelning; plats för fler inställningar; B-sidan File → Flatten | nedan |
 | 26-midi-controls | MIDI Settings: Play, Stop, Rec, Track ±, Loop, markers, spola från valfri kontroller (lär in) | MIDI_CONTROLS.md |
 
 ## Titta extra på
@@ -76,3 +77,16 @@ Rapportera som "steg 23, B-sidan punkt 3".
 2. Stoppat: vrid markören (ratt 1) eller hoppa (ratt 3) förbi kanten: vyn
    följer med, åt båda hållen.
 3. Hela låten (ratt 0 längst ut): vyn står still som förut.
+
+## Steg 27
+
+1. Stå på EDIT, arma ett eller två spår, spela in: ett rött block växer
+   på de armade raderna från där inspelningen började. Vid stopp ersätts det
+   av stockens rosa tagning.
+2. Med PUNCH på: blocket börjar vid IN och slutar vid OUT.
+3. Lyssna efter hack medan blocket växer (det ritas om några gånger i
+   sekunden); titta på CPU-mätaren.
+4. B-sidan, välj en rad på ett spår med flera tagningar och klipp,
+   File → Flatten: efter en stund en enda tagning som låter likadant
+   (lyssna på skarvarna och loopande klipp). UNDO: de gamla tillbaka.
+5. Flatten på ett spår med filer i olika samplingsfrekvens: inget händer.

@@ -719,14 +719,17 @@ int b_notify(uint8_t *view,const uint8_t *ev) {
 #define MENU_SHOW    ((void (*)(void *,int))0x0813dc67u)
 #define PANEL_SHOW   ((void (*)(void *,int))0x08138221u)
 #define B_STOCK_EVENT ((int (*)(uint8_t *,const uint8_t *))0x08129791u)
+#define B2 __attribute__((section(".cave2"),noinline))   /* clip4's second area */
 #define B_MENU_SORT  0x12bu
 #define B_MENU_WAV   0x1b3u
 #define B_MENU_DUP   0x1b4u
-void b_menu(void *menu,const char *label,unsigned id,int c) {
+#define B_MENU_FLAT  0x1b5u
+B2 void b_menu(void *menu,const char *label,unsigned id,int c) {
     MENU_ADD(menu,label,id,c);
     MENU_ADD(menu,"Sort",B_MENU_SORT,c);
     MENU_ADD(menu,"Dup",B_MENU_DUP,c);
     MENU_ADD(menu,"Make WAV",B_MENU_WAV,c);
+    MENU_ADD(menu,"Flatten",B_MENU_FLAT,c);
 }
 
 /* ---- Dup (File menu): a copy of the selected take right after it ----
@@ -734,7 +737,7 @@ void b_menu(void *menu,const char *label,unsigned id,int c) {
  * a clip on top (next take number). The original is not changed. Pick it
  * again for the next copy after that one (select the new row). UNDO takes
  * it away. */
-static int dup(struct clip_store *s,unsigned i) {
+B2 static int dup(struct clip_store *s,unsigned i) {
     unsigned n=name_of(s,file_of(i));
     if(n==CLIP_NONE)return 0;
     uint8_t *a=ASSET(i);
@@ -758,7 +761,7 @@ static int dup(struct clip_store *s,unsigned i) {
  * gives the clip back; the new file stays (Del unused WAVs). */
 #define WAV_WORK 10240u               /* wav_copy's files and buffer */
 int wav_copy(const char *src,char *name,int32_t ofs,int32_t len,int32_t bpm,uint8_t *work);   /* wav4, --defsym */
-static int make_wav(struct clip_store *s,unsigned i) {
+B2 static int make_wav(struct clip_store *s,unsigned i) {
     if(!s->wav_buf && !(s->wav_buf=(uint32_t)ALLOC(WAV_WORK,1)))return 0;
     uint8_t *a=ASSET(i);
     int32_t st=GET(a,A_START),e=GET(a,A_END),len=loop_of(i);
@@ -770,13 +773,59 @@ static int make_wav(struct clip_store *s,unsigned i) {
     NAME_SET(a+16,name);PUT(a,CLIP_ID_OFS,0);PUT(a,CLIP_ID_LOOP,len);
     return 1;
 }
-int b_event(uint8_t *view,const uint8_t *ev) {
+/* ---- Flatten (File menu): the track of the selected row (or the selected
+ * track) into one file ----
+ * What is heard from its first take's start to its last take's end (COPY,
+ * so the clipboard holds it too) is written by wav_flatten; the takes that
+ * played go inactive and one ordinary take plays the new file. UNDO turns
+ * them back on and takes the new one away; the file stays (Del unused WAVs). */
+int wav_flatten(const struct clip_piece *pc,unsigned count,const char (*names)[CLIP_NAME],int32_t total,int32_t bpm,uint8_t *work,char *out);   /* wav4, --defsym */
+B2 static int flatten(struct clip_store *s,unsigned t) {
+    int32_t a=0x3fffffff,b=0;
+    for(unsigned i=0;i<ASSETS;i++) {
+        if(!used(i) || !GET(ASSET(i),A_PLAY) || (unsigned)GET(ASSET(i),A_TRACK)!=t)continue;
+        int32_t st=GET(ASSET(i),A_START),e=GET(ASSET(i),A_END);
+        if(st<a)a=st;
+        if(e>b)b=e;
+    }
+    if(b<=a || !copy(s,t,a,b) || !s->board_n)return 0;
+    if(!s->wav_buf && !(s->wav_buf=(uint32_t)ALLOC(WAV_WORK,1)))return 0;
+    char name[CLIP_NAME];
+    if(!wav_flatten(s->board,s->board_n,(const char (*)[CLIP_NAME])s->names,b-a,GET(SESSION+0xe68u,0x85u),(uint8_t *)s->wav_buf,name))return 0;
+    s->group++;
+    for(unsigned i=0;i<ASSETS;i++) {
+        if(!used(i) || !GET(ASSET(i),A_PLAY) || (unsigned)GET(ASSET(i),A_TRACK)!=t)continue;
+        if(!remember(s,i,0))return 0;
+        PUT(ASSET(i),A_PLAY,0);
+    }
+    int32_t no=GET(TAKES,0x165);
+    PUT(TAKES,0x165,no+1);
+    unsigned j=make(s,name,t,no,a,b,0,0);
+    if(j==CLIP_NONE)return 0;
+    PUT(ASSET(j),CLIP_ID_LOOP,0);                 /* an ordinary take */
+    return 1;
+}
+B2 int b_event(uint8_t *view,const uint8_t *ev) {
     unsigned id=*(const uint16_t *)(ev+12);
     if(*(const uint16_t *)ev==2u && (id==REP_MINUS || id==REP_PLUS)) {
         b_change(view,K_LAPS,id==REP_PLUS ? 1 : -1);
         return 0;
     }
     if(*(const uint16_t *)ev==2u && id==REP_VALUE)return 0;
+    if(*(const uint16_t *)ev==2u && id==B_MENU_FLAT) {
+        int32_t i=b_selected(view);
+        struct clip_store *s=store();
+        MENU_SHOW(view+0x3acu,1);
+        PANEL_SHOW(view+0x16bcu,0);
+        uint16_t tr=i>=0 && used((unsigned)i) ? (uint16_t)GET(ASSET(i),A_TRACK) : (uint16_t)SELECTED;
+        if(s && tr<CLIP_TRACKS && !PLAYING && !RECORDING && flatten(s,tr)) {
+            TRACK_BUILD(SESSION,&tr);
+            SESSION[0x73a1]=1;
+            ASSETS_SAVE(SESSION);
+            view[B_VIEW_STALE]=1;
+        }
+        return 0;
+    }
     if(*(const uint16_t *)ev==2u && (id==B_MENU_WAV || id==B_MENU_DUP)) {
         int32_t i=b_selected(view);
         struct clip_store *s=store();

@@ -109,6 +109,10 @@ static unsigned tl_zoomed(void) {
     struct edit_state *s=state();
     return s ? s->zoom : 0u;
 }
+static int32_t *tl_rec(void) {
+    struct edit_state *s=state();
+    return s ? s->rec : 0;
+}
 static uint32_t *tl_mute_mask(void) {
     struct edit_state *s=state();
     return s ? &s->tl_mute : 0;

@@ -290,4 +290,15 @@ at(7*BAR+BEAT*2);call(u,L['edit_timeline_draw'],TL,CTX);b=view_bars()
 at(3*BAR);call(u,L['edit_timeline_draw'],TL,CTX);c=view_bars()
 w32(u,ST+68,0);u.mem_write(TL+0x30c0,struct.pack('<qq',0,8*BAR));at(20*BAR);call(u,L['edit_timeline_draw'],TL,CTX);d=view_bars()
 check(a==(0,8) and b==(6,8) and c==(2,8) and d==(0,8),'8 bars wide: bar 7 stays; past 7/8 (7:3) the view jumps to start at bar 7 (an eighth before, on a bar line); before the view it jumps back; zoom 0 (whole song) never moves: '+str((a,b,c,d)))
+# recording: the take so far, red on the armed rows (track 2 here), growing
+u.mem_write(TL+0x30c0,struct.pack('<qq',0,16*BAR));w32(u,ST+68,0);u.mem_write(APP+0x7401,b'\0\0')
+at(2*BAR);u.mem_write(APP+0x73d7,b'\1');u.mem_write(CTX,b'\0');call(u,L['edit_timeline_draw'],TL,CTX)
+at(4*BAR);u.mem_write(TL+0x30d0,b'\0\0');call(u,L['edit_timeline_draw'],TL,CTX);grew=u.mem_read(TL+0x30d0,2)==b'\1\1'
+u.mem_write(TL+0x30d0,b'\0\0');call(u,L['edit_timeline_draw'],TL,CTX);still=u.mem_read(TL+0x30d0,2)==b'\0\0'
+u.mem_write(CTX,b'\1');fills=[];call(u,L['edit_timeline_draw'],TL,CTX)
+y1=top_y=u32(u,TL+8)+u32(u,TL+16)-1-2*(rh+2)
+red=[f for f in fills if f[1]==rh and f[3]==y1 and abs(f[0]-int(2*BAR*wd/(16*BAR)))<=1]
+check(grew and still and red,'recording from bar 3: a red block on the armed row 2 up to the play position (bar 5); drawn again only when its end moves: '+str(red))
+u.mem_write(APP+0x73d7,b'\0');u.mem_write(CTX,b'\0');u.mem_write(TL+0x30d0,b'\0\0');call(u,L['edit_timeline_draw'],TL,CTX)
+check(u.mem_read(TL+0x30d0,2)==b'\1\1','record stopped: drawn again (stock adds the take)')
 print(H.checks,'EDIT page checks passed; the 6 px titles are not drawn by this harness; hardware look and feel untested.')

@@ -68,3 +68,15 @@ eftersom stock då skulle rita hela tidslinjen hela tiden. Sätts med stockens
 Kod: tidslinjens ritning (`TL_SEC` i `src/timeline_m4.h`) ligger i ett
 andra område för edit4, 0x08099000 (0x1000 byte, efter M7-cue-koden som
 använder under 0x600), `build/edit4b.bin`.
+
+## Inspelningen ritas medan den pågår (2026-12-13)
+
+Stock lägger till tagningen i tidslinjen först vid stopp. Under inspelning
+(`session+0x73d7`) ritas nu ett rött block på varje armat spår, från där
+inspelningen började (spelpositionen när den startade, eller IN med Punch
+In på) till spelpositionen (högst OUT med Punch Out på). Tidslinjen ritas om
+bara när blockets slut flyttar en pixel, inte varje bildruta. Starten
+sparas i sidans `struct edit_state` (`rec`).
+
+Begränsning: byter man till EDIT mitt i en inspelning börjar blocket där
+spelpositionen var när sidan visades.

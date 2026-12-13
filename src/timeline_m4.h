@@ -87,6 +87,7 @@ static int tl_row_y(const struct tl_geo *g,int i) {return g->top-(i+1)*(g->row_h
 #define TL_ARM   0x30e0u
 static uint32_t *tl_mute_mask(void);
 static unsigned tl_zoomed(void);
+static int32_t *tl_rec(void);
 #define TL_SEC __attribute__((section(".cave2"),noinline))
 TL_SEC static uint32_t tl_sync(uint8_t *tl) {
     int rows=*(const int *)(tl+TL_ROWS);
@@ -116,8 +117,31 @@ TL_SEC static void tl_follow(uint8_t *tl) {
     int64_t from=f<=0 ? 0 : f/MK_BAR*MK_BAR,span=g.span;
     if(from!=g.start)TL_SET_RANGE(tl,&from,&span);
 }
+/* While recording, the take so far: red on each armed row from where it
+ * started (the play position when recording began, or IN with PUNCH on) to
+ * the play position (or OUT with Punch Out on). Stock adds the take only at
+ * the stop. Drawn again when its end moves a pixel, not every frame. */
+static int32_t tl_clamp(int64_t v) {return v<0 ? 0 : v>0x3fffffff ? 0x3fffffff : (int32_t)v;}
+TL_SEC static int tl_recording(uint8_t *tl,const struct tl_geo *g,int32_t *a,int32_t *b) {
+    int32_t *r=tl_rec();
+    if(!r)return 0;
+    int32_t pos=tl_clamp(markers_position());
+    if(!MK_SESSION[0x73d7]){if(r[2]){r[2]=0;tl_redraw(tl);}return 0;}
+    if(!r[2]){r[2]=1;r[0]=pos;r[1]=-1;}
+    int32_t from=r[0],to=pos;
+    if(MK_SESSION[0x7401]){int32_t in=tl_clamp(*(const int64_t *)(MK_SESSION+0x73f0u));if(in>from)from=in;}
+    if(MK_SESSION[0x7402]){int32_t out=tl_clamp(*(const int64_t *)(MK_SESSION+0x73f8u));if(out<to)to=out;}
+    if(to<from)to=from;
+    *a=from;*b=to;
+    int x=g ? tl_x(g,to) : -1;
+    if(x!=r[1]){r[1]=x;tl_redraw(tl);}
+    return to>from;
+}
 TL_SEC void edit_timeline_draw(uint8_t *tl,uint8_t *ctx) {
     tl_follow(tl);
+    struct tl_geo g0;
+    int32_t ra=0,rb=0;
+    int rec=tl_recording(tl,tl_geo(tl,&g0) ? &g0 : 0,&ra,&rb);
     uint32_t muted=tl_sync(tl);
     int dirty=ctx[0];
     TL_DRAW(tl,ctx);
@@ -195,6 +219,13 @@ TL_SEC void edit_timeline_draw(uint8_t *tl,uint8_t *ctx) {
         int xa=st<g.start ? g.x0 : tl_x(&g,st),xb=tl_x(&g,e);
         if(xb<0)xb=g.x0+g.width;
         tl_rect(surface,xa,tl_row_y(&g,t),xb-xa+1,g.row_h,C_GREY);
+    }
+    /* the take being recorded */
+    if(rec && rb>g.start && ra<g.start+g.span) {
+        int xa=ra<g.start ? g.x0 : tl_x(&g,ra),xb=tl_x(&g,rb);
+        if(xb<0)xb=g.x0+g.width;
+        for(int i=0;i<g.rows && i<12;i++)
+            if(tl[TL_ARM+i])tl_rect(surface,xa,tl_row_y(&g,i),xb-xa+1,g.row_h,C_RED);
     }
     /* selected track */
     int sel=TL_SELECTED;

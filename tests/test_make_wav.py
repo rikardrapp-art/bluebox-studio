@@ -43,7 +43,7 @@ def f_open(q):
  fp,path,mode=q.reg_read(UC_ARM_REG_R0),cstr(q,q.reg_read(UC_ARM_REG_R1)),q.reg_read(UC_ARM_REG_R2)
  if mode&2:
   if path in card and mode&4:q.reg_write(UC_ARM_REG_R0,8);return   # FR_EXIST
-  card[path]=b'';fil[fp]=[path,0,True]
+  card[path]=bytearray();fil[fp]=[path,0,True]
  else:
   if path not in card:q.reg_write(UC_ARM_REG_R0,4);return          # FR_NO_FILE
   fil[fp]=[path,0,False]
@@ -53,7 +53,7 @@ def f_read(q):
  f=fil[fp];b=card[f[0]][f[1]:f[1]+n];f[1]+=len(b);q.mem_write(buf,b);w32(q,br,len(b));q.reg_write(UC_ARM_REG_R0,0)
 def f_write(q):
  fp,buf,n,bw=(q.reg_read(r) for r in (UC_ARM_REG_R0,UC_ARM_REG_R1,UC_ARM_REG_R2,UC_ARM_REG_R3))
- f=fil[fp];c=card[f[0]];card[f[0]]=c[:f[1]]+bytes(q.mem_read(buf,n))+c[f[1]+n:];f[1]+=n;w32(q,bw,n);q.reg_write(UC_ARM_REG_R0,0)
+ f=fil[fp];c=card[f[0]];c[f[1]:f[1]+n]=bytes(q.mem_read(buf,n));f[1]+=n;w32(q,bw,n);q.reg_write(UC_ARM_REG_R0,0)
 def f_lseek(q):
  fp=q.reg_read(UC_ARM_REG_R0);fil[fp][1]=q.reg_read(UC_ARM_REG_R2)|q.reg_read(UC_ARM_REG_R3)<<32;q.reg_write(UC_ARM_REG_R0,0)
 closed=[]
@@ -68,7 +68,7 @@ def bl_at(image,a):
  return a+4+(off-(1<<25) if s_ else off)
 added=[];stub(u,0x813dd90,lambda q:added.append(cstr(q,q.reg_read(UC_ARM_REG_R1))))
 call(u,L['b_menu'],0x24019000,0x8146adc,0x128,15)
-check(added==['Delete','Sort','Dup','Make WAV'],'the File menu: ... Delete, Sort, Dup, Make WAV: '+str(added))
+check(added==['Delete','Sort','Dup','Make WAV','Flatten'],'the File menu: ... Delete, Sort, Dup, Make WAV, Flatten: '+str(added))
 ev=0x24017200
 def menu_wav():u.mem_write(ev,struct.pack('<H10xH',2,0x1b3)+bytes(8));u.mem_write(view+0x1a30,b'\0');return call(u,L['b_event'],view,ev)
 w32(u,view+0x1a2c,0);menu_wav()
@@ -88,4 +88,21 @@ menu_wav()
 check('.\\01-DR-00001-L2.wav' in card,'again: -L1 is taken, so -L2')
 u.mem_write(APP+0x7408,b'\1');n=len(card);menu_wav();u.mem_write(APP+0x7408,b'\0')
 check(len(card)==n,'while playing: nothing')
+# Flatten: the track from its first to its last take into one file
+call(u,L['clip_button'],3,0)                      # UNDO the second Make WAV: the clip points again
+check(G(1,LOOP)==PTR|BAR and G(1,OFS)==2*BAR,'(the clip is a pointer again)')
+def menu_flat():u.mem_write(ev,struct.pack('<H10xH',2,0x1b5)+bytes(8));u.mem_write(view+0x1a30,b'\0');return call(u,L['b_event'],view,ev,count=400000000)
+w32(u,view+0x1a2c,0);built.clear();menu_flat()
+FL='.\\01-DR-00001-F1.wav';f=card.get(FL,b'');B=96000*6
+check(len(f)==512+12*B and f[504:508]==b'data' and struct.unpack('<I',f[508:512])[0]==12*B and f[20:36]==card[SRC][20:36],'Flatten track 1: bars 1-13 (12 bars) into '+FL+' with the stock header: '+str(len(f)))
+d=f[512:];lap=card[SRC][44+2*B:44+3*B]
+check(d[:4*B]==card[SRC][44:44+4*B],'bars 1-5: the recorded take')
+check(d[4*B:8*B]==bytes(4*B),'bars 5-9: silence (nothing plays there)')
+check(all(d[(8+k)*B:(9+k)*B]==lap for k in range(4)),'bars 9-13: the clip, its lap (bar 3 of the source) four times')
+newt=[i for i in range(1024) if u32(u,APP+0xef8+i*20+16) and cstr(u,u32(u,APP+0xef8+i*20+16))==FL]
+check(len(newt)==1 and (G(newt[0],0x166),G(newt[0],0x167))==(0,12*BAR) and G(newt[0],LOOP)==0 and G(newt[0],OFS)==0 and G(newt[0],0x16d)==1 and G(0,0x16d)==0 and G(1,0x16d)==0,'one ordinary take plays the new file over bars 1-13; the takes that played are off')
+check(built and not fil,'the track is built again; every file closed')
+dropped=[];stub(u,0x8126194,lambda q:dropped.append(u32(q,q.reg_read(UC_ARM_REG_R1))))   # stock take drop (its stream close needs the card)
+call(u,L['clip_button'],3,0)
+check(G(0,0x16d)==1 and G(1,0x16d)==1 and dropped==[newt[0]] and FL in card,'UNDO: the takes play again, the flat take is dropped (stock take drop; its file stays)')
 print(H.checks,'Make WAV checks passed; the SD card itself, speed and the stock file work alongside need hardware.')

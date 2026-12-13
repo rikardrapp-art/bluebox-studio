@@ -233,6 +233,9 @@ clipc=(ROOT/'build'/'clip4.bin').read_bytes()
 if len(clipc)>0x2000:raise ValueError('track edit code cave too large')
 clp={f[2]:int(f[0],16) for line in (ROOT/'build'/'clip4.symbols').read_text().splitlines() if len(f:=line.split())==3}
 add('M4 track edit code',0x0809e000,bytes(len(clipc)),clipc)
+clipc2=(ROOT/'build'/'clip4b.bin').read_bytes()
+if len(clipc2)>0x2000:raise ValueError('track edit code second cave too large')
+add('M4 track edit code, B page menu',0x08096000,bytes(len(clipc2)),clipc2)
 for at,old,fn in ((0x0812954a,0x08121f4c,'b_takes'),(0x081294a8,0x081233b0,'b_name'),(0x0812960c,0x0813f950,'b_color')):
     add('B page list: '+fn,at,branch(at,old),branch(at,clp[fn]))
 add('B page knobs: laps, move and end of the selected take',0x0814b544,struct.pack('<I',0x08129a09),struct.pack('<I',clp['b_notify']|1))
@@ -317,7 +320,7 @@ for name,at,size,section,symbol,digest in (
 # 0x0808A0D0-0x080A0000) and cm4 keeps its whole 32 KB cave.
 if len((ROOT/'build'/'cm4.bin').read_bytes())>0x8000:raise ValueError('Cobalt M4 code too large for its cave')
 pc_code=(ROOT/'build'/'pcm4.bin').read_bytes()
-if len(pc_code)>0x8000:raise ValueError('PC map code cave too large')
+if len(pc_code)>0x6000:raise ValueError('PC map code cave too large')
 add('M4 PC map code',0x08090000,bytes(len(pc_code)),pc_code)
 def bw(at,target):
  code=bytearray(branch(at,target));code[3]&=0xbf;return bytes(code)
@@ -340,7 +343,7 @@ for at,reg in ((0x0811e164,0x26),(0x0811e174,0x24),(0x0811e186,0x24),(0x0811e198
                (0x0811e26e,0x26),(0x0811e27e,0x24),(0x0811e290,0x24),(0x0811e2a2,0x21),
                (0x08126cce,0x27),(0x08126ce2,0x27),(0x08126cf6,0x25),(0x08126d0a,0x21)):
  add('parameter set capacity 68 to 112 '+hex(at),at,bytes([0x44,reg]),bytes([0x70,reg]))
-add('PC map settings capacity 68 to 160',0x08120a56,bytes.fromhex('4421'),bytes.fromhex('a021'))  # S27: 144 was full with User Settings
+add('PC map settings capacity 68 to 200',0x08120a56,bytes.fromhex('4421'),bytes.fromhex('c821'))  # S27: 144 was full with User Settings; 200 since MIDI Controls (158 used)
 for at,old,new in ((0x08134cce,'43f63410','44f69c10'),(0x08134ce0,'43f63412','44f69e12')):  # 0x2a1 records (Bank # slots + scene/MIDI tags + DIN Out/Sync + Clock Src + MIDI Controls 0x295..0x2a0)
  add('PC map name table size '+hex(at),at,bytes.fromhex(old),bytes.fromhex(new))
 add('PC map name table bound 0x08134c06',0x08134c06,bytes.fromhex('40f20a23'),bytes.fromhex('40f2a023'))
