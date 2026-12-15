@@ -654,6 +654,12 @@ Also in TOOLS > **MIDI Settings**:
   over at once; a lower one only after 300 ms without clock from the current
   one. Start, stop, continue and song position follow the same input. The
   band shows the order when the setting is changed.
+- **USB Clock:** sends the bluebox's clock, start and stop to the device on
+  USB-A. `Off` (default): nothing, as stock, which sends clock on the MIDI out
+  only. `Port 1` / `Port 2`: which of the device's virtual USB MIDI ports gets
+  it. Most devices have only Port 1. A Korg SQ-1 has two and is reported to
+  take clock on the second; try both. While it is on, clock and start/stop
+  coming from the USB-A device are ignored.
 
 **MIDI Learn** (EDIT → B → Learn) works on every Cobalt control: the FX1
 delay modes and Gazer, master saturation, the Gate threshold, the synth

@@ -293,6 +293,39 @@ check(u32(u,TOAST)==(8<<8|5),'MIDI output that never sends: toast MAP CC SYNC: M
 uart_ok[0]=1
 for _ in range(10):usb()
 setmap(MAPPED);setting(0x293,1)
+# USB Clock: the stock TIM4 M7-event pump (0x081034ac) run with the events the
+# transport posts: 0x57 Start, 0x56 Clock, 0x58 Stop.
+EVQ=0x24030000;PUMP=0x24034000;w32(u,u32(u,0x8103794),EVQ);u.mem_write(PUMP,b'\1\1')
+def pump(types):
+ uart[0].clear();uart[1].clear();w=u32(u,EVQ+0x3194)
+ for i,t in enumerate(types):u.mem_write(EVQ+0x3010+((w+i)&15)*24,bytes([t])+bytes(23))
+ w32(u,EVQ+0x3194,w+len(types));call(u,0x81034ac,PUMP)
+def sof():
+ if u32(u,SLOT_W)==u32(u,SLOT_R):return []
+ call(u,0x810596c,PHOST);n=struct.unpack('<H',u.mem_read(HANDLE+0x14,2))[0]
+ out=packets(bytes(u.mem_read(u32(u,HANDLE+0xc),n)));u.mem_write(HANDLE+0x18,b'\0');return out
+def bl_all(image):return [bl_target(image,a) for a in (0x81035ce,0x81035ea,0x8103606)]
+check(bl_all(stock)==[0x8103d08]*3 and bl_all(patched)==[PC['mo_clock_out']]*3,'the Start, Stop and Clock senders go to mo_clock_out')
+check(call(u,0x8120234,SETTINGS,0x2a1)==0,'USB Clock defaults to Off')
+detach();main();attach();run(60);EV=[0x57,0x56,0x56,0x58];DIN=bytes([0xfa,0xf8,0xf8,0xfc])
+pump(EV);check(bytes(uart[0])==bytes(uart[1])==DIN and sof()==[],'USB Clock Off: Start, Clock, Stop on MIDI OUT only (stock)')
+for v,c in ((1,0),(2,1)):
+ setting(0x2a1,v);run(5);pump(EV);got_=sof()
+ check(got_==[(c<<4|15,s,0,0) for s in DIN] and bytes(uart[0])==bytes(uart[1])==DIN,'USB Clock Port %d: the same four messages on USB cable %d, MIDI OUT unchanged: %s'%(v,c,got_))
+for _ in range(40):pump([0x56])
+check(u32(u,SLOT_W)-u32(u,SLOT_R)<=3 and len(uart[0])==1,'a device that stops reading: at most 3 slots wait, MIDI OUT goes on')
+while sof():pass
+pump([0x56]);check(sof()==[(0x1f,0xf8,0,0)],'it reads again: the clock goes on')
+def inn(ring,w,m):
+ i=u32(u,PORT+w);u.mem_write(PORT+ring+(i&0xff)*5,bytes(m));w32(u,PORT+w,i+1)
+main(1000);inn(0x4660,0x4b64,[0xf8,0,0,0,1]);inn(0x4660,0x4b64,[0xfa,0,0,0,1]);inn(0x4660,0x4b64,[0xb0,1,2,0,3])
+check([m[0] for m,_ in drain(u,PC['mo_next'])]==[0xb0],'USB Clock on: clock and Start from the USB-A device are ignored, its CC is not')
+setting(0x2a1,0);main(1000);inn(0x4660,0x4b64,[0xf8,0,0,0,1])
+check([m[0] for m,_ in drain(u,PC['mo_next'])]==[0xf8],'USB Clock Off: the USB-A device clock is followed again')
+setting(0x2a1,2);detach();main();a=(u32(u,RING_W),u32(u,SLOT_W));pump(EV)
+check((u32(u,RING_W),u32(u,SLOT_W))==a and bytes(uart[0])==DIN,'no USB device: nothing queued for USB')
+attach();setmap(MAPPED);b_=run(60);check(b_==GEN,'Map CC Sync still sends on attach with USB Clock on')
+setting(0x2a1,0)
 # MIDI Controls (MIDI_CONTROLS.md): CC / notes on Ctrl Ch trigger the keys, the
 # track selection and the EDIT actions; the MIDI page learns a press.
 EA=M['symbols']['edit4']['edit_action']
@@ -300,7 +333,7 @@ keys=[];stub(u,0x8123c04,lambda q:keys.append(struct.unpack('<H',q.mem_read(q.re
 acts=[];stub(u,EA,lambda q:acts.append((q.reg_read(UC_ARM_REG_R0),struct.unpack('<i',struct.pack('<I',q.reg_read(UC_ARM_REG_R1)))[0])))
 sels=[];stub(u,0x8121c90,lambda q:sels.append(struct.unpack('<H',q.mem_read(q.reg_read(UC_ARM_REG_R1),2))[0]))
 check(all(call(u,0x8120234,SETTINGS,t)==0 for t in range(0x295,0x2a1)),'MIDI Controls in settings.tml, all Off and Ctrl Ch All by default')
-check(call(u,0x8136134,0x2a0)!=0 and call(u,0x8136134,0x2a1)==0,'the definition table holds 0x2a1 records: the controls 0x295..0x2a0 have names, nothing past them')
+check(call(u,0x8136134,0x2a1)!=0 and call(u,0x8136134,0x2a2)==0,'the definition table holds 0x2a2 records: the controls 0x295..0x2a0 and USB Clock 0x2a1 have names, nothing past them')
 for tag,v in ((0x295,2),(0x296,1+41),(0x297,1+42),(0x298,129+36),(0x29a,1+59),(0x29b,1+46),(0x2a0,1+44)):call(u,0x8120264,SETTINGS,tag,v)
 main(300)
 def press(m):host_in(m+[0,3]);got();main()

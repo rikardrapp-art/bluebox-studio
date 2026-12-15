@@ -33,6 +33,7 @@ Rapportera som "steg 23, B-sidan punkt 3".
 | 25-follow | EDIT inzoomat: vyn följer spelhuvudet och markören, en sida i taget | nedan |
 | 27-rec-live | EDIT: rött block växer på armade spår under inspelning; plats för fler inställningar; B-sidan File → Flatten | nedan |
 | 26-midi-controls | MIDI Settings: Play, Stop, Rec, Track ±, Loop, markers, spola från valfri kontroller (lär in) | MIDI_CONTROLS.md |
+| 28-usb-clock | MIDI Settings → USB Clock (Off / Port 1 / Port 2): klocka, start och stopp till enheten på USB-A (SQ-1) | nedan |
 
 ## Titta extra på
 
@@ -90,3 +91,12 @@ Rapportera som "steg 23, B-sidan punkt 3".
    File → Flatten: efter en stund en enda tagning som låter likadant
    (lyssna på skarvarna och loopande klipp). UNDO: de gamla tillbaka.
 5. Flatten på ett spår med filer i olika samplingsfrekvens: inget händer.
+
+## Steg 28
+
+1. SQ-1 (avstängd först) på USB-A, inget i SYNC IN. TOOLS → MIDI Settings →
+   USB Clock: Port 2. Tryck PLAY: SQ-1 startar och följer tempot. Annars
+   Port 1.
+2. Ändra BPM medan det spelar: SQ-1 följer med. STOP: SQ-1 stannar.
+3. Starta SQ-1 för hand med bluebox stoppad: bluebox tempo ändras inte.
+4. Spela några minuter med nanoKONTROL eller SQ-1 inkopplad: inga hack.

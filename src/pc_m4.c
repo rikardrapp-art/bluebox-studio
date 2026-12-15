@@ -42,7 +42,8 @@ static void sc_boot(void);
 #define MC_CH 0x295u
 #define MC_FIRST 0x296u
 #define MC_COUNT 11u
-#define PC_LAST_TAG 0x2a0u
+#define PC_USB_CLK 0x2a1u /* MIDI page "USB Clock" (key usbclk): 0 Off (stock), 1 Port 1, 2 Port 2 (USB cable 0 / 1) */
+#define PC_LAST_TAG 0x2a1u
 #define PC_USER_ROW 0x1e9u /* S25 Tools row "User Settings" (key usermenu): a tap, or B with the row
                             selected, opens the User Settings page (Dim No Input, Track Knob 8) */
 #define PC_CELL_USER 0x1cu /* S25: User Settings page cell, like PC_CELL_MIDI */
@@ -197,6 +198,8 @@ void pc_defs_hook(void *table,unsigned id,unsigned type,const char *label,int mi
     def_enum(table,PC_CC_SYNC,"Map CC Sync:",cc_sync,4,"ccsync");
     static const char *const clk_src[2]={"MIDI In","USB"};
     def_enum(table,PC_CLK_SRC,"Clock Src:",clk_src,2,"clksrc");
+    static const char *const usb_clk[3]={"Off","Port 1","Port 2"};
+    def_enum(table,PC_USB_CLK,"USB Clock:",usb_clk,3,"usbclk");
     static const char *const mc_label[MC_COUNT]={"Play:","Stop:","Rec:","Track -:","Track +:","Loop:","Marker -:","Marker +:","Set Marker:","Rewind:","Forward:"};
     static const char *const mc_key[MC_COUNT]={"mcplay","mcstop","mcrec","mctrkdn","mctrkup","mcloop","mcmrkdn","mcmrkup","mcmark","mcrew","mcff"};
     def_enum(table,MC_CH,"Ctrl Ch:",channels,18,"mcch");
@@ -245,6 +248,7 @@ void pc_settings_defaults(void *set,unsigned id,int value) {
     STOCK_ADD(set,DISARM_ID,0);      /* User Settings: Auto Disarm Off */
     STOCK_ADD(set,MC_CH,0);          /* MIDI page: Ctrl Ch All */
     for(unsigned i=0;i<MC_COUNT;i++)STOCK_ADD(set,MC_FIRST+i,0); /* controls Off */
+    STOCK_ADD(set,PC_USB_CLK,0);     /* MIDI page: no clock on USB-A, as stock */
 }
 
 /* MIDI poll (TIM4 IRQ) at 0x0810341a: r0=status, r4=message (data1 at +1).
@@ -591,7 +595,7 @@ static unsigned pc_menu_row(unsigned id) {return id==PC_MIDI_ROW || id==PC_USER_
  * +0x14) that stock leaves empty, full width. The scene page labels it
  * "Select" at the right, where the browser's Load button sits; a tap posts
  * event 2 with the id (caught in pc_edit_event). */
-#define PC_SELECT_ID 0x2b0u  /* a button id, past the definition table (0x2a1 records) */
+#define PC_SELECT_ID 0x2b0u  /* a button id, past the definition table (0x2a2 records) */
 static void pc_select_button(int on) {
     uint8_t *edit=pc_app_view(0x1e978u,PC_EDIT_VT);
     if(!edit)return;
@@ -614,7 +618,7 @@ int pc_page_rows(void *session,uint16_t *cell,void *list) {
         return 1;
     }
     if(*cell==PC_CELL_MIDI){
-        static const uint16_t ids[]={PC_BANK_CC,PC_CH,0x117,PC_DIN_OUT,PC_CC_SYNC,PC_CLK_SRC,MC_CH,
+        static const uint16_t ids[]={PC_BANK_CC,PC_CH,0x117,PC_DIN_OUT,PC_CC_SYNC,PC_CLK_SRC,PC_USB_CLK,MC_CH,
             MC_FIRST,MC_FIRST+1,MC_FIRST+2,MC_FIRST+3,MC_FIRST+4,MC_FIRST+5,MC_FIRST+6,MC_FIRST+7,MC_FIRST+8,MC_FIRST+9,MC_FIRST+10};
         *(uint32_t *)list=0;
         for(unsigned i=0;i<sizeof ids/sizeof ids[0];i++)append(list,ids[i],fw_get(PC_SETTINGS,ids[i]));
@@ -1105,6 +1109,8 @@ struct sc_bank {
     uint32_t mo_clk_usb;
     /* m7: Clock Src value last seen + 1 (0 before the first look), for the band */
     uint32_t mo_clk_seen;
+    /* copy of the USB Clock setting for the TIM4 IRQ: 0 Off, else port */
+    uint32_t mo_clk_out;
     /* S27: project template. tpl_seen: the last Projects scan found the
      * template (tpl_src: its name as listed); tpl_wait == PC_TPL_WAIT: a New
      * is waiting for it to load, tpl_name the new project's name. */
@@ -1178,7 +1184,7 @@ static void sc_boot(void) {
     b->autosave=0;b->band=0;b->redrawn=0;b->name[0]=0;
     b->scroll_key=0;b->scroll_at=0;b->scroll_off=0;
     b->mo_attached=0;b->mo_loading=0;b->mo_pending=0;b->mo_at=0;b->mo_flip=0;b->mo_mark=0;b->mo_count=0;
-    b->mo_dumping=0;b->mo_cursor=0;b->mo_busy_since=0;b->mo_din=0;b->mo_to=0;b->mo_clk_src=0;b->mo_clk_at=0;b->mo_clk_usb=0;b->mo_clk_seen=0;
+    b->mo_dumping=0;b->mo_cursor=0;b->mo_busy_since=0;b->mo_din=0;b->mo_to=0;b->mo_clk_src=0;b->mo_clk_at=0;b->mo_clk_usb=0;b->mo_clk_seen=0;b->mo_clk_out=0;
     /* S28: the allocation is not zeroed: a stale tpl_wait made the boot load
      * create a project with a garbage name. */
     b->tpl_seen=0;b->tpl_wait=0;b->tpl_at=0;b->tpl_name[0]=0;b->tpl_src[0]=0;
@@ -1583,11 +1589,31 @@ int mo_next(uint8_t *port,uint8_t *msg,uint8_t *src) {
             else return 0;
         }
         if(!b)return 1;
+        /* USB Clock on: the bluebox is the master of the USB-A device, so clock
+         * coming back from it (the SQ-1 has its own) is never followed. */
+        if(from==3u && b->mo_clk_out && msg[4] && mo_clock(msg[0]))continue;
         if(msg[4] && mo_clock(msg[0]) && !mo_clock_ok(b,from))continue;
         mo_thru(b,msg,from>=3u);
         mc_irq(b,msg);
         return 1;
     }
+}
+/* USB Clock. Stock sends its Start, Stop and 24 PPQ Clock (M7 events 0x57,
+ * 0x58, 0x56; calls at 0x081035ce, 0x081035ea, 0x08103606 in the TIM4 pump) to
+ * the serial outputs only. Same call, and the message also goes into the
+ * USB-out ring, which the flush at the end of the same pump puts in a TX slot.
+ * Only with an OUT endpoint attached, and while the device keeps up: the TX
+ * slot ring (4) has no full check, so a clock for a stalled device is dropped. */
+void mo_clock_out(uint8_t *port,const uint8_t *msg,unsigned to) {
+    ((void (*)(void *,const void *,unsigned))0x08103d09u)(port,msg,to);
+    struct sc_bank *b=mo_irq_bank();
+    if(!b || !b->mo_clk_out || !mo_out_ep())return;
+    if(MO_SLOT_W-MO_SLOT_R>2u || MO_RING_W-MO_RING_R>=256u)return;
+    uint32_t w=MO_RING_W;
+    uint8_t *e=MO_RING+(w&0xffu)*5u;
+    e[0]=msg[0];e[1]=0;e[2]=0;e[3]=(uint8_t)(b->mo_clk_out-1u);e[4]=1;
+    __asm volatile("dmb":::"memory");
+    MO_RING_W=w+1u;
 }
 /* MIDI Controls, in the main loop. Settings copied for the IRQ every 250 ms.
  * On the MIDI page a press is learnt by the selected control row (with its
@@ -1684,6 +1710,8 @@ static void mo_main(uint32_t now) {
     if(!b)return;
     b->mo_din=(uint32_t)fw_get(PC_SETTINGS,PC_DIN_OUT); /* read by mo_thru in the IRQ */
     b->mo_clk_usb=fw_get(PC_SETTINGS,PC_CLK_SRC)==1; /* read by mo_clock_ok in the IRQ */
+    uint32_t out=(uint32_t)fw_get(PC_SETTINGS,PC_USB_CLK); /* read by mo_clock_out and mo_next in the IRQ */
+    b->mo_clk_out=out<=2u ? out : 0u;
     /* m7: a change of Clock Src shows the input order on the band. */
     if(b->mo_clk_seen && b->mo_clk_seen!=b->mo_clk_usb+1u){
         uint32_t *u=sc_field(F_TOAST_UNTIL);
