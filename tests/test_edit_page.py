@@ -414,4 +414,21 @@ for arm in (0,1):
  for i in (sel,other):call(u,0x8120264,APP+0xc08+i*0x30,0x162,arm)
  f=paint();got.append((box(f,sel)-{0},box(f,other)-{0}));picture(f,'arm%d'%arm)
 check(got==[({0xffffff},{0x666666}),({0xffffff,0xff0000},{0xff0000})],'boxes: selected white, selected and armed white with a red core, only armed red: '+str(got))
+# reported on hardware (steps 29-34): markers work but never show. The screen is
+# two layers: the lower drawn with ctx {1,0}, then the upper, cleared, with {0,1}
+def layers():
+ out=[];u.mem_write(TL+0x30d0,b'\1\1')
+ for flags in (b'\1\0',b'\0\1'):
+  u.mem_write(FB,bytes(320*240*4));u.mem_write(CTX,flags);call(u,L['edit_timeline_draw'],TL,CTX);out.append(bytes(u.mem_read(FB,320*240*4)))
+ low,up=out
+ return b''.join(up[k:k+4] if up[k+3] else low[k:k+4] for k in range(0,len(low),4)),up
+call(u,0x8120264,SET,0x17d,0);u.mem_write(APP+0x7401,b'\0\0');u.mem_write(IN,struct.pack('<qq',5*BAR,0))
+for k in MARK_IDS:call(u,0x8120264,SET,k,0)
+at(12*BAR);button(0x17b);at(20*BAR);w32(u,ST+100,0)
+f,up=layers();picture(f,'layers')
+ink=sum(1 for k in range(3,len(up),4) if up[k])
+column=[px(f,bx(12),y) for y in range(r[1],r[1]+r[3])]
+check(marks()==[48] and column.count(0xffff00)>r[3]*3//4 and px(f,bx(5),r[1]+r[3]//2)==0xaaaaaa and ink<r[2]*r[3]//4,'both layers as on the screen: the marker at bar 13 (%d of %d px yellow) and IN alone show through the upper layer (%d px of it used)'%(column.count(0xffff00),r[3],ink))
+button(0x180);f,up=layers();picture(f,'word')
+check(sum(px(f,x,y)==0xffffff for x in range(r[0]+10,r[0]+r[2]) for y in range(r[1]+10,r[1]+r[3]))>60,'the word that CUT says shows too')
 print(H.checks,'EDIT page checks passed; the 6 px titles are not drawn by this harness; hardware look and feel untested.')

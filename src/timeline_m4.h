@@ -229,12 +229,16 @@ static int tl_loop_on(void) {
     return set && MK_GET(set,LOOP_ID_ON)!=0;
 }
 static int tl_punch_on(void) {return MK_SESSION[0x7401] || MK_SESSION[0x7402];}
-/* Called by the stock draw (only when it draws) in place of 0x0813a1f8,
- * which draws the takes and the cursor. */
+/* Called by the stock draw in place of 0x0813a1f8, which draws the takes and
+ * the cursor. The screen is two layers, each drawn by a pass of its own
+ * (0x08134060): the lower one with ctx[0] set, then the upper one (cleared
+ * first; the cursor and the frames of the takes) with only ctx[1]. Stock comes
+ * here in both. The ground belongs to the lower one: in the upper it hid the
+ * takes' fill and all that edit_timeline_draw adds (steps 29-34). */
 #define TL_CHILDREN ((void (*)(uint8_t *,uint8_t *))0x0813a1f9u)
 TL_SEC void edit_timeline_under(uint8_t *tl,uint8_t *ctx) {
     struct tl_geo g;
-    if(tl_geo(tl,&g)) {
+    if(ctx[0] && tl_geo(tl,&g)) {
         void *surface=*(void **)(ctx+4);
         int h=g.top-g.bottom+1,a,b,sel=TL_SELECTED;
         int low=g.bottom+TL_RULER;               /* the rows are over the ruler */

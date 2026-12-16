@@ -40,6 +40,7 @@ Rapportera som "steg 23, B-sidan punkt 3".
 | 32-timeline-marks | IN/OUT syns var för sig, LOOP och PUNCH syns samtidigt, valt armat spår vitt med röd kärna | nedan |
 | 33-zoom-all | ALL slutar vid sista tagningen; CUT på tomt område säger NOTHING och behåller urklippet | nedan |
 | 34-mark-merge | Originalraden gör inte nya klipp, en sparning per ändring, Mark, Merge, To WAV, Sort borta | nedan |
+| 35-markers-syns | Markers, ensam IN/OUT, orden (CUT, NOTHING ...), varvstreck, mutade spår i grått och rött under inspelning syns på timelinen | nedan |
 
 ## Titta extra på
 
@@ -152,3 +153,13 @@ Rapportera som "steg 23, B-sidan punkt 3".
 2. CUT, UNDO, CUT direkt efter varandra på EDIT sida 2.
 3. File → Mark, tryck på tre rader, File → Remove. UNDO på EDIT sida 2.
 4. Mark på två klipp nära varandra på ett spår, File → Merge: en ny tagning.
+
+## Steg 35
+
+Orsak: skärmen ritas i två lager. Timelinens svarta botten ritades sedan
+steg 29 även i det övre och täckte det som ritas ovanpå tagningarna.
+
+1. MARK på EDIT, flytta markören: gul linje med numrerad flagga står kvar.
+2. Bara IN satt: en ljus hake öppen åt höger.
+3. CUT på ett tomt område: ordet NOTHING visas. CUT, UNDO, CUT: CUT varje gång.
+4. Spela in: rött block växer på den armade raden. Muta ett spår: grått.
