@@ -92,3 +92,13 @@ spelpositionen var när sidan visades.
   0x0812f914 (stockens anrop av 0x0813a1f8, som ritar klippen och markören).
 - Hela låten (zoom 0): passerar spelpositionen sista klippets slut växer vyn
   med 16 takter i taget (`tl_whole`). Förut lämnade markören bilden.
+
+## Steg 30 (2026-12-16)
+
+- Linjal underst med taktnummer. Linjer bara vid numrerade takter (varje,
+  eller var 4:e, 8:e ...), svaga slag inzoomat, streck i linjalen för takterna
+  emellan. Ersätter rutnätet i steg 29, där mönstret såg lika ut vid flera zoomar.
+- Radhöjden följer antalet spår (6 spår: 9 px, 12 spår: 3 px; stock 4).
+- IN–OUT fylls rött med PUNCH. Markers: gul linje genom hela höjden.
+- Valt spår: bara rutan till vänster; linjen längs raden är borttagen.
+- Markören placeras om vid zoom (`tl_set`); stock gör det först när den flyttas.

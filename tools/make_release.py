@@ -226,6 +226,7 @@ add('EDIT button events pass the page buttons',0x0814b9fc,struct.pack('<I',0x081
 add('EDIT knobs and refresh pass the page',0x0814ba00,struct.pack('<I',0x08130ed9),struct.pack('<I',lpu['edit_page_notify']|1))
 add('EDIT timeline draws markers, range and selected track',0x0814b950,struct.pack('<I',0x0812f721),struct.pack('<I',lpu['edit_timeline_draw']|1))
 add('EDIT timeline: range, grid and selected track under the takes',0x0812f914,branch(0x0812f914,0x0813a1f8),branch(0x0812f914,lpu['edit_timeline_under']))
+add('EDIT timeline: the cursor at its exact position',0x08130096,branch(0x08130096,0x0812fe0c),branch(0x08130096,lpu['edit_timeline_cursor']))
 add('EDIT timeline: the zoomed range',0x08130764,branch(0x08130764,0x0812fcf4),branch(0x08130764,lpu['edit_timeline_range']))
 add('EDIT timeline touch selects the track',0x0814b960,struct.pack('<I',0x0812f9a5),struct.pack('<I',lpu['edit_timeline_touch']|1))
 # Pointer clips (POINTER_CLIPS.md): takes that play part of a file (built
@@ -344,6 +345,10 @@ for at,reg in ((0x0811e164,0x26),(0x0811e174,0x24),(0x0811e186,0x24),(0x0811e198
                (0x0811e26e,0x26),(0x0811e27e,0x24),(0x0811e290,0x24),(0x0811e2a2,0x21),
                (0x08126cce,0x27),(0x08126ce2,0x27),(0x08126cf6,0x25),(0x08126d0a,0x21)):
  add('parameter set capacity 68 to 112 '+hex(at),at,bytes([0x44,reg]),bytes([0x70,reg]))
+# The takes get room for 6 fields at these boot sites: the stock five and one
+# more, so the second clip field (0x87) was dropped without a word.
+for at,old,new in ((0x0811e1aa,'0626','0826'),(0x0811e2b4,'0626','0826'),(0x08126d20,'4ff00609','4ff00809')):
+ add('take field capacity 6 to 8 '+hex(at),at,bytes.fromhex(old),bytes.fromhex(new))
 add('PC map settings capacity 68 to 200',0x08120a56,bytes.fromhex('4421'),bytes.fromhex('c821'))  # S27: 144 was full with User Settings; 200 since MIDI Controls (158 used)
 for at,old,new in ((0x08134cce,'43f63410','44f6b810'),(0x08134ce0,'43f63412','44f6ba12')):  # 0x2a2 records (Bank # slots + scene/MIDI tags + DIN Out/Sync + Clock Src + MIDI Controls 0x295..0x2a0 + USB Clock 0x2a1)
  add('PC map name table size '+hex(at),at,bytes.fromhex(old),bytes.fromhex(new))

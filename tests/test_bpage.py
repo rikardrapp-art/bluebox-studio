@@ -19,7 +19,7 @@ def machine_with(image):
  u.mem_write(0x24010000,b'\x06')
  for i in range(1024):
   a=APP+0xef8+i*20
-  if i<16:call(u,0x81202b8,a,0x24010000);call(u,0x810523a,a+16)
+  if i<16:call(u,0x8120202,a,image[0x811e1aa-0x8040000]);call(u,0x81202b8,a,0x24010000);call(u,0x810523a,a+16)
   else:u.mem_write(a,bytes(20));nb=HEAP[0];HEAP[0]+=16;u.mem_write(nb,bytes(16));w32(u,a+16,nb)
  calls=[0]
  def setting(q):

@@ -220,7 +220,7 @@ static unsigned make(struct clip_store *s,const char *name,unsigned t,int32_t ta
     uint8_t *a=ASSET(i);
     PUT(a,A_TAKE,take_no);PUT(a,A_PLAY,1);
     fields(i,start,end,ofs,(int32_t)CLIP_POINTER|loop);
-    if(!remember(s,i,1)) {                         /* no room to undo it */
+    if(!pointer(i) || !remember(s,i,1)) {          /* a clip field did not hold, or no room to undo it */
         TAKE_DROP(SESSION,&i);
         return CLIP_NONE;
     }

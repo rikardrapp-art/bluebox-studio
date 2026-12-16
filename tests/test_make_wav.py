@@ -17,7 +17,7 @@ u=machine(patched);stub(u,0x8103128,alloc);call(u,0x8134cb8,0)
 u.mem_write(0x24010000,b'\x06')
 for i in range(1024):
  a=APP+0xef8+i*20
- if i<4:call(u,0x81202b8,a,0x24010000);call(u,0x810523a,a+16)
+ if i<4:call(u,0x8120202,a,patched[0x811e1aa-0x8040000]);call(u,0x81202b8,a,0x24010000);call(u,0x810523a,a+16)
  else:u.mem_write(a,bytes(20));nb=HEAP[0];HEAP[0]+=16;u.mem_write(nb,bytes(16));w32(u,a+16,nb)
 call(u,0x8120202,APP+0xe68,8);call(u,0x812028e,APP+0xe68,0x85,120)   # tempo 120
 def take(i,track,start,end,num,name,ofs=0,loop=0,play=1):

@@ -137,24 +137,16 @@ at(4*BAR+BEAT);moves=[]
 for d in DELTAS:
  a=M_();m=model(1);knob(1,d);moves.append((model(1)-m,M_()-a))
 check(moves[1]==(2,2*BAR-BEAT) and all(mv==n*BAR for n,mv in moves[2:]) and M_()%BAR==0,'knob 1, slow turn, SNAP Bar: the cursor to the bar line, then a bar per step: '+str(moves))
-# fast turns: the move is in pixels on the screen, so the same turn moves
-# 4x the time when the view shows 4x as much; on the SNAP grid
-TLG=V+0x98;tw=rect(u,TLG)[2]-15
+# fast turns: more SNAP steps per click, the same at every zoom
+TLG=V+0x98
 def fast_run(span_bars,clicks=6):
  u.mem_write(TLG+0x30c0,struct.pack('<qq',0,span_bars*BAR))
  at(100*BAR);knob(1,400,ms=1000)   # slow first click
- a=M_()
+ a=M_();m=model(1)
  for _ in range(clicks):knob(1,400,ms=1)
- return M_()-a
+ return (M_()-a)/BAR/(model(1)-m)
 wide=fast_run(64);narrow=fast_run(16)
-px=lambda ticks,span:ticks*tw/(span*BAR)
-check(wide>0 and narrow>0 and wide%BAR==0 and narrow%BAR==0 and abs(px(wide,64)-px(narrow,16))<=.1*px(wide,64) and wide>=3*narrow,'fast turn: about the same distance on screen (within 10%%: each click lands on the grid) at 64 and 16 bars wide (%.0f px / %.0f px), so %d vs %d bars; on the grid'%(px(wide,64),px(narrow,16),wide//BAR,narrow//BAR))
-u.mem_write(TLG+0x30c0,struct.pack('<qq',0,4*BAR));call(u,0x8120264,SET,0x180,3)
-at(100*BAR);knob(1,400,ms=1000);a=M_()
-for _ in range(4):knob(1,400,ms=1)
-mv=M_()-a
-check(mv%240==0 and mv>0,'zoomed in to 4 bars, SNAP 1/16: a fast turn still lands on sixteenths (%d of them)'%(mv//240))
-call(u,0x8120264,SET,0x180,0);u.mem_write(TLG+0x30c0,struct.pack('<qq',0,64*BAR))
+check(1<wide<=8 and wide==narrow,'fast turn: up to 8 bars per step with SNAP Bar, the same zoomed in or out (%.1f on average)'%wide)
 at(4*BAR)
 knob(1,400,ms=1000);a=M_();m=model(1);knob(1,400,ms=1000)
 check(M_()-a==(model(1)-m)*BAR,'after a pause, one bar per step again')
@@ -200,9 +192,17 @@ at(5*BAR);u.mem_write(APP+0x73e8,struct.pack('<q',9*BAR));m=model(1);knob(1,400)
 check(M_()==5*BAR+(model(1)-m)*BAR and struct.unpack('<q',u.mem_read(APP+0x73e8,8))[0]==9*BAR,'knob 1 moves the cursor by SNAP steps, PLAY FROM untouched')
 refresh=[];stub(u,0x81305cc,lambda q:refresh.append(1))
 def zoom():return u32(u,ST+68)
+def levels(bars):
+ w32(u,ST+68,0);w32(u,ST+108,bars*BAR);out=[0]
+ for d in (400,)*12+(-400,)*12:
+  knob(0,d)
+  if zoom()!=out[-1]:out.append(zoom())
+ return out
+check(levels(30)==[0,3,4,5,4,3,0] and levels(200)==[0,1,2,3,4,5,4,3,2,1,0] and levels(3)==[0],'zoom: the whole song, then only narrower views (30 bars: ALL, 16, 8, 4 and back; 64 and 32 would show more than the song)')
+w32(u,ST+108,200*BAR)
 z=[]
 for d in (400,)*12+(-400,)*2:knob(0,d);z.append(zoom())
-check(z[0]>=1 and max(z)==5 and z[-1]<5 and refresh,'knob 0 zooms: levels 1..5 (64..4 bars), back out; the page is built again: '+str(z))
+check(z[0]>=1 and max(z)==5 and z==sorted(z[:12])+z[12:] and z[-1]<5 and refresh,'knob 0 zooms: levels 1..5 (64..4 bars), back out; the page is built again: '+str(z))
 rng=[];stub(u,0x812fcf4,lambda q:rng.append(struct.unpack('<qq',q.mem_read(q.reg_read(UC_ARM_REG_R1),8)+q.mem_read(q.reg_read(UC_ARM_REG_R2),8))))
 u.mem_write(0x24015000,struct.pack('<qq',0,30*BAR))
 w32(u,ST+68,0);call(u,L['edit_timeline_range'],TL0:=V+0x98,0x24015000,0x24015008)
@@ -210,6 +210,10 @@ w32(u,ST+68,4);at(21*BAR+BEAT);call(u,L['edit_timeline_range'],TL0,0x24015000,0x
 w32(u,ST+68,5);at(BAR);call(u,L['edit_timeline_range'],TL0,0x24015000,0x24015008)
 check(rng==[(0,30*BAR),(19*BAR,8*BAR),(0,4*BAR)],'timeline range: zoom 0 as stock (the whole song); 8 bars from 2 bars before the cursor (from a bar line); never before the start: '+str([(a//BAR,b//BAR) for a,b in rng]))
 w32(u,ST+68,0)
+# a project with 6 tracks: the knob stops at track 6
+w32(u,V+0x98+0x30d8,6);u.mem_write(TSEL,b'\0\0')
+check(reach(400)==5 and reach(-400)==0,'6 tracks: the track knob stays on 1..6')
+w32(u,V+0x98+0x30d8,0)
 # timeline: touch on a row selects the track; the stock touch still moves the cursor
 TL=V+0x98
 check(struct.unpack('<II',patched[0x814b950-0x8040000:0x814b954-0x8040000]+patched[0x814b960-0x8040000:0x814b964-0x8040000])==(L['edit_timeline_draw']|1,L['edit_timeline_touch']|1) and struct.unpack('<I',stock[0x814b950-0x8040000:0x814b954-0x8040000])[0]==0x812f721,'timeline draw and touch go through the overlay')
@@ -339,4 +343,35 @@ red=[f for f in fills if f[1]==rh and f[3]==y1 and abs(f[0]-int(2*BAR*wd/(16*BAR
 check(grew and still and red,'recording from bar 3: a red block on the armed row 2 up to the play position (bar 5); drawn again only when its end moves: '+str(red))
 u.mem_write(APP+0x73d7,b'\0');u.mem_write(CTX,b'\0');u.mem_write(TL+0x30d0,b'\0\0');call(u,L['edit_timeline_draw'],TL,CTX)
 check(u.mem_read(TL+0x30d0,2)==b'\1\1','record stopped: drawn again (stock adds the take)')
+# after a zoom the cursor stands at its bar on the new scale (stock left it
+# where it had been until it moved)
+u=view(patched,L['edit_page_build']);ST=u32(u,LINE+12)+11*160;w32(u,TL+0x30d8,6)
+u.mem_write(0x24015000,struct.pack('<qq',0,30*BAR));at(8*BAR);u.mem_write(0x24015020,struct.pack('<q',8*BAR));call(u,0x812fe0c,TL,0x24015020)
+def cursor_x():return struct.unpack('<i',u.mem_read(TL+0x3078+4,4))[0]
+def expect(b):
+ a,n=struct.unpack('<qq',u.mem_read(TL+0x30c0,16));r=rect(u,TL);return r[0]+10+(b*BAR-a)*(r[2]-15)/n
+got=[]
+for z in (0,3,4,5,4,0):
+ w32(u,ST+68,z);call(u,L['edit_timeline_range'],TL,0x24015000,0x24015008);got.append((cursor_x(),round(expect(8),1)))
+check(all(abs(x-e)<=1 for x,e in got) and len({x for x,_ in got})>1,'the cursor stays on bar 9 through every zoom: '+str(got))
+check(bl_target(patched,0x8130096)==L['edit_timeline_cursor'] and bl_target(stock,0x8130096)==0x812fe0c,'the cursor placement goes through the page')
+ticks=[]
+for i in range(5):at(8*BAR+i*240);u.mem_write(0x24015020,struct.pack('<q',8*BAR));call(u,L['edit_timeline_cursor'],TL,0x24015020);ticks.append(struct.unpack('<q',u.mem_read(TL+0x30b8,8))[0]-8*BAR)
+check(ticks==[0,240,480,720,960],'the cursor is drawn at the exact sixteenth (stock: the nearest beat): '+str(ticks))
+check(u32(u,TL+0x30dc)==9,'6 tracks: rows 9 px high (stock 4)')
+stub(u,0x8101408,fill2);u.mem_write(CTX,b'\1\1\0\0'+struct.pack('<I',SURF));u.mem_write(SURF,struct.pack('<IHHBBH',FB,320,240,1,1,4))
+for q in range(12):
+ e=0x24019000+q*16;u.mem_write(e,struct.pack('<HHiHHi',0x162,0,0,0x160,0,0));c=APP+0xc08+q*0x30;w32(u,c+4,e);u.mem_write(c+10,struct.pack('<HH',2,2))
+def draw():fills.clear();u.mem_write(CTX,b'\1');call(u,L['edit_timeline_draw'],TL,CTX);return list(fills)
+before=draw();at(12*BAR);button(0x17b);after=draw();r=rect(u,TL);mx=r[0]+10+int(12*BAR*(r[2]-15)/(30*BAR))
+line=lambda f:[x for x in f if x[0]==1 and x[1]==r[3] and x[2]==mx]
+check(marks()==[48] and len(line(after))>len(line(before)),'MARK at bar 13: a line over the whole height there')
+msg=lambda:(u32(u,ST+104),u32(u,ST+100)!=0)
+hit=[0];stub(u,L['clip_button'] if 'clip_button' in L else M['symbols']['clip4']['clip_button'],lambda q:q.reg_write(UC_ARM_REG_R0,hit[0]))
+stub(u,0x81305cc,lambda q:None);seen=[]
+for h in (1,0):
+ hit[0]=h
+ for b in range(0x17f,0x183):button(b);seen.append(msg()[0])
+u.mem_write(APP+0x7408,b'\1');w32(u,0x3000a894,ENG);button(0x180);seen.append(msg()[0]);u.mem_write(APP+0x7408,b'\0')
+check(seen==[6,7,8,9,11,11,11,11,10] and msg()[1],'COPY, CUT, PASTE, UNDO say what they did, NOTHING, or STOP FIRST while playing')
 print(H.checks,'EDIT page checks passed; the 6 px titles are not drawn by this harness; hardware look and feel untested.')

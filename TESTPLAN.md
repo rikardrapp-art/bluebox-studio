@@ -35,6 +35,7 @@ Rapportera som "steg 23, B-sidan punkt 3".
 | 26-midi-controls | MIDI Settings: Play, Stop, Rec, Track ±, Loop, markers, spola från valfri kontroller (lär in) | MIDI_CONTROLS.md |
 | 28-usb-clock | MIDI Settings → USB Clock (Off / Port 1 / Port 2): klocka, start och stopp till enheten på USB-A (SQ-1) | nedan |
 | 29-timeline-fix | EDIT: knapparna träffar rätt (MARK, >, LOOP, hela sida 2), rattarna fastnar inte, tydligare IN–OUT, rutnät efter zoom, nytt spårval, vyn följer efter sista klippet | nedan |
+| 30-clips-fix | COPY/CUT/PASTE/UNDO och B-sidan fungerar (fältplatsen), taktnummer, högre spår, exakt markör, zoom utan dubbletter, röd PUNCH-yta, markerlinjer | nedan |
 
 ## Titta extra på
 
@@ -110,3 +111,12 @@ Rapportera som "steg 23, B-sidan punkt 3".
 3. Zooma helt in och helt ut: markörratten går åt båda hållen direkt.
 4. Spela förbi sista klippet, inzoomat och med hela låten: vyn följer med.
 5. IN–OUT, rutnätet, zoomtexten och valt spår går att läsa på skärmen.
+
+## Steg 30 (börja med ett rent projekt, inte ett som redigerats i steg 29)
+
+1. Sida 2: sätt IN och OUT med SEL, CUT, UNDO, COPY, PASTE: texten i mitten
+   säger vad som hände, klippen ändras, ingen hängning.
+2. B-sidan: vrid ratt 1–3 på ett klipp: samma klipp ändras, inga nya rader.
+3. SNAP 1/16: markören flyttas i sextondelar; läget står nere till höger.
+4. Zooma ut och in: taktnumren, inga dubbla nivåer, markören står kvar.
+5. MARK: gul linje. PUNCH på: röd yta. Spårratten stannar på sista spåret.

@@ -26,7 +26,10 @@ for ch in range(12):
  setting=APP+0xc08+ch*0x30
  check(struct.unpack('<HH',old.mem_read(setting+10,4))==(68,68) and call(old,0x8120234,setting,0x1cf)==0,'S2 reproduces undersized cold array and missing envelope decay on track '+str(ch))
  check(struct.unpack('<HH',u.mem_read(setting+10,4))==(94,112) and [call(u,0x8120234,setting,pid) for pid in IDS]==DEFAULTS,'complete cold M4 application initializer retains all synth defaults on track '+str(ch))
-check(allocations.count(896)==23 and allocations.count(48)==1024,'cold allocation: the twelve track arrays and the 11 other parameter sets at 112 entries (spectral, as combo); 1024 small native arrays stay small')
+check(allocations.count(896)==23 and allocations.count(64)==1024,'cold allocation: the twelve track arrays and the 11 other parameter sets at 112 entries (spectral, as combo); the 1024 takes at 8 (stock 6)')
+takes=[APP+0xef8+i*20 for i in (0,1,500,1023)]
+for a in takes:call(u,0x8120264,a,0x86,480);call(u,0x8120264,a,0x87,0x40000000)
+check(all(call(u,0x8120234,a,0x86)==480 and call(u,0x8120234,a,0x87)==0x40000000 for a in takes),'after the real startup every take holds both clip fields (the second was dropped on the device)')
 # Repeated resets reuse the 88-entry allocations; source parameter buffers do
 # not grow on every project load. Existing smaller arrays upgrade once.
 setting=APP+0xc08;ptr=u32(u,setting+4);before=heap[0]

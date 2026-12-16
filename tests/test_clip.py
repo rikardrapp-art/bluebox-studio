@@ -30,7 +30,7 @@ def machine_with(image):
  u.mem_write(0x24010000,b'\x06')
  for i in range(1024):                             # empty takes (a project load: type 6, empty name)
   a=APP+0xef8+i*20
-  if i<SLOTS:call(u,0x81202b8,a,0x24010000);call(u,0x810523a,a+16)
+  if i<SLOTS:call(u,0x8120202,a,image[0x811e1aa-0x8040000]);call(u,0x81202b8,a,0x24010000);call(u,0x810523a,a+16)
   else:u.mem_write(a,bytes(20));nb=HEAP[0];HEAP[0]+=16;u.mem_write(nb,bytes(16));w32(u,a+16,nb)
  u.opened=0;u.closed=0;u.saves=0
  stub(u,0x810a470,lambda q:setattr(u,'opened',u.opened+1));stub(u,0x810a73c,lambda q:setattr(u,'closed',u.closed+1))

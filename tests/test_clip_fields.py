@@ -18,6 +18,9 @@ d=lambda u,i:0xc0010000+i*28
 check(bytes(old.mem_read(d(old,OFS),28))==bytes(28) and bytes(old.mem_read(d(old,LOOP),28))==bytes(28),'parameter ids 0x86 and 0x87 are unused in stock')
 check([cs(new,u32(new,d(new,i)+24)) for i in (OFS,LOOP)]==[b'trackofs',b'trackloop'] and all(struct.unpack('<H',new.mem_read(d(new,i),2))[0]==i for i in (OFS,LOOP)),'definitions 0x86 / 0x87 with the assets.xml keys trackofs and trackloop')
 del old,new
+imm=lambda image,at:image[at-0x8040000]
+SITES=(0x811e1aa,0x811e2b4,0x8126d22)
+check([imm(stock,x) for x in (0x811e1aa,0x811e2b4)]==[6,6] and stock[0x8126d20-0x8040000:0x8126d24-0x8040000]==bytes.fromhex('4ff00609') and patched[0x8126d20-0x8040000:0x8126d24-0x8040000]==bytes.fromhex('4ff00809') and [imm(patched,x) for x in SITES]==[8]*3,'boot reserves 8 fields per take at all three sites (stock 6: the stock five and one; the second clip field was dropped on the device)')
 def take_set(image):
  u=machine(image);heap=[0xc0010000]
  def alloc(q):

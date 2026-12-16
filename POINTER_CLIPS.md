@@ -277,3 +277,14 @@ från 32 till 24 KB; pcm4 använder 21 KB).
 Tid: kopieringen går i huvudloopen, så skärmen står still medan filen
 skrivs (ungefär som Make WAV, men för hela spåret: några sekunder per
 minut ljud, beroende på kortet).
+
+## Fel på maskinen i steg 12–29, rättat i steg 30
+
+Stock reserverar plats för 6 fält per tagning vid start (0x0811e1aa,
+0x0811e2b4, 0x08126d20). Med `trackofs` och `trackloop` blir det 7, och det
+sista kastades utan fel. Inget klipp blev då märkt som pekarklipp: varje CUT
+gjorde kopior tills UNDO-listan tog slut (128 tagningar), B-sidans rattar
+gjorde ett nytt klipp per klick, och UNDO sparade projektet en gång per
+tagning. Nu 8 platser; `make` ångrar dessutom ett klipp vars fält inte tog.
+Testerna reserverar nu som maskinen. Projekt redigerade i de stegen kan ha
+många skräptagningar i `assets.xml`.

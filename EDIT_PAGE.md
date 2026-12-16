@@ -113,3 +113,15 @@ DUP, SORT, FADE, Clean up. Först spåras B-sidan.
 - **Rattarna fastnade åt ena hållet.** Stockens rattmodell stannar vid 0 och
   vid sitt största värde, och ratt 0 och 1 delar modell. Modellen ställs nu i
   mitten före varje vridning (`knob_steps`).
+
+## Steg 30 (2026-12-16, efter andra testet på maskinen)
+
+- **SNAP 1/8 och 1/16 såg ut som 1/4:** stock ritar markören avrundad till
+  hela slag (0x08130096). Nu `edit_timeline_cursor`, exakt. Markörens läge
+  står nere till höger (takt:slag:sextondel); IN och OUT visar sextondelen när
+  de ligger utanför slaget.
+- **Zoom:** hela låten, sedan bara nivåer som är smalare än låten.
+- **Rattar:** pixelaccelerationen är borta; snabb vridning tar upp till 8
+  SNAP-steg per klick. Spårratten stannar vid projektets antal spår.
+- COPY/CUT/PASTE/UNDO visar vad som hände mitt i tidslinjen (COPIED, CUT,
+  PASTED, UNDONE, NOTHING, STOP FIRST).

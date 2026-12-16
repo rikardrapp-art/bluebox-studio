@@ -23,8 +23,8 @@
  * song, 64, 32, 16, 8, 4 bars; the view follows the play position), 1 moves
  * the cursor by SNAP steps, 2 selects the track (the stock selection, as on
  * the mixer), 3 slides the whole IN-OUT range by SNAP steps, keeping its
- * length. Turning fast moves further in pixels on the screen, the same at
- * every zoom; slowly, one SNAP step. Nothing is forced onto bars.
+ * length. Turning fast takes more SNAP steps per click. Nothing is forced
+ * onto bars.
  *
  * Stock EDIT view (built by 0x08130bbc into the UI root at +0x126000, 0x4538
  * bytes, no room left): three column groups at +0x3188/+0x338c/+0x3590
@@ -55,8 +55,9 @@
 #include <stdint.h>
 #include "loop_params.h"
 #include "markers_m4.h"
-#include "timeline_m4.h"
 #include "clip_params.h"
+static struct edit_state *state(void);
+#include "timeline_m4.h"
 int clip_button(unsigned which,struct clip_copy *cb);   /* clip4, --defsym */
 #define SESSION ((uint8_t *)0x300173d0u)
 #define DIRTY (SESSION[0x73a1])
@@ -113,10 +114,6 @@ static int32_t *tl_rec(void) {
     struct edit_state *s=state();
     return s ? s->rec : 0;
 }
-static uint32_t *tl_label(void) {
-    struct edit_state *s=state();
-    return s ? &s->label : 0;
-}
 static uint32_t *tl_mute_mask(void) {
     struct edit_state *s=state();
     return s ? &s->tl_mute : 0;
@@ -131,16 +128,18 @@ static const uint8_t zoom_bars[ZOOMS]={0,64,32,16,8,4};
 void edit_timeline_range(uint8_t *tl,const int64_t *start,const int64_t *span) {
     struct edit_state *s=state();
     unsigned z=s && s->zoom<ZOOMS ? s->zoom : 0u;
+    tl_rows_fit(tl);
+    if(s)s->whole=(int32_t)clamp_tick(*span);
     if(!z) {                        /* the whole song, and where it plays after its end */
         int64_t w=tl_whole((int32_t)clamp_tick(*span));
-        TL_SET_RANGE(tl,start,&w);
+        tl_set(tl,start,&w);
         return;
     }
     /* a quarter of the view before the play position, from a bar line */
     int32_t pos=(int32_t)clamp_tick(markers_position()),w32=(int32_t)zoom_bars[z]*MK_BAR;
     int32_t f=pos-w32/4;
     int64_t w=w32,from=f<0 ? 0 : f/MK_BAR*MK_BAR;
-    TL_SET_RANGE(tl,&from,&w);
+    tl_set(tl,&from,&w);
 }
 /* Children are in a doubly linked list: first +24 / next +32, which touch
  * follows, and last +28 / previous +36, which drawing follows. The stock
@@ -166,6 +165,12 @@ static void read_t(struct transport *t) {
     T_READ(SESSION,t);
 }
 
+/* IN and OUT off the beat: the sixteenth too (stock shows bar:beat). */
+static void show_value(unsigned column,int64_t at) {
+    char t[16];
+    int32_t p=(int32_t)clamp_tick(at);
+    if(p%MARKERS_BEAT){tl_position(t,p);BUTTON_TEXT(EDIT_VIEW+column+G_VALUE,t);}
+}
 static void edit_show(void) {
     if(!button(0))return;
     static const char *const names[SNAP_COUNT]={"BAR","1/4","1/8","1/16","OFF"};
@@ -173,6 +178,9 @@ static void edit_show(void) {
     BUTTON_STATE(button(B_LOOP),loop_is_on());
     BUTTON_STATE(button(B_PUNCH),SESSION[0x7401] || SESSION[0x7402]);
     BUTTON_TEXT(button(B_SNAP),names[snap()]);
+    struct transport t;
+    read_t(&t);
+    show_value(COL_IN,t.in);show_value(COL_OUT,t.out);
 }
 
 /* Show page 1 or 2: link the page's controls, unlink the other's. */
@@ -365,7 +373,9 @@ int edit_page_event(uint8_t *view,const uint8_t *ev) {
         break;
     }
     case B_COPY: case B_CUT: case B_PASTE: case B_UNDO:
-        if(clip_button(id-EV_FIRST-B_COPY,&state()->copy))EDIT_REFRESH(view);
+        if(SESSION[0x7408] || SESSION[0x73d7])tl_say(TL_MSG_STOP);
+        else if(clip_button(id-EV_FIRST-B_COPY,&state()->copy)){EDIT_REFRESH(view);tl_say(TL_MSG_COPY+(id-EV_FIRST-B_COPY));}
+        else tl_say(TL_MSG_NOTHING);
         break;
     case B_SNAP: {
         void *set=loop_transport_set();
@@ -413,33 +423,9 @@ static float turn_speed(struct edit_state *s,int raw) {
     s->turn_last=now;s->turn_dir=dir;s->turn_rate=rate;
     return rate;
 }
-/* Acceleration on the screen, not in time: the speed picks how many pixels
- * one click moves (0 below 1.5 units/ms, then rising with the square of the
- * speed, at most 48 px, a sixth of the timeline), and the zoom turns pixels
- * into ticks, so a turn feels the same at every zoom. A slow turn, or a
- * click smaller than the grid, moves one SNAP step; faster moves land on
- * the SNAP grid. */
-#define PX_MAX 48.f
-static float click_px(float rate) {
-    if(rate<1.5f)return 0.f;
-    float p=.75f*(rate-1.f)*(rate-1.f);
-    return p>PX_MAX ? PX_MAX : p;
-}
-static int64_t knob_move(int64_t from,int dir,int clicks,unsigned sn,float px) {
-    struct tl_geo g;
-    int32_t grid=markers_grid(sn),fine=grid ? grid : MK_FINE;
-    float ticks=px>0.f && tl_geo(EDIT_VIEW+TL_OFFSET,&g) ? px*(float)g.span/(float)g.width : 0.f;
-    if(ticks<=(float)fine) {         /* slow: one grid step per click */
-        for(;clicks;clicks--)from=markers_snap_step(from,dir,sn);
-        return from;
-    }
-    float m=(float)clicks*ticks;
-    int32_t by=m>(float)0x3fffffff ? 0x3fffffff : (int32_t)m;      /* ticks fit 32 bits */
-    int64_t to=from+(int64_t)dir*by;
-    if(grid)to=markers_round(to,sn);
-    if(dir>0 ? to<=from : to>=from)to=markers_snap_step(from,dir,sn);
-    return to<0 ? 0 : to;
-}
+/* SNAP steps per click: one when slow, up to 8 when fast, the same at every
+ * zoom. */
+static int turn_steps(float rate) {return rate<1.5f ? 1 : rate<3.f ? 2 : rate<5.f ? 4 : 8;}
 /* Knob 3: the cursor to the next (or previous) point, one per click: the
  * song start, IN, OUT, the markers and the edges of the active takes on the
  * selected track. */
@@ -489,27 +475,31 @@ static void knob(uint8_t *view,unsigned k,int delta) {
     int dir=d>0 ? 1 : -1;
     struct edit_state *s=state();
     if(k==0u) {
+        /* the whole song, then only widths below it: a short song in "64
+         * bars" looked wider than the whole song */
         int z=(int)s->zoom+dir;
+        while(z>0 && z<(int)ZOOMS && (int32_t)zoom_bars[z]*MK_BAR>=s->whole)z+=dir;
         if(z<0 || z>=(int)ZOOMS)return;
         s->zoom=(uint32_t)z;
-        s->label=(UI_NOW+TL_LABEL_MS)|1u;       /* the timeline shows the new width a moment */
+        tl_say((unsigned)z);                    /* the timeline shows the new width a moment */
         EDIT_REFRESH(view);
         return;
     }
     if(k==2u) {                     /* track, one per step, no acceleration */
         int tr=(int)TL_SELECTED+d;
-        tr=tr<0 ? 0 : tr>=(int)CLIP_TRACKS ? (int)CLIP_TRACKS-1 : tr;
+        int n=*(const int32_t *)(view+TL_OFFSET+TL_ROWS);     /* the tracks the project has */
+        if(n<1 || n>(int)CLIP_TRACKS)n=(int)CLIP_TRACKS;
+        tr=tr<0 ? 0 : tr>=n ? n-1 : tr;
         uint16_t ch=(uint16_t)tr;
         if(ch!=TL_SELECTED){TL_SELECT(SESSION,&ch);tl_redraw(view+TL_OFFSET);}
         return;
     }
     unsigned sn=snap();
-    float px=click_px(turn_speed(s,delta));
-    int clicks=d*dir;
+    int clicks=d*dir,steps=turn_steps(turn_speed(s,delta));
     struct transport t;
     read_t(&t);
     if(SESSION[0x7408])t.cursor=markers_position();   /* playing: from where it plays */
-    if(k==1u)t.cursor=knob_move(t.cursor,dir,clicks,sn,px);
+    if(k==1u)for(clicks*=steps;clicks;clicks--)t.cursor=markers_snap_step(t.cursor,dir,sn);
     else for(;clicks;clicks--)t.cursor=hop(t.cursor,dir);
     T_WRITE(SESSION,&t);
 }

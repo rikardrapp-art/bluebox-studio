@@ -54,5 +54,6 @@ enum {CLIP_B_COPY,CLIP_B_CUT,CLIP_B_PASTE,CLIP_B_UNDO,CLIP_B_COUNT};
 struct edit_state {uint32_t page;char play_title[32];struct clip_copy copy;struct clip_store *store;
     uint32_t zoom,turn_last;int32_t turn_dir;float turn_rate;uint32_t tl_mute;
     int32_t rec[3];     /* timeline while recording: start, last x drawn, on */
-    uint32_t label;};   /* zoom label on the timeline until this time (ms); 0: none */
+    uint32_t label,message;  /* a word on the timeline until this time (ms, 0: none): TL_MSG_* or the zoom */
+    int32_t whole,shown;};   /* ticks of the whole song view; the cursor position written out */
 #endif
