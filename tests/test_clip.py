@@ -39,9 +39,9 @@ def machine_with(image):
  u.sent=[];stub(u,0x8108784,lambda q:u.sent.append((q.reg_read(UC_ARM_REG_R1),q.reg_read(UC_ARM_REG_R2),q.reg_read(UC_ARM_REG_R3))))
  u.mem_write(0x24010000,b'\x07');call(u,0x81202b8,APP+0xee8,0x24010000);call(u,0x8120264,APP+0xee8,0x165,3);u.mem_write(0x24010000,b'\x06')
  # EDIT page block: buttons, then struct edit_state {page, title[32], copy(24), store*}
- blk=HEAP[0];HEAP[0]+=11*160+96;w32(u,LINE+12,blk)
- st=HEAP[0];HEAP[0]+=16384;u.mem_write(st,struct.pack('<I',0x50494c43)+bytes(16380))
- w32(u,blk+1760+64,st);u.store=st
+ blk=HEAP[0];HEAP[0]+=12*160+96;w32(u,LINE+12,blk)
+ st=HEAP[0];HEAP[0]+=32768;u.mem_write(st,struct.pack('<I',0x50494c43)+bytes(32764))
+ w32(u,blk+1920+64,st);u.store=st
  u.name='Proj'
  stub(u,0x8122458,lambda q:q.mem_write(q.reg_read(UC_ARM_REG_R1),u.name.encode()+b'\0'))
  return u
@@ -126,4 +126,24 @@ first=(press(u,CUT),takes(u,0));again=(press(u,CUT),takes(u,0));transport(u,10*B
 check(first[0]==1 and again==(0,first[1]) and pasted==1 and (10.0,12.0) in [(x[1],x[2]) for x in takes(u,0)],'CUT twice: the second does nothing (NOTHING), PASTE still has the first')
 press(u,UNDO);back=press(u,UNDO);transport(u,0,2*BAR,4*BAR)
 check(back==1 and press(u,CUT)==1 and takes(u,0)==first[1],'CUT, UNDO, CUT on the same range: cut again')
+# SPLIT at the cursor: the piece stays where it is and sounds the same
+SPLIT=4
+u=machine_with(patched);take(u,0,0,0,8*BAR,1,'T1.WAV');select(u,0);transport(u,3*BAR,0,0)
+done=press(u,SPLIT);got=[x[:6] for x in takes(u,0)]
+check(done==1 and got==[('T1.WAV',0,3,0,0,True),('T1.WAV',3,8,3,0,True)] and get(u,0,0x16d)==0 and build(u,0)==[(0,3,0),(3,8,3)],'SPLIT a recorded take at bar 4: two clips, the second from bar 4 of the file; the recording is kept, off: '+str(got))
+check(press(u,SPLIT)==0 and [x[:6] for x in takes(u,0)]==got,'on a split already: nothing')
+transport(u,5*BAR,0,0);press(u,SPLIT);transport(u,0,3*BAR,5*BAR)
+check(press(u,CUT)==1 and [x[1:4] for x in takes(u,0)]==[(0,3,0),(5,8,5)],'SPLIT again, the piece between as IN-OUT, CUT: it is gone, the rest untouched')
+for _ in range(3):press(u,UNDO)
+check(takes(u,0)==[('T1.WAV',0,8,0,0,False,1)],'three UNDOs: the recording as it was: '+str(takes(u,0)))
+transport(u,20*BAR,0,0);check(press(u,SPLIT)==0,'SPLIT where nothing plays: nothing')
+select(u,2);take(u,3,2,8*BAR,12*BAR,10,'T3.WAV',ofs=2*BAR,loop=PTR|BAR);before=build(u,2)
+transport(u,10*BAR,0,0);press(u,SPLIT)
+check([x[:5] for x in takes(u,2)]==[('T3.WAV',8,10,2,1),('T3.WAV',10,12,2,1)] and build(u,2)==before,'a looping clip on a lap: two looping clips, the same sound')
+press(u,UNDO);transport(u,9*BAR+BAR//2,0,0);press(u,SPLIT);got=[x[:5] for x in takes(u,2)]
+check(got==[('T3.WAV',8,9.5,2,1),('T3.WAV',9.5,10,2.5,0),('T3.WAV',10,12,2,1)] and build(u,2)==[(8,9,2),(9,9.5,2),(9.5,10,2.5),(10,11,2),(11,12,2)],'inside a lap: the rest of the lap is a piece of its own, the same sound: '+str(got))
+press(u,UNDO)
+take(u,4,0,2*BAR,4*BAR,9,'T9.WAV');select(u,0);transport(u,3*BAR,0,0);press(u,SPLIT)
+check(sorted(x[:3] for x in takes(u,0))==[('T1.WAV',0,8),('T9.WAV',2,3),('T9.WAV',3,4)],'takes over each other: only the one that is heard is split')
+u.mem_write(APP+0x7408,b'\1');check(press(u,SPLIT)==0,'nothing while playing');u.mem_write(APP+0x7408,b'\0')
 print(H.checks,'pointer clip checks passed; sound at clip edges and the B page need hardware.')

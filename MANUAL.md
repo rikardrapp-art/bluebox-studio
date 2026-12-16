@@ -531,16 +531,18 @@ word-sized bursts instead of byte by byte. The audio is bit-identical.
 ## EDIT: range, loop and markers
 
 ```
-  PLAY FROM  |     IN    S     OUT          SNAP   |     IN    S     OUT
- [  9:1   ]  | [ 17:1 ] [E] [ 25:1 ]      [ BAR ]  | [ 17:1 ] [E] [ 25:1 ]
- [ Enable ]  | [ PUNCH ]    [ LOOP  ]     [UNDO][COPY][ CUT ][PASTE]
+    START    |     IN    S     OUT          SNAP   |     IN    S     OUT
+ [        ]  | [ 17:1 ] [E] [ 25:1 ]      [ BAR ]  | [ 17:1 ] [E] [ 25:1 ]
+ [  9:1   ]  | [ PUNCH ]    [ LOOP  ]     [SPLIT][COPY][CUT][PASTE][UNDO]
  [   <    ] [   MARK   ] [   >    ]      [   <   ] [  MARK  ] [   >   ]
         page 1                                   page 2 (A switches)
 ```
 
 - **IN / OUT** (the stock Punch In / Out) is one range: PUNCH records only
   inside it, LOOP plays it over and over, COPY and CUT use it.
-- **Tap a time** (PLAY FROM, IN or OUT) to set it to where the play position
+- **START** plays from a point instead of the cursor: tap it to set it to the
+  play position (green flag on the timeline), tap it there again for OFF.
+- **Tap a time** (IN or OUT) to set it to where the play position
   is, on the SNAP grid (playing or stopped). No time entry box.
 - **SEL** (between IN and OUT) sets IN and OUT to the edges of the take you
   hear at the play position on the selected track.
@@ -565,6 +567,9 @@ word-sized bursts instead of byte by byte. The audio is bit-identical.
   happens at the next bar line and keeps the place in the bar, so the beat
   runs on; < goes to the marker before the bar you are in.
 - **A** on EDIT switches between page 1 and page 2.
+- Page 2: **SPLIT** divides the clip heard at the cursor on the selected
+  track there; it sounds the same. SPLIT at both ends of a part, the cursor
+  on it, **SEL** (it turns cyan) and CUT takes it away.
 - Page 2 also has **COPY**, **CUT**, **PASTE** and **UNDO** for the selected
   track (choose it on the mixer; white lines on the timeline), stopped only:
   COPY remembers what the track plays in IN–OUT, CUT removes IN–OUT and
@@ -577,18 +582,14 @@ word-sized bursts instead of byte by byte. The audio is bit-identical.
   is written to the WAV files (the file stays until no clip uses it). Clips
   are saved with the project like takes. Edit points crossfade over about
   5 ms (stock playback), so they do not click.
-- **B (Edit Configuration)** lists the takes per track. Clips stand indented
-  under their file in their own colour (cyan), with where they play
-  (`9:1-13:1`) and their laps (`x4`); while playing, what is heard is white.
-  With a row selected and the transport stopped, knob 1 moves its start
-  and knob 2 its end (the sound stays in place, more or less of the file
-  shows; a looping clip's start goes by whole laps), knob 3 moves the whole
-  clip (by SNAP); knob 0 selects rows as stock. **−** and **+** in the
-  button bar between File and Learn set the laps; the value between them
-  shows them (`x4`). On a recorded take the knobs turn it off and work on a clip of
-  it. With that take's row
-  selected again the knobs go to its clip. **File → Mark** lets you tap
-  several rows (`*`, pink; the File button counts them); Remove and Delete
+- **B (Edit Configuration)** lists the takes per track: where each plays and
+  its laps first (`9:1-13:1 x4`), then its file. What is heard now is white;
+  stopped, that is what is at the cursor. What does not play is grey.
+  The list is by start time. A recording that its clips have replaced is not
+  listed; it is again when the last of its clips is gone, until you delete
+  it. What lies inside IN–OUT on the selected track is cyan, here and on the
+  timeline. Takes are changed on EDIT. **File → Mark** lets you tap
+  several rows (`*`, purple; the File button counts them); Remove and Delete
   then take all of them, Mark again ends it. Remove takes the row out of the
   song and keeps the file, with UNDO; Delete also deletes the file. Delete
   on a recorded take that clips still play only turns it off (row and file

@@ -3,10 +3,14 @@
  * calls edit_page_flip through LOOP_LINE->spare[0]).
  *
  * Page 1:
- *   PLAY FROM  ┃      IN    S     OUT
- *   [ 9:1  ]   ┃  [ 17:1 ] [E] [ 25:1 ]
- *   [Enable]   ┃  [ PUNCH ]     [ LOOP  ]
+ *   START      ┃      IN    S     OUT
+ *   [      ]   ┃  [ 17:1 ] [E] [ 25:1 ]
+ *   [ 9:1  ]   ┃  [ PUNCH ]     [ LOOP  ]
  *   [  <   ]   [   MARK   ]     [   >   ]
+ *
+ * START is the stock PLAY FROM with its Enable in one button: a tap sets it to
+ * the play position and turns it on, a tap with the position already there
+ * turns it off ("OFF"). Green flag on the timeline.
  *
  * IN and OUT are the stock PUNCH IN / PUNCH OUT points: one range that
  * PUNCH, LOOP and the edits use. PUNCH sets both stock punch enables; LOOP is
@@ -43,10 +47,10 @@
  *
  *   SNAP       ┃      IN            OUT
  *   [ 1/16 ]   ┃  [ 17:1  ]     [ 25:1  ]
- *   [ UNDO ]   ┃  [COPY] [ CUT ] [PASTE]
+ *   [SPLIT] [COPY] [ CUT ] [PASTE] [UNDO]
  *   [  <   ]   [   MARK   ]     [   >   ]
  *
- * COPY, CUT, PASTE and UNDO act on the selected track (clip_m4.c, POINTER_CLIPS.md).
+ * SPLIT (at the play position), COPY, CUT, PASTE and UNDO act on the selected track (clip_m4.c, POINTER_CLIPS.md).
  *
  * SNAP (Bar, 1/4, 1/8, 1/16, Off; project setting 0x180) is the grid of
  * both pages (knobs, taps, MARK); tap it to step it. Off: exact, knobs step
@@ -69,7 +73,7 @@ int clip_button(unsigned which,struct clip_copy *cb);   /* clip4, --defsym */
 #define V_BUSY 0x4537u
 #define EV_BUTTON 2u
 #define EV_KNOB 50u
-enum {B_LOOP,B_PUNCH,B_PREV,B_MARK,B_NEXT,B_SEL,B_SNAP,B_COPY,B_CUT,B_PASTE,B_UNDO,B_COUNT};
+enum {B_LOOP,B_PUNCH,B_PREV,B_MARK,B_NEXT,B_SEL,B_SNAP,B_COPY,B_CUT,B_PASTE,B_UNDO,B_SPLIT,B_COUNT};
 #define B_PAGE2 B_SNAP            /* from here on: page 2 only */
 #define EV_PLAY_VALUE 0x170u      /* stock value buttons: PLAY FROM, IN, OUT */
 #define EV_OUT_VALUE  0x172u
@@ -182,23 +186,27 @@ static void edit_show(void) {
     struct transport t;
     read_t(&t);
     show_value(COL_IN,t.in);show_value(COL_OUT,t.out);
+    char v[16];
+    tl_position(v,(int32_t)clamp_tick(t.play_from));
+    BUTTON_TEXT(EDIT_VIEW+COL_PLAY+G_VALUE,t.play_on ? v : "OFF");
+    BUTTON_STATE(EDIT_VIEW+COL_PLAY+G_VALUE,t.play_on!=0);
 }
 
 /* Show page 1 or 2: link the page's controls, unlink the other's. */
 static void set_page(uint8_t *view,unsigned page) {
     struct edit_state *s=state();
     if(!s)return;
-    uint8_t *pv=view+COL_PLAY+G_VALUE,*pe=view+COL_PLAY+G_ENABLE;
+    uint8_t *pv=view+COL_PLAY+G_VALUE;
     if(page==2u) {
-        unlink(view+COL_PLAY,pv);unlink(view+COL_PLAY,pe);
+        unlink(view+COL_PLAY,pv);
         unlink(view,button(B_PUNCH));unlink(view,button(B_LOOP));
         for(unsigned i=B_PAGE2;i<B_COUNT;i++)link(view,button(i));
         LABEL_TEXT(view+COL_PLAY+G_TITLE,"SNAP");
     } else {
-        link(view+COL_PLAY,pe);link(view+COL_PLAY,pv);
+        link(view+COL_PLAY,pv);
         link(view,button(B_PUNCH));link(view,button(B_LOOP));
         for(unsigned i=B_PAGE2;i<B_COUNT;i++)unlink(view,button(i));
-        LABEL_TEXT(view+COL_PLAY+G_TITLE,s->play_title);
+        LABEL_TEXT(view+COL_PLAY+G_TITLE,"START");
     }
     s->page=page;
 }
@@ -215,7 +223,7 @@ void edit_page_flip(void) {
 }
 
 void *edit_page_build(uint8_t *view) {
-    static const char *const text[B_COUNT]={"LOOP","PUNCH","<","MARK",">","SEL","BAR","COPY","CUT","PASTE","UNDO"};
+    static const char *const text[B_COUNT]={"LOOP","PUNCH","<","MARK",">","SEL","BAR","COPY","CUT","PASTE","UNDO","SPLIT"};
     LOOP_LINE->ui_button=0;
     LOOP_LINE->spare[0]=0;
     STOCK_BUILD(view);
@@ -230,20 +238,20 @@ void *edit_page_build(uint8_t *view) {
         BUTTON_TEXT(x,text[i]);
         *(uint32_t *)(x+BUTTON_ID)=EV_FIRST+i;
     }
+    unlink(view+COL_PLAY,view+COL_PLAY+G_ENABLE);
     unlink(view+COL_IN,view+COL_IN+G_ENABLE);
     unlink(view+COL_OUT,view+COL_OUT+G_ENABLE);
+    LABEL_TEXT(view+COL_PLAY+G_TITLE,"START");
     LABEL_TEXT(view+COL_IN+G_TITLE,"IN");
     LABEL_TEXT(view+COL_OUT+G_TITLE,"OUT");
     struct edit_state *s=(struct edit_state *)(b+B_COUNT*BUTTON_BYTES);
     struct clip_store *cs=(struct clip_store *)ALLOC(sizeof(struct clip_store),1);   /* SDRAM */
     if(cs) {
-        cs->magic=CLIP_MAGIC;cs->project[0]=0;cs->board_n=cs->group=cs->undo_n=cs->names_n=cs->touched=cs->b_view=cs->b_page=cs->b_last=cs->k_time=0;cs->k_asset=cs->k_knob=0xffffffffu;cs->b_rep=0;cs->wav_buf=0;cs->hold=cs->only=cs->mark_on=cs->mark_knob=0;
+        cs->magic=CLIP_MAGIC;cs->project[0]=0;cs->board_n=cs->group=cs->undo_n=cs->names_n=cs->touched=cs->b_view=cs->b_page=cs->b_last=cs->b_range=0;cs->wav_buf=0;cs->hold=cs->only=cs->mark_on=cs->mark_knob=0;
         for(unsigned n=0;n<32u;n++)cs->marks[n]=0;
         for(unsigned t=0;t<CLIP_TRACKS;t++)cs->b_heard[t]=CLIP_NONE;
         s->store=cs;
     }
-    const char *pt=(const char *)(view+COL_PLAY+G_TITLE+0x31);
-    for(unsigned i=0;i<31u && pt[i];i++)s->play_title[i]=pt[i];
     s->page=1;
     for(unsigned i=B_PAGE2;i<B_COUNT;i++)unlink(view,b+i*BUTTON_BYTES);
     LOOP_LINE->ui_button=(uint32_t)b;
@@ -270,23 +278,25 @@ void edit_page_layout(uint8_t *view) {
     /* SEL: 40 px wide between the IN and OUT values, over the value row and
      * the titles (about 9 x 13 mm to touch); the values give up 20 px each */
     int ws=SEL_W/2;
-    r[0]=xp;r[1]=y1;r[2]=wp;r[3]=h1;BUTTON_RECT(view+COL_PLAY+G_VALUE,r);
+    r[0]=xp;r[1]=y2;r[2]=wp;r[3]=h+1+h1;BUTTON_RECT(view+COL_PLAY+G_VALUE,r);   /* START: two rows */
+    r[1]=y1;r[3]=h1;
     r[0]=xi;r[2]=wi-ws;BUTTON_RECT(view+COL_IN+G_VALUE,r);
     r[0]=xo+ws;r[2]=wo-ws;BUTTON_RECT(view+COL_OUT+G_VALUE,r);
     r[0]=xi+wi-ws+1;r[2]=xo+ws-1-r[0];r[3]=title[1]+title[3]-y1;BUTTON_RECT(button(B_SEL),r);   /* 1 px gaps */
-    r[0]=xp;r[1]=y2;r[2]=wp;r[3]=h;BUTTON_RECT(view+COL_PLAY+G_ENABLE,r);
     r[0]=xi;r[1]=y2;r[2]=wi;r[3]=h;BUTTON_RECT(button(B_PUNCH),r);
     r[0]=xo;r[1]=y2;r[2]=wo;r[3]=h;BUTTON_RECT(button(B_LOOP),r);
     r[0]=xp;r[1]=y3;r[2]=wp;r[3]=h;BUTTON_RECT(button(B_PREV),r);
     r[0]=xi;r[1]=y3;r[2]=wi;r[3]=h;BUTTON_RECT(button(B_MARK),r);
     r[0]=xo;r[1]=y3;r[2]=wo;r[3]=h;BUTTON_RECT(button(B_NEXT),r);
     r[0]=xp;r[1]=y1;r[2]=wp;r[3]=h1;BUTTON_RECT(button(B_SNAP),r);
-    r[0]=xp;r[1]=y2;r[2]=wp;r[3]=h;BUTTON_RECT(button(B_UNDO),r);
-    int wr=xo+wo-xi,w3=(wr-2)/3;                 /* COPY CUT PASTE across IN and OUT */
-    r[1]=y2;r[3]=h;
-    r[0]=xi;r[2]=w3;BUTTON_RECT(button(B_COPY),r);
-    r[0]=xi+w3+1;BUTTON_RECT(button(B_CUT),r);
-    r[0]=xi+2*w3+2;r[2]=xo+wo-r[0];BUTTON_RECT(button(B_PASTE),r);
+    /* over the whole width (290 px), as wide as the words need (12 px a letter) */
+    static const uint8_t row[5][2]={{B_SPLIT,64},{B_COPY,54},{B_CUT,46},{B_PASTE,64},{B_UNDO,0}};
+    r[0]=xp;r[1]=y2;r[3]=h;
+    for(unsigned i=0;i<5u;i++) {
+        r[2]=i<4u ? row[i][1] : xo+wo-r[0];
+        BUTTON_RECT(button(row[i][0]),r);
+        r[0]+=r[2]+1;
+    }
 }
 
 /* SEL: IN and OUT on the edges of the take heard at the play position on
@@ -352,7 +362,10 @@ int edit_page_event(uint8_t *view,const uint8_t *ev) {
         struct transport t;
         read_t(&t);
         int64_t at=markers_round(markers_position(),snap());
-        if(id==EV_PLAY_VALUE)t.play_from=at;
+        if(id==EV_PLAY_VALUE) {     /* START: there and on; already there: off */
+            t.play_on=!(t.play_on && t.play_from==at);
+            if(t.play_on)t.play_from=at;
+        }
         else if(id==EV_OUT_VALUE)t.out=at;
         else t.in=at;
         T_WRITE(SESSION,&t);
@@ -374,7 +387,7 @@ int edit_page_event(uint8_t *view,const uint8_t *ev) {
         T_WRITE(SESSION,&t);
         break;
     }
-    case B_COPY: case B_CUT: case B_PASTE: case B_UNDO:
+    case B_COPY: case B_CUT: case B_PASTE: case B_UNDO: case B_SPLIT:
         if(SESSION[0x7408] || SESSION[0x73d7])tl_say(TL_MSG_STOP);
         else if(clip_button(id-EV_FIRST-B_COPY,&state()->copy)){EDIT_REFRESH(view);tl_say(TL_MSG_COPY+(id-EV_FIRST-B_COPY));}
         else tl_say(TL_MSG_NOTHING);

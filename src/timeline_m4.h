@@ -21,6 +21,7 @@
  * Drawn after the stock picture (draw slot 1, 0x0814b950):
  * - the IN-OUT range: a 3 px band along the top and 2 px lines at IN and OUT,
  *   cyan while LOOP is on, red while PUNCH is on, light grey otherwise;
+ * - START while it is on: a green line with a flag at the foot;
  * - for a moment after a zoom, its width in bars;
  * - markers: a yellow line with a flag at the top with the marker's number
  *   (1..8 from left to right);
@@ -54,6 +55,7 @@
 #define C_LIGHT 22u       /* aaaaaa */
 #define C_DIM 25u         /* 2b2b2b */
 #define C_LINE 1u         /* 56565a, the stock grid */
+#define C_GREEN 11u       /* 22bb22 */
 #define C_RANGE 16u       /* 444444 */
 #define C_RANGE_LOOP 26u  /* 046b7a */
 #define C_RANGE_PUNCH 21u /* bb2222 */
@@ -98,7 +100,6 @@ TL_SEC static void tl_position(char *p,int32_t t) {
     p=tl_number(p,t%MK_BAR/MARKERS_BEAT+1);
     if(t%MARKERS_BEAT){*p++=':';tl_number(p,t%MARKERS_BEAT/(MARKERS_BEAT/4)+1);}
 }
-struct tl_geo {int x0,width,top,bottom,start,span,rows,row_h;};
 static int tl_geo(const uint8_t *tl,struct tl_geo *g) {
     const int *r=(const int *)(tl+4);
     int64_t start=*(const int64_t *)(tl+TL_START),span=*(const int64_t *)(tl+TL_SPAN);
@@ -123,7 +124,7 @@ static int tl_row_y(const struct tl_geo *g,int i) {return g->top-(i+1)*(g->row_h
 static uint32_t *tl_mute_mask(void);
 static unsigned tl_zoomed(void);
 static int32_t *tl_rec(void);
-TL_SEC static uint32_t tl_sync(uint8_t *tl) {
+TL_SEC static void tl_sync(uint8_t *tl) {
     int rows=*(const int *)(tl+TL_ROWS);
     uint32_t *mask=tl_mute_mask(),m=0;
     for(int i=0;i<rows && i<12;i++) {
@@ -133,7 +134,6 @@ TL_SEC static uint32_t tl_sync(uint8_t *tl) {
         if(tl[TL_ARM+i]!=arm){tl[TL_ARM+i]=arm;tl_redraw(tl);}
     }
     if(mask && *mask!=m){*mask=m;tl_redraw(tl);}
-    return m;
 }
 /* Zoomed in, the view follows the play position (or the cursor, stopped):
  * when it leaves the view or passes 7/8 of it, the view jumps so that it
@@ -235,7 +235,12 @@ static int tl_punch_on(void) {return MK_SESSION[0x7401] || MK_SESSION[0x7402];}
  * first; the cursor and the frames of the takes) with only ctx[1]. Stock comes
  * here in both. The ground belongs to the lower one: in the upper it hid the
  * takes' fill and all that edit_timeline_draw adds (steps 29-34). */
-#define TL_CHILDREN ((void (*)(uint8_t *,uint8_t *))0x0813a1f9u)
+void clip_paint(void *surface,const struct tl_geo *g,uint32_t muted);   /* clip4, --defsym */
+/* The children here in place of the stock loop: the cursor and the timeline's
+ * frame; clip_paint draws the takes instead of the stock boxes. */
+static void tl_child(uint8_t *child,uint8_t *ctx) {
+    if(!child[0x30])(*(void (***)(uint8_t *,uint8_t *))child)[1](child,ctx);
+}
 TL_SEC void edit_timeline_under(uint8_t *tl,uint8_t *ctx) {
     struct tl_geo g;
     if(ctx[0] && tl_geo(tl,&g)) {
@@ -275,14 +280,17 @@ TL_SEC void edit_timeline_under(uint8_t *tl,uint8_t *ctx) {
             }
             else tl_rect(surface,g.x0-7,y,4,g.row_h,tl[TL_ARM+i] ? C_RED : C_GREY);
         }
+        uint32_t *muted=tl_mute_mask();
+        clip_paint(surface,&g,muted ? *muted : 0u);
     }
-    TL_CHILDREN(tl,ctx);
+    tl_child(tl+0x3078u,ctx);
+    tl_child(tl+0x3038u,ctx);
 }
 /* A word in the middle for TL_LABEL_MS: the width after a zoom, or what COPY,
  * CUT, PASTE or UNDO did. */
 #define TL_LABEL_MS 1200u
 #define TL_NOW (*(volatile uint32_t *)0x3001eb3cu)
-enum {TL_MSG_COPY=6,TL_MSG_CUT,TL_MSG_PASTE,TL_MSG_UNDO,TL_MSG_STOP,TL_MSG_NOTHING,TL_MSG_COUNT};
+enum {TL_MSG_COPY=6,TL_MSG_CUT,TL_MSG_PASTE,TL_MSG_UNDO,TL_MSG_SPLIT,TL_MSG_STOP,TL_MSG_NOTHING,TL_MSG_COUNT};
 static void tl_say(unsigned message) {
     struct edit_state *s=state();
     if(!s)return;
@@ -290,7 +298,7 @@ static void tl_say(unsigned message) {
 }
 TL_SEC static void tl_label_draw(const struct tl_geo *g,void *surface,unsigned message) {
     static const char *const names[TL_MSG_COUNT]={"ALL","64 BARS","32 BARS","16 BARS","8 BARS","4 BARS",
-        "COPIED","CUT","PASTED","UNDONE","STOP FIRST","NOTHING"};
+        "COPIED","CUT","PASTED","UNDONE","SPLIT","STOP FIRST","NOTHING"};
     const char *t=names[message<TL_MSG_COUNT ? message : 0u];
     int n=0;
     while(t[n])n++;
@@ -321,7 +329,7 @@ TL_SEC void edit_timeline_draw(uint8_t *tl,uint8_t *ctx) {
     struct tl_geo g0;
     int32_t ra=0,rb=0;
     int rec=tl_recording(tl,tl_geo(tl,&g0) ? &g0 : 0,&ra,&rb);
-    uint32_t muted=tl_sync(tl);
+    tl_sync(tl);
     int dirty=ctx[0];
     TL_DRAW(tl,ctx);
     struct tl_geo g;
@@ -351,21 +359,6 @@ TL_SEC void edit_timeline_draw(uint8_t *tl,uint8_t *ctx) {
             tl_rect(surface,foot,g.bottom,6,2,C_LIGHT);
         }
     }
-    /* markers: numbered from left to right */
-    int32_t beats[MARKERS_MAX];
-    markers_read(beats);
-    for(unsigned i=0;i<MARKERS_MAX;i++) {
-        if(beats[i]<0)continue;
-        unsigned n=0;
-        for(unsigned k=0;k<MARKERS_MAX;k++)
-            if(beats[k]>=0 && (beats[k]<beats[i] || (beats[k]==beats[i] && k<i)))n++;
-        int x=tl_x(&g,(int64_t)beats[i]*MARKERS_BEAT);
-        if(x<0)continue;
-        tl_rect(surface,x,g.bottom,1,h,C_YELLOW);
-        tl_rect(surface,x,g.top-8,7,9,C_YELLOW);           /* flag: 7 x 9 */
-        char t[2]={(char)('1'+n),0};
-        tl_text(surface,x+2,g.top-6,t,1,C_BLACK);
-    }
     /* bottom right, on the ruler: the cursor (stopped) and SNAP */
     {
         void *set=loop_transport_set();
@@ -382,39 +375,36 @@ TL_SEC void edit_timeline_draw(uint8_t *tl,uint8_t *ctx) {
         if(n)tl_text(surface,x+2,g.bottom+1,t,1,C_YELLOW);
         tl_text(surface,x+w-m*4,g.bottom+1,name,1,C_WHITE);
     }
-    /* looping clips: a black line across the row at each lap (every k-th
-     * when laps are closer than 3 px) */
-    for(unsigned i=0;i<1024u;i++) {
-        uint8_t *a=MK_SESSION+0xef8u+i*20u;
-        const char *f=*(const char *const *)(a+16);
-        if(!f || !f[0] || !MK_GET(a,0x16du))continue;
-        int32_t len=MK_GET(a,0x87u)&0x3fffffff,st=MK_GET(a,0x166u),e=MK_GET(a,0x167u),t=MK_GET(a,0x164u);
-        if(len<=0 || e-st<=len || t<0 || t>=g.rows)continue;
-        int32_t k=(int32_t)(3.0f*(float)g.span/((float)len*(float)g.width))+1;
-        int y=tl_row_y(&g,t);
-        for(int32_t p=st+k*len;p<e;p+=k*len) {
-            int x=tl_x(&g,p);
-            if(x>=0)tl_rect(surface,x,y,1,g.row_h,C_BLACK);
-        }
-    }
-    /* muted tracks: their takes grey instead of pink */
-    for(unsigned i=0;i<1024u;i++) {
-        uint8_t *a=MK_SESSION+0xef8u+i*20u;
-        const char *f=*(const char *const *)(a+16);
-        if(!f || !f[0] || !MK_GET(a,0x16du))continue;
-        int32_t st=MK_GET(a,0x166u),e=MK_GET(a,0x167u),t=MK_GET(a,0x164u);
-        if(t<0 || t>=g.rows || t>=12 || !(muted>>t&1u) || e<=st)continue;
-        if(e<=g.start || st>=g.start+g.span)continue;
-        int xa=st<g.start ? g.x0 : tl_x(&g,st),xb=tl_x(&g,e);
-        if(xb<0)xb=g.x0+g.width;
-        tl_rect(surface,xa,tl_row_y(&g,t),xb-xa+1,g.row_h,C_GREY);
-    }
     /* the take being recorded */
     if(rec && rb>g.start && ra<g.start+g.span) {
         int xa=ra<g.start ? g.x0 : tl_x(&g,ra),xb=tl_x(&g,rb);
         if(xb<0)xb=g.x0+g.width;
         for(int i=0;i<g.rows && i<12;i++)
             if(tl[TL_ARM+i])tl_rect(surface,xa,tl_row_y(&g,i),xb-xa+1,g.row_h,C_RED);
+    }
+    /* START (the stock play from) while it is on: a green flag at the foot */
+    if(MK_SESSION[0x7400]) {
+        int x=tl_x(&g,*(const int64_t *)(MK_SESSION+0x73e8u));
+        if(x>=0) {
+            tl_rect(surface,x,g.bottom+TL_RULER,1,h-TL_RULER,C_GREEN);
+            tl_rect(surface,x,g.bottom+TL_RULER,7,9,C_GREEN);
+            tl_text(surface,x+2,g.bottom+TL_RULER+2,"S",1,C_BLACK);
+        }
+    }
+    /* markers, over all the rest: numbered from left to right */
+    int32_t beats[MARKERS_MAX];
+    markers_read(beats);
+    for(unsigned i=0;i<MARKERS_MAX;i++) {
+        if(beats[i]<0)continue;
+        unsigned n=0;
+        for(unsigned k=0;k<MARKERS_MAX;k++)
+            if(beats[k]>=0 && (beats[k]<beats[i] || (beats[k]==beats[i] && k<i)))n++;
+        int x=tl_x(&g,(int64_t)beats[i]*MARKERS_BEAT);
+        if(x<0)continue;
+        tl_rect(surface,x,g.bottom,1,h,C_YELLOW);
+        tl_rect(surface,x,g.top-8,7,9,C_YELLOW);           /* flag: 7 x 9 */
+        char t[2]={(char)('1'+n),0};
+        tl_text(surface,x+2,g.top-6,t,1,C_BLACK);
     }
     if(st->label)tl_label_draw(&g,surface,st->message);
 }

@@ -49,8 +49,8 @@ for q in (s,u):
  take(q,0,0,0,16*BAR,1,'T1.WAV');take(q,1,0,0,8*BAR,2,'T2.WAV',play=0);take(q,2,1,0,4*BAR,3,'T3.WAV')
 call(s,0x81293ac,s.view);call(u,0x81293ac,u.view)
 a=rows(s);b=rows(u)
-check([x[1:] for x in a]==[x[1:] for x in b] and [x[0] for x in a]==['T1.WAV','T2.WAV','T3.WAV'],'takes without clips: the stock rows, ACTIVE and colours: '+str(a))
-check([x[0] for x in b]==['T1.WAV  1:1-17:1','T2.WAV  1:1-9:1','T3.WAV  1:1-5:1'],'each take shows where it plays after its name: '+str(b))
+check([x[1] for x in a]==[x[1] for x in b] and [x[2] for x in b]==[20,22,20] and [x[0] for x in a]==['T1.WAV','T2.WAV','T3.WAV'],'takes without clips: the stock rows and ACTIVE; what is off in grey: '+str(a))
+check([x[0] for x in b]==['1:1-17:1  T1','1:1-9:1  T2','1:1-5:1  T3'],'each take shows where it plays, then its name: '+str(b))
 del s
 # clips: a cut T1 (two parts), a paste of T3 on track 1 looping, a later take
 u=machine_with(patched)
@@ -59,8 +59,8 @@ take(u,2,0,6*BAR,16*BAR,1,'T1.WAV',ofs=6*BAR,loop=PTR);take(u,3,0,8*BAR,9*BAR+BA
 take(u,4,1,0,4*BAR,3,'T3.WAV')
 call(u,0x81293ac,u.view)
 b=rows(u)
-check([x[0] for x in b]==['T1.WAV  1:1-5:1','  T1.WAV  7:1-17:1','  T3.WAV  21:1-25:1 x4','T5.WAV  9:1-10:3','T3.WAV  1:1-5:1'],'track 1: T1 with its clip under it, the T3 clip, then T5 (files in the order they first come, takes by start); clips indented, laps shown: '+str(b))
-check([x[2] for x in b]==[20,23,23,20,20],'clips in their own colour (23), takes as stock (20)')
+check([x[0] for x in b]==['1:1-5:1  T1','7:1-17:1  T1','9:1-10:3  T5','21:1-25:1 x4  T3','1:1-5:1  T3'],'track 1 by start time: bars, laps, then the name: '+str(b))
+check([x[2] for x in b]==[20]*5,'all play: the stock colour')
 # File menu
 TS=APP+0xe48;u.mem_write(0x24018000,b'\x08');call(u,0x81202b8,TS,0x24018000)   # the transport set (type 8)
 w32(u,TS,0x80dfe28);w32(u,0x80dfe28,0x80dfe21);stub(u,0x80dfe20,lambda q:q.reg_write(UC_ARM_REG_R0,8))   # its type method (the C++ constructor sets the vtable; a flash address as loop_transport_set checks)
@@ -78,55 +78,53 @@ ev=0x24017200;u.mem_write(ev,struct.pack('<H10xH',2,0x128)+bytes(8))
 call(u,L['b_event'],u.view,ev)
 check(stockev==[1],'other picks go to stock')
 # highlight: what is heard while playing (the store as the EDIT page makes it)
-LINE=0x38800ee0;blk=HEAP[0];HEAP[0]+=11*160+96;w32(u,LINE+12,blk)
-st=HEAP[0];HEAP[0]+=16384;u.mem_write(st,struct.pack('<I',0x50494c43)+bytes(16380));w32(u,blk+1760+64,st)
+LINE=0x38800ee0;blk=HEAP[0];HEAP[0]+=12*160+96;w32(u,LINE+12,blk)
+st=HEAP[0];HEAP[0]+=32768;u.mem_write(st,struct.pack('<I',0x50494c43)+bytes(32764));w32(u,blk+1920+64,st)
 u.mem_write(st+4+64+20+12,b'\xff'*24)            # b_heard: none
 stub(u,0x8122458,lambda q:q.mem_write(q.reg_read(UC_ARM_REG_R1),b'\0'))
 def rebuild(u):                                   # a fresh table (stock clears the cells' drawing objects)
  u.mem_write(u.view,bytes(0xa0000));call(u,0x81293ac,u.view)
 rebuild(u)
-check(u32(u,st+4+64+20)==u.view and [x[2] for x in rows(u)]==[20,23,23,20,20],'stopped: no highlight; the list remembers its view')
+check(u32(u,st+4+64+20)==u.view and [x[2] for x in rows(u)]==[20]*5,'stopped: no highlight; the list remembers its view')
 eng=HEAP[0];HEAP[0]+=0x8000;w32(u,0x3000a894,eng);u.mem_write(eng+0x78b0,struct.pack('<q',21*BAR));u.mem_write(APP+0x7408,b'\1')
 w32(u,0x3001eb3c,1000);u.mem_write(u.view+0x1a30,b'\0');call(u,L['clip_tick'])
 check(u.mem_read(u.view+0x1a30,1)==b'\1','playing: a change of what is heard asks the view to build its list again')
 rebuild(u)
-check([x[2] for x in rows(u)]==[20,23,15,20,20],'at bar 22 the looping T3 clip on track 1 is heard (white); track 2 plays nothing there: '+str(rows(u)))
+check([x[2] for x in rows(u)]==[20,20,20,15,20],'at bar 22 the looping T3 clip on track 1 is heard (white); track 2 plays nothing there: '+str(rows(u)))
 u.mem_write(u.view+0x1a30,b'\0');w32(u,0x3001eb3c,1050);u.mem_write(eng+0x78b0,struct.pack('<q',2*BAR));call(u,L['clip_tick'])
 check(u.mem_read(u.view+0x1a30,1)==b'\0','checked 10 times a second, not more')
 w32(u,0x3001eb3c,1100);call(u,L['clip_tick']);rebuild(u)
-check([x[2] for x in rows(u)]==[15,23,23,20,15],'at bar 3: T1 on track 1 and T3 on track 2 are heard: '+str(rows(u)))
-# knobs on the selected take (stopped): 1 start, 2 end, 3 move; REP - and +; UNDO
-u.mem_write(APP+0x7408,b'\0')
+check([x[2] for x in rows(u)]==[15,20,20,20,15],'at bar 3: T1 on track 1 and T3 on track 2 are heard: '+str(rows(u)))
+# what IN-OUT holds on the selected track: cyan, as on the timeline
+u.mem_write(APP+0x7408,b'\0');u.mem_write(APP+0x7398,b'\0\0');w32(u,0x3001eb3c,2000);call(u,L['clip_tick']);u.mem_write(u.view+0x1a30,b'\0')
+u.mem_write(APP+0x73f0,struct.pack('<qq',6*BAR,16*BAR));w32(u,0x3001eb3c,2200);call(u,L['clip_tick']);asked=u.mem_read(u.view+0x1a30,1)[0];rebuild(u)
+check(asked==1 and [x[2] for x in rows(u)]==[15,5,5,20,15],'stopped: what is at the cursor (bar 1) on each track white; IN-OUT on bars 7-17: T1 at 7 and T5 at 9 cyan, the list is built again by itself: '+str(rows(u)))
+w32(u,0x3001eb3c,2400);u.mem_write(u.view+0x1a30,b'\0');call(u,L['clip_tick']);check(u.mem_read(u.view+0x1a30,1)==b'\0','and only once')
+u.mem_write(APP+0x73e0,struct.pack('<q',8*BAR));w32(u,0x3001eb3c,2500);call(u,L['clip_tick']);rebuild(u);still=[x[2] for x in rows(u)]
+u.mem_write(APP+0x7408,b'\1');u.mem_write(eng+0x78b0,struct.pack('<q',8*BAR));w32(u,0x3001eb3c,2650);call(u,L['clip_tick']);rebuild(u);playing=[x[2] for x in rows(u)];u.mem_write(APP+0x7408,b'\0')
+check((still,playing)==([20,5,5,20,20],[20,5,15,20,20]),'the cursor on the selected T5: cyan while stopped, white while it plays: '+str((still,playing)))
+u.mem_write(APP+0x73e0,bytes(8));u.mem_write(APP+0x73f0,bytes(16));w32(u,0x3001eb3c,2800);call(u,L['clip_tick'])
+# a recording that clips replaced is not listed, until the last of them is gone
+call(u,0x8120264,APP+0xef8,0x16d,0);rebuild(u)
+check([x[0] for x in rows(u)]==['7:1-17:1  T1','9:1-10:3  T5','21:1-25:1 x4  T3','1:1-5:1  T3'],'T1 off with a clip of it on the track: only the clip is listed')
+call(u,0x8120264,APP+0xef8+40,LOOP,0);rebuild(u)
+check(rows(u)[0]==('1:1-5:1  T1','',22),'no clip of it left: T1 is listed again, off, in grey')
+call(u,0x8120264,APP+0xef8+40,LOOP,PTR);call(u,0x8120264,APP+0xef8,0x16d,1)
+long=name_=HEAP[0];HEAP[0]+=256;u.mem_write(long,b'01-1-00001_START-006-01.wav\0');keep=u32(u,APP+0xef8+16);w32(u,APP+0xef8+16,long);rebuild(u)
+check(rows(u)[0][0].startswith('1:1-5:1  01-1-00001_START'),'a long name cannot push the bars out: '+rows(u)[0][0]);w32(u,APP+0xef8+16,keep)
+# knobs: all move the selection, as stock; nothing is changed here
 builds=[];stub(u,0x8124030,lambda q:builds.append(struct.unpack('<H',q.mem_read(q.reg_read(UC_ARM_REG_R1),2))[0]))
+w32(u,0x3001eb3c,5000)
 stub(u,0x8123454,lambda q:None);stub(u,0x8129a08,lambda q:q.reg_write(UC_ARM_REG_R0,7))
 def knob(k,d):
  ev=0x24017000;u.mem_write(ev,struct.pack('<H10xHxxh',50,k,d)+bytes(8));u.mem_write(u.view+0x1a30,b'\0')
  return call(u,L['b_notify'],u.view,ev)
 def tk(i):return (call(u,0x8120234,APP+0xef8+i*20,0x166)/BAR,call(u,0x8120234,APP+0xef8+i*20,0x167)/BAR,(call(u,0x8120234,APP+0xef8+i*20,LOOP)&0x3fffffff)/BAR)
-w32(u,u.view+0x1a2c,1)                            # the looping T3 clip, bars 21-25, 1-bar laps
-evq=0x24017400
+w32(u,u.view+0x1a2c,1);evq=0x24017400
 def rep(id_):
  u.mem_write(evq,struct.pack('<H10xH',2,id_)+bytes(8));u.mem_write(u.view+0x1a30,b'\0');return call(u,L['b_event'],u.view,evq)
-check(knob(0,1)==7,'knob 0 stays the stock list selection')
-check(rep(0x1b2)==0 and rep(0x1b2)==0 and tk(1)==(20,26,1) and builds[-1]==0 and u.mem_read(u.view+0x1a30,1)==b'\1','REP + twice: two more laps (x6, to bar 27); the track is built again and the list shows it: '+str(tk(1)))
-w32(u,0x3001eb3c,5000);knob(3,1)
-check(tk(1)==(21,27,1),'knob 3 +1: the clip moves a bar (SNAP Bar), keeping its length: '+str(tk(1)))
-w32(u,0x3001eb3c,9000);knob(2,-1)
-check(tk(1)==(21,26,1),'knob 2 -1: its end a bar earlier: '+str(tk(1)))
-w32(u,0x3001eb3c,9500);knob(2,-1)
-w32(u,0x3001eb3c,9800);knob(1,1)
-check(tk(1)==(22,25,1),'knob 1 +1 on a looping clip: its start a whole lap later (the laps stay in place): '+str(tk(1)))
-w32(u,u.view+0x1a2c,3)                            # T5: bars 9-10:3, no loop
-w32(u,0x3001eb3c,12000);knob(1,-1)
-j=u32(u,u.view+0x1a2c);play=lambda i:call(u,0x8120234,APP+0xef8+i*20,0x16d);ofs=lambda i:call(u,0x8120234,APP+0xef8+i*20,OFS)
-check(j!=3 and tk(j)==(8,9.5,0) and ofs(j)==0 and play(3)==0 and play(j)==1,'knob 1 -1 on a recorded take (T5): it goes inactive, a clip of it is selected; its start cannot go before the file: '+str((j,tk(j),ofs(j))))
-knob(1,1)
-check(tk(j)==(9,9.5,0) and ofs(j)==BAR,'knob 1 +1: the start a bar later, the file read from a bar in, so the sound stays in place: '+str((tk(j),ofs(j))))
-u.mem_write(APP+0x73e0,bytes(32));u.mem_write(APP+0x7398,b'\0\0')
-for n in range(4):call(u,L['clip_button'],3,0)
-check(tk(3)==(8,9.5,0) and play(3)==1 and call(u,0x8120234,APP+0xef8+j*20,0x16d)==0 and tk(1)==(20,26,1),'four UNDOs (T5 active again, its clip gone): T5, the lap start, both end turns (one UNDO) and the move: '+str((tk(1),tk(3))))
-call(u,L['clip_button'],3,0)
-check(tk(1)==(20,24,1),'one more UNDO: the two REP presses, as it was')
+was=[tk(i) for i in range(5)]
+check([knob(k,300) for k in range(4)]==[7]*4 and [tk(i) for i in range(5)]==was and not builds,'knobs 0-3 are the stock list selection; no take changes')
 # Dup (File menu): a clip of the selected take right after it, on top
 def fname(i):
  a=u32(u,APP+0xef8+i*20+16)
@@ -138,20 +136,7 @@ check(len(new)==1 and tk(new[0])==(24,28,1) and fname(new[0])=='T3.WAV' and tk(1
 check(call(u,0x8120234,APP+0xef8+new[0]*20,0x169)>call(u,0x8120234,APP+0xef8+20,0x169),'the copy is on top (newer take number)')
 call(u,L['clip_button'],3,0)
 check(not fname(new[0]) and tk(1)==(20,24,1),'UNDO takes the copy away')
-# REP buttons in the bar: made on the stock layout event, File and Learn narrowed
-stub(u,0x8137d04,lambda q:q.mem_write(q.reg_read(UC_ARM_REG_R0)+4,bytes(q.mem_read(q.reg_read(UC_ARM_REG_R1),16))))
 texts={};stub(u,0x813820c,lambda q:texts.update({q.reg_read(UC_ARM_REG_R0):cstr(q,q.reg_read(UC_ARM_REG_R1))}))
-kids=[];stub(u,0x813a344,lambda q:kids.append(q.reg_read(UC_ARM_REG_R1)));stub(u,0x8138154,lambda q:None)
-w32(u,u.view+0x1a2c,1);ev=0x24017000;u.mem_write(ev,struct.pack('<H30x',212));call(u,L['b_notify'],u.view,ev)
-R=lambda a:struct.unpack('<4i',u.mem_read(a+4,16))
-bp=u32(u,st+4+64+20+12+24+12)
-check(bp and kids==[bp,bp+160,bp+320] and [u32(u,bp+n*160+0x14) for n in range(3)]==[0x1b0,0x1b1,0x1b2],'the layout event makes the three buttons (-, value, +) as children of the view, once')
-check([R(u.view+0x16bc),R(bp),R(bp+160),R(bp+320),R(u.view+0x175c)]==[(0,182,64,38),(64,182,48,38),(112,182,64,38),(176,182,48,38),(224,182,96,38)],'File 64, - 48, the laps 64, + 48, Learn 96 px wide, in the stock bar (38 high, 8 mm)')
-check(texts.get(bp)=='-' and texts.get(bp+320)=='+' and texts.get(bp+160)=='x4','the value shows the laps of the selected clip: '+texts.get(bp+160,''))
-call(u,L['b_notify'],u.view,ev);w32(u,u.view+0x1a2c,0xffffffff);knob(0,1)
-check(len(kids)==3 and texts.get(bp+160)=='','made once; no take selected: the value is empty')
-u.mem_write(APP+0x7408,b'\1')
-check(knob(1,1)==7,'playing: the knobs move the selection as stock')
 # Del: the stock delete keeps a file another take (a clip) plays
 u.mem_write(APP+0x7408,b'\0')
 gone=[];stub(u,0x810a5d8,lambda q:gone.append(cstr(q,q.reg_read(UC_ARM_REG_R1))))
@@ -184,8 +169,8 @@ def real(build):
  stub(u,0x81233b0,nm)
  for a in (0x8124030,0x8123454,0x813c384,0x8108784):stub(u,a,lambda q:None)
  stub(u,0x8122458,lambda q:q.mem_write(q.reg_read(UC_ARM_REG_R1),b'Proj\0'))
- blk=HEAP[0];HEAP[0]+=11*160+128;w32(u,0x38800ee0+12,blk);st=HEAP[0];HEAP[0]+=16384
- u.mem_write(st,struct.pack('<I',0x50494c43)+bytes(16380));w32(u,blk+1760+64,st)
+ blk=HEAP[0];HEAP[0]+=12*160+128;w32(u,0x38800ee0+12,blk);st=HEAP[0];HEAP[0]+=32768
+ u.mem_write(st,struct.pack('<I',0x50494c43)+bytes(32764));w32(u,blk+1920+64,st)
  u.view=HEAP[0];HEAP[0]+=0xa0000;u.mem_write(u.view,bytes(0xa0000));T=u.view+0x1a38
  call(u,0x813f818,T);u.mem_write(T+4,struct.pack('<4i',0,0,320,182));u.mem_write(T+56,struct.pack('<4i',0,0,320,182))
  u.mem_write(0x24010000,b'\x06')
@@ -197,27 +182,15 @@ def turn(u,k,d):
  if u.mem_read(u.view+0x1a30,1)[0]:u.rebuild();u.mem_write(u.view+0x1a30,b'\0')
 count=lambda u:sum(1 for i in range(80) if cstr(u,u32(u,APP+0xef8+i*20+16)))
 check(bl_target(patched,0x8129d74)==L['b_build'] and bl_target(stock,0x8129d74)==0x81293ac,'the list build in the draw goes through the page')
-res={}
-for label,build in (('stock',0x81293ac),('ours',L['b_build'])):
- u=real(build);n=[count(u)]
- for k,d in [(2,1)]*8+[(2,-1)]*3+[(1,1)]*2+[(3,1)]*6+[(3,-1)]*10:
-  w32(u,0x3001eb3c,u32(u,0x3001eb3c)+200);turn(u,k,d);n.append(count(u))
- res[label]=n
-check(set(res['stock'][1:])=={7},'also with the stock row rule (which made one per click in step 30) a take that is off makes no more clips: '+str(res['stock']))
-check(res['ours'][0]==6 and set(res['ours'][1:])=={7},'29 clicks of knobs 1-3: one clip of the recorded take and no more, also when it passes other rows: '+str(res['ours']))
-T=u.view+0x1a38;sel=u32(u,u.view+0x1a2c);k=u32(u,T+0x8c150)
-check(sel==6 and u32(u,T+0x8e154+4*k)==sel and u32(u,T+0x8c14c)==u32(u,T+0x8c154+4*k),'the highlighted row is the clip being turned')
-# on hardware (step 32) the list still grew: the row of the recorded take,
-# turned off by its clip, was selected again and every visit made one more
-def pick(asset):
- n=u32(u,T+0x90154);k=[q for q in range(n) if u32(u,T+0x8e154+4*q)==asset][0]
- call(u,0x813b294,T+0x90160,k);call(u,0x813fa1a,T);w32(u,u.view+0x1a2c,asset)
-hist=[]
-for r_ in range(4):
- pick(2)
- for c_ in range(3):w32(u,0x3001eb3c,u32(u,0x3001eb3c)+200);turn(u,2,1)
- hist.append((count(u),u32(u,u.view+0x1a2c)))
-check(hist==[(7,6)]*4,'the original selected and turned again, four times: its clip is selected and changes, none is made: '+str(hist))
+u=real(L['b_build']);n=[count(u)]
+for k,d in [(2,1)]*8+[(2,-1)]*3+[(1,1)]*2+[(3,1)]*6+[(3,-1)]*10:
+ w32(u,0x3001eb3c,u32(u,0x3001eb3c)+200);turn(u,k,d);n.append(count(u))
+check(set(n)=={6},'29 clicks of knobs 1-3: no clip is ever made from the list')
+T=u.view+0x1a38
+def clip_of(i,j):   # take i off, a clip with all of it in slot j (as an edit leaves them)
+ take(u,j,0,i*4*BAR,(i*4+4)*BAR,i+1,'T%d.WAV'%(i+1),loop=PTR);call(u,0x8120264,APP+0xef8+i*20,0x16d,0)
+w32(u,u.view+0x1a2c,3);clip_of(2,6);u.rebuild();n=u32(u,T+0x90154);listed=[u32(u,T+0x8e154+4*k) for k in range(n)];k=u32(u,T+0x8c150)
+check(2 not in listed and 6 in listed and u32(u,u.view+0x1a2c)==3 and u32(u,T+0x8e154+4*k)==3,'the replaced recording leaves the list and the highlight stays on its take: '+str(listed))
 # Mark: taps on rows mark them; Remove and Delete take them all, one save
 saves=[];dropped=[];gone=[];labels={}
 stub(u,0x8123454,lambda q:saves.append(1));stub(u,0x813820c,lambda q:labels.update({q.reg_read(UC_ARM_REG_R0):cstr(q,q.reg_read(UC_ARM_REG_R1))}))

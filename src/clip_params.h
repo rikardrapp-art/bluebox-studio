@@ -19,6 +19,12 @@ struct clip_undo {uint16_t asset,name;uint32_t group;int32_t track,start,end,tak
 /* File names the clipboard and UNDO need (a cut take loses its own). */
 #define CLIP_NAMES 32u
 #define CLIP_NAME  128u
+/* The EDIT timeline on the screen: x of its start, width, y of its bottom and
+ * top, first tick, ticks shown, rows and their height (timeline_m4.h). */
+struct tl_geo {int x0,width,top,bottom,start,span,rows,row_h;};
+/* A take on the timeline: its number (newest on top), slot, x from a to
+ * before b, track. */
+struct clip_box {int32_t no;uint16_t i;int16_t a,b;uint16_t t;};
 /* RAM only (SDRAM, allocated with the EDIT page); cleared when another
  * project is loaded. The takes themselves are saved by stock (assets.xml). */
 struct clip_store {uint32_t magic;char project[64];
@@ -26,14 +32,15 @@ struct clip_store {uint32_t magic;char project[64];
     /* B page highlight: its view and page, the last check (ms) and the take
      * heard on each track then (CLIP_NONE: none) */
     uint32_t b_view,b_page,b_last;uint16_t b_heard[CLIP_TRACKS];
-    uint32_t k_asset,k_knob,k_time;                   /* B page knob turns: one UNDO */
-    uint32_t b_rep;                                   /* B page REP buttons (-, value, +), 0: not made */
+    uint32_t unused[4];                               /* were the B page knobs and REP buttons (until step 36) */
     uint32_t wav_buf;                                 /* Make WAV: two files and a copy buffer, 0: not made */
     struct clip_piece board[CLIP_BOARD];struct clip_undo undo[CLIP_UNDO];
     char names[CLIP_NAMES][CLIP_NAME];
     /* hold: an edit is running, its saves wait (2: one is due); only: COPY
      * reads the marked takes alone; mark_*: rows marked on the B page */
-    uint32_t hold,only,mark_on,mark_knob,marks[32];};
+    uint32_t hold,only,mark_on,mark_knob,marks[32];
+    uint32_t b_range;                                 /* what IN, OUT and the track were when the B page list was coloured */
+    struct clip_box boxes[1024];};                    /* clip_paint: the takes on the screen */
 /* Unused since the pointer clips (kept so the EDIT page layout stays). */
 struct clip_copy {uint32_t valid,track;int64_t in,out;};
 /* Clip fields of a take (asset set, type 6), saved in assets.xml:
@@ -47,10 +54,10 @@ struct clip_copy {uint32_t valid,track;int64_t in,out;};
 #define CLIP_LOOP_LEN 0x3fffffffu
 #define CLIP_POINTER  0x40000000u
 /* What the EDIT page buttons ask (clip_button). */
-enum {CLIP_B_COPY,CLIP_B_CUT,CLIP_B_PASTE,CLIP_B_UNDO,CLIP_B_COUNT};
+enum {CLIP_B_COPY,CLIP_B_CUT,CLIP_B_PASTE,CLIP_B_UNDO,CLIP_B_SPLIT,CLIP_B_COUNT};
 /* The EDIT page's state follows its buttons in one arena block, whose
  * address is LOOP_LINE->ui_button (loop_params.h). */
-#define EDIT_BUTTONS 11u
+#define EDIT_BUTTONS 12u
 #define EDIT_BUTTON_BYTES 160u
 /* zoom: timeline level (0 = the whole song, as stock); turn_*: knob
  * acceleration (last event in ms, direction, speed in raw units per ms). */

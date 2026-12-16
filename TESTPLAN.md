@@ -41,6 +41,7 @@ Rapportera som "steg 23, B-sidan punkt 3".
 | 33-zoom-all | ALL slutar vid sista tagningen; CUT på tomt område säger NOTHING och behåller urklippet | nedan |
 | 34-mark-merge | Originalraden gör inte nya klipp, en sparning per ändring, Mark, Merge, To WAV, Sort borta | nedan |
 | 35-markers-syns | Markers, ensam IN/OUT, orden (CUT, NOTHING ...), varvstreck, mutade spår i grått och rött under inspelning syns på timelinen | nedan |
+| 36-split-start | SPLIT, START i en knapp, främre klipp täcker bakre, klipp inom IN–OUT i cyan på timelinen och B-sidan, B-sidan en ren lista med takterna först | nedan |
 
 ## Titta extra på
 
@@ -163,3 +164,15 @@ steg 29 även i det övre och täckte det som ritas ovanpå tagningarna.
 2. Bara IN satt: en ljus hake öppen åt höger.
 3. CUT på ett tomt område: ordet NOTHING visas. CUT, UNDO, CUT: CUT varje gång.
 4. Spela in: rött block växer på den armade raden. Muta ett spår: grått.
+
+## Steg 36
+
+1. EDIT sida 2: markören mitt i ett klipp, SPLIT, en bit längre fram SPLIT
+   igen, markören på biten, SEL (cyan), CUT. Lyssna på skarvarna. UNDO ×3.
+2. SPLIT mitt i ett varv på ett loopat klipp: ska låta som förut.
+3. Två klipp över varandra: bara det främre syns där de överlappar.
+4. EDIT sida 1: START sätter starten vid markören (grön flagga), en gång
+   till på samma ställe: OFF. PLAY från stopp startar där.
+5. B-sidan: takterna först, samma klipp cyan, rattarna ändrar inget. Det som
+   spelas är vitt; i stopp det som ligger vid markören.
+6. Ta bort alla klipp av en inspelning: den kommer tillbaka i grått.

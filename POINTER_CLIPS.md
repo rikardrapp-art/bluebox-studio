@@ -322,3 +322,18 @@ den andra CUT inte tog förrän OUT flyttats. Orsaken är inte hittad.
   spåret som förut. Klippen som gick in tas bort, inspelade tagningar slås av.
 - Make WAV heter **To WAV** i menyn (texten gick utanför knappen). Sort är
   borttaget; inställningen `transsort` läses men används inte.
+
+## Steg 36
+
+- **SPLIT** (`split`, CLIP_B_SPLIT): klippet som hörs vid markören delas där.
+  Mitt i ett varv på ett loopat klipp blir resten av varvet en egen bit.
+- **Timelinen ritar klippen själv** (`clip_paint`): äldst först, så ett nyare
+  täcker det under. Stocks 64 rutor ritas inte; ramarna låg i skärmens övre
+  lager och syntes igenom. Varvstreck och mute ritas här.
+- **IN–OUT i färg** (`in_range`): tagningar på valt spår helt inom IN–OUT är
+  cyan på timelinen och B-sidan. `clip_tick` bygger om listan när det ändras.
+- **B-sidan är en ren lista:** efter starttid, takterna före namnet. En
+  avstängd inspelning som har klipp på spåret listas inte (`replaced`).
+  Rattredigeringen och − xN + är borta; de kommer på EDIT (steg 37).
+- Tankar till senare: File → Clean, som efter en fråga raderar inspelningar
+  som inget klipp använder.
