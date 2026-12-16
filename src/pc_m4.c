@@ -785,6 +785,8 @@ void pc_button_a(void *session,unsigned arg) {
  * list at +0x590), the edit page app+0x1e978 (cell at +0xa3e0).
  * - Tools with the "MIDI Settings" row selected: open the MIDI page.
  * - MIDI page: back to Tools (UI event 0xcb shows the Tools view). */
+#define PC_PAGE_TAKES 26u          /* Edit Configuration: B there goes back to EDIT */
+#define PC_SHOW ((void (*)(void *,unsigned,unsigned,unsigned))0x08122509u)
 void pc_button_b(void *session,unsigned arg) {
     uint32_t app=PC_APP;
     unsigned go=0;
@@ -798,10 +800,19 @@ void pc_button_b(void *session,unsigned arg) {
         else if(row==PC_USER_ROW)go=3;
         else if(shown==app+0x1e978u && (cell==PC_CELL_MIDI || cell==PC_CELL_USER))go=2;
     }
+    if(PC_PAGE==PC_PAGE_TAKES)go=4;
     ((void (*)(void *,unsigned))0x08123819u)(session,arg);
     if(go==1)pc_open_midi();
     else if(go==3)pc_open_user();
     else if(go==2)pc_post_ui(0xcbu,0);
+    else if(go==4)PC_SHOW(session,PC_PAGE_EDIT,0,0);
+}
+/* B on EDIT (0x08123a60): stock shows the take list (page 26) and then goes
+ * on to the default path, where pc_button_b would take it for a B on the
+ * list. The default's work is done here and the path skips it. */
+void pc_button_b_edit(void *session,unsigned page,unsigned a,unsigned b) {
+    PC_SHOW(session,page,a,b);
+    ((void (*)(void *,unsigned))0x08123819u)(session,0);
 }
 /* PROJ Save button (0x0813e4a8, bl SessionMgr::Save 0x081224d4): a Bank #
  * chosen on the scene page for the loaded project is assigned on save

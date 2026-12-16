@@ -40,16 +40,16 @@ def take(u,i,track,start,end,num,name,ofs=0,loop=0,play=1):
  a=APP+0xef8+i*20;nb=HEAP[0];HEAP[0]+=256;u.mem_write(nb,name.encode()+b'\0');call(u,0x810526c,a+16,nb)
  for k,v in ((0x164,track),(0x166,start),(0x167,end),(0x169,num),(0x16d,play),(OFS,ofs),(LOOP,loop)):call(u,0x8120264,a,k,v)
 def rows(u):
- T=u.view+0x1a38;n=u32(u,T+0x8c13c);out={}
+ T=u.view+0x1a38;n=u32(u,T+0x8c13c);out={};ink={}
  for k in range(n):
-  c=T+0x11c+k*272;r,col=struct.unpack('<HH',u.mem_read(c+50,4));out.setdefault(r,{})[col]=cstr(u,c+109)
- return [(out[r].get(1,''),out[r].get(2,''),u32(u,T+(0x22046+r)*4+4)) for r in sorted(out) if out[r].get(1,'')!='(NO FILES)']
+  c=T+0x11c+k*272;r,col=struct.unpack('<HH',u.mem_read(c+50,4));out.setdefault(r,{})[col]=cstr(u,c+109);ink.setdefault(r,set()).add(u.mem_read(c+143,1)[0]);assert u32(u,T+(0x22046+r)*4+4) in (4,20),'row height changed'
+ return [(out[r].get(1,''),out[r].get(2,''),next(iter(ink[r])) if len(ink[r])==1 else ink[r]) for r in sorted(out) if out[r].get(1,'')!='(NO FILES)']
 s=machine_with(stock);u=machine_with(patched)
 for q in (s,u):
  take(q,0,0,0,16*BAR,1,'T1.WAV');take(q,1,0,0,8*BAR,2,'T2.WAV',play=0);take(q,2,1,0,4*BAR,3,'T3.WAV')
 call(s,0x81293ac,s.view);call(u,0x81293ac,u.view)
 a=rows(s);b=rows(u)
-check([x[1] for x in a]==[x[1] for x in b] and [x[2] for x in b]==[20,22,20] and [x[0] for x in a]==['T1.WAV','T2.WAV','T3.WAV'],'takes without clips: the stock rows and ACTIVE; what is off in grey: '+str(a))
+check([x[1] for x in a]==[x[1] for x in b] and [x[2] for x in b]==[3,9,3] and [x[0] for x in a]==['T1.WAV','T2.WAV','T3.WAV'],'takes without clips: the stock rows and ACTIVE; what is off in grey: '+str(a))
 check([x[0] for x in b]==['1:1-17:1  T1','1:1-9:1  T2','1:1-5:1  T3'],'each take shows where it plays, then its name: '+str(b))
 del s
 # clips: a cut T1 (two parts), a paste of T3 on track 1 looping, a later take
@@ -60,7 +60,7 @@ take(u,4,1,0,4*BAR,3,'T3.WAV')
 call(u,0x81293ac,u.view)
 b=rows(u)
 check([x[0] for x in b]==['1:1-5:1  T1','7:1-17:1  T1','9:1-10:3  T5','21:1-25:1 x4  T3','1:1-5:1  T3'],'track 1 by start time: bars, laps, then the name: '+str(b))
-check([x[2] for x in b]==[20]*5,'all play: the stock colour')
+check([x[2] for x in b]==[3]*5,'all play: the stock colour')
 # File menu
 TS=APP+0xe48;u.mem_write(0x24018000,b'\x08');call(u,0x81202b8,TS,0x24018000)   # the transport set (type 8)
 w32(u,TS,0x80dfe28);w32(u,0x80dfe28,0x80dfe21);stub(u,0x80dfe20,lambda q:q.reg_write(UC_ARM_REG_R0,8))   # its type method (the C++ constructor sets the vtable; a flash address as loop_transport_set checks)
@@ -85,30 +85,30 @@ stub(u,0x8122458,lambda q:q.mem_write(q.reg_read(UC_ARM_REG_R1),b'\0'))
 def rebuild(u):                                   # a fresh table (stock clears the cells' drawing objects)
  u.mem_write(u.view,bytes(0xa0000));call(u,0x81293ac,u.view)
 rebuild(u)
-check(u32(u,st+4+64+20)==u.view and [x[2] for x in rows(u)]==[20]*5,'stopped: no highlight; the list remembers its view')
+check(u32(u,st+4+64+20)==u.view and [x[2] for x in rows(u)]==[3]*5,'stopped: no highlight; the list remembers its view')
 eng=HEAP[0];HEAP[0]+=0x8000;w32(u,0x3000a894,eng);u.mem_write(eng+0x78b0,struct.pack('<q',21*BAR));u.mem_write(APP+0x7408,b'\1')
 w32(u,0x3001eb3c,1000);u.mem_write(u.view+0x1a30,b'\0');call(u,L['clip_tick'])
 check(u.mem_read(u.view+0x1a30,1)==b'\1','playing: a change of what is heard asks the view to build its list again')
 rebuild(u)
-check([x[2] for x in rows(u)]==[20,20,20,15,20],'at bar 22 the looping T3 clip on track 1 is heard (white); track 2 plays nothing there: '+str(rows(u)))
+check([x[2] for x in rows(u)]==[3,3,3,11,3],'at bar 22 the looping T3 clip on track 1 is heard (green); track 2 plays nothing there: '+str(rows(u)))
 u.mem_write(u.view+0x1a30,b'\0');w32(u,0x3001eb3c,1050);u.mem_write(eng+0x78b0,struct.pack('<q',2*BAR));call(u,L['clip_tick'])
 check(u.mem_read(u.view+0x1a30,1)==b'\0','checked 10 times a second, not more')
 w32(u,0x3001eb3c,1100);call(u,L['clip_tick']);rebuild(u)
-check([x[2] for x in rows(u)]==[15,20,20,20,15],'at bar 3: T1 on track 1 and T3 on track 2 are heard: '+str(rows(u)))
+check([x[2] for x in rows(u)]==[11,3,3,3,11],'at bar 3: T1 on track 1 and T3 on track 2 are heard: '+str(rows(u)))
 # what IN-OUT holds on the selected track: cyan, as on the timeline
 u.mem_write(APP+0x7408,b'\0');u.mem_write(APP+0x7398,b'\0\0');w32(u,0x3001eb3c,2000);call(u,L['clip_tick']);u.mem_write(u.view+0x1a30,b'\0')
 u.mem_write(APP+0x73f0,struct.pack('<qq',6*BAR,16*BAR));w32(u,0x3001eb3c,2200);call(u,L['clip_tick']);asked=u.mem_read(u.view+0x1a30,1)[0];rebuild(u)
-check(asked==1 and [x[2] for x in rows(u)]==[15,5,5,20,15],'stopped: what is at the cursor (bar 1) on each track white; IN-OUT on bars 7-17: T1 at 7 and T5 at 9 cyan, the list is built again by itself: '+str(rows(u)))
+check(asked==1 and [x[2] for x in rows(u)]==[11,5,5,3,11],'stopped: what is at the cursor (bar 1) on each track green; IN-OUT on bars 7-17: T1 at 7 and T5 at 9 cyan, the list is built again by itself: '+str(rows(u)))
 w32(u,0x3001eb3c,2400);u.mem_write(u.view+0x1a30,b'\0');call(u,L['clip_tick']);check(u.mem_read(u.view+0x1a30,1)==b'\0','and only once')
 u.mem_write(APP+0x73e0,struct.pack('<q',8*BAR));w32(u,0x3001eb3c,2500);call(u,L['clip_tick']);rebuild(u);still=[x[2] for x in rows(u)]
 u.mem_write(APP+0x7408,b'\1');u.mem_write(eng+0x78b0,struct.pack('<q',8*BAR));w32(u,0x3001eb3c,2650);call(u,L['clip_tick']);rebuild(u);playing=[x[2] for x in rows(u)];u.mem_write(APP+0x7408,b'\0')
-check((still,playing)==([20,5,5,20,20],[20,5,15,20,20]),'the cursor on the selected T5: cyan while stopped, white while it plays: '+str((still,playing)))
+check((still,playing)==([3,5,5,3,3],[3,5,11,3,3]),'the cursor on the selected T5: cyan while stopped, green while it plays: '+str((still,playing)))
 u.mem_write(APP+0x73e0,bytes(8));u.mem_write(APP+0x73f0,bytes(16));w32(u,0x3001eb3c,2800);call(u,L['clip_tick'])
 # a recording that clips replaced is not listed, until the last of them is gone
 call(u,0x8120264,APP+0xef8,0x16d,0);rebuild(u)
 check([x[0] for x in rows(u)]==['7:1-17:1  T1','9:1-10:3  T5','21:1-25:1 x4  T3','1:1-5:1  T3'],'T1 off with a clip of it on the track: only the clip is listed')
 call(u,0x8120264,APP+0xef8+40,LOOP,0);rebuild(u)
-check(rows(u)[0]==('1:1-5:1  T1','',22),'no clip of it left: T1 is listed again, off, in grey')
+check(rows(u)[0]==('1:1-5:1  T1','',9),'no clip of it left: T1 is listed again, off, in grey')
 call(u,0x8120264,APP+0xef8+40,LOOP,PTR);call(u,0x8120264,APP+0xef8,0x16d,1)
 long=name_=HEAP[0];HEAP[0]+=256;u.mem_write(long,b'01-1-00001_START-006-01.wav\0');keep=u32(u,APP+0xef8+16);w32(u,APP+0xef8+16,long);rebuild(u)
 check(rows(u)[0][0].startswith('1:1-5:1  01-1-00001_START'),'a long name cannot push the bars out: '+rows(u)[0][0]);w32(u,APP+0xef8+16,keep)

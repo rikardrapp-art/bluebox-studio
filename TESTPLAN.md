@@ -42,6 +42,7 @@ Rapportera som "steg 23, B-sidan punkt 3".
 | 34-mark-merge | Originalraden gör inte nya klipp, en sparning per ändring, Mark, Merge, To WAV, Sort borta | nedan |
 | 35-markers-syns | Markers, ensam IN/OUT, orden (CUT, NOTHING ...), varvstreck, mutade spår i grått och rött under inspelning syns på timelinen | nedan |
 | 36-split-start | SPLIT, START i en knapp, främre klipp täcker bakre, klipp inom IN–OUT i cyan på timelinen och B-sidan, B-sidan en ren lista med takterna först | nedan |
+| 37-sel-b | SEL på inspelningar med inräkning, SEL igen avmarkerar, rätt radhöjd och färger på B-sidan, B växlar till och från EDIT, START en rad hög med SNAP under | nedan |
 
 ## Titta extra på
 
@@ -176,3 +177,12 @@ steg 29 även i det övre och täckte det som ritas ovanpå tagningarna.
 5. B-sidan: takterna först, samma klipp cyan, rattarna ändrar inget. Det som
    spelas är vitt; i stopp det som ligger vid markören.
 6. Ta bort alla klipp av en inspelning: den kommer tillbaka i grått.
+
+## Steg 37
+
+1. SEL på den första inspelningen på ett spår (den med inräkning): cyan. SEL
+   igen: avmarkerad. SEL i en lucka: NOTHING.
+2. B: alla rader lika höga. Valt klipp cyan, det som spelas grönt, det som är
+   av grått, markerade (File → Mark) gula.
+3. B igen: tillbaka till EDIT.
+4. EDIT sida 1: START en rad hög, SNAP under.

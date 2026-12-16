@@ -1,5 +1,9 @@
 # EDIT-sidan
 
+> Steg 37: START är en rad hög med SNAP under (SNAP finns på båda sidorna).
+> SEL på en redan vald tagning tar bort området. SEL i en lucka: NOTHING.
+> B växlar mellan EDIT och taklistan.
+
 Spårningen står i `EDIT_SPARNING.md`, markers i `MARKERS.md`, loopen i
 `LOOP.md`.
 

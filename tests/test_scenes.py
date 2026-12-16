@@ -583,6 +583,14 @@ w32(u,APP+0x2b4,EDIT);u.mem_write(EDIT+0xa3e0,struct.pack('<H',0x1c));p=press_b(
 check(len(bcalls)==5 and p and p[-1][0]==0xcb,'B on the User Settings page: back to Tools')
 u.mem_write(EDIT+0xa3e0,struct.pack('<H',0x16))
 check(press_b()==[] and len(bcalls)==6,'B on other edit pages: stock only')
+# EDIT and its take list (page 26): B goes to and fro.
+pages=[];stub(u,0x8122508,lambda u:pages.append(u.reg_read(UC_ARM_REG_R1)))
+old=u.mem_read(SESSION+0x739a,1);n=len(bcalls)
+u.mem_write(SESSION+0x739a,bytes([26]));press_b()
+check(pages==[29] and len(bcalls)==n+1,'B on the take list: back to EDIT (page 29)')
+u.mem_write(SESSION+0x739a,bytes([29]));del pages[:];call(u,PC['pc_button_b_edit'],SESSION,26,0,0)
+check(pages==[26] and len(bcalls)==n+2,'B on EDIT: the take list, once')
+u.mem_write(SESSION+0x739a,bytes(old))
 # PROJ list: the loaded project's row gets "* ".
 LB=0x24013000
 def row(i):u.mem_write(LB,bytes(64));r=call(u,PC['pc_list_row'],0x300172fc,i,LB);return r,string(u,LB)

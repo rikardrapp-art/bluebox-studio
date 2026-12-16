@@ -468,7 +468,8 @@ int clip_button(unsigned which,struct clip_copy *unused) {
 static int in_range(unsigned i) {
     int64_t in=*(const int64_t *)(SESSION+0x73f0u),out=*(const int64_t *)(SESSION+0x73f8u);
     int32_t st,e;
-    return out>in && take(i,SELECTED,&st,&e) && st>=in && e<=out;
+    /* a recording with a count-in starts before 0, where IN cannot be */
+    return out>in && take(i,SELECTED,&st,&e) && (st<0 ? 0 : st)>=in && e<=out;
 }
 /* ---- the takes on the EDIT timeline (edit_timeline_under) ----
  * Stock drew up to 64 boxes, each a fill with a frame in the upper screen
@@ -515,16 +516,15 @@ B2 void clip_paint(void *surface,const struct tl_geo *g,uint32_t muted) {
 
 /* ---- B page (Edit Configuration, stock list builder 0x081293ac) ----
  * Stock lists per track a header row, then a row per take: name (col 0,
- * 0x081233b0), "ACTIVE" when Play is on (col 2), rows coloured 4 (header)
- * and 20 (take); columns: 0 track name (on the first row of the track),
+ * 0x081233b0), "ACTIVE" when Play is on (col 2), rows 4 px (between
+ * tracks) and 20 px high; columns: 0 track name (on the first row of the track),
  * 1 take name, 2 ACTIVE. Here: by start time; where it plays (and its laps)
  * first, then the name, which may be too long for the column. A recorded
  * take that is off because clips took its place is not listed; it is again
  * when the last of them is gone, to keep or delete. */
 #define B_TAKES    ((void (*)(uint8_t *,const uint16_t *,uint8_t *))0x08121f4du)
 #define B_NAME     ((int (*)(uint8_t *,const uint32_t *,char *))0x081233b1u)
-#define B_COLOR    ((void (*)(uint8_t *,int,int))0x0813f951u)
-#define B_ROW_TAKE 20
+#define B_HEIGHT   ((void (*)(uint8_t *,int,int))0x0813f951u)
 /* Recorded take i is off and a clip of its file is on its track. */
 static int replaced(unsigned i) {
     if(i>=ASSETS || !used(i) || pointer(i) || GET(ASSET(i),A_PLAY))return 0;
@@ -583,37 +583,44 @@ int b_name(uint8_t *session,const uint32_t *asset,char *buf) {
     while(k){k--;buf[k]=t[k];}
     return r;
 }
+/* Text colours of a take row (stock: 3, white). 0x0813f950, which steps
+ * 2-36 took for the colour, sets the row's height. */
 #define B_SELECTION 5                  /* cyan: inside IN-OUT, as on the timeline */
-#define B_OFF      22                  /* grey: does not play */
-#define B_MARKED   4                   /* pink: marked */
-#define B_HEARD    15                  /* white: heard now */
+#define B_OFF      9                   /* grey: does not play */
+#define B_MARKED   20                  /* yellow: marked */
+#define B_HEARD    11                  /* green: heard now */
 #define B_VIEW_TABLE 0x1a38u           /* the list in the B view */
 #define B_VIEW_STALE 0x1a30u           /* set: the view builds its list again */
 #define MS_NOW (*(volatile uint32_t *)0x3001eb3cu)
-/* Take rows: marked, else what is heard now in white (stopped: what is at the
- * cursor, and inside IN-OUT goes before it), else inside IN-OUT, else off in grey (the row's take from the table's row
- * links). */
-void b_color(uint8_t *table,int row,int color) {
+/* At the row height call of the list build. Cells: table+0x11c, 272 bytes
+ * each, in row order; count +0x8c13c; row +50, text colour +143. */
+void b_color(uint8_t *table,int row,int height) {
     struct clip_store *s=store();
     if(s){s->b_view=(uint32_t)(table-B_VIEW_TABLE);s->b_page=SESSION[0x739a];}
-    if(color==B_ROW_TAKE) {
-        unsigned n=*(uint32_t *)(table+0x90154u);
-        const int32_t *rows=(const int32_t *)(table+0x8c154u),*takes=(const int32_t *)(table+0x8e154u);
-        for(unsigned k=0;k<n && k<2048u;k++) {
-            if(rows[k]!=row)continue;
-            int32_t i=takes[k];
-            if(i>=0 && (unsigned)i<ASSETS) {
-                if(!GET(ASSET(i),A_PLAY))color=B_OFF;
-                unsigned tr=(unsigned)GET(ASSET(i),A_TRACK);
-                int now=s && color==B_ROW_TAKE && tr<CLIP_TRACKS && s->b_heard[tr]==(uint16_t)i;
-                if(now)color=B_HEARD;
-                if(in_range((unsigned)i) && !(now && PLAYING))color=B_SELECTION;
-                if(s && marked(s,(unsigned)i))color=B_MARKED;
-            }
-            break;
+    B_HEIGHT(table,row,height);
+    unsigned n=*(uint32_t *)(table+0x90154u),color=3;
+    const int32_t *rows=(const int32_t *)(table+0x8c154u),*takes=(const int32_t *)(table+0x8e154u);
+    for(unsigned k=0;k<n && k<2048u;k++) {
+        if(rows[k]!=row)continue;
+        int32_t i=takes[k];
+        if(i>=0 && (unsigned)i<ASSETS && used((unsigned)i)) {
+            unsigned tr=(unsigned)GET(ASSET(i),A_TRACK);
+            int on=GET(ASSET(i),A_PLAY)!=0,now=s && on && tr<CLIP_TRACKS && s->b_heard[tr]==(uint16_t)i;
+            if(!on)color=B_OFF;
+            if(now)color=B_HEARD;
+            if(in_range((unsigned)i) && !(now && PLAYING))color=B_SELECTION;
+            if(s && marked(s,(unsigned)i))color=B_MARKED;
         }
+        break;
     }
-    B_COLOR(table,row,color);
+    if(color==3u)return;
+    unsigned cells=*(uint32_t *)(table+0x8c13cu),lo=0,hi=cells>2048u ? 2048u : cells;
+    cells=hi;
+    while(lo<hi) {                               /* the row's first cell: a row between tracks has none */
+        unsigned m=(lo+hi)/2u;
+        if(*(int16_t *)(table+0x11cu+m*272u+50u)<row)lo=m+1u;else hi=m;
+    }
+    for(;lo<cells && *(int16_t *)(table+0x11cu+lo*272u+50u)==row;lo++)table[0x11cu+lo*272u+143u]=(uint8_t)color;
 }
 /* From the M4 main loop (pc_m4.c): while the B page shows, 10 times a second
  * the take heard on each track, and IN-OUT; when one changes, the list is built again

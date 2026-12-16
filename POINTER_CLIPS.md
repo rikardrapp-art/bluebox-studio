@@ -337,3 +337,18 @@ den andra CUT inte tog förrän OUT flyttats. Orsaken är inte hittad.
   Rattredigeringen och − xN + är borta; de kommer på EDIT (steg 37).
 - Tankar till senare: File → Clean, som efter en fråga raderar inspelningar
   som inget klipp använder.
+
+## Steg 37
+
+- **SEL och in_range med inräkning:** en inspelning med inräkning börjar före
+  0 (till exempel -3840). SEL gjorde då inget och raden fick ingen färg.
+  Starten räknas nu som 0.
+- **Färg på B-sidan:** `0x0813f950` sätter radens **höjd** (4 px mellan spår,
+  20 px för en tagning), inte färg; därför blev rader smala i steg 2–36.
+  Färgen ligger i varje cell: tabell+0x11c, 272 byte per cell, rad +50,
+  textfärg +143. Raden mellan två spår har inga celler, så en rads första
+  cell söks upp. Spelar nu: grönt; inom IN–OUT: cyan; av: grått; markerad:
+  gult.
+- **B på taklistan** går till EDIT (`pc_button_b`, sida 26). Stocks B på EDIT
+  fortsätter annars in i samma kod och skulle gå direkt tillbaka, så den
+  vägen har en egen krok (`pc_button_b_edit`, 0x08123a60).

@@ -4,8 +4,8 @@
  *
  * Page 1:
  *   START      ┃      IN    S     OUT
- *   [      ]   ┃  [ 17:1 ] [E] [ 25:1 ]
- *   [ 9:1  ]   ┃  [ PUNCH ]     [ LOOP  ]
+ *   [ 9:1  ]   ┃  [ 17:1 ] [E] [ 25:1 ]
+ *   [ SNAP ]   ┃  [ PUNCH ]     [ LOOP  ]
  *   [  <   ]   [   MARK   ]     [   >   ]
  *
  * START is the stock PLAY FROM with its Enable in one button: a tap sets it to
@@ -74,7 +74,7 @@ int clip_button(unsigned which,struct clip_copy *cb);   /* clip4, --defsym */
 #define EV_BUTTON 2u
 #define EV_KNOB 50u
 enum {B_LOOP,B_PUNCH,B_PREV,B_MARK,B_NEXT,B_SEL,B_SNAP,B_COPY,B_CUT,B_PASTE,B_UNDO,B_SPLIT,B_COUNT};
-#define B_PAGE2 B_SNAP            /* from here on: page 2 only */
+#define B_PAGE2 B_COPY            /* from here on: page 2 only */
 #define EV_PLAY_VALUE 0x170u      /* stock value buttons: PLAY FROM, IN, OUT */
 #define EV_OUT_VALUE  0x172u
 /* struct edit_state (clip_params.h) follows the buttons in the same block */
@@ -278,8 +278,9 @@ void edit_page_layout(uint8_t *view) {
     /* SEL: 40 px wide between the IN and OUT values, over the value row and
      * the titles (about 9 x 13 mm to touch); the values give up 20 px each */
     int ws=SEL_W/2;
-    r[0]=xp;r[1]=y2;r[2]=wp;r[3]=h+1+h1;BUTTON_RECT(view+COL_PLAY+G_VALUE,r);   /* START: two rows */
-    r[1]=y1;r[3]=h1;
+    r[0]=xp;r[1]=y1;r[2]=wp;r[3]=h1;BUTTON_RECT(view+COL_PLAY+G_VALUE,r);
+    if(state()->page==2u)BUTTON_RECT(button(B_SNAP),r);         /* SNAP: the column on page 2, under START on page 1 */
+    else{int q[4]={xp,y2,wp,h};BUTTON_RECT(button(B_SNAP),q);}
     r[0]=xi;r[2]=wi-ws;BUTTON_RECT(view+COL_IN+G_VALUE,r);
     r[0]=xo+ws;r[2]=wo-ws;BUTTON_RECT(view+COL_OUT+G_VALUE,r);
     r[0]=xi+wi-ws+1;r[2]=xo+ws-1-r[0];r[3]=title[1]+title[3]-y1;BUTTON_RECT(button(B_SEL),r);   /* 1 px gaps */
@@ -288,7 +289,6 @@ void edit_page_layout(uint8_t *view) {
     r[0]=xp;r[1]=y3;r[2]=wp;r[3]=h;BUTTON_RECT(button(B_PREV),r);
     r[0]=xi;r[1]=y3;r[2]=wi;r[3]=h;BUTTON_RECT(button(B_MARK),r);
     r[0]=xo;r[1]=y3;r[2]=wo;r[3]=h;BUTTON_RECT(button(B_NEXT),r);
-    r[0]=xp;r[1]=y1;r[2]=wp;r[3]=h1;BUTTON_RECT(button(B_SNAP),r);
     /* over the whole width (290 px), as wide as the words need (12 px a letter) */
     static const uint8_t row[5][2]={{B_SPLIT,64},{B_COPY,54},{B_CUT,46},{B_PASTE,64},{B_UNDO,0}};
     r[0]=xp;r[1]=y2;r[3]=h;
@@ -300,25 +300,28 @@ void edit_page_layout(uint8_t *view) {
 }
 
 /* SEL: IN and OUT on the edges of the take heard at the play position on
- * the selected track (the newest take with Play on there; clips are takes). */
+ * the selected track (the newest take with Play on there; clips are takes);
+ * again: no range. 0: no take there. */
 #define ASSET(i) (SESSION+0xef8u+(i)*20u)
-static void select_heard(void) {
+static int select_heard(void) {
     unsigned tr=TL_SELECTED;
-    if(tr>=CLIP_TRACKS)return;
-    int64_t pos=markers_position(),a=-1,b=-1;
+    if(tr>=CLIP_TRACKS)return 0;
+    int64_t pos=markers_position(),a=0,b=0;
     int best=-1;
     for(unsigned i=0;i<1024u;i++) {
         uint8_t *x=ASSET(i);
         const char *name=*(const char *const *)(x+16u);
         if(!name || !name[0] || (unsigned)MK_GET(x,0x164)!=tr || !MK_GET(x,0x16d))continue;
         int s=MK_GET(x,0x166),e=MK_GET(x,0x167),take=MK_GET(x,0x169);
-        if(pos>=s && pos<e && take>best){best=take;a=s;b=e;}
+        if(pos>=s && pos<e && take>best){best=take;a=s<0 ? 0 : s;b=e;}   /* a count-in starts before 0 */
     }
-    if(a<0 || b<=a)return;
+    if(b<=a)return 0;
     struct transport t;
     read_t(&t);
+    if(t.in==a && t.out==b)a=b=0;                /* selected already: no range */
     t.in=a;t.out=b;
     T_WRITE(SESSION,&t);
+    return 1;
 }
 
 /* Stopped: the cursor moves now. Playing: the M7 jumps when the play
@@ -398,7 +401,7 @@ int edit_page_event(uint8_t *view,const uint8_t *ev) {
         break;
     }
     case B_MARK: markers_toggle(markers_position(),markers_grid(snap()));break;
-    case B_SEL: select_heard();break;
+    case B_SEL: if(!select_heard())tl_say(TL_MSG_NOTHING);break;
     case B_PREV: jump(-1);break;
     case B_NEXT: jump(1);break;
     }

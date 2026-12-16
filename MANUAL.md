@@ -532,8 +532,8 @@ word-sized bursts instead of byte by byte. The audio is bit-identical.
 
 ```
     START    |     IN    S     OUT          SNAP   |     IN    S     OUT
- [        ]  | [ 17:1 ] [E] [ 25:1 ]      [ BAR ]  | [ 17:1 ] [E] [ 25:1 ]
- [  9:1   ]  | [ PUNCH ]    [ LOOP  ]     [SPLIT][COPY][CUT][PASTE][UNDO]
+ [  9:1   ]  | [ 17:1 ] [E] [ 25:1 ]      [ BAR ]  | [ 17:1 ] [E] [ 25:1 ]
+ [  BAR   ]  | [ PUNCH ]    [ LOOP  ]     [SPLIT][COPY][CUT][PASTE][UNDO]
  [   <    ] [   MARK   ] [   >    ]      [   <   ] [  MARK  ] [   >   ]
         page 1                                   page 2 (A switches)
 ```
@@ -545,7 +545,8 @@ word-sized bursts instead of byte by byte. The audio is bit-identical.
 - **Tap a time** (IN or OUT) to set it to where the play position
   is, on the SNAP grid (playing or stopped). No time entry box.
 - **SEL** (between IN and OUT) sets IN and OUT to the edges of the take you
-  hear at the play position on the selected track.
+  hear at the play position on the selected track. SEL again on the same
+  take deselects it (no range). NOTHING: no take plays there.
 - **Knobs**, both pages: **0** zooms the timeline (the whole song, then 64,
   32, 16, 8, 4 bars, following the play position), **1** moves the cursor,
   **2** selects the track (as on the mixer), **3** slides the whole IN–OUT
@@ -553,7 +554,7 @@ word-sized bursts instead of byte by byte. The audio is bit-identical.
   slowly, the cursor and the range move one SNAP step per click; turned
   faster they move further across the screen, the same feel at every zoom
   (zoomed in, a fast turn covers less time), always landing on the SNAP grid.
-- **SNAP** (page 2: Bar, 1/4, 1/8, 1/16, Off; tap to step) is the grid for
+- **SNAP** (both pages: Bar, 1/4, 1/8, 1/16, Off; tap to step) is the grid for
   both pages, shown in the bottom right corner of the timeline. Off is exact (knobs step 1/64 note). Nothing is forced onto
   bars: a loop that is not whole bars drifts against gear on MIDI clock.
 - **PUNCH** turns punch recording on or off (both stock punch enables).
@@ -583,13 +584,14 @@ word-sized bursts instead of byte by byte. The audio is bit-identical.
   are saved with the project like takes. Edit points crossfade over about
   5 ms (stock playback), so they do not click.
 - **B (Edit Configuration)** lists the takes per track: where each plays and
-  its laps first (`9:1-13:1 x4`), then its file. What is heard now is white;
+  its laps first (`9:1-13:1 x4`), then its file. What is heard now is green;
   stopped, that is what is at the cursor. What does not play is grey.
+  **B** again goes back to EDIT.
   The list is by start time. A recording that its clips have replaced is not
   listed; it is again when the last of its clips is gone, until you delete
   it. What lies inside IN–OUT on the selected track is cyan, here and on the
   timeline. Takes are changed on EDIT. **File → Mark** lets you tap
-  several rows (`*`, purple; the File button counts them); Remove and Delete
+  several rows (`*`, yellow; the File button counts them); Remove and Delete
   then take all of them, Mark again ends it. Remove takes the row out of the
   song and keeps the file, with UNDO; Delete also deletes the file. Delete
   on a recorded take that clips still play only turns it off (row and file
