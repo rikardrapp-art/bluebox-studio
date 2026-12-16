@@ -156,19 +156,35 @@ TL_SEC static void tl_rows_fit(uint8_t *tl) {
     h=(h-1-TL_RULER)/n-2;
     *(int *)(tl+TL_ROW_H)=h<3 ? 3 : h>12 ? 12 : h;
 }
-/* The whole song (zoom 0) ends with its last take in stock; the play position
- * after it left the view. Then the view is made wider, 16 bars at a time. */
-#define TL_GROW (16*MK_BAR)
-TL_SEC static int32_t tl_whole(int32_t span) {
+/* The whole song (zoom 0): to the end of the last take that plays, or the
+ * cursor when it is after it (and back again), up to a whole 4 bars, at least
+ * 8. Stock shows at least 30 bars. */
+#define TL_GROW (4*MK_BAR)
+TL_SEC static int32_t tl_song_end(void) {
+    int32_t end=0;
+    for(unsigned i=0;i<1024u;i++) {
+        uint8_t *a=MK_SESSION+0xef8u+i*20u;
+        const char *f=*(const char *const *)(a+16);
+        if(!f || !f[0] || !MK_GET(a,0x16du))continue;
+        int32_t e=MK_GET(a,0x167u);
+        if(e>end)end=e;
+    }
+    return end>0x3ff00000 ? 0x3ff00000 : end;
+}
+TL_SEC static int32_t tl_whole(int32_t end) {
     int64_t p=markers_position();
     int32_t pos=p<0 ? 0 : p>0x3ff00000 ? 0x3ff00000 : (int32_t)p;
-    return pos<span ? span : (pos/TL_GROW+1)*TL_GROW;
+    if(pos>=end)end=pos+1;                       /* the cursor is inside */
+    if(end<2*TL_GROW)end=2*TL_GROW;
+    return (end+TL_GROW-1)/TL_GROW*TL_GROW;
 }
 TL_SEC static void tl_follow(uint8_t *tl) {
     struct tl_geo g;
     if(!tl_geo(tl,&g))return;                    /* ticks fit 30 bits */
     if(!tl_zoomed()) {
-        int32_t w=tl_whole(g.span);
+        struct edit_state *s=state();
+        if(!s || !s->whole)return;
+        int32_t w=tl_whole(s->whole);
         if(w!=g.span){int64_t from=g.start,span=w;tl_set(tl,&from,&span);}
         return;
     }

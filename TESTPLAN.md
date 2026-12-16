@@ -38,6 +38,7 @@ Rapportera som "steg 23, B-sidan punkt 3".
 | 30-clips-fix | COPY/CUT/PASTE/UNDO och B-sidan fungerar (fältplatsen), taktnummer, högre spår, exakt markör, zoom utan dubbletter, röd PUNCH-yta, markerlinjer | nedan |
 | 31-blist-select | B-sidan: markeringen följer klippet, listan växer inte när rattarna vrids | nedan |
 | 32-timeline-marks | IN/OUT syns var för sig, LOOP och PUNCH syns samtidigt, valt armat spår vitt med röd kärna | nedan |
+| 33-zoom-all | ALL slutar vid sista tagningen; CUT på tomt område säger NOTHING och behåller urklippet | nedan |
 
 ## Titta extra på
 
@@ -136,3 +137,9 @@ Rapportera som "steg 23, B-sidan punkt 3".
    OUT: området fylls.
 2. LOOP och PUNCH på: cyan yta med röda ränder.
 3. Armera två spår och vrid spårratten: det valda är vitt med röd kärna.
+
+## Steg 33
+
+1. Zooma ut helt: låten fyller bredden. Markören förbi slutet: vyn växer lite,
+   och krymper när den går tillbaka.
+2. CUT, UNDO, CUT på samma område: vilket ord visas vid den andra CUT?

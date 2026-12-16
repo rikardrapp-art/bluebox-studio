@@ -193,22 +193,22 @@ check(M_()==5*BAR+(model(1)-m)*BAR and struct.unpack('<q',u.mem_read(APP+0x73e8,
 refresh=[];stub(u,0x81305cc,lambda q:refresh.append(1))
 def zoom():return u32(u,ST+68)
 def levels(bars):
- w32(u,ST+68,0);w32(u,ST+108,bars*BAR);out=[0]
+ at(0);w32(u,ST+68,0);w32(u,ST+108,bars*BAR);out=[0]
  for d in (400,)*12+(-400,)*12:
   knob(0,d)
   if zoom()!=out[-1]:out.append(zoom())
  return out
-check(levels(30)==[0,3,4,5,4,3,0] and levels(200)==[0,1,2,3,4,5,4,3,2,1,0] and levels(3)==[0],'zoom: the whole song, then only narrower views (30 bars: ALL, 16, 8, 4 and back; 64 and 32 would show more than the song)')
+check(levels(30)==[0,3,4,5,4,3,0] and levels(200)==[0,1,2,3,4,5,4,3,2,1,0] and levels(3)==[0,5,0],'zoom: the whole song, then only narrower views (3 bars: ALL is 8, then 4; 30 bars: ALL, 16, 8, 4 and back; 64 and 32 would show more than the song)')
 w32(u,ST+108,200*BAR)
 z=[]
 for d in (400,)*12+(-400,)*2:knob(0,d);z.append(zoom())
 check(z[0]>=1 and max(z)==5 and z==sorted(z[:12])+z[12:] and z[-1]<5 and refresh,'knob 0 zooms: levels 1..5 (64..4 bars), back out; the page is built again: '+str(z))
 rng=[];stub(u,0x812fcf4,lambda q:rng.append(struct.unpack('<qq',q.mem_read(q.reg_read(UC_ARM_REG_R1),8)+q.mem_read(q.reg_read(UC_ARM_REG_R2),8))))
 u.mem_write(0x24015000,struct.pack('<qq',0,30*BAR))
-w32(u,ST+68,0);call(u,L['edit_timeline_range'],TL0:=V+0x98,0x24015000,0x24015008)
+at(0);w32(u,ST+68,0);call(u,L['edit_timeline_range'],TL0:=V+0x98,0x24015000,0x24015008)
 w32(u,ST+68,4);at(21*BAR+BEAT);call(u,L['edit_timeline_range'],TL0,0x24015000,0x24015008)
 w32(u,ST+68,5);at(BAR);call(u,L['edit_timeline_range'],TL0,0x24015000,0x24015008)
-check(rng==[(0,30*BAR),(19*BAR,8*BAR),(0,4*BAR)],'timeline range: zoom 0 as stock (the whole song); 8 bars from 2 bars before the cursor (from a bar line); never before the start: '+str([(a//BAR,b//BAR) for a,b in rng]))
+check(rng==[(0,8*BAR),(19*BAR,8*BAR),(0,4*BAR)],'timeline range: zoom 0 in an empty project 8 bars (stock 30); 8 bars from 2 bars before the cursor (from a bar line); never before the start: '+str([(a//BAR,b//BAR) for a,b in rng]))
 w32(u,ST+68,0)
 # a project with 6 tracks: the knob stops at track 6
 w32(u,V+0x98+0x30d8,6);u.mem_write(TSEL,b'\0\0')
@@ -330,10 +330,10 @@ u.mem_write(CTX,b'\0');w32(u,ST+68,4);u.mem_write(TL+0x30c0,struct.pack('<qq',0,
 at(6*BAR);call(u,L['edit_timeline_draw'],TL,CTX);a=view_bars()
 at(7*BAR+BEAT*2);call(u,L['edit_timeline_draw'],TL,CTX);b=view_bars()
 at(3*BAR);call(u,L['edit_timeline_draw'],TL,CTX);c=view_bars()
-w32(u,ST+68,0);u.mem_write(TL+0x30c0,struct.pack('<qq',0,8*BAR));at(20*BAR);call(u,L['edit_timeline_draw'],TL,CTX);d=view_bars()
-check(a==(0,8) and b==(6,8) and c==(2,8) and d==(0,32),'8 bars wide: bar 7 stays; past 7/8 (7:3) the view jumps to start at bar 7 (an eighth before, on a bar line); before the view it jumps back; zoom 0 (whole song, 8 bars) grows to 32 when the position is at 21: '+str((a,b,c,d)))
+w32(u,ST+68,0);w32(u,ST+108,20*BAR);u.mem_write(TL+0x30c0,struct.pack('<qq',0,8*BAR));at(20*BAR);call(u,L['edit_timeline_draw'],TL,CTX);d=view_bars()
+check(a==(0,8) and b==(6,8) and c==(2,8) and d==(0,24),'8 bars wide: bar 7 stays; past 7/8 (7:3) the view jumps to start at bar 7 (an eighth before, on a bar line); before the view it jumps back; zoom 0 (the song ends at 21) grows to 24 when the position is at 21: '+str((a,b,c,d)))
 # recording: the take so far, red on the armed rows (track 2 here), growing
-u.mem_write(TL+0x30c0,struct.pack('<qq',0,16*BAR));w32(u,ST+68,0);u.mem_write(APP+0x7401,b'\0\0')
+u.mem_write(TL+0x30c0,struct.pack('<qq',0,16*BAR));w32(u,ST+68,0);w32(u,ST+108,16*BAR);u.mem_write(APP+0x7401,b'\0\0')
 at(2*BAR);u.mem_write(APP+0x73d7,b'\1');u.mem_write(CTX,b'\0');call(u,L['edit_timeline_draw'],TL,CTX)
 at(4*BAR);u.mem_write(TL+0x30d0,b'\0\0');call(u,L['edit_timeline_draw'],TL,CTX);grew=u.mem_read(TL+0x30d0,2)==b'\1\1'
 u.mem_write(TL+0x30d0,b'\0\0');call(u,L['edit_timeline_draw'],TL,CTX);still=u.mem_read(TL+0x30d0,2)==b'\0\0'
@@ -346,14 +346,23 @@ check(u.mem_read(TL+0x30d0,2)==b'\1\1','record stopped: drawn again (stock adds 
 # after a zoom the cursor stands at its bar on the new scale (stock left it
 # where it had been until it moved)
 u=view(patched,L['edit_page_build']);ST=u32(u,LINE+12)+11*160;w32(u,TL+0x30d8,6)
-u.mem_write(0x24015000,struct.pack('<qq',0,30*BAR));at(8*BAR);u.mem_write(0x24015020,struct.pack('<q',8*BAR));call(u,0x812fe0c,TL,0x24015020)
+asset(0,0,0,29*BAR,1);u.mem_write(0x24015000,struct.pack('<qq',0,30*BAR));at(9*BAR);u.mem_write(0x24015020,struct.pack('<q',9*BAR));call(u,0x812fe0c,TL,0x24015020)
 def cursor_x():return struct.unpack('<i',u.mem_read(TL+0x3078+4,4))[0]
 def expect(b):
  a,n=struct.unpack('<qq',u.mem_read(TL+0x30c0,16));r=rect(u,TL);return r[0]+10+(b*BAR-a)*(r[2]-15)/n
 got=[]
 for z in (0,3,4,5,4,0):
- w32(u,ST+68,z);call(u,L['edit_timeline_range'],TL,0x24015000,0x24015008);got.append((cursor_x(),round(expect(8),1)))
-check(all(abs(x-e)<=1 for x,e in got) and len({x for x,_ in got})>1,'the cursor stays on bar 9 through every zoom: '+str(got))
+ w32(u,ST+68,z);call(u,L['edit_timeline_range'],TL,0x24015000,0x24015008);got.append((cursor_x(),round(expect(9),1)))
+check(all(abs(x-e)<=1 for x,e in got) and len({x for x,_ in got})>1,'the cursor stays on bar 10 through every zoom: '+str(got))
+def whole(b,end,play=1):
+ asset(0,0,0,end*BAR,1,play);at(b*BAR);w32(u,ST+68,0);call(u,L['edit_timeline_range'],TL,0x24015000,0x24015008);return struct.unpack('<q',u.mem_read(TL+0x30c8,8))[0]//BAR
+fit=[whole(0,14),whole(0,16),whole(0,3),whole(0,60),whole(0,60,0)]
+check(fit==[16,16,8,60,8],'ALL ends at the last take that plays, up to 4 bars, at least 8 (stock: 30 or more): '+str(fit))
+whole(0,14);follow=[]
+u.mem_write(CTX,b'\0\0\0\0'+struct.pack('<I',SURF))
+for b in (10,17,40,3):at(b*BAR);call(u,L['edit_timeline_draw'],TL,CTX);follow.append(struct.unpack('<q',u.mem_read(TL+0x30c8,8))[0]//BAR)
+check(follow==[16,20,44,16],'the cursor after the end widens ALL just enough, and back with it: '+str(follow))
+whole(8,29)
 check(bl_target(patched,0x8130096)==L['edit_timeline_cursor'] and bl_target(stock,0x8130096)==0x812fe0c,'the cursor placement goes through the page')
 ticks=[]
 for i in range(5):at(8*BAR+i*240);u.mem_write(0x24015020,struct.pack('<q',8*BAR));call(u,L['edit_timeline_cursor'],TL,0x24015020);ticks.append(struct.unpack('<q',u.mem_read(TL+0x30b8,8))[0]-8*BAR)
@@ -363,7 +372,7 @@ stub(u,0x8101408,fill2);u.mem_write(CTX,b'\1\1\0\0'+struct.pack('<I',SURF));u.me
 for q in range(12):
  e=0x24019000+q*16;u.mem_write(e,struct.pack('<HHiHHi',0x162,0,0,0x160,0,0));c=APP+0xc08+q*0x30;w32(u,c+4,e);u.mem_write(c+10,struct.pack('<HH',2,2))
 def draw():fills.clear();u.mem_write(CTX,b'\1');call(u,L['edit_timeline_draw'],TL,CTX);return list(fills)
-before=draw();at(12*BAR);button(0x17b);after=draw();r=rect(u,TL);mx=r[0]+10+int(12*BAR*(r[2]-15)/(30*BAR))
+before=draw();at(12*BAR);button(0x17b);after=draw();r=rect(u,TL);mx=r[0]+10+int(12*BAR*(r[2]-15)/(32*BAR))
 line=lambda f:[x for x in f if x[0]==1 and x[1]==r[3] and x[2]==mx]
 check(marks()==[48] and len(line(after))>len(line(before)),'MARK at bar 13: a line over the whole height there')
 msg=lambda:(u32(u,ST+104),u32(u,ST+100)!=0)
@@ -382,7 +391,7 @@ def px(f,x,y):return struct.unpack_from('<I',f,((239-y)*320+x)*4)[0]&0xffffff
 def picture(f,name):
  import os
  if os.environ.get('PREVIEW'):Image.frombytes('RGBA',(320,240),f,'raw','BGRA').convert('RGB').resize((960,720),Image.Resampling.NEAREST).save(os.environ['PREVIEW']+'/'+name+'.png')
-bx=lambda b:r[0]+10+int(b*BAR*(r[2]-15)/(30*BAR))
+bx=lambda b:r[0]+10+int(b*BAR*(r[2]-15)/(32*BAR))
 mid=r[1]+8+2                                          # a row gap, over the ruler
 call(u,0x8120264,SET,0x17d,0);u.mem_write(APP+0x7401,b'\0\0');call(u,0x8120264,SET,MARK_IDS[0],0)
 at(20*BAR)

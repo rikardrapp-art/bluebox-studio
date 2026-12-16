@@ -120,4 +120,10 @@ u.mem_write(APP+0x7408,b'\1');transport(u,0,0,4*BAR)
 check(press(u,CUT)==0 and takes(u,2)==[('T3.WAV',8,12,2,1,True,10)],'nothing while playing')
 u.mem_write(APP+0x7408,b'\0');u.name='Other'
 check(press(u,UNDO)==0 and press(u,PASTE)==0,'another project: no UNDO and an empty clipboard')
+# CUT on an empty range: nothing, and the clipboard is kept
+u=machine_with(patched);take(u,0,0,0,8*BAR,1,'T1.WAV');select(u,0);transport(u,0,2*BAR,4*BAR)
+first=(press(u,CUT),takes(u,0));again=(press(u,CUT),takes(u,0));transport(u,10*BAR,2*BAR,4*BAR);pasted=press(u,PASTE)
+check(first[0]==1 and again==(0,first[1]) and pasted==1 and (10.0,12.0) in [(x[1],x[2]) for x in takes(u,0)],'CUT twice: the second does nothing (NOTHING), PASTE still has the first')
+press(u,UNDO);back=press(u,UNDO);transport(u,0,2*BAR,4*BAR)
+check(back==1 and press(u,CUT)==1 and takes(u,0)==first[1],'CUT, UNDO, CUT on the same range: cut again')
 print(H.checks,'pointer clip checks passed; sound at clip edges and the B page need hardware.')

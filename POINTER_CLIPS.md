@@ -296,3 +296,10 @@ Stock sparar radnumret och läser vald tagning ur det när listan byggs om
 kom en rad till, originalet valdes igen och nästa klick gjorde ännu ett
 klipp. `b_build` (anropet vid 0x08129d74) letar upp raden för den tagning som
 var vald. Test: `tests/test_bpage.py` med stockens riktiga tabell.
+
+## Steg 33: CUT och COPY på tomt område
+
+Gör inget (NOTHING) och behåller urklippet. Förut sa CUT "CUT" fast inget
+ändrades, och urklippet tömdes. CUT, UNDO, CUT på samma område fungerar i
+emulatorn (384 slumpade fall), men rapporterades på maskinen (steg 30) som att
+den andra CUT inte tog förrän OUT flyttats. Orsaken är inte hittad.

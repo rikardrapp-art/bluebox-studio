@@ -128,10 +128,11 @@ static const uint8_t zoom_bars[ZOOMS]={0,64,32,16,8,4};
 void edit_timeline_range(uint8_t *tl,const int64_t *start,const int64_t *span) {
     struct edit_state *s=state();
     unsigned z=s && s->zoom<ZOOMS ? s->zoom : 0u;
-    tl_rows_fit(tl);
-    if(s)s->whole=(int32_t)clamp_tick(*span);
+    tl_rows_fit(tl);(void)span;
+    int32_t song=tl_song_end();
+    if(s)s->whole=song ? song : 1;
     if(!z) {                        /* the whole song, and where it plays after its end */
-        int64_t w=tl_whole((int32_t)clamp_tick(*span));
+        int64_t w=tl_whole(song);
         tl_set(tl,start,&w);
         return;
     }
@@ -478,7 +479,7 @@ static void knob(uint8_t *view,unsigned k,int delta) {
         /* the whole song, then only widths below it: a short song in "64
          * bars" looked wider than the whole song */
         int z=(int)s->zoom+dir;
-        while(z>0 && z<(int)ZOOMS && (int32_t)zoom_bars[z]*MK_BAR>=s->whole)z+=dir;
+        while(z>0 && z<(int)ZOOMS && (int32_t)zoom_bars[z]*MK_BAR>=tl_whole(s->whole))z+=dir;
         if(z<0 || z>=(int)ZOOMS)return;
         s->zoom=(uint32_t)z;
         tl_say((unsigned)z);                    /* the timeline shows the new width a moment */

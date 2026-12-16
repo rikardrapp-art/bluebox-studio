@@ -382,6 +382,14 @@ static int undo(struct clip_store *s) {
     }
     return 1;
 }
+/* Something to copy or cut on track t between a and b. */
+static int any(unsigned t,int32_t a,int32_t b) {
+    for(unsigned i=0;i<ASSETS;i++) {
+        int32_t s,e;
+        if(take(i,t,&s,&e) && s<b && e>a)return 1;
+    }
+    return 0;
+}
 /* EDIT page 2 buttons (edit_page_m4.c). On the selected track, with the
  * transport stopped. Returns 1 when something changed. */
 int clip_button(unsigned which,struct clip_copy *unused) {
@@ -402,6 +410,8 @@ int clip_button(unsigned which,struct clip_copy *unused) {
     int done=0;
     if(which==CLIP_B_UNDO)done=undo(s);
     else if(t<CLIP_TRACKS) {
+        /* an empty range changes nothing, and the clipboard stays */
+        if((which==CLIP_B_COPY || which==CLIP_B_CUT) && !any(t,a,b))return 0;
         if(which==CLIP_B_COPY)return b>a && copy(s,t,a,b) && s->board_n;
         if(which==CLIP_B_CUT && b>a && copy(s,t,a,b)){cut(s,t,a,b);done=1;}
         if(which==CLIP_B_PASTE && s->board_n){paste(s,t,at);done=1;}

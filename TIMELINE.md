@@ -112,3 +112,10 @@ spelpositionen var när sidan visades.
   den cyan. Förut doldes PUNCH av LOOP.
 - Valt spår är alltid en vit ruta; är det armat har den en röd kärna. Förut
   var den bara en lite större röd ruta.
+
+## Steg 33 (2026-12-16): ALL utan tomrum
+
+Stock visar minst 30 takter, och `tl_whole` lade på 16 takter när markören gick
+förbi slutet utan att ta bort dem igen. Nu slutar ALL vid den sista tagning som
+spelar (upp till hela 4 takter, minst 8); markören efter slutet breddar vyn
+precis så mycket som behövs och den krymper när markören går tillbaka.
