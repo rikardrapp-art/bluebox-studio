@@ -36,6 +36,7 @@ Rapportera som "steg 23, B-sidan punkt 3".
 | 28-usb-clock | MIDI Settings → USB Clock (Off / Port 1 / Port 2): klocka, start och stopp till enheten på USB-A (SQ-1) | nedan |
 | 29-timeline-fix | EDIT: knapparna träffar rätt (MARK, >, LOOP, hela sida 2), rattarna fastnar inte, tydligare IN–OUT, rutnät efter zoom, nytt spårval, vyn följer efter sista klippet | nedan |
 | 30-clips-fix | COPY/CUT/PASTE/UNDO och B-sidan fungerar (fältplatsen), taktnummer, högre spår, exakt markör, zoom utan dubbletter, röd PUNCH-yta, markerlinjer | nedan |
+| 31-blist-select | B-sidan: markeringen följer klippet, listan växer inte när rattarna vrids | nedan |
 
 ## Titta extra på
 
@@ -120,3 +121,10 @@ Rapportera som "steg 23, B-sidan punkt 3".
 3. SNAP 1/16: markören flyttas i sextondelar; läget står nere till höger.
 4. Zooma ut och in: taktnumren, inga dubbla nivåer, markören står kvar.
 5. MARK: gul linje. PUNCH på: röd yta. Spårratten stannar på sista spåret.
+
+## Steg 31
+
+1. B-sidan: välj en inspelad tagning, vrid ratt 2 många klick: en ny rad
+   (klippet) första gången, sedan inga fler; klippets slut ändras.
+2. Ratt 3: flytta klippet förbi ett annat: samma klipp är fortfarande valt.
+3. UNDO på EDIT sida 2 tar tillbaka originalet.

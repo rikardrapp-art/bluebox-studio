@@ -12,6 +12,11 @@ APP=0x300173d0;BAR=3840;OFS=0x86;LOOP=0x87;PTR=0x40000000
 HEAP=[0xc0010000]
 def alloc(q):
  a=HEAP[0];HEAP[0]=(a+q.reg_read(UC_ARM_REG_R0)+15)&~15;q.reg_write(UC_ARM_REG_R0,a)
+def bl_target(image,a):
+ h1,h2=struct.unpack('<HH',image[a-0x8040000:a-0x8040000+4])
+ s=(h1>>10)&1;j1=(h2>>13)&1;j2=(h2>>11)&1
+ off=(s<<24)|((1-(j1^s))<<23)|((1-(j2^s))<<22)|((h1&0x3ff)<<12)|((h2&0x7ff)<<1)
+ return a+4+(off-(1<<25) if s else off)
 def cstr(q,a,n=84):return bytes(q.mem_read(a,n)).split(b'\0')[0].decode()
 def machine_with(image):
  u=machine(image);HEAP[0]=0xc0010000
@@ -171,4 +176,45 @@ u.mem_write(0x24017100,struct.pack('<I',2));call(u,L['clip_del'],APP,0x24017100)
 check(gone==[],'Delete on the clip: the clip goes (stock), the file stays for T1')
 u.mem_write(0x24017100,struct.pack('<I',3));call(u,L['clip_del'],APP,0x24017100)
 check(gone==['T5.WAV'],'Delete on T5, used by nothing else: the file is deleted as in stock: '+str(gone))
+# reported on hardware (step 30): the list grew for every click of a knob.
+# Here with the stock table (constructor, selection model, layout), the real
+# list build through the draw hook 0x08129d74 and the stock selection rule.
+def real(build):
+ u=machine(patched);HEAP[0]=0xc0010000
+ stub(u,0x8103128,alloc);call(u,0x8134cb8,0);call(u,0x8120abc);u.mem_write(0x24010000,b'\x06')
+ for i in range(1024):
+  a=APP+0xef8+i*20;call(u,0x8120202,a,patched[0x811e1aa-0x8040000]) if i<80 else None
+  if i<80:call(u,0x81202b8,a,0x24010000);call(u,0x810523a,a+16)
+  else:u.mem_write(a,bytes(20));nb=HEAP[0];HEAP[0]+=16;u.mem_write(nb,bytes(16));w32(u,a+16,nb)
+ n=[0]
+ def setting(q):w32(q,q.reg_read(UC_ARM_REG_R3),0 if n[0]%2==0 else 2);n[0]+=1
+ stub(u,0x8121b50,setting)
+ def nm(q):
+  i=u32(q,q.reg_read(UC_ARM_REG_R1));q.mem_write(q.reg_read(UC_ARM_REG_R2),cstr(q,u32(q,APP+0xef8+i*20+16),64).encode()+b'\0');q.reg_write(UC_ARM_REG_R0,1)
+ stub(u,0x81233b0,nm)
+ for a in (0x8124030,0x8123454,0x813c384,0x8108784):stub(u,a,lambda q:None)
+ stub(u,0x8122458,lambda q:q.mem_write(q.reg_read(UC_ARM_REG_R1),b'Proj\0'))
+ blk=HEAP[0];HEAP[0]+=11*160+128;w32(u,0x38800ee0+12,blk);st=HEAP[0];HEAP[0]+=16384
+ u.mem_write(st,struct.pack('<I',0x50494c43)+bytes(16380));w32(u,blk+1760+64,st)
+ u.view=HEAP[0];HEAP[0]+=0xa0000;u.mem_write(u.view,bytes(0xa0000));T=u.view+0x1a38
+ call(u,0x813f818,T);u.mem_write(T+4,struct.pack('<4i',0,0,320,182));u.mem_write(T+56,struct.pack('<4i',0,0,320,182))
+ u.mem_write(0x24010000,b'\x06')
+ for i in range(6):take(u,i,0,i*4*BAR,(i*4+4)*BAR,i+1,'T%d.WAV'%(i+1))
+ call(u,0x81293ac,u.view);call(u,0x813b294,T+0x90160,2);call(u,0x813fa1a,T);w32(u,u.view+0x1a2c,2)
+ u.rebuild=lambda:call(u,build,u.view);return u
+def turn(u,k,d):
+ ev=0x24017000;u.mem_write(ev,struct.pack('<H10xHxxh',50,k,d)+bytes(8));call(u,L['b_notify'],u.view,ev)
+ if u.mem_read(u.view+0x1a30,1)[0]:u.rebuild();u.mem_write(u.view+0x1a30,b'\0')
+count=lambda u:sum(1 for i in range(80) if cstr(u,u32(u,APP+0xef8+i*20+16)))
+check(bl_target(patched,0x8129d74)==L['b_build'] and bl_target(stock,0x8129d74)==0x81293ac,'the list build in the draw goes through the page')
+res={}
+for label,build in (('stock',0x81293ac),('ours',L['b_build'])):
+ u=real(build);n=[count(u)]
+ for k,d in [(2,1)]*8+[(2,-1)]*3+[(1,1)]*2+[(3,1)]*6+[(3,-1)]*10:
+  w32(u,0x3001eb3c,u32(u,0x3001eb3c)+200);turn(u,k,d);n.append(count(u))
+ res[label]=n
+check(res['stock'][-1]>10,'stock row rule reproduces the fault: a new clip per click: '+str(res['stock']))
+check(res['ours'][0]==6 and set(res['ours'][1:])=={7},'29 clicks of knobs 1-3: one clip of the recorded take and no more, also when it passes other rows: '+str(res['ours']))
+T=u.view+0x1a38;sel=u32(u,u.view+0x1a2c);k=u32(u,T+0x8c150)
+check(sel==6 and u32(u,T+0x8e154+4*k)==sel and u32(u,T+0x8c14c)==u32(u,T+0x8c154+4*k),'the highlighted row is the clip being turned')
 print(H.checks,'B page checks passed; the B page look on the device needs hardware.')

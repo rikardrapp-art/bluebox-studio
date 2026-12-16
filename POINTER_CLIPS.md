@@ -288,3 +288,11 @@ gjorde ett nytt klipp per klick, och UNDO sparade projektet en gång per
 tagning. Nu 8 platser; `make` ångrar dessutom ett klipp vars fält inte tog.
 Testerna reserverar nu som maskinen. Projekt redigerade i de stegen kan ha
 många skräptagningar i `assets.xml`.
+
+## Steg 31: markeringen på B-sidan följer klippet
+
+Stock sparar radnumret och läser vald tagning ur det när listan byggs om
+(slutet av 0x081293ac). När en ratt gjorde ett klipp av en inspelad tagning
+kom en rad till, originalet valdes igen och nästa klick gjorde ännu ett
+klipp. `b_build` (anropet vid 0x08129d74) letar upp raden för den tagning som
+var vald. Test: `tests/test_bpage.py` med stockens riktiga tabell.

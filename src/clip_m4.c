@@ -732,6 +732,33 @@ B2 void b_menu(void *menu,const char *label,unsigned id,int c) {
     MENU_ADD(menu,"Flatten",B_MENU_FLAT,c);
 }
 
+/* ---- the list built again (stock 0x081293ac, the call at 0x08129d74) ----
+ * Stock keeps the selected row number and takes the selected take from it,
+ * so after a knob made a clip of a recorded take (a new row) the recorded
+ * take was selected again, and the next click made another clip. Here the
+ * take stays selected wherever its row went. Table: rows +0x8c154, takes
+ * +0x8e154, count +0x90154, the selection's knob model +0x90160. */
+#define B_BUILD     ((void (*)(uint8_t *))0x081293adu)
+#define MODEL_SET   ((void (*)(uint8_t *,int))0x0813b295u)
+#define TABLE_SHOW  ((void (*)(uint8_t *,int))0x0813fd29u)     /* scroll to a row */
+#define TABLE_PLACE ((void (*)(uint8_t *))0x0813fa1bu)         /* selection from the model, layout */
+B2 void b_build(uint8_t *view) {
+    int32_t keep=b_selected(view);
+    B_BUILD(view);
+    if(keep<0 || *(const int32_t *)(view+B_SELECTED)==keep)return;
+    uint8_t *table=view+B_VIEW_TABLE;
+    const int32_t *rows=(const int32_t *)(table+0x8c154u),*takes=(const int32_t *)(table+0x8e154u);
+    unsigned n=*(const uint32_t *)(table+0x90154u);
+    for(unsigned k=0;k<n && k<2048u;k++) {
+        if(takes[k]!=keep)continue;
+        MODEL_SET(table+0x90160u,(int)k);
+        TABLE_SHOW(table,rows[k]);
+        TABLE_PLACE(table);
+        *(int32_t *)(view+B_SELECTED)=keep;
+        return;
+    }
+}
+
 /* ---- Dup (File menu): a copy of the selected take right after it ----
  * Same file, start in the file and laps, starting where the take ends, as
  * a clip on top (next take number). The original is not changed. Pick it
