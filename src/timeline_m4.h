@@ -224,9 +224,10 @@ TL_SEC void edit_timeline_under(uint8_t *tl,uint8_t *ctx) {
         int low=g.bottom+TL_RULER;               /* the rows are over the ruler */
         tl_rect(surface,g.x0-10,g.bottom,g.width+15,h,C_BLACK);
         if(tl_range(&g,&a,&b)) {
-            if(tl_loop_on())tl_rect(surface,a,low,b-a+1,h-TL_RULER,C_RANGE_LOOP);
-            else if(tl_punch_on())for(int y=low;y<=g.top;y+=2)tl_rect(surface,a,y,b-a+1,1,C_RANGE_PUNCH);   /* every other line: dark red */
-            else tl_rect(surface,a,low,b-a+1,h-TL_RULER,C_RANGE);
+            int loop=tl_loop_on(),punch=tl_punch_on();
+            if(loop || !punch)tl_rect(surface,a,low,b-a+1,h-TL_RULER,loop ? C_RANGE_LOOP : C_RANGE);
+            /* PUNCH: dark red lines, every other; with LOOP thicker ones on the cyan */
+            if(punch)for(int y=low;y<=g.top;y+=2+2*loop)tl_rect(surface,a,y,b-a+1,1+loop,C_RANGE_PUNCH);
         }
         /* lines at the numbered bars, 1 or every 4, 8 ..., at least 15 px
          * apart; dim beats when there is room; the other bars as ticks */
@@ -248,7 +249,10 @@ TL_SEC void edit_timeline_under(uint8_t *tl,uint8_t *ctx) {
         }
         for(int i=0;i<g.rows && i<12;i++) {
             int y=tl_row_y(&g,i);
-            if(i==sel)tl_rect(surface,g.x0-10,y-1,9,g.row_h+2,tl[TL_ARM+i] ? C_RED : C_WHITE);
+            if(i==sel) {                         /* white; armed: a red core in it */
+                tl_rect(surface,g.x0-10,y-1,9,g.row_h+2,C_WHITE);
+                if(tl[TL_ARM+i])tl_rect(surface,g.x0-7,y,4,g.row_h,C_RED);
+            }
             else tl_rect(surface,g.x0-7,y,4,g.row_h,tl[TL_ARM+i] ? C_RED : C_GREY);
         }
     }
@@ -308,10 +312,24 @@ TL_SEC void edit_timeline_draw(uint8_t *tl,uint8_t *ctx) {
     int a,b;
     if(tl_range(&g,&a,&b)) {
         int64_t in=*(const int64_t *)(MK_SESSION+0x73f0u),out=*(const int64_t *)(MK_SESSION+0x73f8u);
-        unsigned c=tl_loop_on() ? C_CYAN : tl_punch_on() ? C_RED : C_LIGHT;
+        int loop=tl_loop_on(),punch=tl_punch_on();
+        unsigned c=loop ? C_CYAN : punch ? C_RED : C_LIGHT;
         tl_rect(surface,a,g.top-2,b-a+1,3,c);
+        if(loop && punch)tl_rect(surface,a,g.top-5,b-a+1,3,C_RED);
         if(in>=g.start)tl_rect(surface,a,g.bottom,2,h,c);
         if(tl_x(&g,out)>=0)tl_rect(surface,b-1,g.bottom,2,h,c);
+    } else {
+        /* no range yet (OUT not after IN): each point that is set, as a
+         * bracket open towards where the range will be. 0 = not set. */
+        for(unsigned i=0;i<2u;i++) {
+            int64_t t=*(const int64_t *)(MK_SESSION+0x73f0u+8u*i);
+            int x=t>0 ? tl_x(&g,t) : -1;
+            if(x<0)continue;
+            int foot=i ? x-5 : x;
+            tl_rect(surface,x-(int)i,g.bottom,2,h,C_LIGHT);
+            tl_rect(surface,foot,g.top-2,6,3,C_LIGHT);
+            tl_rect(surface,foot,g.bottom,6,2,C_LIGHT);
+        }
     }
     /* markers: numbered from left to right */
     int32_t beats[MARKERS_MAX];

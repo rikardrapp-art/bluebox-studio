@@ -37,6 +37,7 @@ Rapportera som "steg 23, B-sidan punkt 3".
 | 29-timeline-fix | EDIT: knapparna träffar rätt (MARK, >, LOOP, hela sida 2), rattarna fastnar inte, tydligare IN–OUT, rutnät efter zoom, nytt spårval, vyn följer efter sista klippet | nedan |
 | 30-clips-fix | COPY/CUT/PASTE/UNDO och B-sidan fungerar (fältplatsen), taktnummer, högre spår, exakt markör, zoom utan dubbletter, röd PUNCH-yta, markerlinjer | nedan |
 | 31-blist-select | B-sidan: markeringen följer klippet, listan växer inte när rattarna vrids | nedan |
+| 32-timeline-marks | IN/OUT syns var för sig, LOOP och PUNCH syns samtidigt, valt armat spår vitt med röd kärna | nedan |
 
 ## Titta extra på
 
@@ -128,3 +129,10 @@ Rapportera som "steg 23, B-sidan punkt 3".
    (klippet) första gången, sedan inga fler; klippets slut ändras.
 2. Ratt 3: flytta klippet förbi ett annat: samma klipp är fortfarande valt.
 3. UNDO på EDIT sida 2 tar tillbaka originalet.
+
+## Steg 32
+
+1. Sätt bara IN (inte på takt 1): en hake öppen åt höger syns direkt. Sätt
+   OUT: området fylls.
+2. LOOP och PUNCH på: cyan yta med röda ränder.
+3. Armera två spår och vrid spårratten: det valda är vitt med röd kärna.

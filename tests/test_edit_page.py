@@ -374,4 +374,35 @@ for h in (1,0):
  for b in range(0x17f,0x183):button(b);seen.append(msg()[0])
 u.mem_write(APP+0x7408,b'\1');w32(u,0x3000a894,ENG);button(0x180);seen.append(msg()[0]);u.mem_write(APP+0x7408,b'\0')
 check(seen==[6,7,8,9,11,11,11,11,10] and msg()[1],'COPY, CUT, PASTE, UNDO say what they did, NOTHING, or STOP FIRST while playing')
+# reported on hardware (step 30): one point alone, LOOP with PUNCH, a selected armed track
+def paint():
+ u.mem_write(FB,bytes(320*240*4));u.mem_write(CTX,b'\1\1');u.mem_write(TL+0x30d0,b'\1\1');call(u,L['edit_timeline_draw'],TL,CTX)
+ return bytes(u.mem_read(FB,320*240*4))
+def px(f,x,y):return struct.unpack_from('<I',f,((239-y)*320+x)*4)[0]&0xffffff
+def picture(f,name):
+ import os
+ if os.environ.get('PREVIEW'):Image.frombytes('RGBA',(320,240),f,'raw','BGRA').convert('RGB').resize((960,720),Image.Resampling.NEAREST).save(os.environ['PREVIEW']+'/'+name+'.png')
+bx=lambda b:r[0]+10+int(b*BAR*(r[2]-15)/(30*BAR))
+mid=r[1]+8+2                                          # a row gap, over the ruler
+call(u,0x8120264,SET,0x17d,0);u.mem_write(APP+0x7401,b'\0\0');call(u,0x8120264,SET,MARK_IDS[0],0)
+at(20*BAR)
+def points(a,b):u.mem_write(IN,struct.pack('<qq',a*BAR,b*BAR));return paint()
+def cols(f,b):return [px(f,bx(b)+d,r[1]+r[3]//2) for d in (-1,0,1)]
+none=points(0,0);f=points(5,0);picture(f,'in');feet=[px(f,bx(5)+d,r[1]+r[3]-1) for d in (-3,4)]
+check(cols(none,5)[1]!=0xaaaaaa and cols(f,5)[1]==cols(f,5)[2]==0xaaaaaa and feet[0]!=0xaaaaaa and feet[1]==0xaaaaaa,'IN alone shows at once: a bracket open to the right')
+f=points(9,4);picture(f,'both');feet=[px(f,bx(4)+d,r[1]+r[3]-1) for d in (-4,3)]
+check(cols(f,9)[1]==0xaaaaaa and cols(f,4)[1]==0xaaaaaa and feet[0]==0xaaaaaa and feet[1]!=0xaaaaaa,'OUT before IN: both points show, OUT open to the left')
+area=lambda f:{px(f,bx(6)+3,y) for y in range(r[1]+9,r[1]+r[3]-6)}
+seen={}
+for lo in (0,1):
+ for pu in (0,1):
+  call(u,0x8120264,SET,0x17d,lo);u.mem_write(APP+0x7401,bytes([pu,pu]));f=points(4,9);seen[lo,pu]=area(f);picture(f,'range%d%d'%(lo,pu))
+cy,rd=0x046b7a,0xbb2222
+check(cy in seen[1,0] and rd not in seen[1,0] and rd in seen[0,1] and cy not in seen[0,1] and {cy,rd}<=seen[1,1] and not {cy,rd}&seen[0,0],'LOOP cyan, PUNCH red, both: cyan and red together, neither: grey')
+sel=u32(u,APP+0x7398)&0xffff;box=lambda f,i:{px(f,x,y) for x in range(r[0]+1,r[0]+9) for y in range(r[1]+r[3]-1-(i+1)*(u32(u,TL+0x30dc)+2)+1,r[1]+r[3]-1-(i+1)*(u32(u,TL+0x30dc)+2)+1+u32(u,TL+0x30dc))}
+other=(sel+1)%6;got=[]
+for arm in (0,1):
+ for i in (sel,other):call(u,0x8120264,APP+0xc08+i*0x30,0x162,arm)
+ f=paint();got.append((box(f,sel)-{0},box(f,other)-{0}));picture(f,'arm%d'%arm)
+check(got==[({0xffffff},{0x666666}),({0xffffff,0xff0000},{0xff0000})],'boxes: selected white, selected and armed white with a red core, only armed red: '+str(got))
 print(H.checks,'EDIT page checks passed; the 6 px titles are not drawn by this harness; hardware look and feel untested.')

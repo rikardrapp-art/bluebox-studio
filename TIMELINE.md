@@ -102,3 +102,13 @@ spelpositionen var när sidan visades.
 - IN–OUT fylls rött med PUNCH. Markers: gul linje genom hela höjden.
 - Valt spår: bara rutan till vänster; linjen längs raden är borttagen.
 - Markören placeras om vid zoom (`tl_set`); stock gör det först när den flyttas.
+
+## Steg 32 (2026-12-16)
+
+- IN eller OUT ensam syns direkt: en ljus hake, öppen åt det håll området
+  kommer (IN åt höger, OUT åt vänster). Likaså när OUT ligger före IN. En
+  punkt på takt 1 (läge 0) går inte att skilja från "inte satt" och ritas inte.
+- LOOP och PUNCH samtidigt: cyan yta med röda ränder och en röd list under
+  den cyan. Förut doldes PUNCH av LOOP.
+- Valt spår är alltid en vit ruta; är det armat har den en röd kärna. Förut
+  var den bara en lite större röd ruta.
