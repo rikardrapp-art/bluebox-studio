@@ -586,16 +586,23 @@ word-sized bursts instead of byte by byte. The audio is bit-identical.
   clip (by SNAP); knob 0 selects rows as stock. **−** and **+** in the
   button bar between File and Learn set the laps; the value between them
   shows them (`x4`). On a recorded take the knobs turn it off and work on a clip of
-  it. **File → Sort** switches the list between *Take* (clips under their
-  file) and *Time* (flat, by start); it is saved with the project. Delete
+  it. With that take's row
+  selected again the knobs go to its clip. **File → Mark** lets you tap
+  several rows (`*`, pink; the File button counts them); Remove and Delete
+  then take all of them, Mark again ends it. Remove takes the row out of the
+  song and keeps the file, with UNDO; Delete also deletes the file. Delete
   on a recorded take that clips still play only turns it off (row and file
   stay); delete the clips first to remove it.
-  **File → Make WAV** on a selected clip copies the part of the file it
+  **File → To WAV** on a selected clip copies the part of the file it
   plays (one lap of a looping clip) to `<file>-L<n>.wav` in the project
   folder; the clip then plays that file as an ordinary take and keeps its
   laps. UNDO gives the clip back (the new file stays until *Del unused
   WAVs*). With every clip of a long recording made into its own file,
   Delete on the recording removes it from the card.
+  **File → Merge** makes one file of the marked takes on a track. Gaps up to
+  4 bars become silence; a longer gap, or one where an unmarked take plays,
+  splits the result. With nothing marked the whole track becomes one file.
+  The clips go, recorded takes are turned off; UNDO brings them back.
 - The timeline shows the markers (small numbered yellow flags along the
   top, 1–8 from left to right), the IN–OUT range (cyan with
   LOOP, red with PUNCH, grey otherwise) and the selected track (white lines;

@@ -240,6 +240,8 @@ if len(clipc2)>0x2000:raise ValueError('track edit code second cave too large')
 add('M4 track edit code, B page menu',0x08096000,bytes(len(clipc2)),clipc2)
 for at,old,fn in ((0x0812954a,0x08121f4c,'b_takes'),(0x081294a8,0x081233b0,'b_name'),(0x0812960c,0x0813f950,'b_color')):
     add('B page list: '+fn,at,branch(at,old),branch(at,clp[fn]))
+add('one save per edit: take drop',0x08126306,branch(0x08126306,0x08123454),branch(0x08126306,clp['clip_save']))
+add('one save per edit: file delete',0x081263f4,branch(0x081263f4,0x08123454),branch(0x081263f4,clp['clip_save']))
 add('B page list built again keeps the selected take',0x08129d74,branch(0x08129d74,0x081293ac),branch(0x08129d74,clp['b_build']))
 add('B page knobs: laps, move and end of the selected take',0x0814b544,struct.pack('<I',0x08129a09),struct.pack('<I',clp['b_notify']|1))
 add('B page File menu gets Sort',0x08129c66,branch(0x08129c66,0x0813dd90),branch(0x08129c66,clp['b_menu']))

@@ -303,3 +303,22 @@ Gör inget (NOTHING) och behåller urklippet. Förut sa CUT "CUT" fast inget
 ändrades, och urklippet tömdes. CUT, UNDO, CUT på samma område fungerar i
 emulatorn (384 slumpade fall), men rapporterades på maskinen (steg 30) som att
 den andra CUT inte tog förrän OUT flyttats. Orsaken är inte hittad.
+
+## Steg 34
+
+- **Listan växte även i steg 32:** ett original som stängts av av sitt klipp
+  gav ett nytt klipp varje gång raden valdes och en ratt vreds. Nu väljs det
+  klipp som finns (`b_change`).
+- **En sparning per ändring** (`clip_save`, anropen 0x08126306 och
+  0x081263f4): stock sparade assets.xml för varje släppt tagning, så UNDO
+  av ett delat klipp sparade tre gånger. Trolig orsak till att ett tryck på
+  CUT direkt efter UNDO försvann; inte bekräftat på maskinen.
+- **File → Mark** (0x12b, förut Sort): tryck på rader markerar dem ("* ",
+  rosa; File-knappen visar antalet). Remove och Delete gäller alla markerade,
+  Mark igen avslutar. Remove går att ångra, Delete inte.
+- **File → Merge** (0x1b5, förut Flatten): markerade tagningar per spår till
+  en fil. Luckor upp till 4 takter blir tystnad; längre luckor, eller luckor
+  där en omarkerad tagning spelar, delar upp resultatet. Utan markering hela
+  spåret som förut. Klippen som gick in tas bort, inspelade tagningar slås av.
+- Make WAV heter **To WAV** i menyn (texten gick utanför knappen). Sort är
+  borttaget; inställningen `transsort` läses men används inte.

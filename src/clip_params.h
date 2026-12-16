@@ -30,7 +30,10 @@ struct clip_store {uint32_t magic;char project[64];
     uint32_t b_rep;                                   /* B page REP buttons (-, value, +), 0: not made */
     uint32_t wav_buf;                                 /* Make WAV: two files and a copy buffer, 0: not made */
     struct clip_piece board[CLIP_BOARD];struct clip_undo undo[CLIP_UNDO];
-    char names[CLIP_NAMES][CLIP_NAME];};
+    char names[CLIP_NAMES][CLIP_NAME];
+    /* hold: an edit is running, its saves wait (2: one is due); only: COPY
+     * reads the marked takes alone; mark_*: rows marked on the B page */
+    uint32_t hold,only,mark_on,mark_knob,marks[32];};
 /* Unused since the pointer clips (kept so the EDIT page layout stays). */
 struct clip_copy {uint32_t valid,track;int64_t in,out;};
 /* Clip fields of a take (asset set, type 6), saved in assets.xml:

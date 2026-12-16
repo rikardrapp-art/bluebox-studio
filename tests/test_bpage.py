@@ -61,10 +61,9 @@ call(u,0x81293ac,u.view)
 b=rows(u)
 check([x[0] for x in b]==['T1.WAV  1:1-5:1','  T1.WAV  7:1-17:1','  T3.WAV  21:1-25:1 x4','T5.WAV  9:1-10:3','T3.WAV  1:1-5:1'],'track 1: T1 with its clip under it, the T3 clip, then T5 (files in the order they first come, takes by start); clips indented, laps shown: '+str(b))
 check([x[2] for x in b]==[20,23,23,20,20],'clips in their own colour (23), takes as stock (20)')
-# Sort (File menu): Time lists by start only, flat, newest first at one start
+# File menu
 TS=APP+0xe48;u.mem_write(0x24018000,b'\x08');call(u,0x81202b8,TS,0x24018000)   # the transport set (type 8)
 w32(u,TS,0x80dfe28);w32(u,0x80dfe28,0x80dfe21);stub(u,0x80dfe20,lambda q:q.reg_write(UC_ARM_REG_R0,8))   # its type method (the C++ constructor sets the vtable; a flash address as loop_transport_set checks)
-check(TS and call(u,0x8120234,TS,0x18a)==0,'Sort is Take by default (transport setting 0x18a, saved with the project)')
 def bl_at(image,a):
  h1,h2=struct.unpack('<HH',image[a-0x8040000:a-0x8040000+4]);s_=(h1>>10)&1;j1=(h2>>13)&1;j2=(h2>>11)&1
  off=(s_<<24)|((1-(j1^s_))<<23)|((1-(j2^s_))<<22)|((h1&0x3ff)<<12)|((h2&0x7ff)<<1)
@@ -72,21 +71,12 @@ def bl_at(image,a):
 check(bl_at(stock,0x8129c66)==0x813dd90 and bl_at(patched,0x8129c66)==L['b_menu'] and struct.unpack('<I',patched[0x814b540-0x8040000:0x814b544-0x8040000])[0]==L['b_event']|1,'the File menu add of Delete goes through b_menu; the menu picks through b_event')
 added=[];stub(u,0x813dd90,lambda q:added.append((cstr(q,q.reg_read(UC_ARM_REG_R1)),q.reg_read(UC_ARM_REG_R2))))
 call(u,L['b_menu'],0x24019000,0x8146adc,0x128,15)
-check(added==[('Delete',0x128),('Sort',0x12b),('Dup',0x1b4),('Make WAV',0x1b3),('Flatten',0x1b5)],'the File menu: Add, Remove, Rename, Delete, then Sort (event 0x12b), Dup (0x1b4), Make WAV (0x1b3) and Flatten (0x1b5): '+str(added))
+check(added==[('Delete',0x128),('Mark',0x12b),('Dup',0x1b4),('To WAV',0x1b3),('Merge',0x1b5)],'the File menu: Add, Remove, Rename, Delete, then Mark (event 0x12b), Dup (0x1b4), To WAV (0x1b3) and Merge (0x1b5), none longer than Remove: '+str(added))
 shown=[];stub(u,0x813dc66,lambda q:shown.append(q.reg_read(UC_ARM_REG_R1)));stub(u,0x8138220,lambda q:None)
 stockev=[];stub(u,0x8129790,lambda q:(stockev.append(1),q.reg_write(UC_ARM_REG_R0,1)))
 ev=0x24017200;u.mem_write(ev,struct.pack('<H10xH',2,0x128)+bytes(8))
 call(u,L['b_event'],u.view,ev)
-u.mem_write(ev,struct.pack('<H10xH',2,0x12b)+bytes(8));u.mem_write(APP+0x73a1,b'\0')
-r_=call(u,L['b_event'],u.view,ev)
-check(stockev==[1] and r_==0 and call(u,0x8120234,TS,0x18a)==1 and shown==[1] and u.mem_read(APP+0x73a1,1)==b'\1' and u.mem_read(u.view+0x1a30,1)==b'\1','Sort: other picks go to stock; Sort switches to Time, closes the menu, marks the project changed and rebuilds the list')
-u.mem_write(u.view,bytes(0xa0000));call(u,0x81293ac,u.view);b=rows(u)
-check([x[0] for x in b]==['T1.WAV  1:1-5:1','T1.WAV  7:1-17:1','T5.WAV  9:1-10:3','T3.WAV  21:1-25:1 x4','T3.WAV  1:1-5:1'] and [x[2] for x in b]==[20,23,20,23,20],'Sort Time: each track flat by start, no indent, clip colour kept: '+str(b))
-take(u,5,0,8*BAR,9*BAR,7,'T7.WAV');u.mem_write(u.view,bytes(0xa0000));call(u,0x81293ac,u.view)
-check([x[0] for x in rows(u)][2:4]==['T7.WAV  9:1-10:1','T5.WAV  9:1-10:3'],'same start: the newest take first (the one heard)')
-u.mem_write(u32(u,APP+0xef8+5*20+16),b'\0')   # T7 gone again
-u.mem_write(u.view+0x1a30,b'\0');call(u,L['b_event'],u.view,ev)
-check(call(u,0x8120234,TS,0x18a)==0,'Sort again: back to Take')
+check(stockev==[1],'other picks go to stock')
 # highlight: what is heard while playing (the store as the EDIT page makes it)
 LINE=0x38800ee0;blk=HEAP[0];HEAP[0]+=11*160+96;w32(u,LINE+12,blk)
 st=HEAP[0];HEAP[0]+=16384;u.mem_write(st,struct.pack('<I',0x50494c43)+bytes(16380));w32(u,blk+1760+64,st)
@@ -213,8 +203,45 @@ for label,build in (('stock',0x81293ac),('ours',L['b_build'])):
  for k,d in [(2,1)]*8+[(2,-1)]*3+[(1,1)]*2+[(3,1)]*6+[(3,-1)]*10:
   w32(u,0x3001eb3c,u32(u,0x3001eb3c)+200);turn(u,k,d);n.append(count(u))
  res[label]=n
-check(res['stock'][-1]>10,'stock row rule reproduces the fault: a new clip per click: '+str(res['stock']))
+check(set(res['stock'][1:])=={7},'also with the stock row rule (which made one per click in step 30) a take that is off makes no more clips: '+str(res['stock']))
 check(res['ours'][0]==6 and set(res['ours'][1:])=={7},'29 clicks of knobs 1-3: one clip of the recorded take and no more, also when it passes other rows: '+str(res['ours']))
 T=u.view+0x1a38;sel=u32(u,u.view+0x1a2c);k=u32(u,T+0x8c150)
 check(sel==6 and u32(u,T+0x8e154+4*k)==sel and u32(u,T+0x8c14c)==u32(u,T+0x8c154+4*k),'the highlighted row is the clip being turned')
+# on hardware (step 32) the list still grew: the row of the recorded take,
+# turned off by its clip, was selected again and every visit made one more
+def pick(asset):
+ n=u32(u,T+0x90154);k=[q for q in range(n) if u32(u,T+0x8e154+4*q)==asset][0]
+ call(u,0x813b294,T+0x90160,k);call(u,0x813fa1a,T);w32(u,u.view+0x1a2c,asset)
+hist=[]
+for r_ in range(4):
+ pick(2)
+ for c_ in range(3):w32(u,0x3001eb3c,u32(u,0x3001eb3c)+200);turn(u,2,1)
+ hist.append((count(u),u32(u,u.view+0x1a2c)))
+check(hist==[(7,6)]*4,'the original selected and turned again, four times: its clip is selected and changes, none is made: '+str(hist))
+# Mark: taps on rows mark them; Remove and Delete take them all, one save
+saves=[];dropped=[];gone=[];labels={}
+stub(u,0x8123454,lambda q:saves.append(1));stub(u,0x813820c,lambda q:labels.update({q.reg_read(UC_ARM_REG_R0):cstr(q,q.reg_read(UC_ARM_REG_R1))}))
+for a_ in (0x8138220,0x813dc66,0x810a73c,0x810a470,0x81247c8):stub(u,a_,lambda q:None)
+stub(u,0x810a5d8,lambda q:gone.append(1));stub(u,0x811f0fc,lambda q:None)
+ask=[];stub(u,0x81386f8,lambda q:ask.append(cstr(q,q.reg_read(UC_ARM_REG_R1))))
+ev=0x24017200
+def send(type_,id_,take_=0):
+ u.mem_write(ev,struct.pack('<H10xII',type_,id_,take_)+bytes(8));r_=call(u,L['b_event'],u.view,ev)
+ if u.mem_read(u.view+0x1a30,1)[0]:u.rebuild();u.mem_write(u.view+0x1a30,b'\0')
+ return r_
+F=u.view+0x16bc;alive=lambda:[i for i in range(80) if cstr(u,u32(u,APP+0xef8+i*20+16))]
+send(2,0x12b);one=labels[F]
+for i in (0,6,3,0):send(326,0,i)
+check((one,labels[F])==('* 0','* 2'),'Mark on: the File button counts; four taps, one of them taking a mark back: '+str((one,labels[F])))
+def name_of(i):u.mem_write(0x24017300,struct.pack('<I',i));return call(u,L['b_name'],APP,0x24017300,0x24017400) and cstr(u,0x24017400)
+check(name_of(6).startswith('* ') and not name_of(0).startswith('*'),'a marked row starts with *: '+name_of(6))
+had=alive();saves.clear();send(2,0x12a)
+check(alive()==[i for i in had if i not in (3,6)] and len(saves)==1 and labels[F]=='File','Remove: both marked rows go, one save, marking ends: '+str((alive(),len(saves))))
+saves.clear();call(u,L['clip_button'],3,0)
+check(alive()==had and len(saves)==1,'one UNDO brings both back, one save')
+send(2,0x12b)
+for i in (0,1,4):send(326,0,i)
+saves.clear();send(2,0x128);check(ask[-1]=='Del 3 rows?' and alive()==had,'Delete asks for all of them first: '+ask[-1])
+send(301,0);check(labels[F]=='File' and alive()==[i for i in had if i not in (0,1,4)] and len(gone)==3 and len(saves)==1,'confirmed: three takes and their files gone, one save: '+str((alive(),len(gone),len(saves))))
+send(2,0x12b);turn(u,0,1);check(labels[F]=='* 0','knob 1 moving the selection marks nothing')
 print(H.checks,'B page checks passed; the B page look on the device needs hardware.')

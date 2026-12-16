@@ -33,12 +33,13 @@ Rapportera som "steg 23, B-sidan punkt 3".
 | 25-follow | EDIT inzoomat: vyn följer spelhuvudet och markören, en sida i taget | nedan |
 | 27-rec-live | EDIT: rött block växer på armade spår under inspelning; plats för fler inställningar; B-sidan File → Flatten | nedan |
 | 26-midi-controls | MIDI Settings: Play, Stop, Rec, Track ±, Loop, markers, spola från valfri kontroller (lär in) | MIDI_CONTROLS.md |
-| 28-usb-clock | MIDI Settings → USB Clock (Off / Port 1 / Port 2): klocka, start och stopp till enheten på USB-A (SQ-1) | nedan |
+| 28-usb-clock | MIDI Settings → USB Clock (Off / Port 1 / Port 2): klocka, start och stopp till enheten på USB-A (SQ-1). **Fungerar på maskinen (2026-12-16)** | nedan |
 | 29-timeline-fix | EDIT: knapparna träffar rätt (MARK, >, LOOP, hela sida 2), rattarna fastnar inte, tydligare IN–OUT, rutnät efter zoom, nytt spårval, vyn följer efter sista klippet | nedan |
 | 30-clips-fix | COPY/CUT/PASTE/UNDO och B-sidan fungerar (fältplatsen), taktnummer, högre spår, exakt markör, zoom utan dubbletter, röd PUNCH-yta, markerlinjer | nedan |
 | 31-blist-select | B-sidan: markeringen följer klippet, listan växer inte när rattarna vrids | nedan |
 | 32-timeline-marks | IN/OUT syns var för sig, LOOP och PUNCH syns samtidigt, valt armat spår vitt med röd kärna | nedan |
 | 33-zoom-all | ALL slutar vid sista tagningen; CUT på tomt område säger NOTHING och behåller urklippet | nedan |
+| 34-mark-merge | Originalraden gör inte nya klipp, en sparning per ändring, Mark, Merge, To WAV, Sort borta | nedan |
 
 ## Titta extra på
 
@@ -143,3 +144,11 @@ Rapportera som "steg 23, B-sidan punkt 3".
 1. Zooma ut helt: låten fyller bredden. Markören förbi slutet: vyn växer lite,
    och krymper när den går tillbaka.
 2. CUT, UNDO, CUT på samma område: vilket ord visas vid den andra CUT?
+
+## Steg 34 (projektet Demo Ren)
+
+1. B-sidan: vrid ratt 2 på en inspelad tagning (ett klipp tillkommer). Välj
+   originalraden igen och vrid: markeringen hoppar till klippet, inget nytt.
+2. CUT, UNDO, CUT direkt efter varandra på EDIT sida 2.
+3. File → Mark, tryck på tre rader, File → Remove. UNDO på EDIT sida 2.
+4. Mark på två klipp nära varandra på ett spår, File → Merge: en ny tagning.

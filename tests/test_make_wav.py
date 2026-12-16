@@ -17,7 +17,7 @@ u=machine(patched);stub(u,0x8103128,alloc);call(u,0x8134cb8,0)
 u.mem_write(0x24010000,b'\x06')
 for i in range(1024):
  a=APP+0xef8+i*20
- if i<4:call(u,0x8120202,a,patched[0x811e1aa-0x8040000]);call(u,0x81202b8,a,0x24010000);call(u,0x810523a,a+16)
+ if i<12:call(u,0x8120202,a,patched[0x811e1aa-0x8040000]);call(u,0x81202b8,a,0x24010000);call(u,0x810523a,a+16)
  else:u.mem_write(a,bytes(20));nb=HEAP[0];HEAP[0]+=16;u.mem_write(nb,bytes(16));w32(u,a+16,nb)
 call(u,0x8120202,APP+0xe68,8);call(u,0x812028e,APP+0xe68,0x85,120)   # tempo 120
 def take(i,track,start,end,num,name,ofs=0,loop=0,play=1):
@@ -68,7 +68,7 @@ def bl_at(image,a):
  return a+4+(off-(1<<25) if s_ else off)
 added=[];stub(u,0x813dd90,lambda q:added.append(cstr(q,q.reg_read(UC_ARM_REG_R1))))
 call(u,L['b_menu'],0x24019000,0x8146adc,0x128,15)
-check(added==['Delete','Sort','Dup','Make WAV','Flatten'],'the File menu: ... Delete, Sort, Dup, Make WAV, Flatten: '+str(added))
+check(added==['Delete','Mark','Dup','To WAV','Merge'],'the File menu: ... Delete, Mark, Dup, To WAV, Merge: '+str(added))
 ev=0x24017200
 def menu_wav():u.mem_write(ev,struct.pack('<H10xH',2,0x1b3)+bytes(8));u.mem_write(view+0x1a30,b'\0');return call(u,L['b_event'],view,ev)
 w32(u,view+0x1a2c,0);menu_wav()
@@ -91,6 +91,13 @@ check(len(card)==n,'while playing: nothing')
 # Flatten: the track from its first to its last take into one file
 call(u,L['clip_button'],3,0)                      # UNDO the second Make WAV: the clip points again
 check(G(1,LOOP)==PTR|BAR and G(1,OFS)==2*BAR,'(the clip is a pointer again)')
+dropped=[]
+def drop(q):
+ i=u32(q,q.reg_read(UC_ARM_REG_R1));dropped.append(i);n=u32(q,APP+0xef8+i*20+16)
+ if n:q.mem_write(n,b'\0')
+ return
+stub(u,0x8126194,drop)     # stock take drop (its stream close needs the card)
+stub(u,0x813820c,lambda q:None)
 def menu_flat():u.mem_write(ev,struct.pack('<H10xH',2,0x1b5)+bytes(8));u.mem_write(view+0x1a30,b'\0');return call(u,L['b_event'],view,ev,count=400000000)
 w32(u,view+0x1a2c,0);built.clear();menu_flat()
 FL='.\\01-DR-00001-F1.wav';f=card.get(FL,b'');B=96000*6
@@ -100,9 +107,33 @@ check(d[:4*B]==card[SRC][44:44+4*B],'bars 1-5: the recorded take')
 check(d[4*B:8*B]==bytes(4*B),'bars 5-9: silence (nothing plays there)')
 check(all(d[(8+k)*B:(9+k)*B]==lap for k in range(4)),'bars 9-13: the clip, its lap (bar 3 of the source) four times')
 newt=[i for i in range(1024) if u32(u,APP+0xef8+i*20+16) and cstr(u,u32(u,APP+0xef8+i*20+16))==FL]
-check(len(newt)==1 and (G(newt[0],0x166),G(newt[0],0x167))==(0,12*BAR) and G(newt[0],LOOP)==0 and G(newt[0],OFS)==0 and G(newt[0],0x16d)==1 and G(0,0x16d)==0 and G(1,0x16d)==0,'one ordinary take plays the new file over bars 1-13; the takes that played are off')
+check(len(newt)==1 and (G(newt[0],0x166),G(newt[0],0x167))==(0,12*BAR) and G(newt[0],LOOP)==0 and G(newt[0],OFS)==0 and G(newt[0],0x16d)==1 and G(0,0x16d)==0 and dropped==[1],'one ordinary take plays the new file over bars 1-13; the recorded take is off, the clip is gone')
 check(built and not fil,'the track is built again; every file closed')
-dropped=[];stub(u,0x8126194,lambda q:dropped.append(u32(q,q.reg_read(UC_ARM_REG_R1))))   # stock take drop (its stream close needs the card)
+dropped.clear()
 call(u,L['clip_button'],3,0)
-check(G(0,0x16d)==1 and G(1,0x16d)==1 and dropped==[newt[0]] and FL in card,'UNDO: the takes play again, the flat take is dropped (stock take drop; its file stays)')
+check(G(0,0x16d)==1 and G(1,0x16d)==1 and G(1,LOOP)==PTR|BAR and G(1,OFS)==2*BAR and cstr(u,u32(u,APP+0xef8+20+16))==SRC and dropped==[newt[0]] and FL in card,'UNDO: the takes play again, the flat take is dropped (stock take drop; its file stays)')
+# Mark, then Merge: only the marked takes, split where they are far apart
+def menu(id_):u.mem_write(ev,struct.pack('<H10xH',2,id_)+bytes(8));return call(u,L['b_event'],view,ev,count=400000000)
+stub(u,0x8129790,lambda q:q.reg_write(UC_ARM_REG_R0,0))
+def row(i):u.mem_write(ev,struct.pack('<H10xII',326,0,i)+bytes(8));call(u,L['b_event'],view,ev)
+def clip(i,a,b,ofs,no,loop=0,track=0):
+ n=HEAP[0];HEAP[0]+=256;u.mem_write(n,SRC.encode()+b'\0');call(u,0x810526c,APP+0xef8+i*20+16,n)
+ for k,v in ((0x164,track),(0x166,a*BAR),(0x167,b*BAR),(0x169,no),(0x16d,1),(OFS,ofs*BAR),(LOOP,PTR|loop)):call(u,0x8120264,APP+0xef8+i*20,k,v)
+def alive():return sorted((G(i,0x166)/BAR,G(i,0x167)/BAR,bool(G(i,LOOP)&PTR),cstr(u,u32(u,APP+0xef8+i*20+16))) for i in range(12) if cstr(u,u32(u,APP+0xef8+i*20+16)) and G(i,0x16d))
+for i in range(12):
+ n=u32(u,APP+0xef8+i*20+16)
+ if n:u.mem_write(n,b'\0')
+clip(0,0,1,0,5);clip(1,2,3,1,6);clip(2,30,31,2,7);clip(3,31,32,3,8);clip(4,50,51,0,9)
+before=alive();menu(0x12b)
+for i in (0,1,2,3,4):row(i)
+names=set(card);menu(0x1b5);new=sorted(set(card)-names);a=alive()
+check([x[:3] for x in a]==[(0,3,False),(30,32,False),(50,51,True)] and len(new)==2,'Merge five marked clips: 1-2 and 3-4 (1 bar apart) one file, 31-33 another, the one 18 bars on by itself stays: '+str(a))
+size=[(len(card[x])-512)/B for x in new]
+check(sorted(size)==[2,3],'the files are 3 and 2 bars, not the 50 bars between: '+str(size))
+f=[card[x] for x in new if len(card[x])==512+3*B][0][512:];src=card[SRC][44:]
+check(f==src[:B]+bytes(B)+src[B:2*B],'the sound: bar 1, a bar of silence, bar 2 of the source')
+call(u,L['clip_button'],3,0);check(alive()==before,'one UNDO brings the five clips back')
+clip(5,1,2,3,4);menu(0x12b)
+for i in (0,1):row(i)
+menu(0x1b5);check(alive()==sorted(before+[(1,2,True,SRC)]),'an unmarked clip plays in the gap: nothing is merged over it')
 print(H.checks,'Make WAV checks passed; the SD card itself, speed and the stock file work alongside need hardware.')
