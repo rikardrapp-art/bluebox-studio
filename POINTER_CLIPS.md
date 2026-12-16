@@ -372,3 +372,15 @@ den andra CUT inte tog förrän OUT flyttats. Orsaken är inte hittad.
 - Valda klipp på timelinen är hela cyanfärgade block med svart emellan; varv i
   ett valt loopat klipp är mörka streck.
 - Kvar: volym och fades (M7), vågform, ändringar under uppspelning.
+
+## Steg 39: valt klipp och IN–OUT var för sig
+
+- `clip_store.sel`: det valda klippet + 1. Gäller bara när dess spår är valt
+  (`picked`). Väljs med ett tryck på timelinen (CV_TAP) eller SEL (CV_SEL),
+  och i klippvyn. CUT och COPY tar det valda klippet (en bit, med varven),
+  annars IN–OUT. Cyan på timelinen och B-sidan är bara det valda.
+- **<->** (0x185, CV_RANGE) sätter IN och OUT på klippets kanter, igen: inget.
+- Har markören flyttats till ett annat klipp väljer SEL det i stället för att
+  avmarkera.
+- SNAP och <-> ligger överst till vänster på båda sidorna, START under på
+  sida 1 (texten START när den är av).

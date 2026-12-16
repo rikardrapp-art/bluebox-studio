@@ -531,22 +531,27 @@ word-sized bursts instead of byte by byte. The audio is bit-identical.
 ## EDIT: range, loop and markers
 
 ```
-    START    |     IN    S     OUT          SNAP   |     IN    S     OUT
- [  9:1   ]  | [ 17:1 ] [E] [ 25:1 ]      [ BAR ]  | [ 17:1 ] [E] [ 25:1 ]
- [  BAR   ]  | [ PUNCH ]    [ LOOP  ]     [SPLIT][COPY][CUT][PASTE][UNDO]
+     SNAP    |     IN    S     OUT          SNAP   |     IN    S     OUT
+ [BAR] [<->] | [ 17:1 ] [E] [ 25:1 ]    [BAR] [<->]| [ 17:1 ] [E] [ 25:1 ]
+ [ START   ] | [ PUNCH ]    [ LOOP  ]     [SPLIT][COPY][CUT][PASTE][UNDO]
  [   <    ] [   MARK   ] [   >    ]      [   <   ] [  MARK  ] [   >   ]
         page 1                                   page 2 (A switches)
 ```
 
 - **IN / OUT** (the stock Punch In / Out) is one range: PUNCH records only
-  inside it, LOOP plays it over and over, COPY and CUT use it.
+  inside it, LOOP plays it over and over, COPY and CUT use it when no take is
+  selected.
 - **START** plays from a point instead of the cursor: tap it to set it to the
-  play position (green flag on the timeline), tap it there again for OFF.
+  play position (green flag on the timeline), tap it there again to turn it off. It shows the
+  position while it is on.
 - **Tap a time** (IN or OUT) to set it to where the play position
   is, on the SNAP grid (playing or stopped). No time entry box.
-- **SEL** (between IN and OUT) sets IN and OUT to the edges of the take you
-  hear at the play position on the selected track. SEL again on the same
-  take deselects it (no range). NOTHING: no take plays there.
+- **Select a take**: tap it on the timeline, or **SEL** (between IN and OUT)
+  for the one at the play position on the selected track. It turns cyan, and
+  CUT and COPY take it instead of IN–OUT, which stays as it was. SEL on it
+  again, or a tap where no take is, deselects. Setting IN or OUT does too.
+- **<->** puts IN and OUT on the edges of the selected take; again: no range.
+  To clear the same bars on another track: select, <->, change track, CUT.
 - **Knobs**, both pages: **0** zooms the timeline (the whole song, then 64,
   32, 16, 8, 4 bars, following the play position), **1** moves the cursor,
   **2** selects the track (as on the mixer), **3** slides the whole IN–OUT
@@ -599,7 +604,7 @@ word-sized bursts instead of byte by byte. The audio is bit-identical.
   **B** again goes back to EDIT.
   The list is by start time. A recording that its clips have replaced is not
   listed; it is again when the last of its clips is gone, until you delete
-  it. What lies inside IN–OUT on the selected track is cyan, here and on the
+  it. The selected take is cyan, here and on the
   timeline. Takes are changed on EDIT. **File → Mark** lets you tap
   several rows (`*`, yellow; the File button counts them); Remove and Delete
   then take all of them, Mark again ends it. Remove takes the row out of the

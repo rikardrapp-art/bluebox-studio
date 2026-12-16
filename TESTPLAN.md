@@ -44,6 +44,7 @@ Rapportera som "steg 23, B-sidan punkt 3".
 | 36-split-start | SPLIT, START i en knapp, främre klipp täcker bakre, klipp inom IN–OUT i cyan på timelinen och B-sidan, B-sidan en ren lista med takterna först | nedan |
 | 37-sel-b | SEL på inspelningar med inräkning, SEL igen avmarkerar, rätt radhöjd och färger på B-sidan, B växlar till och från EDIT, START en rad hög med SNAP under | nedan |
 | 38-klippvy | Dubbeltryck på ett klipp: klippvyn med rattar (START, END, REPEAT, ZOOM / MOVE, LAP, SOUND), valda klipp går att räkna, Dup borta | nedan |
+| 39-select | Tryck på ett klipp väljer det, CUT/COPY tar det valda, <-> kopierar till IN/OUT, SNAP på samma plats på båda sidorna | nedan |
 
 ## Titta extra på
 
@@ -199,3 +200,12 @@ steg 29 även i det övre och täckte det som ritas ovanpå tagningarna.
 5. < och > mellan klippen, ZOOM vid en kant.
 6. IN-OUT över flera klipp: går det att se hur många som är valda?
 7. Ändra, vänta en sekund, stäng av och på: ändringen finns kvar.
+
+## Steg 39
+
+1. Tryck på ett klipp i timelinen: cyan. Tryck på tom yta: avmarkerat.
+   SEL gör samma sak vid markören.
+2. CUT på ett valt klipp, UNDO. IN/OUT och LOOP ska ligga kvar.
+3. Välj, <->, byt spår, CUT: samma takter försvinner där.
+4. Välj, COPY, flytta markören, PASTE: varven följer med.
+5. SEL två gånger snabbt: klippvyn för det valda klippet.

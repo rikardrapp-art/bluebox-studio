@@ -4,6 +4,8 @@
 > SEL på en redan vald tagning tar bort området. SEL i en lucka: NOTHING.
 > B växlar mellan EDIT och taklistan.
 > Steg 38: sida 3 är klippvyn (dubbeltryck, se `POINTER_CLIPS.md`).
+> Steg 39: SEL väljer ett klipp, <-> kopierar dess kanter till IN/OUT. SNAP
+> och <-> överst på båda sidorna, START under på sida 1.
 
 Spårningen står i `EDIT_SPARNING.md`, markers i `MARKERS.md`, loopen i
 `LOOP.md`.

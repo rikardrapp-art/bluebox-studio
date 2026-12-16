@@ -78,8 +78,8 @@ ev=0x24017200;u.mem_write(ev,struct.pack('<H10xH',2,0x128)+bytes(8))
 call(u,L['b_event'],u.view,ev)
 check(stockev==[1],'other picks go to stock')
 # highlight: what is heard while playing (the store as the EDIT page makes it)
-LINE=0x38800ee0;blk=HEAP[0];HEAP[0]+=13*160+256;w32(u,LINE+12,blk)
-st=HEAP[0];HEAP[0]+=32768;u.mem_write(st,struct.pack('<I',0x50494c43)+bytes(32764));w32(u,blk+13*160+64,st)
+LINE=0x38800ee0;blk=HEAP[0];HEAP[0]+=14*160+256;w32(u,LINE+12,blk)
+st=HEAP[0];HEAP[0]+=32768;u.mem_write(st,struct.pack('<I',0x50494c43)+bytes(32764));w32(u,blk+14*160+64,st)
 u.mem_write(st+4+64+20+12,b'\xff'*24)            # b_heard: none
 stub(u,0x8122458,lambda q:q.mem_write(q.reg_read(UC_ARM_REG_R1),b'\0'))
 def rebuild(u):                                   # a fresh table (stock clears the cells' drawing objects)
@@ -95,15 +95,15 @@ u.mem_write(u.view+0x1a30,b'\0');w32(u,0x3001eb3c,1050);u.mem_write(eng+0x78b0,s
 check(u.mem_read(u.view+0x1a30,1)==b'\0','checked 10 times a second, not more')
 w32(u,0x3001eb3c,1100);call(u,L['clip_tick']);rebuild(u)
 check([x[2] for x in rows(u)]==[11,3,3,3,11],'at bar 3: T1 on track 1 and T3 on track 2 are heard: '+str(rows(u)))
-# what IN-OUT holds on the selected track: cyan, as on the timeline
+# the selected take: cyan, as on the timeline
 u.mem_write(APP+0x7408,b'\0');u.mem_write(APP+0x7398,b'\0\0');w32(u,0x3001eb3c,2000);call(u,L['clip_tick']);u.mem_write(u.view+0x1a30,b'\0')
-u.mem_write(APP+0x73f0,struct.pack('<qq',6*BAR,16*BAR));w32(u,0x3001eb3c,2200);call(u,L['clip_tick']);asked=u.mem_read(u.view+0x1a30,1)[0];rebuild(u)
-check(asked==1 and [x[2] for x in rows(u)]==[11,5,5,3,11],'stopped: what is at the cursor (bar 1) on each track green; IN-OUT on bars 7-17: T1 at 7 and T5 at 9 cyan, the list is built again by itself: '+str(rows(u)))
+w32(u,u32(u,u32(u,LINE+12)+14*160+64)+124,4);w32(u,0x3001eb3c,2200);call(u,L['clip_tick']);asked=u.mem_read(u.view+0x1a30,1)[0];rebuild(u)
+check(asked==1 and [x[2] for x in rows(u)]==[11,3,5,3,11],'stopped: what is at the cursor (bar 1) on each track green; the selected T5 at 9 cyan, the list is built again by itself: '+str(rows(u)))
 w32(u,0x3001eb3c,2400);u.mem_write(u.view+0x1a30,b'\0');call(u,L['clip_tick']);check(u.mem_read(u.view+0x1a30,1)==b'\0','and only once')
 u.mem_write(APP+0x73e0,struct.pack('<q',8*BAR));w32(u,0x3001eb3c,2500);call(u,L['clip_tick']);rebuild(u);still=[x[2] for x in rows(u)]
 u.mem_write(APP+0x7408,b'\1');u.mem_write(eng+0x78b0,struct.pack('<q',8*BAR));w32(u,0x3001eb3c,2650);call(u,L['clip_tick']);rebuild(u);playing=[x[2] for x in rows(u)];u.mem_write(APP+0x7408,b'\0')
-check((still,playing)==([3,5,5,3,3],[3,5,11,3,3]),'the cursor on the selected T5: cyan while stopped, green while it plays: '+str((still,playing)))
-u.mem_write(APP+0x73e0,bytes(8));u.mem_write(APP+0x73f0,bytes(16));w32(u,0x3001eb3c,2800);call(u,L['clip_tick'])
+check((still,playing)==([3,3,5,3,3],[3,3,11,3,3]),'the cursor on the selected T5: cyan while stopped, green while it plays: '+str((still,playing)))
+u.mem_write(APP+0x73e0,bytes(8));w32(u,u32(u,u32(u,LINE+12)+14*160+64)+124,0);w32(u,0x3001eb3c,2800);call(u,L['clip_tick'])
 # a recording that clips replaced is not listed, until the last of them is gone
 call(u,0x8120264,APP+0xef8,0x16d,0);rebuild(u)
 check([x[0] for x in rows(u)]==['7:1-17:1  T1','9:1-10:3  T5','21:1-25:1 x4  T3','1:1-5:1  T3'],'T1 off with a clip of it on the track: only the clip is listed')
@@ -161,8 +161,8 @@ def real(build):
  stub(u,0x81233b0,nm)
  for a in (0x8124030,0x8123454,0x813c384,0x8108784):stub(u,a,lambda q:None)
  stub(u,0x8122458,lambda q:q.mem_write(q.reg_read(UC_ARM_REG_R1),b'Proj\0'))
- blk=HEAP[0];HEAP[0]+=13*160+256;w32(u,0x38800ee0+12,blk);st=HEAP[0];HEAP[0]+=32768
- u.mem_write(st,struct.pack('<I',0x50494c43)+bytes(32764));w32(u,blk+13*160+64,st)
+ blk=HEAP[0];HEAP[0]+=14*160+256;w32(u,0x38800ee0+12,blk);st=HEAP[0];HEAP[0]+=32768
+ u.mem_write(st,struct.pack('<I',0x50494c43)+bytes(32764));w32(u,blk+14*160+64,st)
  u.view=HEAP[0];HEAP[0]+=0xa0000;u.mem_write(u.view,bytes(0xa0000));T=u.view+0x1a38
  call(u,0x813f818,T);u.mem_write(T+4,struct.pack('<4i',0,0,320,182));u.mem_write(T+56,struct.pack('<4i',0,0,320,182))
  u.mem_write(0x24010000,b'\x06')
