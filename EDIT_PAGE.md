@@ -6,6 +6,9 @@
 > Steg 38: sida 3 är klippvyn (dubbeltryck, se `POINTER_CLIPS.md`).
 > Steg 39: SEL väljer ett klipp, <-> kopierar dess kanter till IN/OUT. SNAP
 > och <-> överst på båda sidorna, START under på sida 1.
+> Steg 40: rad 1 (SNAP, IN, SEL, OUT) och rad 2 (<, MARK, >, <->, START) är
+> lika på båda sidorna; rad 3 är PUNCH, LOOP eller redigeringen. Två snabba
+> tryck på IN, OUT eller START öppnar stockens tidsruta.
 
 Spårningen står i `EDIT_SPARNING.md`, markers i `MARKERS.md`, loopen i
 `LOOP.md`.

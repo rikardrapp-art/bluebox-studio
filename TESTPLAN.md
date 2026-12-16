@@ -45,6 +45,7 @@ Rapportera som "steg 23, B-sidan punkt 3".
 | 37-sel-b | SEL på inspelningar med inräkning, SEL igen avmarkerar, rätt radhöjd och färger på B-sidan, B växlar till och från EDIT, START en rad hög med SNAP under | nedan |
 | 38-klippvy | Dubbeltryck på ett klipp: klippvyn med rattar (START, END, REPEAT, ZOOM / MOVE, LAP, SOUND), valda klipp går att räkna, Dup borta | nedan |
 | 39-select | Tryck på ett klipp väljer det, CUT/COPY tar det valda, <-> kopierar till IN/OUT, SNAP på samma plats på båda sidorna | nedan |
+| 40-layout | Samma två rader på båda sidorna, <-> under SEL, dubbeltryck på IN/OUT/START öppnar tidsrutan | nedan |
 
 ## Titta extra på
 
@@ -209,3 +210,10 @@ steg 29 även i det övre och täckte det som ritas ovanpå tagningarna.
 3. Välj, <->, byt spår, CUT: samma takter försvinner där.
 4. Välj, COPY, flytta markören, PASTE: varven följer med.
 5. SEL två gånger snabbt: klippvyn för det valda klippet.
+
+## Steg 40
+
+1. Byt sida med A: de två översta raderna står stilla. Går < och > att träffa?
+2. Två snabba tryck på IN: tidsrutan öppnas och visar den gamla tiden. Skriv in
+   en tid. Samma med OUT och START.
+3. Två snabba tryck, sedan avbryt: IN och OUT som förut (START blir på).

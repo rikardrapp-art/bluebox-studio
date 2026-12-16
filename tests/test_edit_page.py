@@ -45,23 +45,26 @@ check(base and all(b in kids for b in B) and [txt(u,b+0x34) for b in B]==['LOOP'
 # titles: 6 px label text
 lab=lambda q,o:bytes(q.mem_read(V+o+0x34+0x31,32)).split(b'\0')[0]
 check(lab(u,COL[0])==b'SNAP' and lab(u,COL[1])==b'IN' and lab(u,COL[2])==b'OUT','titles SNAP, IN, OUT: '+str([lab(u,o) for o in COL]))
-check(all(rect(u,V+o+0x34)==rect(s,V+o+0x34) for o in COL),'titles keep their place')
+check(all(rect(u,V+o+0x34)[1::2]==rect(s,V+o+0x34)[1::2] for o in COL),'titles keep their height')
 t0=rect(s,V+COL[0]+0x34);bottom=rect(s,V+COL[0]+0x164)[1]
 vals=[rect(u,V+o+0xc4) for o in COL];STARTB=V+COL[0]+0xc4;pe=rect(u,B[1])
 rows=sorted({r[1] for r in vals+[rect(u,b) for b in B]})
-check(len(rows)==3 and rows[0]==bottom and vals[1][1]+vals[1][3]==t0[1] and all(r[3]>=40 for r in vals+[pe]+[rect(u,b) for b in B]),'three rows at least 40 px high (9 mm) between the bottom and the titles: '+str(rows))
-check(rect(u,B[2])[0]==vals[0][0] and rect(u,B[3])[0]==vals[1][0] and rect(u,B[4])[0]+rect(u,B[4])[2]==vals[2][0]+vals[2][2] and rect(u,B[1])[0]==vals[1][0] and rect(u,B[0])[0]+rect(u,B[0])[2]==vals[2][0]+vals[2][2] and rect(u,B[1])[1]==rect(u,B[0])[1]==vals[0][1] and vals[0][3]<60,'START beside PUNCH and LOOP; IN, OUT values over PUNCH, LOOP; < MARK > at the bottom: '+str(vals))
+check(len(rows)==3 and rows[0]==bottom and vals[1][1]+vals[1][3]==t0[1] and all(r[3]>=40 and r[2]>=40 for r in vals+[rect(u,b) for b in B+[SELB,base+6*160,base+13*160]]),'three rows, every button at least 40 x 40 px (9 mm), between the bottom and the titles: '+str(rows))
+tiles=lambda q,r_:all(a[0]+a[2]+1==b[0] for a,b in zip(r_,r_[1:])) and r_[0][0]==0 and r_[-1][0]+r_[-1][2]==290 and len({x[1] for x in r_})==1
 sr=rect(u,SELB);RNG=base+13*160;sn1,rg1=rect(u,base+6*160),rect(u,RNG)
-check(txt(u,RNG+0x34)=='<->' and u32(u,RNG+0x14)==0x185 and sn1[0]==vals[0][0] and sn1[0]+sn1[2]+1==rg1[0] and rg1[0]+rg1[2]==vals[0][0]+vals[0][2] and sn1[1]==rg1[1]==vals[1][1] and sn1[2]>=12*4+2 and rg1[2]>=38,'SNAP and <-> side by side over START: '+str((sn1,rg1)))
-check(txt(u,SELB+0x34)=='SEL' and u32(u,SELB+0x14)==0x17d and SELB in kids and sr[0]==vals[1][0]+vals[1][2]+1 and sr[0]+sr[2]==vals[2][0]-1 and 38<=sr[2]<=40 and sr[1]==vals[1][1] and sr[1]+sr[3]==t0[1]+t0[3],'SEL (event 0x17d) stands between the IN and OUT values, about 40 px wide (9 mm) with 1 px gaps, over the value row and the titles (%d px, %.0f mm high)'%(sr[3],sr[3]*.22))
+check(tiles(u,[sn1,vals[1],sr,vals[2]]) and tiles(u,[rect(u,B[2]),rect(u,B[3]),rect(u,B[4]),rg1,vals[0]]) and tiles(u,[rect(u,B[1]),rect(u,B[0])]),'row 1: SNAP IN SEL OUT; row 2: < MARK > <-> START; row 3: PUNCH LOOP')
+check(txt(u,RNG+0x34)=='<->' and u32(u,RNG+0x14)==0x185 and rg1[0::2]==sr[0::2] and rg1[1]+rg1[3]+1==sr[1],'<-> right under SEL, between IN and OUT: '+str((sr,rg1)))
+check([rect(u,V+o+0x34)[0::2] for o in COL]==[(v[0],v[2]) for v in (sn1,vals[1],vals[2])],'the titles stand over SNAP, IN and OUT')
+check(txt(u,SELB+0x34)=='SEL' and u32(u,SELB+0x14)==0x17d and SELB in kids and sr[1]==vals[1][1] and sr[1]+sr[3]==t0[1]+t0[3],'SEL (event 0x17d) over the value row and the titles (%d x %d px)'%(sr[2],sr[3]))
 def children(q,g):
  out=[];c=u32(q,g+28)
  while c:out.append(c);c=u32(q,c+36)
  return out
 check(V+COL[1]+0x164 in children(s,V+COL[1]) and V+COL[1]+0x164 not in children(u,V+COL[1]) and V+COL[2]+0x164 not in children(u,V+COL[2]) and V+COL[0]+0x164 not in children(u,V+COL[0]),'stock Enable buttons unlinked: not drawn, not touched (PUNCH sets both)')
 def get(id):return call(u,0x8120234,SET,id)
+quick=0
 def button(id):
- if id==0x17d and 'clock' in globals() and not globals().get('n1'):clock[0]+=1000;w32(u,NOW,clock[0])
+ if id in (0x170,0x171,0x172,0x17d) and not quick and 'clock' in globals() and not globals().get('n1'):clock[0]+=1000;w32(u,NOW,clock[0])
  u.mem_write(EV,struct.pack('<H10xIi',2,id,0)+bytes(16));return call(u,L['edit_page_event'],V,EV)
 lit=lambda b:u.mem_read(b+0x96,1)[0]
 check(get(0x17d)==0 and not lit(B[0]),'Loop Off by default, LOOP not lit')
@@ -86,7 +89,7 @@ def touches(q,buttons):
    if hit_(q,px,py)!=b:bad.append((txt(q,b+0x34),px,py,hex(hit_(q,px,py))))
  return bad
 PAGE1=B+[SELB,RNG,base+6*160]+[V+o+0xc4 for o in COL]
-PAGE2=[base+i*160 for i in range(2,12)]+[RNG]+[V+COL[1]+0xc4,V+COL[2]+0xc4]
+PAGE2=[base+i*160 for i in range(2,12)]+[RNG]+[V+o+0xc4 for o in COL]
 t1=touches(u,PAGE1);call(u,L['edit_page_flip']);t2=touches(u,PAGE2);call(u,L['edit_page_flip']);t3=touches(u,PAGE1)
 check(not t1 and not t2 and not t3,'a touch anywhere on a button reaches that button, page 1, page 2 and page 1 again: '+str((t1,t2,t3)))
 # markers
@@ -238,13 +241,14 @@ check(u.mem_read(TL+0x30d0,2)==b'\1\1','a track selected elsewhere (notification
 check(u32(u,LINE+24)==L['edit_page_flip']|1 and base+6*160 in children(u,V),'A hook left for pc_m4 (LOOP_LINE spare[0]); SNAP on page 1 too')
 SN=base+6*160;iv=rect(u,V+COL[1]+0xc4);sv=rect(u,STARTB);play_val=sn1
 def page():return u32(u,ST)
+nav=[rect(u,b) for b in B[2:]]
 E=[base+i*160 for i in range(7,12)]   # COPY CUT PASTE UNDO SPLIT
 call(u,L['edit_page_flip'])
 kp=children(u,V);kc=children(u,V+COL[0])
 check(all(e in kp for e in E) and [txt(u,e+0x34) for e in E]==['COPY','CUT','PASTE','UNDO','SPLIT'] and [u32(u,e+0x14) for e in E]==[0x17f,0x180,0x181,0x182,0x183],'page 2: COPY CUT PASTE UNDO SPLIT (events 0x17f..0x183)')
 re=[rect(u,e) for e in E];pv=rect(u,V+COL[1]+0xc4);ov=rect(u,V+COL[2]+0xc4)
 o_=[re[4]]+re[:4];check(o_[0][0]==play_val[0] and all(a[0]+a[2]+1==b[0] for a,b in zip(o_,o_[1:])) and o_[4][0]+o_[4][2]==ov[0]+ov[2] and len({x[1] for x in o_})==1 and all(x[2]>=12*len(t)+2 for x,t in zip(o_,('SPLIT','COPY','CUT','PASTE','UNDO'))) and min(x[3] for x in o_)>=40,'SPLIT COPY CUT PASTE UNDO in one row over the whole width, each wider than its word: '+str(o_))
-check(page()==2 and SN in kp and B[0] not in kp and B[1] not in kp and V+COL[0]+0xc4 not in kc and V+COL[0]+0x164 not in kc and lab(u,COL[0])==b'SNAP' and rect(u,SN)==sn1 and rect(u,RNG)==rg1 and all(b in kp for b in B[2:]+[SELB,RNG]),'page 2: SNAP and <-> in the same place as on page 1; START, PUNCH and LOOP hidden; IN, OUT, SEL and < MARK > stay')
+check(page()==2 and SN in kp and B[0] not in kp and B[1] not in kp and V+COL[0]+0xc4 in kc and V+COL[0]+0x164 not in kc and lab(u,COL[0])==b'SNAP' and rect(u,SN)==sn1 and rect(u,RNG)==rg1 and [rect(u,V+o+0xc4) for o in COL]==vals and all(b in kp for b in B[2:]+[SELB,RNG]) and rect(u,SELB)==sr and [rect(u,b) for b in B[2:]]==nav,'page 2: rows 1 and 2 exactly as on page 1, PUNCH and LOOP hidden')
 names=[]
 for i in range(5):names.append(txt(u,SN+0x34));button(0x17e)
 check(names==['BAR','1/4','1/8','1/16','OFF'] and get(0x180)==0,'SNAP steps Bar, 1/4, 1/8, 1/16, Off (project setting 0x180): '+str(names))
@@ -302,6 +306,17 @@ at(8*BAR);button(0x17d);check(chosen()==0,'(selected)');button(0x171);check(chos
 asset(4,0,-BAR,2*BAR,5);at(BAR);button(0x17d);button(0x185);check(inout()==(0,2*BAR),'a recording with a count-in (starts before bar 1): IN at 1:1')
 w32(u,STORE+SELOFS,0)
 call(u,0x812028e,APP+0xef8+4*20,0x16d,0);w32(u,APP+0xef8+4*20+16,0);u.mem_write(IN,struct.pack('<qq',4*BAR,9*BAR))
+# twice quickly on a time: the stock box, the time as it was
+box_=[];stub(u,0x813a414,lambda q:box_.append(struct.unpack('<H',q.mem_read(q.reg_read(UC_ARM_REG_R1),2))[0]))
+u.mem_write(IN,struct.pack('<qq',3*BAR,5*BAR));u.mem_write(APP+0x7400,b'\0');u.mem_write(APP+0x73e8,struct.pack('<q',BAR));at(7*BAR)
+def two(id):
+ global quick
+ button(id);first=inout(),u.mem_read(APP+0x7400,1)[0];quick=1;clock[0]+=200;w32(u,NOW,clock[0]);button(id);quick=0
+ f=u.mem_read(V+0x4534,3);u.mem_write(V+0x4534,bytes(3));return first,inout(),bytes(f)
+check(two(0x171)==(((7*BAR,5*BAR),0),(3*BAR,5*BAR),b'\0\1\0') and box_==[210],'IN twice, quickly: back to what it was, and the stock time box for it (event 210)')
+check(two(0x172)==(((3*BAR,7*BAR),0),(3*BAR,5*BAR),b'\0\0\1'),'OUT the same')
+check(two(0x170)==(((3*BAR,5*BAR),1),(3*BAR,5*BAR),b'\1\0\0') and struct.unpack('<q',u.mem_read(APP+0x73e8,8))[0]==BAR and u.mem_read(APP+0x7400,1)==b'\1','START the same; it is on then, for the time typed in')
+u.mem_write(APP+0x7400,b'\0');u.mem_write(IN,struct.pack('<qq',4*BAR,9*BAR))
 # draw
 call(u,0x8120264,SET,MARK_IDS[0],(8+1)|((20+1)<<15));u.mem_write(IN,struct.pack('<qq',4*BAR,6*BAR));call(u,0x8120264,SET,0x17d,1)
 u.mem_write(TL+0x30c0,struct.pack('<qq',0,16*BAR));u.mem_write(TL+0x30d0,b'\1\1')

@@ -531,11 +531,11 @@ word-sized bursts instead of byte by byte. The audio is bit-identical.
 ## EDIT: range, loop and markers
 
 ```
-     SNAP    |     IN    S     OUT          SNAP   |     IN    S     OUT
- [BAR] [<->] | [ 17:1 ] [E] [ 25:1 ]    [BAR] [<->]| [ 17:1 ] [E] [ 25:1 ]
- [ START   ] | [ PUNCH ]    [ LOOP  ]     [SPLIT][COPY][CUT][PASTE][UNDO]
- [   <    ] [   MARK   ] [   >    ]      [   <   ] [  MARK  ] [   >   ]
-        page 1                                   page 2 (A switches)
+  SNAP     IN     SEL    OUT
+ [ BAR ][ 17:1 ][ SEL ][ 25:1 ]      both pages
+ [<][ MARK ][>][ <-> ][ START ]      both pages
+ [    PUNCH    ][     LOOP    ]      page 1
+ [SPLIT][COPY][CUT][PASTE][UNDO]     page 2 (A switches)
 ```
 
 - **IN / OUT** (the stock Punch In / Out) is one range: PUNCH records only
@@ -545,7 +545,8 @@ word-sized bursts instead of byte by byte. The audio is bit-identical.
   play position (green flag on the timeline), tap it there again to turn it off. It shows the
   position while it is on.
 - **Tap a time** (IN or OUT) to set it to where the play position
-  is, on the SNAP grid (playing or stopped). No time entry box.
+  is, on the SNAP grid (playing or stopped). **Two quick taps** on IN, OUT or
+  START leave it as it was and open the stock box to type a time.
 - **Select a take**: tap it on the timeline, or **SEL** (between IN and OUT)
   for the one at the play position on the selected track. It turns cyan, and
   CUT and COPY take it instead of IN–OUT, which stays as it was. SEL on it
