@@ -70,6 +70,21 @@ button(0x179);check(u.mem_read(APP+0x7401,2)==b'\0\0' and not lit(B[1]),'PUNCH t
 u.mem_write(APP+0x7402,b'\1');u.mem_write(EV,struct.pack('<H30x',107));call(u,L['edit_page_notify'],V,EV)
 check(lit(B[1]),'PUNCH lit when either stock enable is on (old projects)')
 u.mem_write(APP+0x7402,b'\0')
+# touch: stock finds the button under a point (slot 10, 0x0813a25e) through
+# the child list's other direction than drawing: no hidden button may be there
+def hit(q,x,y):
+ q.mem_write(0x24017000,struct.pack('<iii',x,y,0));call(q,0x813a25e,V,0x24017000,0x24017008);return u32(q,0x24017008)
+def touches(q,buttons):
+ bad=[]
+ for b in buttons:
+  x,y,w,h=rect(q,b)
+  for px,py in ((x+w//2,y+h//2),(x+2,y+2),(x+w-3,y+2),(x+2,y+h-3),(x+w-3,y+h-3)):
+   if hit(q,px,py)!=b:bad.append((txt(q,b+0x34),px,py,hex(hit(q,px,py))))
+ return bad
+PAGE1=B+[SELB]+[V+o+0xc4 for o in COL]+[V+COL[0]+0x164]
+PAGE2=[base+i*160 for i in (2,3,4,5,6,7,8,9,10)]+[V+COL[1]+0xc4,V+COL[2]+0xc4]
+t1=touches(u,PAGE1);call(u,L['edit_page_flip']);t2=touches(u,PAGE2);call(u,L['edit_page_flip']);t3=touches(u,PAGE1)
+check(not t1 and not t2 and not t3,'a touch anywhere on a button reaches that button, page 1, page 2 and page 1 again: '+str((t1,t2,t3)))
 # markers
 def marks():
  out=[]
@@ -102,9 +117,13 @@ u.mem_write(APP+0x7408,b'\0')
 # knobs (both pages): 0 zoom, 1 cursor, 2 IN, 3 OUT, in SNAP steps from where the point is
 NOW=0x3001eb3c;clock=[0]
 def knob(k,delta,ms=300):
- clock[0]+=ms;w32(u,NOW,clock[0])
+ clock[0]+=ms;w32(u,NOW,clock[0]);a=MODEL(k)
  u.mem_write(EV,struct.pack('<H10xIh14x',50,k,delta));call(u,L['edit_page_notify'],V,EV)
-def model(k):return struct.unpack('<i',u.mem_read(V+(88 if k==2 else 120 if k==3 else 56)+12,4))[0]
+ value,count=struct.unpack('<ii',u.mem_read(a+12,8));turned[a]=turned.get(a,0)+value-count//2
+# the stock model is put back to its middle for every event; model() adds up the steps
+turned={}
+def MODEL(k):return V+(88 if k==2 else 120 if k==3 else 56)
+def model(k):return turned.get(MODEL(k),0)
 def pin():return struct.unpack('<q',u.mem_read(IN,8))[0]
 def pout():return struct.unpack('<q',u.mem_read(OUT,8))[0]
 def steps_of(k,deltas,ms=300):
@@ -158,6 +177,25 @@ check(model(3)-m==-1 and M_()==max(x for x in pts if x<5*BAR),'knob 3 back one c
 TSEL=APP+0x7398;u.mem_write(TSEL,struct.pack('<H',0));tr=[]
 for d in (400,400,400,-400)+(-400,)*6:m=model(2);knob(2,d);tr.append((model(2)-m,struct.unpack('<H',u.mem_read(TSEL,2))[0]))
 check(any(n for n,_ in tr) and all(0<=t<12 for _,t in tr) and tr[-1][1]==0 and max(t for _,t in tr)==sum(n for n,_ in tr[:3]),'knob 2 selects the track, one per step, 1..12: '+str(tr))
+# reported on hardware: the knob stopped short of track 1 (and 12) when the
+# track had been chosen elsewhere, and the cursor went one way only after a zoom
+for a in (56,88,120):
+ n=struct.unpack('<i',u.mem_read(V+a+16,4))[0];check(n>=8,'stock knob model +%d has room around its middle (%d steps)'%(a,n))
+def reach(d):
+ for _ in range(40):knob(2,d)
+ return struct.unpack('<H',u.mem_read(TSEL,2))[0]
+for start in (0,5,11):
+ for end in (0,0x7fffffff):
+  u.mem_write(TSEL,struct.pack('<H',start));u.mem_write(V+88,struct.pack('<q',0));u.mem_write(V+88+12,bytes(4))
+  r=(reach(-400),reach(400)) if end else (reach(400),reach(-400))
+  check(sorted(r)==[0,11],'track chosen elsewhere (%d): the knob reaches track 1 and 12 from there'%(start+1))
+u.mem_write(TSEL,b'\0\0')
+stub(u,0x81305cc,lambda q:None)
+for z in (-400,400):
+ for _ in range(12):knob(0,z)
+ at(50*BAR);knob(1,-400);knob(1,-400);left=M_();at(50*BAR);knob(1,400);knob(1,400);right=M_()
+ check(left<50*BAR<right,'after zooming all the way %s the cursor knob goes both ways'%('out' if z<0 else 'in'))
+for _ in range(12):knob(0,-400)
 at(5*BAR);u.mem_write(APP+0x73e8,struct.pack('<q',9*BAR));m=model(1);knob(1,400)
 check(M_()==5*BAR+(model(1)-m)*BAR and struct.unpack('<q',u.mem_read(APP+0x73e8,8))[0]==9*BAR,'knob 1 moves the cursor by SNAP steps, PLAY FROM untouched')
 refresh=[];stub(u,0x81305cc,lambda q:refresh.append(1))
@@ -289,7 +327,7 @@ at(6*BAR);call(u,L['edit_timeline_draw'],TL,CTX);a=view_bars()
 at(7*BAR+BEAT*2);call(u,L['edit_timeline_draw'],TL,CTX);b=view_bars()
 at(3*BAR);call(u,L['edit_timeline_draw'],TL,CTX);c=view_bars()
 w32(u,ST+68,0);u.mem_write(TL+0x30c0,struct.pack('<qq',0,8*BAR));at(20*BAR);call(u,L['edit_timeline_draw'],TL,CTX);d=view_bars()
-check(a==(0,8) and b==(6,8) and c==(2,8) and d==(0,8),'8 bars wide: bar 7 stays; past 7/8 (7:3) the view jumps to start at bar 7 (an eighth before, on a bar line); before the view it jumps back; zoom 0 (whole song) never moves: '+str((a,b,c,d)))
+check(a==(0,8) and b==(6,8) and c==(2,8) and d==(0,32),'8 bars wide: bar 7 stays; past 7/8 (7:3) the view jumps to start at bar 7 (an eighth before, on a bar line); before the view it jumps back; zoom 0 (whole song, 8 bars) grows to 32 when the position is at 21: '+str((a,b,c,d)))
 # recording: the take so far, red on the armed rows (track 2 here), growing
 u.mem_write(TL+0x30c0,struct.pack('<qq',0,16*BAR));w32(u,ST+68,0);u.mem_write(APP+0x7401,b'\0\0')
 at(2*BAR);u.mem_write(APP+0x73d7,b'\1');u.mem_write(CTX,b'\0');call(u,L['edit_timeline_draw'],TL,CTX)

@@ -225,6 +225,7 @@ add('EDIT layout in three rows',0x08130f20,branch(0x08130f20,0x08130e24),branch(
 add('EDIT button events pass the page buttons',0x0814b9fc,struct.pack('<I',0x0813041d),struct.pack('<I',lpu['edit_page_event']|1))
 add('EDIT knobs and refresh pass the page',0x0814ba00,struct.pack('<I',0x08130ed9),struct.pack('<I',lpu['edit_page_notify']|1))
 add('EDIT timeline draws markers, range and selected track',0x0814b950,struct.pack('<I',0x0812f721),struct.pack('<I',lpu['edit_timeline_draw']|1))
+add('EDIT timeline: range, grid and selected track under the takes',0x0812f914,branch(0x0812f914,0x0813a1f8),branch(0x0812f914,lpu['edit_timeline_under']))
 add('EDIT timeline: the zoomed range',0x08130764,branch(0x08130764,0x0812fcf4),branch(0x08130764,lpu['edit_timeline_range']))
 add('EDIT timeline touch selects the track',0x0814b960,struct.pack('<I',0x0812f9a5),struct.pack('<I',lpu['edit_timeline_touch']|1))
 # Pointer clips (POINTER_CLIPS.md): takes that play part of a file (built

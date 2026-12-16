@@ -32,9 +32,8 @@
  * buttons (160 bytes each, 0x08138154) are allocated once, together, from the
  * permanent arena; LOOP_LINE->ui_button holds the block. Layout 0x08130e24
  * places the stock columns; this then lays out three rows. The stock punch
- * Enable buttons are unlinked from their column group (children from +28,
- * next sibling at +36), so they are neither drawn nor touched; stock code
- * still sets their state.
+ * Enable buttons are unlinked from their column group (stock 0x0813a362), so
+ * they are neither drawn nor touched; stock code still sets their state.
  *
  * Transport block: 0x08122418(session, &t) reads cursor, play from, in, out
  * (int64 ticks) and the three enables; 0x08125440(session, &t) stores it,
@@ -84,6 +83,7 @@ _Static_assert(B_COUNT==EDIT_BUTTONS && BUTTON_BYTES==EDIT_BUTTON_BYTES,"clip4 f
 #define BUTTON_CTOR   ((void (*)(uint8_t *))0x08138155u)
 #define BUTTON_RECT   ((void (*)(uint8_t *,const int *))0x08137d05u)
 #define ADD_CHILD     ((void (*)(uint8_t *,uint8_t *))0x0813a345u)
+#define REMOVE_CHILD  ((void (*)(uint8_t *,uint8_t *))0x0813a363u)
 #define BUTTON_TEXT   ((void (*)(uint8_t *,const char *))0x0813820du)
 #define BUTTON_STATE  ((void (*)(uint8_t *,unsigned))0x08138221u)
 #define LABEL_TEXT    ((void (*)(uint8_t *,const char *))0x0813fe4bu)
@@ -113,6 +113,10 @@ static int32_t *tl_rec(void) {
     struct edit_state *s=state();
     return s ? s->rec : 0;
 }
+static uint32_t *tl_label(void) {
+    struct edit_state *s=state();
+    return s ? &s->label : 0;
+}
 static uint32_t *tl_mute_mask(void) {
     struct edit_state *s=state();
     return s ? &s->tl_mute : 0;
@@ -127,21 +131,25 @@ static const uint8_t zoom_bars[ZOOMS]={0,64,32,16,8,4};
 void edit_timeline_range(uint8_t *tl,const int64_t *start,const int64_t *span) {
     struct edit_state *s=state();
     unsigned z=s && s->zoom<ZOOMS ? s->zoom : 0u;
-    if(!z){TL_SET_RANGE(tl,start,span);return;}
+    if(!z) {                        /* the whole song, and where it plays after its end */
+        int64_t w=tl_whole((int32_t)clamp_tick(*span));
+        TL_SET_RANGE(tl,start,&w);
+        return;
+    }
     /* a quarter of the view before the play position, from a bar line */
     int32_t pos=(int32_t)clamp_tick(markers_position()),w32=(int32_t)zoom_bars[z]*MK_BAR;
     int32_t f=pos-w32/4;
     int64_t w=w32,from=f<0 ? 0 : f/MK_BAR*MK_BAR;
     TL_SET_RANGE(tl,&from,&w);
 }
-static void unlink(uint8_t *group,uint8_t *child) {
-    for(uint8_t **p=(uint8_t **)(group+28);*p;p=(uint8_t **)(*p+36))
-        if(*p==child){*p=*(uint8_t **)(child+36);*(uint8_t **)(child+36)=0;return;}
-}
+/* Children are in a doubly linked list: first +24 / next +32, which touch
+ * follows, and last +28 / previous +36, which drawing follows. The stock
+ * functions keep both; a child left in the first one is invisible but still
+ * takes the touches. */
+static void unlink(uint8_t *group,uint8_t *child) {REMOVE_CHILD(group,child);}
 static void link(uint8_t *group,uint8_t *child) {
-    unlink(group,child);
-    *(uint8_t **)(child+36)=*(uint8_t **)(group+28);
-    *(uint8_t **)(group+28)=child;
+    REMOVE_CHILD(group,child);
+    ADD_CHILD(group,child);
 }
 static unsigned snap(void) {
     void *set=loop_transport_set();
@@ -463,19 +471,28 @@ static int64_t hop(int64_t from,int dir) {
 /* Knobs (both pages): 0 zoom, 1 cursor, 2 track, 3 hop between points. The
  * stock model counts the turn (0 and 1 share the PLAY FROM model); steps are
  * SNAP steps from where the point is. */
-static void knob(uint8_t *view,unsigned k,int delta) {
-    uint8_t *model=view+(k==2u ? 88u : k==3u ? 120u : 56u);
-    KNOB_MODEL(model,delta);
+/* The stock model stops at 0 and at its step count, and knobs 0 and 1 share
+ * one: at an end a turn one way did nothing. Only the steps matter here, so
+ * it is put back to its middle first, keeping the part of a step turned. */
+static int knob_steps(uint8_t *model,int delta) {
     int32_t *value=(int32_t *)(model+12),*last=(int32_t *)(model+24);
-    int d=*value-*last;
-    if(!d)return;
+    int32_t mid=*(const int32_t *)(model+16)/2;
+    *(int64_t *)model+=(int64_t)(mid-*value)**(const int32_t *)(model+8);
+    *value=mid;
+    KNOB_MODEL(model,delta);
     *last=*value;
+    return *value-mid;
+}
+static void knob(uint8_t *view,unsigned k,int delta) {
+    int d=knob_steps(view+(k==2u ? 88u : k==3u ? 120u : 56u),delta);
+    if(!d)return;
     int dir=d>0 ? 1 : -1;
     struct edit_state *s=state();
     if(k==0u) {
         int z=(int)s->zoom+dir;
         if(z<0 || z>=(int)ZOOMS)return;
         s->zoom=(uint32_t)z;
+        s->label=(UI_NOW+TL_LABEL_MS)|1u;       /* the timeline shows the new width a moment */
         EDIT_REFRESH(view);
         return;
     }

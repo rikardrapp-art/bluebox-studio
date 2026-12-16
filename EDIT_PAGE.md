@@ -102,3 +102,14 @@ DUP, SORT, FADE, Clean up. Först spåras B-sidan.
 5. Ratt 0 zoomar tidslinjen; vyn följer markören; tryck på tidslinjen
    träffar rätt även inzoomat.
 6. LOOP/PUNCH med IN/OUT mitt i en takt: inget flyttas.
+
+## Fel hittade på maskinen i steg 28, rättade i steg 29
+
+- **Dolda knappar tog trycken.** En vys barn ligger i en dubbellänkad lista:
+  ritning följer +28/+36, touch följer +24/+32. Urkopplingen ändrade bara den
+  första, så stockens punch-Enable låg kvar under MARK, > och nedre delen av
+  PUNCH/LOOP, och sida 1:s knappar under SNAP, UNDO, COPY, CUT och PASTE. Nu
+  används stockens egna 0x0813a344 (lägg till) och 0x0813a362 (ta bort).
+- **Rattarna fastnade åt ena hållet.** Stockens rattmodell stannar vid 0 och
+  vid sitt största värde, och ratt 0 och 1 delar modell. Modellen ställs nu i
+  mitten före varje vridning (`knob_steps`).

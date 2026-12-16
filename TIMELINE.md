@@ -2,12 +2,17 @@
 
 Ritas ovanpå stockens tidslinje (`src/timeline_m4.h`, del av edit4-koden):
 
-- **IN–OUT**: ett 2 px band längs överkanten och en linje vid IN och vid
-  OUT. Cyan när LOOP är på, rött när PUNCH är på, grått annars.
+- **IN–OUT**: hela området är fyllt bakom klippen (mörk cyan med LOOP,
+  annars grått), med ett 3 px band i överkant och 2 px linjer vid IN och
+  OUT: cyan när LOOP är på, rött när PUNCH är på, ljusgrått annars.
+- **Rutnät** (i stället för stockens, som såg lika ut vid varje zoom): slag,
+  takter, 4 takter ..., minst 8 px isär; var fjärde linje är ljusare. Efter
+  en zoom visas bredden (`8 BARS`, `ALL`) i 1,2 s.
 - **Markers**: en liten gul flagga (5×7 px) i överkant med markerns nummer,
   1–8 från vänster till höger. Ingen linje, så de tar lite uppmärksamhet.
 - **SNAP** visas nere till höger (vit 3×5-text på svart).
-- **Valt spår**: vit linje över och under spårets rad.
+- **Valt spår**: bred vit ruta till vänster och en tunn vit linje längs raden,
+  bakom klippen. Övriga spårs rutor är gråa, armade röda.
 
 ## Valt spår
 
@@ -80,3 +85,10 @@ sparas i sidans `struct edit_state` (`rec`).
 
 Begränsning: byter man till EDIT mitt i en inspelning börjar blocket där
 spelpositionen var när sidan visades.
+
+## Steg 29 (2026-12-16, efter första testet på maskinen)
+
+- Område, rutnät och spårval ritas i `edit_timeline_under`, kroken vid
+  0x0812f914 (stockens anrop av 0x0813a1f8, som ritar klippen och markören).
+- Hela låten (zoom 0): passerar spelpositionen sista klippets slut växer vyn
+  med 16 takter i taget (`tl_whole`). Förut lämnade markören bilden.

@@ -34,6 +34,7 @@ Rapportera som "steg 23, B-sidan punkt 3".
 | 27-rec-live | EDIT: rött block växer på armade spår under inspelning; plats för fler inställningar; B-sidan File → Flatten | nedan |
 | 26-midi-controls | MIDI Settings: Play, Stop, Rec, Track ±, Loop, markers, spola från valfri kontroller (lär in) | MIDI_CONTROLS.md |
 | 28-usb-clock | MIDI Settings → USB Clock (Off / Port 1 / Port 2): klocka, start och stopp till enheten på USB-A (SQ-1) | nedan |
+| 29-timeline-fix | EDIT: knapparna träffar rätt (MARK, >, LOOP, hela sida 2), rattarna fastnar inte, tydligare IN–OUT, rutnät efter zoom, nytt spårval, vyn följer efter sista klippet | nedan |
 
 ## Titta extra på
 
@@ -100,3 +101,12 @@ Rapportera som "steg 23, B-sidan punkt 3".
 2. Ändra BPM medan det spelar: SQ-1 följer med. STOP: SQ-1 stannar.
 3. Starta SQ-1 för hand med bluebox stoppad: bluebox tempo ändras inte.
 4. Spela några minuter med nanoKONTROL eller SQ-1 inkopplad: inga hack.
+
+## Steg 29
+
+1. EDIT sida 1: MARK, <, > och hela ytan på PUNCH och LOOP gör rätt sak.
+   Sida 2 (A): SNAP, UNDO, COPY, CUT och PASTE likaså.
+2. Välj spår 6 på mixern, gå till EDIT: ratt 2 når spår 1 och 12.
+3. Zooma helt in och helt ut: markörratten går åt båda hållen direkt.
+4. Spela förbi sista klippet, inzoomat och med hela låten: vyn följer med.
+5. IN–OUT, rutnätet, zoomtexten och valt spår går att läsa på skärmen.
