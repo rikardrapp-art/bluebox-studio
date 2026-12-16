@@ -724,22 +724,11 @@ B2 static int cv_edit(struct clip_view *v,unsigned what,int32_t d) {
     return 1;
 }
 /* SEL, tick d the play position: selects the take heard there; on the
- * selected take: none. Twice quickly: the clip view on the take (2). */
+ * selected take: none. */
 B2 static int sel_button(struct clip_view *v,struct clip_store *s,int32_t d) {
     int32_t u;
-    uint32_t now=MS_NOW,last=v->sel;
     int one=picked(s),here=SELECTED<CLIP_TRACKS ? heard_at(0,SELECTED,d,&u) : -1;
-    v->sel=now|1u;
-    if(last && now-last<500u) {
-        v->sel=0;
-        if(v->was)s->sel=v->was;
-        if((one=picked(s))<0)one=here;
-        if(one<0)return 0;
-        v->clip=(uint32_t)one;
-        return 2;
-    }
-    v->was=0;
-    if(one>=0 && (here<0 || here==one || d==v->at)){v->was=s->sel;s->sel=0;return 1;}
+    if(one>=0 && (here<0 || here==one || d==v->at)){s->sel=0;return 1;}
     s->sel=(uint32_t)(here+1);v->at=d;           /* or the cursor went to another take: that one */
     return here>=0;
 }
@@ -758,7 +747,7 @@ B2 static int range_button(struct clip_store *s) {
     T_WRITE(SESSION,&t);
     return 1;
 }
-/* OPEN: the take heard at tick d; TAP: select it (none there: none); SEL:
+/* OPEN: the take heard at tick d; SHOW: the selected one, else that; TAP: select it (none there: none); SEL:
  * and RANGE above; DROP: none selected; NEXT: the one before or after it; FIT:
  * after UNDO or a new range; KNOB+k: d steps. 1: shown or changed, 0: no
  * take or no change, -1: stop first. */
@@ -768,18 +757,23 @@ B2 int clip_view_op(struct clip_view *v,unsigned op,int32_t d) {
     if(!s)return 0;
     if(op==CV_DROP){s->sel=0;return 1;}
     if(op==CV_RANGE)return range_button(s);
-    int r=1;
-    if(op==CV_SEL && (r=sel_button(v,s,d))!=2)return r;
+    if(op==CV_SEL)return sel_button(v,s,d);
     if(op==CV_OPEN || op==CV_TAP) {
         int i=SELECTED<CLIP_TRACKS ? heard_at(0,SELECTED,d,&a) : -1;
         s->sel=(uint32_t)(i+1);v->at=*(const int32_t *)(SESSION+0x73e0u);
         if(i<0 || op==CV_TAP)return i>=0;
         v->clip=(uint32_t)i;
     }
-    if(op==CV_OPEN || op==CV_SEL) {
+    if(op==CV_SHOW) {
+        int i=picked(s);
+        if(i<0 && SELECTED<CLIP_TRACKS)i=heard_at(0,SELECTED,d,&a);
+        if(i<0)return 0;
+        v->clip=(uint32_t)i;
+    }
+    if(op==CV_OPEN || op==CV_SHOW) {
         v->set=v->zoom=v->end=0;v->knob=99;
         cv_fit(v,1);
-        return r;
+        return 1;
     }
     if(!cv_find(v))return 0;
     if(op==CV_NEXT) {

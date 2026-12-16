@@ -379,7 +379,7 @@ def beqw(at,target):
  return struct.pack('<HH',0xf000|(s<<10)|(0<<6)|((off>>12)&63),0x8000|(j1<<13)|(j2<<11)|((off>>1)&2047))
 if beqw(0x0813e16e,0x0813e390)!=bytes.fromhex('00f00f81'):raise ValueError('beq.w encoder')
 add('Scenes A button (scene page open / leave)',0x08123902,branch(0x08123902,0x08123818),branch(0x08123902,PC['pc_button_a']))
-add('B on EDIT: the take list',0x08123a60,branch(0x08123a60,0x08122508),branch(0x08123a60,PC['pc_button_b_edit']))
+add('B on EDIT: the clip view',0x08123a60,branch(0x08123a60,0x08122508),branch(0x08123a60,PC['pc_button_b_edit']))
 add('B on EDIT skips the default path',0x08123a64,struct.pack('<H',0xe7ba),struct.pack('<H',0xe7be))
 add('B on Tools (MIDI row) opens the MIDI page, B there goes back',0x081239e0,branch(0x081239e0,0x08123818),branch(0x081239e0,PC['pc_button_b']))
 add('PROJ list marks the loaded project',0x0813dfba,branch(0x0813dfba,0x0810204e),branch(0x0813dfba,PC['pc_list_row']))

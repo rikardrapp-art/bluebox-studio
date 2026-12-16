@@ -149,7 +149,7 @@ u.mem_write(APP+0x7408,b'\1');check(press(u,SPLIT)==0,'nothing while playing');u
 # the clip view's knobs (clip_view_op)
 u=machine_with(patched);u.mem_write(0x24010000,b'\x08');call(u,0x81202b8,APP+0xe48,0x24010000);u.mem_write(0x24010000,b'\x06')
 V=HEAP[0];HEAP[0]+=256;u.mem_write(V,bytes(256));NOW=0x3001eb3c;w32(u,NOW,10000)
-OPEN,NEXT,FIT,TAP,SELB,RANGE,DROP,KNOB=range(8)
+OPEN,SHOW,NEXT,FIT,TAP,SELB,RANGE,DROP,KNOB=range(9)
 def op(o,d=0,ms=100):w32(u,NOW,u32(u,NOW)+ms);r=call(u,L['clip_view_op'],V,o,d&0xffffffff);return r-(1<<32) if r>>31 else r
 def kn(k,d=1,ms=100):return op(KNOB+k,d,ms)
 def at_set(n):w32(u,V+8,n)

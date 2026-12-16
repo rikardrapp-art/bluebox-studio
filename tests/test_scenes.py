@@ -583,13 +583,18 @@ w32(u,APP+0x2b4,EDIT);u.mem_write(EDIT+0xa3e0,struct.pack('<H',0x1c));p=press_b(
 check(len(bcalls)==5 and p and p[-1][0]==0xcb,'B on the User Settings page: back to Tools')
 u.mem_write(EDIT+0xa3e0,struct.pack('<H',0x16))
 check(press_b()==[] and len(bcalls)==6,'B on other edit pages: stock only')
-# EDIT and its take list (page 26): B goes to and fro.
+# EDIT: B is the clip view; on the take list (page 26) it goes back.
 pages=[];stub(u,0x8122508,lambda u:pages.append(u.reg_read(UC_ARM_REG_R1)))
 old=u.mem_read(SESSION+0x739a,1);n=len(bcalls)
 u.mem_write(SESSION+0x739a,bytes([26]));press_b()
 check(pages==[29] and len(bcalls)==n+1,'B on the take list: back to EDIT (page 29)')
 u.mem_write(SESSION+0x739a,bytes([29]));del pages[:];call(u,PC['pc_button_b_edit'],SESSION,26,0,0)
-check(pages==[26] and len(bcalls)==n+2,'B on EDIT: the take list, once')
+check(pages==[26] and len(bcalls)==n+2,'B on EDIT without its hook: the take list, as stock')
+hook=0x0809a900;old0=u.mem_read(0x38800ee0+24,4);code=u.mem_read(hook,2);flips=[];w32(u,0x38800ee0+24,hook|1);stub(u,hook,lambda q:flips.append(q.reg_read(UC_ARM_REG_R0)))
+u.mem_write(SESSION+0x739a,bytes([29]));del pages[:],posted[:];call(u,PC['pc_button_b_edit'],SESSION,26,0,0)
+check(flips==[1] and pages==[] and posted[-1][0]==0xce and len(bcalls)==n+3,'B on EDIT: the clip view (the hook with 1), drawn again, the default work done once')
+call(u,PC['pc_button_a'],SESSION,0);check(flips==[1,0],'A there: the hook with 0')
+u.mem_write(hook,bytes(code));w32(u,0x38800ee0+24,struct.unpack('<I',old0)[0])
 u.mem_write(SESSION+0x739a,bytes(old))
 # PROJ list: the loaded project's row gets "* ".
 LB=0x24013000

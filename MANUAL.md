@@ -589,8 +589,9 @@ word-sized bursts instead of byte by byte. The audio is bit-identical.
   is written to the WAV files (the file stays until no clip uses it). Clips
   are saved with the project like takes. Edit points crossfade over about
   5 ms (stock playback), so they do not click.
-- **Clip view**: tap **SEL** twice, quickly (the take at the play position on
-  the selected track), or double tap a take on the timeline. It shows that take with
+- **Clip view**: press **B**. It opens the selected take, or the one at the play
+  position on the selected track (a double tap on a take does
+  it too). It shows that take with
   its neighbours, and the four knobs where they sit on the box:
   START (upper left), REPEAT (lower left), END (upper right), ZOOM (lower
   right). **SET** changes them to MOVE, LAP (the length that repeats), SOUND
@@ -598,11 +599,11 @@ word-sized bursts instead of byte by byte. The audio is bit-identical.
   and **>** go to the take before and after; one **UNDO** per turn of a knob.
   Stopped only. A take made longer over the next one lies on top; the other
   comes back when it is made shorter. The recording itself is never changed.
-  **A** goes back to EDIT.
-- **B (Edit Configuration)** lists the takes per track: where each plays and
+  **B** (or A) goes back.
+- **EDIT again (Edit Configuration)** lists the takes per track: where each plays and
   its laps first (`9:1-13:1 x4`), then its file. What is heard now is green;
   stopped, that is what is at the cursor. What does not play is grey.
-  **B** again goes back to EDIT.
+  **EDIT** again (or B) goes back.
   The list is by start time. A recording that its clips have replaced is not
   listed; it is again when the last of its clips is gone, until you delete
   it. The selected take is cyan, here and on the

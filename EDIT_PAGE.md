@@ -9,6 +9,8 @@
 > Steg 40: rad 1 (SNAP, IN, SEL, OUT) och rad 2 (<, MARK, >, <->, START) är
 > lika på båda sidorna; rad 3 är PUNCH, LOOP eller redigeringen. Två snabba
 > tryck på IN, OUT eller START öppnar stockens tidsruta.
+> Steg 41: B är klippvyn (det valda klippet, annars det vid markören), B igen
+> går tillbaka; SEL två gånger gör det inte längre. Klipplistan nås med EDIT en gång till, som i stock.
 
 Spårningen står i `EDIT_SPARNING.md`, markers i `MARKERS.md`, loopen i
 `LOOP.md`.

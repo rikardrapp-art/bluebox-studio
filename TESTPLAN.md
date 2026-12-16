@@ -46,6 +46,7 @@ Rapportera som "steg 23, B-sidan punkt 3".
 | 38-klippvy | Dubbeltryck på ett klipp: klippvyn med rattar (START, END, REPEAT, ZOOM / MOVE, LAP, SOUND), valda klipp går att räkna, Dup borta | nedan |
 | 39-select | Tryck på ett klipp väljer det, CUT/COPY tar det valda, <-> kopierar till IN/OUT, SNAP på samma plats på båda sidorna | nedan |
 | 40-layout | Samma två rader på båda sidorna, <-> under SEL, dubbeltryck på IN/OUT/START öppnar tidsrutan | nedan |
+| 41-b-klipp | B öppnar och stänger klippvyn, EDIT igen visar klipplistan | nedan |
 
 ## Titta extra på
 
@@ -192,7 +193,7 @@ steg 29 även i det övre och täckte det som ritas ovanpå tagningarna.
 
 ## Steg 38
 
-1. Markören på ett klipp, SEL två gånger snabbt (inom en halv sekund):
+1. Markören på ett klipp, B (från steg 41):
    klippvyn. Dubbeltryck på ett klipp i timelinen gör samma sak. Sitter de ritade rattarna
    som de riktiga? A: tillbaka.
 2. START, END, REPEAT: korta och förläng. Känns stegen lagom (SNAP)? Lyssna.
@@ -209,7 +210,7 @@ steg 29 även i det övre och täckte det som ritas ovanpå tagningarna.
 2. CUT på ett valt klipp, UNDO. IN/OUT och LOOP ska ligga kvar.
 3. Välj, <->, byt spår, CUT: samma takter försvinner där.
 4. Välj, COPY, flytta markören, PASTE: varven följer med.
-5. SEL två gånger snabbt: klippvyn för det valda klippet.
+5. (Klippvyn: se steg 41.)
 
 ## Steg 40
 
@@ -217,3 +218,10 @@ steg 29 även i det övre och täckte det som ritas ovanpå tagningarna.
 2. Två snabba tryck på IN: tidsrutan öppnas och visar den gamla tiden. Skriv in
    en tid. Samma med OUT och START.
 3. Två snabba tryck, sedan avbryt: IN och OUT som förut (START blir på).
+
+## Steg 41
+
+1. Välj ett klipp, B: klippvyn för det. B igen: tillbaka till samma sida.
+2. Inget valt, B: klippet vid markören. Tom plats: NOTHING.
+3. EDIT en gång till: klipplistan. EDIT eller B där: tillbaka.
+4. Från klippvyn: EDIT, EDIT. Hamnar du rätt?

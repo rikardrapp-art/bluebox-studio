@@ -749,21 +749,22 @@ static unsigned pc_duck_a(void *session) {
     pc_post_ui(0xabu,page<16u?PC_CELL_DUCK1:PC_CELL_DUCK2);
     return 1;
 }
-/* EDIT (page 29): A switches between its pages 1 and 2 (edit_page_m4.c
+/* EDIT (page 29): A switches between its pages 1 and 2, B opens and leaves
+ * the clip view (edit_page_m4.c
  * leaves edit_page_flip in LOOP_LINE->spare[0] when it builds the view);
  * showing the view again (UI event 0xce) draws it. Stock A does nothing
  * on page 29. */
 #define PC_PAGE_EDIT 29u
-static unsigned pc_edit_a(void) {
+static unsigned pc_edit_flip(unsigned b) {
     uint32_t fn=LOOP_LINE->spare[0];
     if(PC_PAGE!=PC_PAGE_EDIT || !(fn&1u) || fn-0x0809a800u>=0x1800u)return 0;
-    ((void (*)(void))fn)();
+    ((void (*)(unsigned))fn)(b);
     pc_post_ui(0xceu,0);
     return 1;
 }
 void pc_button_a(void *session,unsigned arg) {
     ((void (*)(void *,unsigned))0x08123819u)(session,arg);
-    if(pc_edit_a())return;
+    if(pc_edit_flip(0))return;
     const uint8_t *st=(const uint8_t *)session+0x739au;
     if(st[0]!=18u && pc_duck_a(session))return;
     if(st[0]==18u && (unsigned)st[1]-14u<2u) {
@@ -807,11 +808,12 @@ void pc_button_b(void *session,unsigned arg) {
     else if(go==2)pc_post_ui(0xcbu,0);
     else if(go==4)PC_SHOW(session,PC_PAGE_EDIT,0,0);
 }
-/* B on EDIT (0x08123a60): stock shows the take list (page 26) and then goes
+/* B on EDIT (0x08123a60): the clip view. Stock shows the take list (page 26;
+ * the EDIT button does that too, from EDIT) and then goes
  * on to the default path, where pc_button_b would take it for a B on the
  * list. The default's work is done here and the path skips it. */
 void pc_button_b_edit(void *session,unsigned page,unsigned a,unsigned b) {
-    PC_SHOW(session,page,a,b);
+    if(!pc_edit_flip(1))PC_SHOW(session,page,a,b);
     ((void (*)(void *,unsigned))0x08123819u)(session,0);
 }
 /* PROJ Save button (0x0813e4a8, bl SessionMgr::Save 0x081224d4): a Bank #

@@ -90,7 +90,7 @@ def touches(q,buttons):
  return bad
 PAGE1=B+[SELB,RNG,base+6*160]+[V+o+0xc4 for o in COL]
 PAGE2=[base+i*160 for i in range(2,12)]+[RNG]+[V+o+0xc4 for o in COL]
-t1=touches(u,PAGE1);call(u,L['edit_page_flip']);t2=touches(u,PAGE2);call(u,L['edit_page_flip']);t3=touches(u,PAGE1)
+t1=touches(u,PAGE1);call(u,L['edit_page_flip'],0);t2=touches(u,PAGE2);call(u,L['edit_page_flip'],0);t3=touches(u,PAGE1)
 check(not t1 and not t2 and not t3,'a touch anywhere on a button reaches that button, page 1, page 2 and page 1 again: '+str((t1,t2,t3)))
 # markers
 def marks():
@@ -243,7 +243,7 @@ SN=base+6*160;iv=rect(u,V+COL[1]+0xc4);sv=rect(u,STARTB);play_val=sn1
 def page():return u32(u,ST)
 nav=[rect(u,b) for b in B[2:]]
 E=[base+i*160 for i in range(7,12)]   # COPY CUT PASTE UNDO SPLIT
-call(u,L['edit_page_flip'])
+call(u,L['edit_page_flip'],0)
 kp=children(u,V);kc=children(u,V+COL[0])
 check(all(e in kp for e in E) and [txt(u,e+0x34) for e in E]==['COPY','CUT','PASTE','UNDO','SPLIT'] and [u32(u,e+0x14) for e in E]==[0x17f,0x180,0x181,0x182,0x183],'page 2: COPY CUT PASTE UNDO SPLIT (events 0x17f..0x183)')
 re=[rect(u,e) for e in E];pv=rect(u,V+COL[1]+0xc4);ov=rect(u,V+COL[2]+0xc4)
@@ -344,7 +344,7 @@ xs=[x0+int(b*BAR*wd/(16*BAR)) for b in (11,12,13)]
 ticks=sorted(x for w,h,x,y in fills if w==1 and h==rh)
 check(all(x in ticks for x in xs) and len([x for x in ticks if x0+int(10*BAR*wd/(16*BAR))<x<x0+int(14*BAR*wd/(16*BAR))])==3,'a looping clip (bars 11-15, 1-bar laps) gets a line across its row at each lap: '+str((xs,ticks)))
 Image.frombytes('RGBA',(320,240),bytes(u.mem_read(FB,320*240*4)),'raw','BGRA').convert('RGB').resize((960,720),Image.Resampling.NEAREST).save(ROOT/'tests/edit-page-preview.png')
-call(u,0x8120264,SET,0x180,3);call(u,L['edit_page_flip']);u.mem_write(TL+0x30d0,b'\1\1')
+call(u,0x8120264,SET,0x180,3);call(u,L['edit_page_flip'],0);u.mem_write(TL+0x30d0,b'\1\1')
 u.mem_write(FB,bytes(320*240*4));call(u,0x813a1f8,V,CTX)
 Image.frombytes('RGBA',(320,240),bytes(u.mem_read(FB,320*240*4)),'raw','BGRA').convert('RGB').resize((960,720),Image.Resampling.NEAREST).save(ROOT/'tests/edit-page2-preview.png')
 check(u.mem_read(TL+0x30e0,12)==bytes([0,1]+[0]*10),'arm boxes follow the session every frame (stock copied them only when the view was built)')
@@ -530,16 +530,21 @@ check(cur==10*BAR+BEAT and struct.unpack('<H',u.mem_read(SEL,2))[0]==0,'a touch 
 knob(3,400);knob(3,400);check(u32(u,CV+12)==1 and struct.unpack('<i',u.mem_read(CV+20,4))[0]<vt[1],'the lower right knob zooms in')
 w32(u,ST+100,0);w32(u,ST+68,0);f,up=layers();picture(f,'clip-view-zoom')
 refresh=[];stub(u,0x81305cc,lambda q:refresh.append(1));nr=0
-u.mem_write(APP+0x739a,bytes([29]));call(u,L['edit_page_flip']);kp=children(u,V)
+u.mem_write(APP+0x739a,bytes([29]));call(u,L['edit_page_flip'],0);kp=children(u,V)
 check(page()==n0 and all(V+c in kp for c in COL) and five[3] not in kp and rect(u,five[1])[2]!=fr[1][2],'A: back to the page it came from, with its buttons')
 check(len(refresh)>nr,'and the timeline gets the range of the song again (stock refresh)')
 w32(u,STORE+SELOFS,0);clock[0]+=2000;w32(u,NOW,clock[0]);at(10*BAR);u.mem_write(IN,struct.pack('<qq',BAR,2*BAR));n1=page()
-def twice():
- button(0x17d);clock[0]+=250;w32(u,NOW,clock[0]);button(0x17d);out=(page(),u32(u,CV),inout());call(u,L['edit_page_flip']);clock[0]+=2000;w32(u,NOW,clock[0]);return out
-check(n1==n0 and twice()==(3,1,(BAR,2*BAR)),'SEL twice, quickly: the clip view on the take at the cursor')
-check(chosen()==1 and twice()==(3,1,(BAR,2*BAR)),'the same on a selected take: IN, OUT as before')
+def quick_sel():
+ button(0x17d);clock[0]+=250;w32(u,NOW,clock[0]);button(0x17d);return page(),chosen(),inout()
+check(n1==n0 and quick_sel()==(n0,-1,(BAR,2*BAR)),'SEL twice, quickly: selected and not again, no clip view')
 u.mem_write(TL+0x30c0,struct.pack('<qq',0,28*BAR))          # (the stock refresh that does it is stubbed)
-tap(bx(25),rowy(0)+2);at(22*BAR);check(twice()==(3,3,(BAR,2*BAR)),'and on a tapped take when the cursor is not on it')
-call(u,L['edit_page_flip']);call(u,L['edit_page_flip'])
+clock[0]+=2000;w32(u,NOW,clock[0]);tap(bx(25),rowy(0)+2);at(22*BAR)
+# B: the clip view and back
+def b_key():call(u,L['edit_page_flip'],1);return page(),u32(u,CV)
+check(b_key()==(3,3) and b_key()[0]==n0 and chosen()==3,'B: the clip view on the selected take; B again: back, still selected')
+w32(u,STORE+SELOFS,0);at(10*BAR);check(b_key()==(3,1) and chosen()==1 and inout()==(BAR,2*BAR),'nothing selected: the take at the cursor, selected then; IN, OUT as before')
+call(u,L['edit_page_flip'],0);check(page()==n0,'A leaves it too')
+w32(u,STORE+SELOFS,0);at(300*BAR);check(b_key()[0]==n0 and chosen()==-1,'no take there: stays on the page')
+call(u,L['edit_page_flip'],0);call(u,L['edit_page_flip'],0)
 check(page()==n0 and touches(u,PAGE2 if n0==2 else PAGE1)==[],'the pages work as before')
 print(H.checks,'EDIT page checks passed; the 6 px titles are not drawn by this harness; hardware look and feel untested.')

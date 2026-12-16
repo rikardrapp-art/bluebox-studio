@@ -220,13 +220,20 @@ static void go_page(uint8_t *view,unsigned page) {
     edit_show();
 }
 
-/* A on EDIT (pc_m4.c, through LOOP_LINE->spare[0]): the other page; from
- * the clip view back. The caller shows the view again, which draws it. */
-void edit_page_flip(void) {
+/* A and B on EDIT (pc_m4.c, through LOOP_LINE->spare[0]). A: the other page.
+ * B: the clip view on the selected take, else the one at the play position.
+ * Either goes back from there. The caller shows the view again, which draws
+ * it. */
+void edit_page_flip(unsigned b) {
     struct edit_state *s=state();
     uint8_t *view=EDIT_VIEW;
     if(!s || !view)return;
-    go_page(view,s->page==3u ? s->cv.back : s->page==2u ? 1u : 2u);
+    unsigned page=s->page==3u ? s->cv.back : s->page==2u ? 1u : 2u;
+    if(b && s->page!=3u) {
+        if(!clip_view_op(&s->cv,CV_SHOW,tl_clamp(markers_position()))){tl_say(TL_MSG_NOTHING);return;}
+        s->cv.back=s->page;page=3u;
+    }
+    go_page(view,page);
 }
 
 /* The tick under x on the timeline. */
@@ -449,12 +456,7 @@ int edit_page_event(uint8_t *view,const uint8_t *ev) {
     }
     case B_MARK: markers_toggle(markers_position(),markers_grid(snap()));break;
     case B_RANGE: if(!clip_view_op(&state()->cv,CV_RANGE,0))tl_say(TL_MSG_NOTHING);break;
-    case B_SEL: {                   /* the take; twice quickly: the clip view */
-        int r=clip_view_op(&state()->cv,CV_SEL,tl_clamp(markers_position()));
-        if(r==2){show_clip();return 0;}
-        if(!r)tl_say(TL_MSG_NOTHING);
-        break;
-    }
+    case B_SEL: if(!clip_view_op(&state()->cv,CV_SEL,tl_clamp(markers_position())))tl_say(TL_MSG_NOTHING);break;
     case B_PREV: case B_NEXT: {
         int dir=id-EV_FIRST==B_NEXT ? 1 : -1;
         if(state()->page!=3u)jump(dir);

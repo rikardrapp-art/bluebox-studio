@@ -67,8 +67,8 @@ enum {CLIP_B_COPY,CLIP_B_CUT,CLIP_B_PASTE,CLIP_B_UNDO,CLIP_B_SPLIT,CLIP_B_COUNT}
  * the area of the knobs on the screen. */
 struct clip_view {uint32_t clip;int32_t pos;uint32_t set,zoom;int32_t start,span;uint32_t end;
     uint32_t knob,time,group,save,back,tap;int32_t tap_x,tap_y,kx,ky,kw,kh;
-    uint32_t sel,was;int32_t at;};   /* SEL: its last tap (ms), the take it deselected, the cursor when a take was selected */
-enum {CV_OPEN,CV_NEXT,CV_FIT,CV_TAP,CV_SEL,CV_RANGE,CV_DROP,CV_KNOB};          /* clip_view_op; CV_KNOB + the knob */
+    int32_t at;};                    /* the cursor when a take was selected */
+enum {CV_OPEN,CV_SHOW,CV_NEXT,CV_FIT,CV_TAP,CV_SEL,CV_RANGE,CV_DROP,CV_KNOB};          /* clip_view_op; CV_KNOB + the knob */
 typedef int (*clip_text)(void *surface,int x,int y,const char *t,int z,unsigned color);
 /* zoom: timeline level (0 = the whole song, as stock); turn_*: knob
  * acceleration (last event in ms, direction, speed in raw units per ms). */
