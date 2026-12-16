@@ -46,6 +46,8 @@ done
   -Wall -Wextra -Werror -Wl,--build-id=none,-e,0 \
   -Wl,--defsym=clip_button=0x$(awk '$3=="clip_button"{print $1}' build/clip4.symbols) \
   -Wl,--defsym=clip_paint=0x$(awk '$3=="clip_paint"{print $1}' build/clip4.symbols) \
+  -Wl,--defsym=clip_view_paint=0x$(awk '$3=="clip_view_paint"{print $1}' build/clip4.symbols) \
+  -Wl,--defsym=clip_view_op=0x$(awk '$3=="clip_view_op"{print $1}' build/clip4.symbols) \
   -T src/edit4.ld -o build/edit4.elf src/edit_page_m4.c
 "$OBJCOPY" -O binary -j .cave build/edit4.elf build/edit4.bin
 "$OBJCOPY" -O binary -j .cave2 build/edit4.elf build/edit4b.bin

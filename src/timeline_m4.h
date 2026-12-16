@@ -61,11 +61,13 @@
 #define C_RANGE_PUNCH 21u /* bb2222 */
 #define C_BLACK 14u
 /* 3x5 font: five rows of three bits, bit 2 = left */
-static const char tl_chars[]="0123456789:/ABCDEFGHILNOPRSTUY";
-static const uint8_t tl_font[30][5]={
+static const char tl_chars[]="0123456789:/ABCDEFGHILNOPRSTUYMVXZ";
+static const uint8_t tl_font[34][5]={
+    /* M V X Z are last */
     {7,5,5,5,7},{2,6,2,2,7},{6,1,2,4,7},{6,1,2,1,6},{5,5,7,1,1},{7,4,6,1,6},{3,4,6,5,2},{7,1,2,2,2},{2,5,2,5,2},{2,5,3,1,6},
     {0,2,0,2,0},{1,1,2,4,4},{2,5,7,5,5},{6,5,6,5,6},{3,4,4,4,3},{6,5,5,5,6},{7,4,6,4,7},{7,4,6,4,4},{3,4,5,5,3},{5,5,7,5,5},
-    {7,2,2,2,7},{4,4,4,4,7},{6,5,5,5,5},{2,5,5,5,2},{6,5,6,4,4},{6,5,6,5,5},{3,4,2,1,6},{7,2,2,2,2},{5,5,5,5,7},{5,5,2,2,2}};
+    {7,2,2,2,7},{4,4,4,4,7},{6,5,5,5,5},{2,5,5,5,2},{6,5,6,4,4},{6,5,6,5,5},{3,4,2,1,6},{7,2,2,2,2},{5,5,5,5,7},{5,5,2,2,2},
+    {5,7,7,5,5},{5,5,5,5,2},{5,5,2,5,5},{7,1,2,4,7}};
 static const char *const tl_snap_names[SNAP_COUNT]={"BAR","1/4","1/8","1/16","OFF"};
 #define TL_SELECTED (*(volatile uint16_t *)(MK_SESSION+0x7398u))
 #define TL_SELECT   ((void (*)(uint8_t *,const uint16_t *))0x08121c91u)
@@ -178,9 +180,22 @@ TL_SEC static int32_t tl_whole(int32_t end) {
     if(end<2*TL_GROW)end=2*TL_GROW;
     return (end+TL_GROW-1)/TL_GROW*TL_GROW;
 }
+static struct clip_view *tl_clip(void) {         /* the clip view while it shows */
+    struct edit_state *s=state();
+    return s && s->page==3u ? &s->cv : 0;
+}
 TL_SEC static void tl_follow(uint8_t *tl) {
     struct tl_geo g;
     if(!tl_geo(tl,&g))return;                    /* ticks fit 30 bits */
+    struct clip_view *v=tl_clip();
+    if(v) {
+        if(v->start!=g.start || v->span!=g.span) {
+            int64_t from=v->start,span=v->span;
+            tl_set(tl,&from,&span);
+            tl_redraw(tl);
+        }
+        return;
+    }
     if(!tl_zoomed()) {
         struct edit_state *s=state();
         if(!s || !s->whole)return;
@@ -236,6 +251,7 @@ static int tl_punch_on(void) {return MK_SESSION[0x7401] || MK_SESSION[0x7402];}
  * here in both. The ground belongs to the lower one: in the upper it hid the
  * takes' fill and all that edit_timeline_draw adds (steps 29-34). */
 void clip_paint(void *surface,const struct tl_geo *g,uint32_t muted);   /* clip4, --defsym */
+void clip_view_paint(void *surface,const struct tl_geo *g,struct clip_view *v,clip_text text);
 /* The children here in place of the stock loop: the cursor and the timeline's
  * frame; clip_paint draws the takes instead of the stock boxes. */
 static void tl_child(uint8_t *child,uint8_t *ctx) {
@@ -248,7 +264,8 @@ TL_SEC void edit_timeline_under(uint8_t *tl,uint8_t *ctx) {
         int h=g.top-g.bottom+1,a,b,sel=TL_SELECTED;
         int low=g.bottom+TL_RULER;               /* the rows are over the ruler */
         tl_rect(surface,g.x0-10,g.bottom,g.width+15,h,C_BLACK);
-        if(tl_range(&g,&a,&b)) {
+        struct clip_view *v=tl_clip();
+        if(!v && tl_range(&g,&a,&b)) {
             int loop=tl_loop_on(),punch=tl_punch_on();
             if(loop || !punch)tl_rect(surface,a,low,b-a+1,h-TL_RULER,loop ? C_RANGE_LOOP : C_RANGE);
             /* PUNCH: dark red lines, every other; with LOOP thicker ones on the cyan */
@@ -272,7 +289,7 @@ TL_SEC void edit_timeline_under(uint8_t *tl,uint8_t *ctx) {
             int w=(int)(tl_number(t,n+1)-t)*4;
             if(x+2+w<=g.x0+g.width+4)tl_text(surface,x+2,g.bottom+1,t,1,C_LIGHT);
         }
-        for(int i=0;i<g.rows && i<12;i++) {
+        for(int i=0;!v && i<g.rows && i<12;i++) {
             int y=tl_row_y(&g,i);
             if(i==sel) {                         /* white; armed: a red core in it */
                 tl_rect(surface,g.x0-10,y-1,9,g.row_h+2,C_WHITE);
@@ -281,7 +298,8 @@ TL_SEC void edit_timeline_under(uint8_t *tl,uint8_t *ctx) {
             else tl_rect(surface,g.x0-7,y,4,g.row_h,tl[TL_ARM+i] ? C_RED : C_GREY);
         }
         uint32_t *muted=tl_mute_mask();
-        clip_paint(surface,&g,muted ? *muted : 0u);
+        if(v)clip_view_paint(surface,&g,v,tl_text);
+        else clip_paint(surface,&g,muted ? *muted : 0u);
     }
     tl_child(tl+0x3078u,ctx);
     tl_child(tl+0x3038u,ctx);
@@ -337,8 +355,9 @@ TL_SEC void edit_timeline_draw(uint8_t *tl,uint8_t *ctx) {
     void *surface=*(void **)(ctx+4);
     int h=g.top-g.bottom+1;
     /* range IN-OUT */
-    int a,b;
-    if(tl_range(&g,&a,&b)) {
+    int a,b,clip=tl_clip()!=0;                   /* the clip view: no range, no START */
+    if(clip);
+    else if(tl_range(&g,&a,&b)) {
         int64_t in=*(const int64_t *)(MK_SESSION+0x73f0u),out=*(const int64_t *)(MK_SESSION+0x73f8u);
         int loop=tl_loop_on(),punch=tl_punch_on();
         unsigned c=loop ? C_CYAN : punch ? C_RED : C_LIGHT;
@@ -376,14 +395,14 @@ TL_SEC void edit_timeline_draw(uint8_t *tl,uint8_t *ctx) {
         tl_text(surface,x+w-m*4,g.bottom+1,name,1,C_WHITE);
     }
     /* the take being recorded */
-    if(rec && rb>g.start && ra<g.start+g.span) {
+    if(!clip && rec && rb>g.start && ra<g.start+g.span) {
         int xa=ra<g.start ? g.x0 : tl_x(&g,ra),xb=tl_x(&g,rb);
         if(xb<0)xb=g.x0+g.width;
         for(int i=0;i<g.rows && i<12;i++)
             if(tl[TL_ARM+i])tl_rect(surface,xa,tl_row_y(&g,i),xb-xa+1,g.row_h,C_RED);
     }
     /* START (the stock play from) while it is on: a green flag at the foot */
-    if(MK_SESSION[0x7400]) {
+    if(!clip && MK_SESSION[0x7400]) {
         int x=tl_x(&g,*(const int64_t *)(MK_SESSION+0x73e8u));
         if(x>=0) {
             tl_rect(surface,x,g.bottom+TL_RULER,1,h-TL_RULER,C_GREEN);
@@ -410,9 +429,11 @@ TL_SEC void edit_timeline_draw(uint8_t *tl,uint8_t *ctx) {
 }
 
 /* A touch on a row selects that track; the stock touch then moves the cursor. */
+static int clip_touch(uint8_t *tl,const int *point);
 TL_SEC int edit_timeline_touch(uint8_t *tl,const int *point) {
     struct tl_geo g;
     tl_geo(tl,&g);
+    if(tl_clip())return clip_touch(tl,point);
     for(int i=0;i<g.rows;i++) {
         int y=tl_row_y(&g,i);
         if(point[1]>=y-1 && point[1]<=y+g.row_h) {

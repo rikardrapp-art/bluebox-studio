@@ -39,9 +39,9 @@ def machine_with(image):
  u.sent=[];stub(u,0x8108784,lambda q:u.sent.append((q.reg_read(UC_ARM_REG_R1),q.reg_read(UC_ARM_REG_R2),q.reg_read(UC_ARM_REG_R3))))
  u.mem_write(0x24010000,b'\x07');call(u,0x81202b8,APP+0xee8,0x24010000);call(u,0x8120264,APP+0xee8,0x165,3);u.mem_write(0x24010000,b'\x06')
  # EDIT page block: buttons, then struct edit_state {page, title[32], copy(24), store*}
- blk=HEAP[0];HEAP[0]+=12*160+96;w32(u,LINE+12,blk)
+ blk=HEAP[0];HEAP[0]+=13*160+256;w32(u,LINE+12,blk)
  st=HEAP[0];HEAP[0]+=32768;u.mem_write(st,struct.pack('<I',0x50494c43)+bytes(32764))
- w32(u,blk+1920+64,st);u.store=st
+ w32(u,blk+13*160+64,st);u.store=st
  u.name='Proj'
  stub(u,0x8122458,lambda q:q.mem_write(q.reg_read(UC_ARM_REG_R1),u.name.encode()+b'\0'))
  return u
@@ -146,4 +146,44 @@ press(u,UNDO)
 take(u,4,0,2*BAR,4*BAR,9,'T9.WAV');select(u,0);transport(u,3*BAR,0,0);press(u,SPLIT)
 check(sorted(x[:3] for x in takes(u,0))==[('T1.WAV',0,8),('T9.WAV',2,3),('T9.WAV',3,4)],'takes over each other: only the one that is heard is split')
 u.mem_write(APP+0x7408,b'\1');check(press(u,SPLIT)==0,'nothing while playing');u.mem_write(APP+0x7408,b'\0')
+# the clip view's knobs (clip_view_op)
+u=machine_with(patched);u.mem_write(0x24010000,b'\x08');call(u,0x81202b8,APP+0xe48,0x24010000);u.mem_write(0x24010000,b'\x06')
+V=HEAP[0];HEAP[0]+=256;u.mem_write(V,bytes(256));NOW=0x3001eb3c;w32(u,NOW,10000)
+OPEN,NEXT,FIT,KNOB=range(4)
+def op(o,d=0,ms=100):w32(u,NOW,u32(u,NOW)+ms);r=call(u,L['clip_view_op'],V,o,d&0xffffffff);return r-(1<<32) if r>>31 else r
+def kn(k,d=1,ms=100):return op(KNOB+k,d,ms)
+def at_set(n):w32(u,V+8,n)
+def cur():i=u32(u,V);return get(u,i,0x166)/BAR if get(u,i,0x166)<1<<31 else (get(u,i,0x166)-(1<<32))/BAR,get(u,i,0x167)/BAR,get(u,i,OFS)/BAR,(get(u,i,LOOP)&0x3fffffff)/BAR
+take(u,0,0,0,8*BAR,1,'R1.WAV');take(u,1,0,12*BAR,16*BAR,2,'R2.WAV');select(u,0)
+check(op(OPEN,10*BAR)==0 and op(OPEN,3*BAR)==1 and u32(u,V)==0,'OPEN: the take at the tick; none in a gap')
+check(kn(2,1)==0 and takes(u,0)[0][:3]==('R1.WAV',0,8),'END to the right on a recording: it ends there, nothing happens')
+check(kn(2,-1)==1 and cur()==(0,7,0,0) and get(u,0,0x16d)==0 and bool(get(u,u32(u,V),LOOP)&PTR),'END to the left: a clip a bar shorter, the recording is off and whole')
+for i in range(2):kn(2,-1)
+check(cur()==(0,5,0,0),'and on, the same clip')
+check(kn(2,9)==1 and cur()==(0,8,0,0),'back out: at most the end of the recording')
+kn(0,2);check(cur()==(2,8,2,0),'START: the sound stays in its place')
+check(press(u,UNDO)==1 and op(FIT) and cur()==(0,8,0,0) and press(u,UNDO)==1 and op(FIT) and takes(u,0)[0][:3]==('R1.WAV',0,8) and get(u,0,0x16d)==1 and u32(u,V)==0,'UNDO: one for each knob turned; then the recording is back and shown')
+kn(2,-4);kn(1,1);check(cur()==(0,8,0,4),'END to 4 bars, REPEAT: 2 laps');kn(1,1)
+check(cur()==(0,12,0,4) and kn(1,1)==1 and cur()==(0,16,0,4),'REPEAT: 4 laps, over the next recording')
+check(takes(u,0)[0][6]>2 and [x[:3] for x in takes(u,0)]==[('R1.WAV',0,16),('R2.WAV',12,16)],'it lies on top; the other is whole under it')
+check(build(u,0)==[(0,4,0),(4,8,0),(8,12,0),(12,16,0)],'and covers it in the sound: '+str(build(u,0)))
+kn(1,-1);check((12,16,0) in build(u,0) and cur()==(0,12,0,4),'shorter again: the other is back')
+at_set(1);kn(1,-2,3000);check(cur()==(0,12,0,2),'LAP: 2 bars');kn(2,1);check(cur()==(0,12,1,2),'SOUND: from bar 2 of the file')
+kn(2,20);check(cur()==(0,12,6,2),'SOUND: not past the end of the file')
+kn(0,3);check(cur()==(3,15,6,2),'MOVE');kn(0,-9);check(cur()==(0,12,6,2),'MOVE: not before bar 1');at_set(0)
+kn(0,1);check(cur()==(2,12,6,2),'START of a loop: whole laps')
+u.mem_write(APP+0x7408,b'\1');check(kn(0,1)==-1 and cur()==(2,12,6,2),'playing: says stop');u.mem_write(APP+0x7408,b'\0')
+# a take that lies on the one changed stays on it
+for i in range(SLOTS):
+ if name(u,i):call(u,0x81202b8,APP+0xef8+i*20,0x24010000);nb=HEAP[0];HEAP[0]+=16;u.mem_write(nb,bytes(16));w32(u,APP+0xef8+i*20+16,nb)
+take(u,0,0,0,8*BAR,1,'R1.WAV',loop=PTR|4*BAR);take(u,1,0,2*BAR,3*BAR,5,'R2.WAV',loop=PTR);take(u,2,0,8*BAR,12*BAR,6,'R3.WAV',loop=PTR)
+op(OPEN,BAR);kn(1,1,3000);o=sorted(takes(u,0),key=lambda x:x[6])
+check([x[0] for x in o]==['R3.WAV','R1.WAV','R2.WAV'] and o[1][1:3]==(0,12),'a longer clip goes over its neighbour, what lay on it stays there: '+str(o))
+check(press(u,UNDO)==1 and [(x[0],x[2],x[6]) for x in sorted(takes(u,0),key=lambda x:x[6])]==[('R1.WAV',8,1),('R2.WAV',3,5),('R3.WAV',12,6)],'one UNDO puts all of it back')
+# count-in
+take(u,3,1,0,4*BAR,9,'R4.WAV');call(u,0x8120264,APP+0xef8+3*20,0x166,-BAR&0xffffffff);select(u,1)
+check(op(OPEN,0)==1 and kn(0,-1,3000)==0 and kn(0,1)==1 and cur()==(0,4,1,0),'a recording with a count-in: START goes to 1:1, what was before it is cut: '+str(cur()))
+# the save waits for the knob to rest
+blk=u32(u,LINE+12)+13*160;w32(u,blk+116+40,u32(u,V+40));n=u.saves;w32(u,NOW,u32(u,V+40)+300);call(u,L['clip_tick']);a=u.saves;w32(u,NOW,u32(u,V+40)+800);call(u,L['clip_tick']);call(u,L['clip_tick'])
+check((a-n,u.saves-n)==(0,1),'assets.xml is saved once, when the knob has rested')
 print(H.checks,'pointer clip checks passed; sound at clip edges and the B page need hardware.')

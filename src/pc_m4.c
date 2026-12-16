@@ -756,7 +756,7 @@ static unsigned pc_duck_a(void *session) {
 #define PC_PAGE_EDIT 29u
 static unsigned pc_edit_a(void) {
     uint32_t fn=LOOP_LINE->spare[0];
-    if(PC_PAGE!=PC_PAGE_EDIT || !(fn&1u) || fn-0x0809a800u>=0x1000u)return 0;
+    if(PC_PAGE!=PC_PAGE_EDIT || !(fn&1u) || fn-0x0809a800u>=0x1800u)return 0;
     ((void (*)(void))fn)();
     pc_post_ui(0xceu,0);
     return 1;

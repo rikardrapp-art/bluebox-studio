@@ -43,6 +43,7 @@ Rapportera som "steg 23, B-sidan punkt 3".
 | 35-markers-syns | Markers, ensam IN/OUT, orden (CUT, NOTHING ...), varvstreck, mutade spår i grått och rött under inspelning syns på timelinen | nedan |
 | 36-split-start | SPLIT, START i en knapp, främre klipp täcker bakre, klipp inom IN–OUT i cyan på timelinen och B-sidan, B-sidan en ren lista med takterna först | nedan |
 | 37-sel-b | SEL på inspelningar med inräkning, SEL igen avmarkerar, rätt radhöjd och färger på B-sidan, B växlar till och från EDIT, START en rad hög med SNAP under | nedan |
+| 38-klippvy | Dubbeltryck på ett klipp: klippvyn med rattar (START, END, REPEAT, ZOOM / MOVE, LAP, SOUND), valda klipp går att räkna, Dup borta | nedan |
 
 ## Titta extra på
 
@@ -186,3 +187,15 @@ steg 29 även i det övre och täckte det som ritas ovanpå tagningarna.
    av grått, markerade (File → Mark) gula.
 3. B igen: tillbaka till EDIT.
 4. EDIT sida 1: START en rad hög, SNAP under.
+
+## Steg 38
+
+1. Markören på ett klipp, SEL två gånger snabbt (inom en halv sekund):
+   klippvyn. Dubbeltryck på ett klipp i timelinen gör samma sak. Sitter de ritade rattarna
+   som de riktiga? A: tillbaka.
+2. START, END, REPEAT: korta och förläng. Känns stegen lagom (SNAP)? Lyssna.
+3. Förläng över ett klipp bredvid, lyssna, korta igen: grannen är tillbaka.
+4. SET: MOVE, LAP, SOUND. UNDO efter varje.
+5. < och > mellan klippen, ZOOM vid en kant.
+6. IN-OUT över flera klipp: går det att se hur många som är valda?
+7. Ändra, vänta en sekund, stäng av och på: ändringen finns kvar.

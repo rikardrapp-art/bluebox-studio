@@ -71,15 +71,15 @@ def bl_at(image,a):
 check(bl_at(stock,0x8129c66)==0x813dd90 and bl_at(patched,0x8129c66)==L['b_menu'] and struct.unpack('<I',patched[0x814b540-0x8040000:0x814b544-0x8040000])[0]==L['b_event']|1,'the File menu add of Delete goes through b_menu; the menu picks through b_event')
 added=[];stub(u,0x813dd90,lambda q:added.append((cstr(q,q.reg_read(UC_ARM_REG_R1)),q.reg_read(UC_ARM_REG_R2))))
 call(u,L['b_menu'],0x24019000,0x8146adc,0x128,15)
-check(added==[('Delete',0x128),('Mark',0x12b),('Dup',0x1b4),('To WAV',0x1b3),('Merge',0x1b5)],'the File menu: Add, Remove, Rename, Delete, then Mark (event 0x12b), Dup (0x1b4), To WAV (0x1b3) and Merge (0x1b5), none longer than Remove: '+str(added))
+check(added==[('Delete',0x128),('Mark',0x12b),('To WAV',0x1b3),('Merge',0x1b5)],'the File menu: Add, Remove, Rename, Delete, then Mark (event 0x12b), To WAV (0x1b3) and Merge (0x1b5), none longer than Remove: '+str(added))
 shown=[];stub(u,0x813dc66,lambda q:shown.append(q.reg_read(UC_ARM_REG_R1)));stub(u,0x8138220,lambda q:None)
 stockev=[];stub(u,0x8129790,lambda q:(stockev.append(1),q.reg_write(UC_ARM_REG_R0,1)))
 ev=0x24017200;u.mem_write(ev,struct.pack('<H10xH',2,0x128)+bytes(8))
 call(u,L['b_event'],u.view,ev)
 check(stockev==[1],'other picks go to stock')
 # highlight: what is heard while playing (the store as the EDIT page makes it)
-LINE=0x38800ee0;blk=HEAP[0];HEAP[0]+=12*160+96;w32(u,LINE+12,blk)
-st=HEAP[0];HEAP[0]+=32768;u.mem_write(st,struct.pack('<I',0x50494c43)+bytes(32764));w32(u,blk+1920+64,st)
+LINE=0x38800ee0;blk=HEAP[0];HEAP[0]+=13*160+256;w32(u,LINE+12,blk)
+st=HEAP[0];HEAP[0]+=32768;u.mem_write(st,struct.pack('<I',0x50494c43)+bytes(32764));w32(u,blk+13*160+64,st)
 u.mem_write(st+4+64+20+12,b'\xff'*24)            # b_heard: none
 stub(u,0x8122458,lambda q:q.mem_write(q.reg_read(UC_ARM_REG_R1),b'\0'))
 def rebuild(u):                                   # a fresh table (stock clears the cells' drawing objects)
@@ -125,17 +125,9 @@ def rep(id_):
  u.mem_write(evq,struct.pack('<H10xH',2,id_)+bytes(8));u.mem_write(u.view+0x1a30,b'\0');return call(u,L['b_event'],u.view,evq)
 was=[tk(i) for i in range(5)]
 check([knob(k,300) for k in range(4)]==[7]*4 and [tk(i) for i in range(5)]==was and not builds,'knobs 0-3 are the stock list selection; no take changes')
-# Dup (File menu): a clip of the selected take right after it, on top
 def fname(i):
  a=u32(u,APP+0xef8+i*20+16)
  return cstr(u,a) if a else ''
-w32(u,u.view+0x1a2c,1);before=[i for i in range(1024) if fname(i)]
-check(rep(0x1b4)==0,'Dup is handled by b_event')
-new=[i for i in range(1024) if fname(i) and i not in before]
-check(len(new)==1 and tk(new[0])==(24,28,1) and fname(new[0])=='T3.WAV' and tk(1)==(20,24,1) and u.mem_read(u.view+0x1a30,1)==b'\1','Dup on the looping T3 clip (bars 21-25): a copy at bars 25-29, same file and laps, the original unchanged: '+str([tk(i) for i in new]))
-check(call(u,0x8120234,APP+0xef8+new[0]*20,0x169)>call(u,0x8120234,APP+0xef8+20,0x169),'the copy is on top (newer take number)')
-call(u,L['clip_button'],3,0)
-check(not fname(new[0]) and tk(1)==(20,24,1),'UNDO takes the copy away')
 texts={};stub(u,0x813820c,lambda q:texts.update({q.reg_read(UC_ARM_REG_R0):cstr(q,q.reg_read(UC_ARM_REG_R1))}))
 # Del: the stock delete keeps a file another take (a clip) plays
 u.mem_write(APP+0x7408,b'\0')
@@ -169,8 +161,8 @@ def real(build):
  stub(u,0x81233b0,nm)
  for a in (0x8124030,0x8123454,0x813c384,0x8108784):stub(u,a,lambda q:None)
  stub(u,0x8122458,lambda q:q.mem_write(q.reg_read(UC_ARM_REG_R1),b'Proj\0'))
- blk=HEAP[0];HEAP[0]+=12*160+128;w32(u,0x38800ee0+12,blk);st=HEAP[0];HEAP[0]+=32768
- u.mem_write(st,struct.pack('<I',0x50494c43)+bytes(32764));w32(u,blk+1920+64,st)
+ blk=HEAP[0];HEAP[0]+=13*160+256;w32(u,0x38800ee0+12,blk);st=HEAP[0];HEAP[0]+=32768
+ u.mem_write(st,struct.pack('<I',0x50494c43)+bytes(32764));w32(u,blk+13*160+64,st)
  u.view=HEAP[0];HEAP[0]+=0xa0000;u.mem_write(u.view,bytes(0xa0000));T=u.view+0x1a38
  call(u,0x813f818,T);u.mem_write(T+4,struct.pack('<4i',0,0,320,182));u.mem_write(T+56,struct.pack('<4i',0,0,320,182))
  u.mem_write(0x24010000,b'\x06')

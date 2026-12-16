@@ -248,7 +248,7 @@ Att prova på maskinen: att filen skrivs och spelar likadant som klippet,
 hur lång väntan blir (uppskattat ~1 s per 10 s stereo), att projektet
 laddas om med den nya filen, och att Del unused WAVs inte tar den.
 
-## Steg 11: Dup (klart i emulatorn)
+## Steg 11: Dup (borttagen i steg 38: REPEAT och COPY/PASTE gör samma sak)
 
 **File → Dup** på B-sidan, med transporten stoppad: en kopia av vald
 tagning (inspelad eller klipp) läggs direkt efter den, som ett pekarklipp
@@ -352,3 +352,23 @@ den andra CUT inte tog förrän OUT flyttats. Orsaken är inte hittad.
 - **B på taklistan** går till EDIT (`pc_button_b`, sida 26). Stocks B på EDIT
   fortsätter annars in i samma kod och skulle gå direkt tillbaka, så den
   vägen har en egen krok (`pc_button_b_edit`, 0x08123a60).
+
+## Steg 38: klippvyn
+
+- **EDIT sida 3** (`page` 3 i `edit_page_m4.c`, logik och ritning i
+  `clip_m4.c`: `clip_view_op`, `clip_view_paint`). Två snabba tryck på SEL
+  (klippet vid markören) eller på ett klipp i timelinen öppnar den; trycket (vtable-plats 4, 0x0814b95c) skiljs från drag (plats 5).
+  A går tillbaka.
+- **Rattarna** ritas där de sitter: 0 uppe till vänster, 1 nere till vänster,
+  2 uppe till höger, 3 nere till höger. Grupp 1: START, REPEAT, END, ZOOM.
+  Grupp 2 (SET): MOVE, LAP, SOUND (var i filen ljudet börjar), ZOOM.
+- **START** låter ljudet ligga kvar; på ett loopat klipp hela varv. **END** går
+  högst till inspelningens slut utan loop. Filens längd tas från den
+  oförändrade inspelningen (`file_len`), även när den är avslagen.
+- **Förlängning över en granne** (`lift`): klippet får högre tagningsnummer och
+  hamnar överst; det som redan låg ovanpå stannar där. Grannen är orörd.
+- En UNDO per vridning. `assets.xml` sparas när ratten vilat 0,7 s
+  (`clip_tick`), inte för varje steg.
+- Valda klipp på timelinen är hela cyanfärgade block med svart emellan; varv i
+  ett valt loopat klipp är mörka streck.
+- Kvar: volym och fades (M7), vågform, ändringar under uppspelning.

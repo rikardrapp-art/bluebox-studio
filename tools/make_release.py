@@ -228,6 +228,7 @@ add('EDIT timeline draws markers, range and selected track',0x0814b950,struct.pa
 add('EDIT timeline: range, grid and selected track under the takes',0x0812f914,branch(0x0812f914,0x0813a1f8),branch(0x0812f914,lpu['edit_timeline_under']))
 add('EDIT timeline: the cursor at its exact position',0x08130096,branch(0x08130096,0x0812fe0c),branch(0x08130096,lpu['edit_timeline_cursor']))
 add('EDIT timeline: the zoomed range',0x08130764,branch(0x08130764,0x0812fcf4),branch(0x08130764,lpu['edit_timeline_range']))
+add('EDIT timeline press: a double tap opens the clip view',0x0814b95c,struct.pack('<I',0x0812f679),struct.pack('<I',lpu['edit_timeline_press']|1))
 add('EDIT timeline touch selects the track',0x0814b960,struct.pack('<I',0x0812f9a5),struct.pack('<I',lpu['edit_timeline_touch']|1))
 # Pointer clips (POINTER_CLIPS.md): takes that play part of a file (built
 # before the stock resolver) and COPY / CUT / PASTE / UNDO on them (clip4).
