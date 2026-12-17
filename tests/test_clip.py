@@ -39,9 +39,9 @@ def machine_with(image):
  u.sent=[];stub(u,0x8108784,lambda q:u.sent.append((q.reg_read(UC_ARM_REG_R1),q.reg_read(UC_ARM_REG_R2),q.reg_read(UC_ARM_REG_R3))))
  u.mem_write(0x24010000,b'\x07');call(u,0x81202b8,APP+0xee8,0x24010000);call(u,0x8120264,APP+0xee8,0x165,3);u.mem_write(0x24010000,b'\x06')
  # EDIT page block: buttons, then struct edit_state {page, title[32], copy(24), store*}
- blk=HEAP[0];HEAP[0]+=15*160+256;w32(u,LINE+12,blk)
- st=HEAP[0];HEAP[0]+=131072;u.mem_write(st,struct.pack('<I',0x50494c43)+bytes(131068))
- w32(u,blk+15*160+64,st);u.store=st
+ blk=HEAP[0];HEAP[0]+=16*160+256;w32(u,LINE+12,blk)
+ st=HEAP[0];HEAP[0]+=262144;u.mem_write(st,struct.pack('<I',0x50494c43)+bytes(262140))
+ w32(u,blk+16*160+64,st);u.store=st
  u.name='Proj'
  stub(u,0x8122458,lambda q:q.mem_write(q.reg_read(UC_ARM_REG_R1),u.name.encode()+b'\0'))
  return u
@@ -178,8 +178,38 @@ for what,tr in ((CUT,(0,2*BAR,5*BAR)),(SPLIT,(5*BAR,0,0)),(PASTE,(30*BAR,0,0))):
   bad=r!=0xffffffff or every(u)!=was;back=press(u,UNDO)
   if what==PASTE and room==3:check(not bad or r==1,'PASTE with room for all three');continue
   check(not bad and back==1 and takes(u,7)==[('T8.WAV',20,24,0,0,False,4)],'%s with room for %d new clips: FULL, every track as it was; UNDO then takes back the edit before'%(['COPY','CUT','PASTE','UNDO','SPLIT'][what],room))
+REDO=5
+# RIPL: CUT closes the gap, PASTE makes room; with ALL on every track, markers and START too
+MK=(0x17e,0x17f,0x181,0x189);SETT=APP+0xe48
+def ripple(all_):
+ u=fresh();w32(u,u.store+124,all_);w32(u,u.store+132,1);u.mem_write(0x24010000,b'\x08');call(u,0x81202b8,SETT,0x24010000);u.mem_write(0x24010000,b'\x06')
+ w32(u,SETT,0x080dfe20);w32(u,0x080dfe20,0x80dfe01);stub(u,0x80dfe00,lambda q:q.reg_write(UC_ARM_REG_R0,8))   # its type method
+ stub(u,0x8125440,lambda q:q.mem_write(APP+0x73e0,bytes(q.mem_read(q.reg_read(UC_ARM_REG_R1),35))))
+ bars=(1,2,3,5,21,22);f=[b*4+1 for b in bars]+[0,0]
+ for k in range(4):call(u,0x8120264,SETT,MK[k],f[2*k]|f[2*k+1]<<15)
+ return u
+def marks(u):
+ v=[call(u,0x8120234,SETT,k) for k in MK];return sorted((x-1)/4 for a in v for x in (a&0x7fff,a>>15&0x7fff) if x)
+play=lambda u:struct.unpack('<q',u.mem_read(APP+0x73e8,8))[0]/BAR
+def go(u,c,i,o,f=0):u.mem_write(APP+0x73e0,struct.pack('<qqqq',c,f,i,o))
+u=ripple(1);was=every(u);go(u,0,2*BAR,5*BAR,22*BAR)
+check(press(u,CUT)==1 and span(u)=={0:[('T1.WAV',0,2,0),('T1.WAV',2,5,5)],1:[('T2.WAV',0,2,0),('T2.WAV',2,5,5)],4:[('T5.WAV',2,3,1)],7:[('T8.WAV',17,21,0)]},'RIPL and ALL, CUT of 3 bars: what comes after moves 3 bars earlier on every track: '+str(span(u)))
+check(marks(u)==[1,2,18,19] and play(u)==19,'markers and START too; the marker in the range goes, two in one place become one: '+str((marks(u),play(u))))
+check([build(u,t) for t in (0,4,7)]==[[(0,2,0),(2,5,5)],[(2,3,1)],[(17,21,0)]],'the tracks play that')
+after=every(u);check(press(u,UNDO)==1 and every(u)==was and marks(u)==[1,2,3,5,21,22] and play(u)==22,'one UNDO: takes, markers and START')
+check(press(u,REDO)==1 and every(u)==after and marks(u)==[1,2,18,19] and play(u)==19,'one REDO')
+go(u,2*BAR,0,0,19*BAR);select(u,9)
+check(press(u,PASTE)==1 and [[y[:4] for y in x] for x in every(u)]==[[('T1.WAV',0,2,0),('T1.WAV',2,5,2),('T1.WAV',5,8,5)],[('T2.WAV',0,2,0),('T2.WAV',2,5,2),('T2.WAV',5,8,5)],[],[],[('T5.WAV',4,5,0),('T5.WAV',5,6,1)],[],[],[('T8.WAV',20,24,0)]]+[[]]*4 and marks(u)==[1,5,21,22] and play(u)==22,'PASTE there: everything is back where it was: '+str((span(u),marks(u))))
+press(u,UNDO);check(every(u)==after and marks(u)==[1,2,18,19],'and UNDO')
+go(u,BAR,0,0,0);press(u,PASTE);check([x[:4] for x in takes(u,0)]==[('T1.WAV',0,1,0),('T1.WAV',1,4,2),('T1.WAV',4,5,1),('T1.WAV',5,8,5)],'PASTE in a clip: it opens there: '+str([x[:4] for x in takes(u,0)]))
+u=ripple(0);go(u,0,2*BAR,5*BAR,22*BAR);select(u,7);was=every(u)
+check(press(u,CUT)==1 and span(u)[7]==[('T8.WAV',17,21,0)] and len(span(u)[0])==1 and marks(u)==[1,2,3,5,21,22] and play(u)==22 and get(u,3,0x16d)==1,'without ALL: the selected track alone, its empty bars go; markers and START stay')
+press(u,UNDO);check(every(u)==was,'UNDO');select(u,0);go(u,0,10*BAR,12*BAR);check(press(u,CUT)==0 and press(u,COPY)==0 and every(u)==was,'nothing there and nothing after: nothing')
+take(u,6,0,BAR,6*BAR,9,'OVER.WAV');select(u,0);go(u,0,6*BAR,8*BAR);press(u,COPY);go(u,3*BAR,0,0);press(u,PASTE)
+check(sorted(x[:4] for x in takes(u,0))==[('OVER.WAV',1,3,0),('OVER.WAV',5,8,2),('T1.WAV',0,3,0),('T1.WAV',3,5,6),('T1.WAV',5,10,3)],'PASTE where takes lie over each other: all of them open: '+str(sorted(x[:4] for x in takes(u,0))))
+w32(u,u.store+132,0);press(u,UNDO)
 # REDO: there and back over several edits, on every track
-REDO=5;everything=lambda u:[(i,name(u,i),get(u,i,0x164),get(u,i,0x166),get(u,i,0x167),get(u,i,0x169),get(u,i,0x16d),get(u,i,OFS),get(u,i,LOOP)) for i in range(SLOTS) if name(u,i)]
+everything=lambda u:[(i,name(u,i),get(u,i,0x164),get(u,i,0x166),get(u,i,0x167),get(u,i,0x169),get(u,i,0x16d),get(u,i,OFS),get(u,i,LOOP)) for i in range(SLOTS) if name(u,i)]
 u=fresh();check(press(u,REDO)==0,'REDO with nothing taken back: nothing');steps=[everything(u)]
 for what,tr in ((CUT,(0,2*BAR,5*BAR)),(PASTE,(30*BAR,0,0)),(SPLIT,(31*BAR,0,0)),(CUT,(0,0,40*BAR))):transport(u,*tr);check(press(u,what)==1,'an edit');steps.append(everything(u))
 for n in (4,2,4,1,3):
@@ -218,7 +248,7 @@ check(takes(u,0)==both,'REDO three times: as after the recording: '+str(takes(u,
 # the clip view's knobs (clip_view_op)
 u=machine_with(patched);u.mem_write(0x24010000,b'\x08');call(u,0x81202b8,APP+0xe48,0x24010000);u.mem_write(0x24010000,b'\x06')
 V=HEAP[0];HEAP[0]+=256;u.mem_write(V,bytes(256));NOW=0x3001eb3c;w32(u,NOW,10000)
-OPEN,NEXT,FIT,RANGE,CLOSE,KNOB=range(6)
+OPEN,NEXT,FIT,RANGE,CLOSE,PICK,KNOB=range(7)
 stub(u,0x8125440,lambda q:q.mem_write(APP+0x73e0,bytes(q.mem_read(q.reg_read(UC_ARM_REG_R1),35))))
 def op(o,d=0,ms=100):w32(u,NOW,u32(u,NOW)+ms);r=call(u,L['clip_view_op'],V,o,d&0xffffffff);return r-(1<<32) if r>>31 else r
 def kn(k,d=1,ms=100):return op(KNOB+k,d,ms)
@@ -265,6 +295,7 @@ press(u,UNDO);check(takes(u,0)==was,'and come back with UNDO')
 op(OPEN,BAR);kn(1,2,3000);kn(1,-2);op(CLOSE);check([x[:4] for x in takes(u,0)]==[x[:4] for x in was],'rolled back in the view: nothing is lost')
 op(OPEN,BAR);op(CLOSE);check([x[:4] for x in takes(u,0)]==[x[:4] for x in was],'only looked at: nothing changes');press(u,UNDO)
 op(OPEN,BAR);kn(1,1,3000);op(NEXT,1);check(('R2.WAV',8,10,2) in brief(),'> to the next clip: the same as leaving')
+press(u,UNDO);press(u,UNDO);op(OPEN,BAR);v0=bytes(u.mem_read(V+16,8));check(op(PICK,2*BAR)==0 and op(PICK,11*BAR)==1 and u32(u,V)==2 and bytes(u.mem_read(V+16,8))==v0 and op(PICK,30*BAR)==0 and u32(u,V)==2,'PICK: the clip tapped, the view stays; itself or a gap: nothing')
 # the hop knob's points: what shows
 empty();take(u,0,0,0,8*BAR,1,'R1.WAV');take(u,1,0,2*BAR,10*BAR,4,'R2.WAV',loop=PTR|2*BAR);take(u,2,0,3*BAR,5*BAR,2,'R3.WAV');take(u,3,0,14*BAR,15*BAR,3,'R4.WAV')
 def walk(p,d):
@@ -281,7 +312,7 @@ empty()
 take(u,3,1,0,4*BAR,9,'R4.WAV');call(u,0x8120264,APP+0xef8+3*20,0x166,-BAR&0xffffffff);select(u,1)
 check(op(OPEN,0)==1 and kn(0,-1,3000)==0 and kn(0,1)==1 and cur()==(0,4,1,0),'a recording with a count-in: START goes to 1:1, what was before it is cut: '+str(cur()))
 # the save waits for the knob to rest
-blk=u32(u,LINE+12)+15*160;w32(u,blk+116+40,u32(u,V+40));n=u.saves;w32(u,NOW,u32(u,V+40)+300);call(u,L['clip_tick']);a=u.saves;w32(u,NOW,u32(u,V+40)+800);call(u,L['clip_tick']);call(u,L['clip_tick'])
+blk=u32(u,LINE+12)+16*160;w32(u,blk+116+40,u32(u,V+40));n=u.saves;w32(u,NOW,u32(u,V+40)+300);call(u,L['clip_tick']);a=u.saves;w32(u,NOW,u32(u,V+40)+800);call(u,L['clip_tick']);call(u,L['clip_tick'])
 check((a-n,u.saves-n)==(0,1),'assets.xml is saved once, when the knob has rested')
 # <-> and then COPY, CUT: a whole take, with its laps
 for i in range(SLOTS):

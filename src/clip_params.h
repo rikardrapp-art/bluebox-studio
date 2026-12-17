@@ -16,9 +16,10 @@ struct clip_piece {int32_t at,len,ofs,loop;uint16_t name,track;};
  * edit). name CLIP_NONE: the take did not exist (the edit made it). */
 #define CLIP_UNDO  1024u
 #define CLIP_NONE  0xffffu
+#define CLIP_MARKS 0xfffeu           /* asset: the markers (start, end, take, play) and START (ofs) */
 struct clip_undo {uint16_t asset,name;uint32_t group;int32_t track,start,end,take,play,ofs,loop;};
 /* File names the clipboard and UNDO need (a cut take loses its own). */
-#define CLIP_NAMES 128u
+#define CLIP_NAMES 512u
 #define CLIP_NAME  128u
 /* The EDIT timeline on the screen: x of its start, width, y of its bottom and
  * top, first tick, ticks shown, rows and their height (timeline_m4.h). */
@@ -34,7 +35,7 @@ struct clip_store {uint32_t magic;char project[64];
      * heard on each track then (CLIP_NONE: none) */
     uint32_t b_view,b_page,b_last;uint16_t b_heard[CLIP_TRACKS];
     uint32_t all,board_all;                           /* ALL: the edits take every track; the clipboard was filled with it */
-    uint32_t unused[2];
+    uint32_t ripl;int32_t board_len;                  /* RIPL: CUT closes the gap, PASTE makes room; ticks of the copied range */
     uint32_t wav_buf;                                 /* Make WAV: two files and a copy buffer, 0: not made */
     struct clip_piece board[CLIP_BOARD];struct clip_undo undo[CLIP_UNDO];
     char names[CLIP_NAMES][CLIP_NAME];
@@ -63,7 +64,7 @@ struct clip_copy {uint32_t valid,track;int64_t in,out;};
 enum {CLIP_B_COPY,CLIP_B_CUT,CLIP_B_PASTE,CLIP_B_UNDO,CLIP_B_SPLIT,CLIP_B_REDO,CLIP_B_COUNT};
 /* The EDIT page's state follows its buttons in one arena block, whose
  * address is LOOP_LINE->ui_button (loop_params.h). */
-#define EDIT_BUTTONS 15u
+#define EDIT_BUTTONS 16u
 #define EDIT_BUTTON_BYTES 160u
 /* The clip view (EDIT page 3): the take shown and where it was, the knob
  * group, what the timeline shows (zoom 0: all of it, then halves around the
@@ -75,7 +76,7 @@ struct clip_view {uint32_t clip;int32_t pos;uint32_t set,zoom;int32_t start,span
     /* changed since it was opened: it was at was_a..was_b then; glow: left at (ms), the take shines a moment */
     uint32_t changed;int32_t was_a,was_b;uint32_t glow;};
 #define CV_GLOW_MS 3000u
-enum {CV_OPEN,CV_NEXT,CV_FIT,CV_RANGE,CV_CLOSE,CV_KNOB};          /* clip_view_op; CV_KNOB + the knob */
+enum {CV_OPEN,CV_NEXT,CV_FIT,CV_RANGE,CV_CLOSE,CV_PICK,CV_KNOB};          /* clip_view_op; CV_KNOB + the knob */
 typedef int (*clip_text)(void *surface,int x,int y,const char *t,int z,unsigned color);
 /* zoom: timeline level (0 = the whole song, as stock); turn_*: knob
  * acceleration (last event in ms, direction, speed in raw units per ms). */

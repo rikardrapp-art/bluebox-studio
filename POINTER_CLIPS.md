@@ -428,3 +428,18 @@ den andra CUT inte tog förrän OUT flyttats. Orsaken är inte hittad.
   aktiva noteras 10 gånger i sekunden när den inte spelar in (`rec_tick`). 0,5 s
   efter stopp (eller vid nästa knapp) blir de nya ett eget steg: UNDO ställer
   Play av, REDO på. Tagningen och filen ligger kvar.
+
+## Steg 46: RIPL
+
+- CUT med RIPL: efter `cut` flyttas allt på spåret som börjar vid OUT eller
+  senare bakåt med områdets längd (`shift`). Även inspelningar, men bara deras
+  plats ändras. Är området tomt tas de tomma takterna bort och klippbordet är kvar.
+- PASTE med RIPL: allt som ligger över markören delas där (`split_take`, även
+  det som ligger under), resten flyttas med längden på det kopierade området
+  (`board_len`), sedan läggs bitarna in.
+- Med ALL flyttas markers och START också (`marks_shift`): i ett klippt område försvinner
+  markers, START hamnar vid snittet, två markers på samma plats blir en.
+  I UNDO är de en egen post (`CLIP_MARKS`).
+- Koden för UNDO och RIPL ligger i clip4:s tredje område 0x0808E000 (8 KB, efter DJ EQ).
+- Klippvyn: det valda klippet ritas sist och helt, ett tryck på ett annat klipp
+  väljer det (CV_PICK). Varven ritas av samma kod som på tidslinjen (`laps`).

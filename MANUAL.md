@@ -536,7 +536,7 @@ word-sized bursts instead of byte by byte. The audio is bit-identical.
  recording  [ PUNCH ][ LOOP ][ UNDO ][ REDO ]
             [   <   ][  S   ][  M   ][  >   ]
 
- editing    [  ALL  ]        [ UNDO ][ REDO ]
+ editing    [  ALL  ][ RIPL ][ UNDO ][ REDO ]
             [ SPLIT ][ COPY ][ CUT  ][ PASTE ]
 ```
 
@@ -584,7 +584,11 @@ view.
 - **ALL** (lit): SPLIT, COPY, CUT and PASTE take every track at once. What was
   copied with ALL goes back to the tracks it came from; what was copied
   without it goes to the selected track. CUT leaves a gap; what comes after
-  stays where it is, and so do markers.
+  stays where it is, unless RIPL is on.
+- **RIPL** (ripple, lit): CUT closes the gap and PASTE pushes what comes after
+  later, opening clips it lands in. On the selected track, or with ALL on every
+  track; then the markers and S move along too (markers inside a cut go).
+  CUT with nothing in IN–OUT takes out the empty bars. One UNDO.
 - **UNDO** (both pages) takes back the last edit, on all the tracks it changed (back to the
   project's load). FULL: there was no room for the edit, nothing is changed.
   After a recording it turns the new takes off (the files stay). **REDO**
@@ -604,7 +608,7 @@ view.
   START (upper left), REPEAT (lower left), END (upper right), ZOOM (lower
   right). **SET** (or **A**) changes them to MOVE, LAP (the length that repeats), SOUND
   (where in the recording it starts) and ZOOM. Steps follow **SNAP**; **<**
-  and **>** go to the take before and after, and take the cursor along; **UNDO** takes back one turn of a knob.
+  and **>** (or a tap on it) go to the take before and after, and take the cursor along; **UNDO** takes back one turn of a knob.
   Stopped only. A take made longer over the next one lies on top; the other
   comes back when it is made shorter, as long as you stay in the view. When
   you leave it, or go to another take, what it has grown over is cut away, so
@@ -635,7 +639,7 @@ view.
   The clips go, recorded takes are turned off; UNDO brings them back.
 - The timeline shows the markers (small numbered yellow flags along the
   top, 1–8 from left to right), the IN–OUT range (cyan with
-  LOOP, red with PUNCH, grey otherwise) and the selected track (white lines;
+  LOOP, red with PUNCH, grey otherwise; with both cyan with a red top) and the selected track (white lines;
   select it on the mixer). The red box left of a row is the stock arm marker.
 
 ## Scenes

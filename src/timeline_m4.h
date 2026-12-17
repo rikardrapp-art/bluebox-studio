@@ -18,7 +18,8 @@
  *
  * Drawn after the stock picture (draw slot 1, 0x0814b950):
  * - the IN-OUT range: a 3 px band along the top and 2 px lines at IN and OUT,
- *   cyan while LOOP is on, red while PUNCH is on, light grey otherwise;
+ *   cyan while LOOP is on, red while PUNCH is on, light grey otherwise; with
+ *   both the lines are cyan and the band is red;
  * - START while it is on: a green flag at the top, under a marker's there;
  * - for a moment after a zoom, its width in bars;
  * - markers: a yellow line with a flag at the top with the marker's number
@@ -378,12 +379,7 @@ TL_SEC void edit_timeline_draw(uint8_t *tl,uint8_t *ctx) {
         int64_t in=*(const int64_t *)(MK_SESSION+0x73f0u),out=*(const int64_t *)(MK_SESSION+0x73f8u);
         int loop=tl_loop_on(),punch=tl_punch_on();
         unsigned c=loop ? C_CYAN : punch ? C_RED : C_LIGHT;
-        tl_rect(surface,a,g.top-2,b-a+1,3,c);
-        if(loop && punch) {                      /* both: red inside the cyan */
-            tl_rect(surface,a,g.top-5,b-a+1,3,C_RED);
-            if(in>=g.start)tl_rect(surface,a+2,g.bottom,2,h,C_RED);
-            if(tl_x(&g,out)>=0)tl_rect(surface,b-3,g.bottom,2,h,C_RED);
-        }
+        tl_rect(surface,a,g.top-2,b-a+1,3,punch ? C_RED : c);   /* both: cyan lines, a red band */
         if(in>=g.start)tl_rect(surface,a,g.bottom,2,h,c);
         if(tl_x(&g,out)>=0)tl_rect(surface,b-1,g.bottom,2,h,c);
     } else {

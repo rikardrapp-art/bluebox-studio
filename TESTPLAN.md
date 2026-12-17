@@ -51,6 +51,7 @@ Rapportera som "steg 23, B-sidan punkt 3".
 | 43-all | En enda EDIT-sida, A ångrar, ALL: redigera alla spår samtidigt | nedan |
 | 44-tva-sidor | Inspelning och redigering var för sig, högre och renare timeline, hopp och klippvyn rättade | nedan |
 | 45-redo | REDO, och UNDO för inspelningar | nedan |
+| 46-ripl | RIPL; LOOP med PUNCH enklare ritat; klippvyn: tryck väljer klipp, varven som på tidslinjen | nedan |
 
 ## Titta extra på
 
@@ -272,3 +273,12 @@ steg 29 även i det övre och täckte det som ritas ovanpå tagningarna.
 3. UNDO på en inspelning med LOOP och PUNCH.
 4. UNDO, sedan en ny redigering: REDO säger NOTHING.
 5. UNDO och REDO i klippvyn efter en vridning.
+
+## Steg 46
+
+1. RIPL på, ALL av, CUT mitt i ett spår: resten av spåret flyttas bakåt, andra spår står kvar.
+2. RIPL och ALL på, CUT: allt, även markers och S, flyttas bakåt. Låter skarven rätt på alla spår?
+3. RIPL och ALL på, PASTE mitt i låten: allt efter flyttas framåt. UNDO, REDO.
+4. LOOP och PUNCH på: cyan streck, rött band i toppen.
+5. Klippvyn: tryck på ett annat klipp: det blir cyan. < och > likaså.
+6. Klippvyn: REPEAT: vartannat varv mörkt, som på tidslinjen.

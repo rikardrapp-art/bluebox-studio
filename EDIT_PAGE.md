@@ -27,11 +27,11 @@
 ```
 
 - A byter sida, B är klippvyn, som på de andra skärmarna. I klippvyn byter A
-  rattgrupp (som SET). REDO finns från steg 45. RIPL är en tom plats tills den finns.
+  rattgrupp (som SET). REDO finns från steg 45, RIPL från steg 46.
 - Rutnät 4 × 3, 72 × 38 px (16 × 8,5 mm). Knappytan är 116 px (135 i steg 43),
   tidslinjen 103 px (84).
 - Tidslinjen: ingen fyllning mellan IN och OUT. Strecken är cyan (LOOP), röda
-  (PUNCH), båda bredvid varandra, annars grå. Markers och START är bara flaggor i toppen.
+  (PUNCH), annars grå; med båda är strecken cyan och bandet i toppen rött. Markers och START är bara flaggor i toppen.
 - Vartannat varv av ett loopat klipp är mörkare.
 - Hoppratten (`clip_edge` i clip4): bara kanter som syns, och varje varv.
 

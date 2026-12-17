@@ -65,7 +65,7 @@ add('M4 cue icon code',0x0809c000,bytes(len(cue4code)),cue4code)
 # DJ EQ (M4, PR 2 via combo): parameters, defaults, the DJ view; chained in front of Cobalt's,
 # the insert and the synth hooks (DJ M4 cave 0x0808c000).
 dj4code=(ROOT/'build'/'dj4.bin').read_bytes()
-if len(dj4code)>0x4000:raise ValueError('DJ EQ UI code cave too large')
+if len(dj4code)>0x2000:raise ValueError('DJ EQ UI code cave too large')
 dj4={f[2]:int(f[0],16) for line in (ROOT/'build'/'dj4.symbols').read_text().splitlines() if len(f:=line.split())==3}
 add('M4 DJ EQ code',0x0808c000,bytes(len(dj4code)),dj4code)
 add('settings redraw check call',0x0813408e,branch(0x0813408e,0x08139586),branch(0x0813408e,dj4['dj_ui_tick']))
@@ -239,6 +239,9 @@ add('M4 track edit code',0x0809e000,bytes(len(clipc)),clipc)
 clipc2=(ROOT/'build'/'clip4b.bin').read_bytes()
 if len(clipc2)>0x2000:raise ValueError('track edit code second cave too large')
 add('M4 track edit code, B page menu',0x08096000,bytes(len(clipc2)),clipc2)
+clipc3=(ROOT/'build'/'clip4c.bin').read_bytes()
+if len(clipc3)>0x2000:raise ValueError('track edit code third cave too large')
+add('M4 track edit code, UNDO and RIPL',0x0808e000,bytes(len(clipc3)),clipc3)
 for at,old,fn in ((0x0812954a,0x08121f4c,'b_takes'),(0x081294a8,0x081233b0,'b_name'),(0x0812960c,0x0813f950,'b_color')):
     add('B page list: '+fn,at,branch(at,old),branch(at,clp[fn]))
 add('one save per edit: take drop',0x08126306,branch(0x08126306,0x08123454),branch(0x08126306,clp['clip_save']))
