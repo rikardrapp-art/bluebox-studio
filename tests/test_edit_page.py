@@ -1,9 +1,9 @@
-"""EDIT pages 1 and 2 (EDIT_PAGE.md, MARKERS.md): IN / OUT, SEL, PUNCH, LOOP,
+"""The EDIT page (EDIT_PAGE.md, MARKERS.md): IN / OUT, |-|, ALL, PUNCH, LOOP,
 the markers, the knobs (zoom, cursor, IN, OUT) and SNAP. The stock EDIT view is built, laid out, refreshed and drawn by
 firmware code, and the stock transport writer 0x08125440 runs; substituted:
 arena allocation, clip-name lookup (no SD), the M7 mailbox, UI notifications,
 the hardware fill (DMA2D) and the transport set's type method. Writes
-tests/edit-page-preview.png and tests/edit-page2-preview.png.
+tests/edit-page-preview.png.
 """
 from firmware_harness import *
 import firmware_harness as H
@@ -38,28 +38,26 @@ check([bl_target(stock,a) for a in (0x8134a98,0x8130f20)]==[0x8130bbc,0x8130e24]
 check(struct.unpack('<II',stock[0x814b9fc-0x8040000:0x814ba04-0x8040000])==(0x813041d,0x8130ed9) and struct.unpack('<II',patched[0x814b9fc-0x8040000:0x814ba04-0x8040000])==(L['edit_page_event']|1,L['edit_page_notify']|1),'EDIT view vtable: button, knob and refresh methods go through the page')
 s=view(stock,0x8130bbc);u=view(patched,L['edit_page_build'])
 base=u32(u,LINE+12);B=[base+i*160 for i in range(5)]  # LOOP PUNCH < MARK >
-RNG=base+5*160;ST=base+13*160                            # <->; struct edit_state
+RNG=base+5*160;ALL=base+13*160;ST=base+14*160            # |-|; ALL; struct edit_state
 kids=[];c=u32(u,V+28)
 while c:kids.append(c);c=u32(u,c+36)
-check(base and all(b in kids for b in B) and [txt(u,b+0x34) for b in B]==['LOOP','PUNCH','<','MARK','>'] and [u32(u,b+0x14) for b in B]==[0x178,0x179,0x17a,0x17b,0x17c],'five buttons: children of the EDIT view, events 0x178..0x17c')
-# titles: 6 px label text
-lab=lambda q,o:bytes(q.mem_read(V+o+0x34+0x31,32)).split(b'\0')[0]
-check(lab(u,COL[0])==b'SNAP' and lab(u,COL[1])==b'IN' and lab(u,COL[2])==b'OUT','titles SNAP, IN, OUT: '+str([lab(u,o) for o in COL]))
-check(all(rect(u,V+o+0x34)[1::2]==rect(s,V+o+0x34)[1::2] for o in COL),'titles keep their height')
+check(base and all(b in kids for b in B) and [txt(u,b+0x34) for b in B]==['LOOP','PUNCH','<','M','>'] and [u32(u,b+0x14) for b in B]==[0x178,0x179,0x17a,0x17b,0x17c],'five buttons: children of the EDIT view, events 0x178..0x17c')
 t0=rect(s,V+COL[0]+0x34);bottom=rect(s,V+COL[0]+0x164)[1]
-vals=[rect(u,V+o+0xc4) for o in COL];STARTB=V+COL[0]+0xc4;pe=rect(u,B[1])
-rows=sorted({r[1] for r in vals+[rect(u,b) for b in B]})
-check(len(rows)==3 and rows[0]==bottom and vals[1][1]+vals[1][3]==t0[1] and all(r[3]>=40 and r[2]>=40 for r in vals+[rect(u,b) for b in B+[RNG,base+6*160]]),'three rows, every button at least 40 x 40 px (9 mm), between the bottom and the titles: '+str(rows))
-tiles=lambda q,r_:all(a[0]+a[2]+1==b[0] for a,b in zip(r_,r_[1:])) and r_[0][0]==0 and r_[-1][0]+r_[-1][2]==290 and len({x[1] for x in r_})==1
-sn1,rg1=rect(u,base+6*160),rect(u,RNG)
-check(tiles(u,[sn1,vals[1],rg1,vals[2]]) and tiles(u,[vals[0],rect(u,B[2]),rect(u,B[3]),rect(u,B[4])]) and [vals[0][0]]+[rect(u,b)[0] for b in B[2:]]==[x[0] for x in (sn1,vals[1],rg1,vals[2])] and tiles(u,[rect(u,B[1]),rect(u,B[0])]),'row 1: SNAP IN <-> OUT; row 2: START < MARK > in the same columns; row 3: PUNCH LOOP')
-check([rect(u,V+o+0x34)[0::2] for o in COL]==[(v[0],v[2]) for v in (sn1,vals[1],vals[2])],'the titles stand over SNAP, IN and OUT')
-check(txt(u,RNG+0x34)=='<->' and u32(u,RNG+0x14)==0x17d and RNG in kids and rg1[1]==vals[1][1] and rg1[1]+rg1[3]==t0[1]+t0[3],'<-> (event 0x17d) between IN and OUT, over the value row and the titles (%d x %d px)'%(rg1[2],rg1[3]))
+STARTB=V+COL[0]+0xc4;INB=V+COL[1]+0xc4;OUTB=V+COL[2]+0xc4;SN=base+6*160
+E=[base+i*160 for i in range(7,12)]   # COPY CUT PASTE UNDO SPLIT
+ROWS=[[B[2],STARTB,B[3],B[4],INB,RNG,OUTB],[SN,ALL,B[1],B[0]],[E[4],E[0],E[1],E[2]]];PAGE1=sum(ROWS,[])
+R=[[rect(u,b) for b in row] for row in ROWS]
+check([[txt(u,b+0x34) for b in row] for row in ROWS]==[['<','S','M','>','IN','|-|','OUT'],['BAR','ALL','PUNCH','LOOP'],['SPLIT','COPY','CUT','PASTE']],'the words of the three rows')
+check(all(r[0][0]==0 and r[-1][0]+r[-1][2]==290 and len({(x[1],x[3]) for x in r})==1 for r in R) and all(a[0]+a[2]+1==b[0] for r in (R[0],R[2],R[1][:2],R[1][2:]) for a,b in zip(r,r[1:])),'each row over the whole width, 1 px between: '+str(R))
+check(R[1][2][0]==R[0][4][0] and R[1][3][0]+R[1][3][2]==R[0][6][0]+R[0][6][2],'PUNCH and LOOP stand under IN, |-| and OUT')
+tlr=rect(u,V+0x98);ys=sorted((r[0][1],r[0][3]) for r in R)
+check(ys[0][0]==bottom and all(a[0]+a[1]+1==b[0] for a,b in zip(ys,ys[1:])) and ys[2][0]+ys[2][1]<=tlr[1]<=ys[2][0]+ys[2][1]+2 and tlr[1]+tlr[3]==sum(rect(s,V+0x98)[1::2]) and tlr[3]==rect(s,V+0x98)[3]+8,'three rows from the bottom to the timeline, which is 8 px higher than stock: '+str((ys,tlr)))
+check(all(x[3]>=40 and x[2]>=40 and x[2]>=12*len(txt(u,b+0x34))+2 for row,r in zip(ROWS,R) for b,x in zip(row,r)),'every button at least 40 x 40 px (9 mm) and wider than its word')
 def children(q,g):
  out=[];c=u32(q,g+28)
  while c:out.append(c);c=u32(q,c+36)
  return out
-check(V+COL[1]+0x164 in children(s,V+COL[1]) and V+COL[1]+0x164 not in children(u,V+COL[1]) and V+COL[2]+0x164 not in children(u,V+COL[2]) and V+COL[0]+0x164 not in children(u,V+COL[0]),'stock Enable buttons unlinked: not drawn, not touched (PUNCH sets both)')
+check(all(V+c+o in children(s,V+c) and V+c+o not in children(u,V+c) for c in COL for o in (0x34,0x8c,0x164)),'stock titles and Enable buttons unlinked: not drawn, not touched (PUNCH sets both)')
 def get(id):return call(u,0x8120234,SET,id)
 quick=0
 def button(id):
@@ -87,10 +85,8 @@ def touches(q,buttons):
   for px,py in ((x+w//2,y+h//2),(x+2,y+2),(x+w-3,y+2),(x+2,y+h-3),(x+w-3,y+h-3)):
    if hit_(q,px,py)!=b:bad.append((txt(q,b+0x34),px,py,hex(hit_(q,px,py))))
  return bad
-PAGE1=B+[RNG,base+6*160]+[V+o+0xc4 for o in COL]
-PAGE2=[base+i*160 for i in range(2,12)]+[V+o+0xc4 for o in COL]
-t1=touches(u,PAGE1);call(u,L['edit_page_flip'],0);t2=touches(u,PAGE2);call(u,L['edit_page_flip'],0);t3=touches(u,PAGE1)
-check(not t1 and not t2 and not t3,'a touch anywhere on a button reaches that button, page 1, page 2 and page 1 again: '+str((t1,t2,t3)))
+check(E[3] not in children(u,V) and base+12*160 not in children(u,V),'UNDO (A does it) and SET (the clip view) are not on the page')
+t1=touches(u,PAGE1);check(not t1,'a touch anywhere on a button reaches that button: '+str(t1))
 # markers
 def marks():
  out=[]
@@ -112,6 +108,9 @@ sent.clear();at(3*BAR+5);button(0x17c);check(M_()==5*BAR and (0x182,5*BAR) in se
 button(0x17a);check(M_()==2*BAR,'stopped: < goes to the marker before')
 at(BAR//2);button(0x17a);check(M_()==0,'< before every marker goes to the start')
 at(16*BAR+1);button(0x17c);check(M_()==16*BAR+1,'> after the last marker does nothing')
+u.mem_write(APP+0x73e8,struct.pack('<q',3*BAR+BEAT));at(2*BAR+5);button(0x17c);a=M_();u.mem_write(APP+0x7400,b'\1')
+at(2*BAR+5);button(0x17c);b=M_();button(0x17c);c=M_();button(0x17a);d=M_();u.mem_write(APP+0x7400,b'\0')
+check((a,b,c,d)==(5*BAR,3*BAR+BEAT,5*BAR,3*BAR+BEAT),'< and > stop at START too, while it is on')
 # playing: a request for the M7, done at the next bar line
 ENG=0x24070000;w32(u,0x3000a894,ENG);u.mem_write(APP+0x7408,b'\1')
 def req():return struct.unpack('<II',u.mem_read(LINE+16,8))
@@ -236,18 +235,8 @@ check(struct.unpack('<H',u.mem_read(SEL,2))[0]==row and u.mem_read(TL+0x30d0,2)=
 touch(tr[0]+60,top);check(struct.unpack('<H',u.mem_read(SEL,2))[0]==row,'touch above the rows keeps the selection')
 u.mem_write(TL+0x30d0,b'\0\0');u.mem_write(EV,struct.pack('<H30x',0x63));call(u,L['edit_page_notify'],V,EV)
 check(u.mem_read(TL+0x30d0,2)==b'\1\1','a track selected elsewhere (notification 0x63) redraws the timeline')
-# page 2 (A on EDIT): SNAP, IN / OUT on the snap grid; LOOP / PUNCH stay on bars
-check(u32(u,LINE+24)==L['edit_page_flip']|1 and base+6*160 in children(u,V),'A hook left for pc_m4 (LOOP_LINE spare[0]); SNAP on page 1 too')
-SN=base+6*160;iv=rect(u,V+COL[1]+0xc4);sv=rect(u,STARTB);play_val=sn1
+check(u32(u,LINE+24)==L['edit_page_flip']|1,'A and B hook left for pc_m4 (LOOP_LINE spare[0])')
 def page():return u32(u,ST)
-nav=[rect(u,b) for b in B[2:]]
-E=[base+i*160 for i in range(7,12)]   # COPY CUT PASTE UNDO SPLIT
-call(u,L['edit_page_flip'],0)
-kp=children(u,V);kc=children(u,V+COL[0])
-check(all(e in kp for e in E) and [txt(u,e+0x34) for e in E]==['COPY','CUT','PASTE','UNDO','SPLIT'] and [u32(u,e+0x14) for e in E]==[0x17f,0x180,0x181,0x182,0x183],'page 2: COPY CUT PASTE UNDO SPLIT (events 0x17f..0x183)')
-re=[rect(u,e) for e in E];pv=rect(u,V+COL[1]+0xc4);ov=rect(u,V+COL[2]+0xc4)
-o_=[re[4]]+re[:4];check(o_[0][0]==play_val[0] and all(a[0]+a[2]+1==b[0] for a,b in zip(o_,o_[1:])) and o_[4][0]+o_[4][2]==ov[0]+ov[2] and len({x[1] for x in o_})==1 and all(x[2]>=12*len(t)+2 for x,t in zip(o_,('SPLIT','COPY','CUT','PASTE','UNDO'))) and min(x[3] for x in o_)>=40,'SPLIT COPY CUT PASTE UNDO in one row over the whole width, each wider than its word: '+str(o_))
-check(page()==2 and SN in kp and B[0] not in kp and B[1] not in kp and V+COL[0]+0xc4 in kc and V+COL[0]+0x164 not in kc and lab(u,COL[0])==b'SNAP' and rect(u,SN)==sn1 and rect(u,RNG)==rg1 and [rect(u,V+o+0xc4) for o in COL]==vals and all(b in kp for b in B[2:]+[RNG]) and [rect(u,b) for b in B[2:]]==nav,'page 2: rows 1 and 2 exactly as on page 1, PUNCH and LOOP hidden')
 names=[]
 for i in range(5):names.append(txt(u,SN+0x34));button(0x17e)
 check(names==['BAR','1/4','1/8','1/16','OFF'] and get(0x180)==0,'SNAP steps Bar, 1/4, 1/8, 1/16, Off (project setting 0x180): '+str(names))
@@ -262,14 +251,11 @@ check(v>3*BAR+7 and (v-3*BAR-7)%15==0,'SNAP Off: fine steps of 1/64 note, off th
 call(u,0x8120264,SET,0x180,2)
 call(u,0x8120264,SET,0x17d,1);u.mem_write(IN,struct.pack('<qq',3*BAR+BEAT,5*BAR+3*BEAT))
 ui=[];stub(u,0x8123818,lambda q:None);stub(u,0x813c384,lambda q:ui.append(struct.unpack('<H',q.mem_read(q.reg_read(UC_ARM_REG_R1),2))[0]))
-u.mem_write(APP+0x739a,bytes([8]));call(u,M['symbols']['pcm4']['pc_button_a'],APP,0)
-check(page()==2,'A on another page (MAIN) leaves EDIT alone')
+CB=L['clip_button'] if 'clip_button' in L else M['symbols']['clip4']['clip_button'];asked=[];stub(u,CB,lambda q:(asked.append(q.reg_read(UC_ARM_REG_R0)),q.reg_write(UC_ARM_REG_R0,1)))
+u.mem_write(APP+0x739a,bytes([8]));call(u,M['symbols']['pcm4']['pc_button_a'],APP,0);check(asked==[],'A on another page (MAIN) undoes nothing')
 u.mem_write(APP+0x739a,bytes([29]));call(u,M['symbols']['pcm4']['pc_button_a'],APP,0)
-check(page()==1 and ui[-1]==0xce,'A on EDIT (page 29): pc_button_a flips the page and shows the view again (UI event 0xce)')
-kp=children(u,V)
-check(not any(e in kp for e in E),'page 1: no edit buttons')
-check(page()==1 and SN in kp and B[0] in kp and B[1] in kp and V+COL[0]+0xc4 in children(u,V+COL[0]) and lab(u,COL[0])==b'SNAP','A again: page 1 as before')
-check(struct.unpack('<qq',u.mem_read(IN,16))==(3*BAR+BEAT,5*BAR+3*BEAT),'back on page 1 with LOOP on: IN / OUT stay exact (no rounding to bars)')
+check(asked==[3] and page()==1 and ui[-1]==0xce and u32(u,ST+104)==9,'A on EDIT (page 29): UNDO, the page stays, shown again (UI event 0xce), UNDONE')
+check(struct.unpack('<qq',u.mem_read(IN,16))==(3*BAR+BEAT,5*BAR+3*BEAT),'LOOP on: IN / OUT stay exact (no rounding to bars)')
 call(u,0x8120264,SET,0x17d,0);u.mem_write(IN,struct.pack('<qq',3*BAR+BEAT,3*BAR+2*BEAT));u.mem_write(APP+0x7401,b'\0\0')
 button(0x179);button(0x178)
 check(u.mem_read(APP+0x7401,2)==b'\1\1' and get(0x17d)==1 and struct.unpack('<qq',u.mem_read(IN,16))==(3*BAR+BEAT,3*BAR+2*BEAT),'PUNCH and LOOP on: IN / OUT untouched')
@@ -278,8 +264,10 @@ button(0x179);button(0x178)
 call(u,0x8120264,SET,0x180,1);at(6*BAR+BEAT+300);button(0x171)
 at(9*BAR+2*BEAT+500);button(0x172);at(2*BAR+100);button(0x170)
 check(struct.unpack('<qq',u.mem_read(IN,16))==(6*BAR+BEAT,9*BAR+3*BEAT) and struct.unpack('<q',u.mem_read(APP+0x73e8,8))[0]==2*BAR,'tap IN / OUT / START: set to the cursor on the 1/4 grid (7:2, 10:4, 3:1)')
-on=lambda:u.mem_read(APP+0x7400,1)[0];seen=[(on(),txt(u,STARTB+0x34),lit(STARTB))];button(0x170);seen.append((on(),txt(u,STARTB+0x34),lit(STARTB)));at(4*BAR);button(0x170);seen.append((on(),txt(u,STARTB+0x34),lit(STARTB)));at(5*BAR);button(0x170);seen.append((on(),txt(u,STARTB+0x34),lit(STARTB)))
-check(seen==[(1,'3:1',1),(0,'START',0),(1,'5:1',1),(1,'6:1',1)],'START: on at the cursor; again there: off, it says START; elsewhere: on there, or moved: '+str(seen))
+check([txt(u,b+0x34) for b in (STARTB,INB,OUTB)]==['S','IN','OUT'] and u32(u,ST+104)==0x80000000|2*BAR,'the buttons keep their words, the timeline says S 3:1')
+on=lambda:u.mem_read(APP+0x7400,1)[0];seen=[(on(),lit(STARTB))];button(0x170);seen.append((on(),lit(STARTB)))
+for b in (4,5):at(b*BAR);button(0x170);seen.append((on(),lit(STARTB)))
+check(seen==[(1,1),(0,0),(1,1),(1,1)],'S: on at the cursor; again there: off; elsewhere: on there, or moved: '+str(seen))
 button(0x170)
 u.mem_write(APP+0x7408,b'\1');u.mem_write(ENG+0x78b0,struct.pack('<q',12*BAR+10));button(0x171)
 check(pin()==12*BAR,'playing: tap IN takes where it plays')
@@ -292,11 +280,11 @@ def asset(i,track,start,end,take,play=1):
 asset(0,0,4*BAR,9*BAR,1);asset(1,0,5*BAR+BEAT,7*BAR,2);asset(2,1,0,20*BAR,3);asset(3,0,6*BAR,8*BAR,4,play=0)
 inout=lambda:struct.unpack('<qq',u.mem_read(IN,16));STORE=u32(u,ST+64)
 u.mem_write(IN,struct.pack('<qq',BAR,2*BAR));u.mem_write(SEL,struct.pack('<H',0));at(6*BAR+500);button(0x17d)
-check(inout()==(5*BAR+BEAT,7*BAR),'<->: IN / OUT on the exact edges of the newest take heard at the cursor (6:2-8:1; a take with Play off is skipped)')
-button(0x17d);check(inout()==(0,0),'<-> again: no range')
+check(inout()==(5*BAR+BEAT,7*BAR),'|-|: IN / OUT on the exact edges of the newest take heard at the cursor (6:2-8:1; a take with Play off is skipped)')
+button(0x17d);check(inout()==(0,0),'|-| again: no range')
 button(0x17d);at(8*BAR);button(0x17d);check(inout()==(4*BAR,9*BAR),'the cursor on another take: that one '+str([x/BAR for x in inout()]))
 u.mem_write(SEL,struct.pack('<H',1));button(0x17d);check(inout()==(0,20*BAR),'another track: its take')
-u.mem_write(SEL,struct.pack('<H',0));at(12*BAR);button(0x17d);check(u32(u,ST+104)==12 and inout()==(0,20*BAR),'<-> in a gap: NOTHING, the range stays')
+u.mem_write(SEL,struct.pack('<H',0));at(12*BAR);button(0x17d);check(u32(u,ST+104)==12 and inout()==(0,20*BAR),'|-| in a gap: NOTHING, the range stays')
 asset(4,0,-BAR,2*BAR,5);at(BAR);button(0x17d);check(inout()==(0,2*BAR),'a recording with a count-in (starts before bar 1): IN at 1:1')
 call(u,0x812028e,APP+0xef8+4*20,0x16d,0);w32(u,APP+0xef8+4*20+16,0);u.mem_write(IN,struct.pack('<qq',4*BAR,9*BAR))
 # twice quickly on a time: the stock box, the time as it was
@@ -337,9 +325,6 @@ xs=[x0+int(b*BAR*wd/(16*BAR)) for b in (11,12,13)]
 ticks=sorted(x for w,h,x,y in fills if w==1 and h==rh)
 check(all(x in ticks for x in xs) and len([x for x in ticks if x0+int(10*BAR*wd/(16*BAR))<x<x0+int(14*BAR*wd/(16*BAR))])==3,'a looping clip (bars 11-15, 1-bar laps) gets a line across its row at each lap: '+str((xs,ticks)))
 Image.frombytes('RGBA',(320,240),bytes(u.mem_read(FB,320*240*4)),'raw','BGRA').convert('RGB').resize((960,720),Image.Resampling.NEAREST).save(ROOT/'tests/edit-page-preview.png')
-call(u,0x8120264,SET,0x180,3);call(u,L['edit_page_flip'],0);u.mem_write(TL+0x30d0,b'\1\1')
-u.mem_write(FB,bytes(320*240*4));call(u,0x813a1f8,V,CTX)
-Image.frombytes('RGBA',(320,240),bytes(u.mem_read(FB,320*240*4)),'raw','BGRA').convert('RGB').resize((960,720),Image.Resampling.NEAREST).save(ROOT/'tests/edit-page2-preview.png')
 check(u.mem_read(TL+0x30e0,12)==bytes([0,1]+[0]*10),'arm boxes follow the session every frame (stock copied them only when the view was built)')
 # arm by MIDI while EDIT shows: the box changes and the timeline draws again
 u.mem_write(CTX,b'\0');u.mem_write(TL+0x30d0,b'\0\0');call(u,0x8120264,APP+0xc08+4*0x30,0x162,1);call(u,L['edit_timeline_draw'],TL,CTX)
@@ -371,7 +356,7 @@ u.mem_write(APP+0x73d7,b'\0');u.mem_write(CTX,b'\0');u.mem_write(TL+0x30d0,b'\0\
 check(u.mem_read(TL+0x30d0,2)==b'\1\1','record stopped: drawn again (stock adds the take)')
 # after a zoom the cursor stands at its bar on the new scale (stock left it
 # where it had been until it moved)
-u=view(patched,L['edit_page_build']);ST=u32(u,LINE+12)+13*160;w32(u,TL+0x30d8,6)
+u=view(patched,L['edit_page_build']);ST=u32(u,LINE+12)+14*160;w32(u,TL+0x30d8,6)
 stub(u,0x8122458,lambda q:q.mem_write(q.reg_read(UC_ARM_REG_R1),b'\0'))
 asset(0,0,0,29*BAR,1);u.mem_write(0x24015000,struct.pack('<qq',0,30*BAR));at(9*BAR);u.mem_write(0x24015020,struct.pack('<q',9*BAR));call(u,0x812fe0c,TL,0x24015020)
 def cursor_x():return struct.unpack('<i',u.mem_read(TL+0x3078+4,4))[0]
@@ -403,13 +388,15 @@ before=draw();at(12*BAR);button(0x17b);after=draw();r=rect(u,TL);mx=r[0]+10+int(
 line=lambda f:[x for x in f if x[0]==1 and x[1]==r[3] and x[2]==mx]
 check(marks()==[48] and len(line(after))>len(line(before)),'MARK at bar 13: a line over the whole height there')
 msg=lambda:(u32(u,ST+104),u32(u,ST+100)!=0)
-hit=[0];stub(u,L['clip_button'] if 'clip_button' in L else M['symbols']['clip4']['clip_button'],lambda q:q.reg_write(UC_ARM_REG_R0,hit[0]))
+hit=[0];stub(u,CB,lambda q:q.reg_write(UC_ARM_REG_R0,hit[0]))
 stub(u,0x81305cc,lambda q:None);seen=[]
-for h in (1,0):
+for h in (1,0,0xffffffff):
  hit[0]=h
  for b in range(0x17f,0x183):button(b);seen.append(msg()[0])
 u.mem_write(APP+0x7408,b'\1');w32(u,0x3000a894,ENG);button(0x180);seen.append(msg()[0]);u.mem_write(APP+0x7408,b'\0')
-check(seen==[6,7,8,9,12,12,12,12,11] and msg()[1],'COPY, CUT, PASTE, UNDO say what they did, NOTHING, or STOP FIRST while playing')
+check(seen==[6,7,8,9]+[12]*4+[13]*4+[11] and msg()[1],'COPY, CUT, PASTE, UNDO say what they did, NOTHING, FULL, or STOP FIRST while playing')
+hit[0]=0;CS=u32(u,ST+64);OFF_ALL=4+64+20+12+24
+check(CS and u32(u,CS+OFF_ALL)==0,'ALL off at first');button(0x185);a=(u32(u,CS+OFF_ALL),lit(u32(u,LINE+12)+13*160));button(0x185);check(a==(1,1) and (u32(u,CS+OFF_ALL),lit(u32(u,LINE+12)+13*160))==(0,0),'ALL: on and lit, and off again')
 # reported on hardware (step 30): one point alone, LOOP with PUNCH, a selected armed track
 def paint():
  u.mem_write(FB,bytes(320*240*4));u.mem_write(CTX,b'\1\1');u.mem_write(TL+0x30d0,b'\1\1');call(u,L['edit_timeline_draw'],TL,CTX)
@@ -419,7 +406,7 @@ def picture(f,name):
  import os
  if os.environ.get('PREVIEW'):Image.frombytes('RGBA',(320,240),f,'raw','BGRA').convert('RGB').resize((960,720),Image.Resampling.NEAREST).save(os.environ['PREVIEW']+'/'+name+'.png')
 bx=lambda b:r[0]+10+int(b*BAR*(r[2]-15)/(32*BAR))
-mid=r[1]+8+2                                          # a row gap, over the ruler
+mid=r[1]+13+2                                          # a row gap, over the ruler
 call(u,0x8120264,SET,0x17d,0);u.mem_write(APP+0x7401,b'\0\0');call(u,0x8120264,SET,MARK_IDS[0],0)
 at(20*BAR)
 def points(a,b):u.mem_write(IN,struct.pack('<qq',a*BAR,b*BAR));return paint()
@@ -428,7 +415,7 @@ none=points(0,0);f=points(5,0);picture(f,'in');feet=[px(f,bx(5)+d,r[1]+r[3]-1) f
 check(cols(none,5)[1]!=0xaaaaaa and cols(f,5)[1]==cols(f,5)[2]==0xaaaaaa and feet[0]!=0xaaaaaa and feet[1]==0xaaaaaa,'IN alone shows at once: a bracket open to the right')
 f=points(9,4);picture(f,'both');feet=[px(f,bx(4)+d,r[1]+r[3]-1) for d in (-4,3)]
 check(cols(f,9)[1]==0xaaaaaa and cols(f,4)[1]==0xaaaaaa and feet[0]==0xaaaaaa and feet[1]!=0xaaaaaa,'OUT before IN: both points show, OUT open to the left')
-area=lambda f:{px(f,bx(6)+3,y) for y in range(r[1]+9,r[1]+r[3]-6)}
+area=lambda f:{px(f,bx(6)+3,y) for y in range(r[1]+14,r[1]+r[3]-6)}
 seen={}
 for lo in (0,1):
  for pu in (0,1):
@@ -457,7 +444,7 @@ ink=sum(1 for k in range(3,len(up),4) if up[k])
 column=[px(f,bx(12),y) for y in range(r[1],r[1]+r[3])]
 check(marks()==[48] and column.count(0xffff00)>r[3]*3//4 and px(f,bx(5),r[1]+r[3]//2)==0xaaaaaa and ink<r[2]*r[3]//4,'both layers as on the screen: the marker at bar 13 (%d of %d px yellow) and IN alone show through the upper layer (%d px of it used)'%(column.count(0xffff00),r[3],ink))
 button(0x180);f,up=layers();picture(f,'word')
-check(sum(px(f,x,y)==0xffffff for x in range(r[0]+10,r[0]+r[2]) for y in range(r[1]+10,r[1]+r[3]))>60,'the word that CUT says shows too')
+check(sum(px(f,x,y)==0xffffff for x in range(r[0]+10,r[0]+r[2]) for y in range(r[1]+14,r[1]+r[3]))>60,'the word that CUT says shows too')
 # takes over each other, the selection, START (step 36)
 def take(i,track,a,b,no,loop=0):
  asset(i,track,int(a*BAR),int(b*BAR),no);call(u,0x812028e,APP+0xef8+i*20,0x86,0);call(u,0x812028e,APP+0xef8+i*20,0x87,loop)
@@ -479,8 +466,8 @@ def tap(x,y):clock[0]+=2000;w32(u,NOW,clock[0]);u.mem_write(PT,struct.pack('<ii'
 tap(bx(10),rowy(0)+2);f,up=layers();picture(f,'tapped')
 check(inout()==(0,0) and 0x09d7f5 not in row(f,bx(1),bx(27)),'one tap on a take: only the cursor (stock), no take is selected')
 u.mem_write(SEL,b'\0\0')
-at(16*BAR);button(0x17b);call(u,0x8120264,SET,0x180,0);u.mem_write(APP+0x7400,b'\0');at(22*BAR);button(0x170);f,up=layers();picture(f,'start')
-col=lambda b:[px(f,bx(b),y) for y in range(r[1]+9,r[1]+r[3]-1)]
+at(16*BAR);button(0x17b);call(u,0x8120264,SET,0x180,0);u.mem_write(APP+0x7400,b'\0');at(22*BAR);button(0x170);w32(u,ST+100,0);f,up=layers();picture(f,'start')
+col=lambda b:[px(f,bx(b),y) for y in range(r[1]+14,r[1]+r[3]-1)]
 check(col(16).count(0xffff00)>=len(col(16))-1,'the marker line runs over the takes, unbroken: %d of %d'%(col(16).count(0xffff00),len(col(16))))
 check(col(22).count(0x22bb22)>=len(col(22))-1,'START: a green line at bar 23')
 call(u,0x8120264,APP+0xc08,0x160,1);call(u,L['edit_timeline_draw'],TL,CTX);f,up=layers();picture(f,'mute')
@@ -516,9 +503,9 @@ n0=page();press(bx(10),rowy(0)+2,2000);press(bx(10),rowy(0)+2,700);check(page()=
 press(bx(20),rowy(0)+2,200);check(page()==n0,'two taps far apart: still the timeline')
 press(bx(10),rowy(0)+2,2000);press(bx(10)+3,rowy(0)+4,200)
 check(page()==3 and u32(u,CV)==1 and shown[-1:]==[0xce],'a double tap on the upper take at bar 11: the clip view on it, the screen is drawn again')
-five=[base+i*160 for i in (2,6,10,12,4)];kp=children(u,V);fr=[rect(u,b) for b in five]
-check([b for b in kp if base<=b<ST]!=[] and set(b for b in kp if base<=b<ST)==set(five) and not any(V+c in kp for c in COL),'only < SNAP UNDO SET > are left')
-check(all(a[0]+a[2]+1==b[0] for a,b in zip(fr,fr[1:])) and all(x[3]>=40 and x[2]>=12*len(txt(u,b+0x34))+2 for x,b in zip(fr,five)),'five buttons in a row, wider than their words: '+str(fr))
+five=[base+i*160 for i in (2,6,12,4)];kp=children(u,V);fr=[rect(u,b) for b in five]
+check([b for b in kp if base<=b<ST]!=[] and set(b for b in kp if base<=b<ST)==set(five) and not any(V+c in kp for c in COL),'only < SNAP SET > are left')
+check(all(a[0]+a[2]+1==b[0] for a,b in zip(fr,fr[1:])) and all(x[3]>=40 and x[2]>=12*len(txt(u,b+0x34))+2 for x,b in zip(fr,five)),'four buttons in a row, wider than their words: '+str(fr))
 check(touches(u,five)==[],'every one takes its touches over all of it')
 w32(u,ST+100,0);w32(u,ST+68,0);f,up=layers();picture(f,'clip-view')
 kx,ky,kw,kh=struct.unpack('<4i',u.mem_read(CV+60,16))
@@ -527,7 +514,7 @@ quad=lambda i,j:sum(px(f,x,y)==0x09d7f5 for x in range(kx+i*kw//2,kx+kw//4+i*kw/
 check(all(quad(i,j)>=9 for i in (0,1) for j in (0,1)),'four knobs, two to the left and two to the right: '+str([quad(i,j) for i in (0,1) for j in (0,1)]))
 check(all(px(f,x,r[1]-1)==0 for x in range(kx,kx+kw)),'nothing hangs down under the timeline')
 check(max(y for x in range(kx,kx+kw) for y in range(ky,ky+kh) if px(f,x,y))<r[1] and ky>fr[0][1]+fr[0][3]-1,'the knobs stand between the timeline and the buttons')
-button(0x184);w32(u,ST+100,0);f,up=layers();picture(f,'clip-view-2');check(u32(u,CV+8)==1 and lit(five[3]),'SET: the other four values, lit')
+button(0x184);w32(u,ST+100,0);f,up=layers();picture(f,'clip-view-2');check(u32(u,CV+8)==1 and lit(five[2]),'SET: the other four values, lit')
 button(0x184)
 button(0x17c);check(u32(u,CV)==3 and struct.unpack('<q',u.mem_read(CUR,8))[0]==24*BAR,'>: the next take on the track (bar 25), and the cursor');button(0x17a);check(u32(u,CV)==1,'<: back')
 button(0x17a);button(0x17a);check(u32(u,CV)==0 and msg()[0]==12,'<: the take under it; nothing before that');button(0x17c)
@@ -538,15 +525,15 @@ check(cur==10*BAR+BEAT and struct.unpack('<H',u.mem_read(SEL,2))[0]==0,'a touch 
 knob(3,400);knob(3,400);check(u32(u,CV+12)==1 and struct.unpack('<i',u.mem_read(CV+20,4))[0]<vt[1],'the lower right knob zooms in')
 w32(u,ST+100,0);w32(u,ST+68,0);f,up=layers();picture(f,'clip-view-zoom')
 refresh=[];stub(u,0x81305cc,lambda q:refresh.append(1));nr=0
-u.mem_write(APP+0x739a,bytes([29]));call(u,L['edit_page_flip'],0);kp=children(u,V)
-check(page()==n0 and all(V+c in kp for c in COL) and five[3] not in kp and rect(u,five[1])[2]!=fr[1][2],'A: back to the page it came from, with its buttons')
+hit[0]=1;call(u,L['edit_page_flip'],0);check(page()==3 and msg()[0]==9,'A in the clip view: UNDO, it stays open')
+u.mem_write(APP+0x739a,bytes([29]));call(u,L['edit_page_flip'],1);kp=children(u,V)
+check(page()==n0 and all(V+c in kp for c in COL) and five[2] not in kp and rect(u,five[1])[2]!=fr[1][2],'B: back to the timeline, with its buttons')
 check(len(refresh)>nr,'and the timeline gets the range of the song again (stock refresh)')
 u.mem_write(IN,struct.pack('<qq',BAR,2*BAR))
 # B: the clip view and back
 def b_key():call(u,L['edit_page_flip'],1);return page(),u32(u,CV)
 at(10*BAR);check(b_key()==(3,1) and b_key()[0]==n0 and inout()==(BAR,2*BAR),'B: the clip view on the take at the cursor; B again: back; IN, OUT as before')
-at(24*BAR+BEAT);check(b_key()==(3,3),'the cursor on another take: that one');call(u,L['edit_page_flip'],0);check(page()==n0,'A leaves it too')
+at(24*BAR+BEAT);check(b_key()==(3,3),'the cursor on another take: that one');b_key()
 at(300*BAR);check(b_key()[0]==n0,'no take there: stays on the page')
-call(u,L['edit_page_flip'],0);call(u,L['edit_page_flip'],0)
-check(page()==n0 and touches(u,PAGE2 if n0==2 else PAGE1)==[],'the pages work as before')
+base=u32(u,LINE+12);check(page()==n0 and touches(u,PAGE1)==[],'the page works as before')
 print(H.checks,'EDIT page checks passed; the 6 px titles are not drawn by this harness; hardware look and feel untested.')

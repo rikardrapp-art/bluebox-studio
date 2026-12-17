@@ -25,8 +25,7 @@
  * - for a moment after a zoom, its width in bars;
  * - markers: a yellow line with a flag at the top with the marker's number
  *   (1..8 from left to right);
- * - the cursor position (stopped) and SNAP (the grid of the cursor knob, taps
- *   and MARK) in the bottom right corner.
+ * - the cursor position (stopped) in the bottom right corner.
  * The selected track is the stock one (session+0x7398, set by 0x08121c90,
  * which tells every page with notification 0x63): the track chosen on the
  * mixer. Rows are only 4 px (+2 between), too thin to aim at reliably, so a
@@ -68,7 +67,6 @@ static const uint8_t tl_font[34][5]={
     {0,2,0,2,0},{1,1,2,4,4},{2,5,7,5,5},{6,5,6,5,6},{3,4,4,4,3},{6,5,5,5,6},{7,4,6,4,7},{7,4,6,4,4},{3,4,5,5,3},{5,5,7,5,5},
     {7,2,2,2,7},{4,4,4,4,7},{6,5,5,5,5},{2,5,5,5,2},{6,5,6,4,4},{6,5,6,5,5},{3,4,2,1,6},{7,2,2,2,2},{5,5,5,5,7},{5,5,2,2,2},
     {5,7,7,5,5},{5,5,5,5,2},{5,5,2,5,5},{7,1,2,4,7}};
-static const char *const tl_snap_names[SNAP_COUNT]={"BAR","1/4","1/8","1/16","OFF"};
 #define TL_SELECTED (*(volatile uint16_t *)(MK_SESSION+0x7398u))
 #define TL_SELECT   ((void (*)(uint8_t *,const uint16_t *))0x08121c91u)
 
@@ -151,7 +149,7 @@ TL_SEC static void tl_set(uint8_t *tl,const int64_t *start,const int64_t *span) 
 }
 /* Rows as high as the tracks of the project allow (stock: always 4 px), over
  * a ruler with the bar numbers. */
-#define TL_RULER 8
+#define TL_RULER 13
 TL_SEC static void tl_rows_fit(uint8_t *tl) {
     int n=*(const int *)(tl+TL_ROWS),h=((const int *)(tl+4))[3];
     if(n<1 || h<40)return;
@@ -293,6 +291,11 @@ TL_SEC void edit_timeline_under(uint8_t *tl,uint8_t *ctx) {
         float bar=(float)MK_BAR*(float)g.width/(float)g.span;
         int32_t step=1,first=g.start/MK_BAR,last=(g.start+g.span)/MK_BAR;
         if(bar<15.f)for(step=4;step<0x8000 && bar*(float)step<15.f;step*=2);
+        int right=g.x0+g.width+4;                /* not under the cursor position (edit_timeline_draw) */
+        struct edit_state *st=state();
+        if(st && st->shown>=0){char t[16];tl_position(t,st->shown);for(const char *c=t;*c;c++)right-=8;right-=6;}
+        int32_t word=step;                       /* the numbers: at least 30 px apart */
+        while(word<0x8000 && bar*(float)word<30.f)word*=2;
         if(bar>=28.f)for(int32_t q=first*4;q<=last*4+3;q++) {
             int x=q&3 ? tl_x(&g,(int64_t)q*MARKERS_BEAT) : -1;
             if(x>=0)tl_rect(surface,x,low,1,h-TL_RULER,C_DIM);
@@ -303,8 +306,8 @@ TL_SEC void edit_timeline_under(uint8_t *tl,uint8_t *ctx) {
             if(n%step){tl_rect(surface,x,low-2,1,2,C_LINE);continue;}
             tl_rect(surface,x,g.bottom,1,h,C_LINE);
             char t[12];
-            int w=(int)(tl_number(t,n+1)-t)*4;
-            if(x+2+w<=g.x0+g.width+4)tl_text(surface,x+2,g.bottom+1,t,1,C_LIGHT);
+            int w=(int)(tl_number(t,n+1)-t)*8;
+            if(n%word==0 && x+3+w<=right)tl_text(surface,x+3,g.bottom+1,t,2,C_LIGHT);
         }
         for(int i=0;!v && i<g.rows && i<12;i++) {
             int y=tl_row_y(&g,i);
@@ -324,7 +327,8 @@ TL_SEC void edit_timeline_under(uint8_t *tl,uint8_t *ctx) {
 /* A word in the middle for TL_LABEL_MS: the width after a zoom, or what COPY,
  * CUT, PASTE or UNDO did. */
 #define TL_LABEL_MS 1200u
-enum {TL_MSG_COPY=6,TL_MSG_CUT,TL_MSG_PASTE,TL_MSG_UNDO,TL_MSG_SPLIT,TL_MSG_STOP,TL_MSG_NOTHING,TL_MSG_COUNT};
+enum {TL_MSG_COPY=6,TL_MSG_CUT,TL_MSG_PASTE,TL_MSG_UNDO,TL_MSG_SPLIT,TL_MSG_STOP,TL_MSG_NOTHING,TL_MSG_FULL,TL_MSG_COUNT};
+#define TL_MSG_TIME 0x80000000u       /* bits 28, 29: S, IN or OUT; below: its ticks */
 static void tl_say(unsigned message) {
     struct edit_state *s=state();
     if(!s)return;
@@ -332,8 +336,15 @@ static void tl_say(unsigned message) {
 }
 TL_SEC static void tl_label_draw(const struct tl_geo *g,void *surface,unsigned message) {
     static const char *const names[TL_MSG_COUNT]={"ALL","64 BARS","32 BARS","16 BARS","8 BARS","4 BARS",
-        "COPIED","CUT","PASTED","UNDONE","SPLIT","STOP FIRST","NOTHING"};
+        "COPIED","CUT","PASTED","UNDONE","SPLIT","STOP FIRST","NOTHING","FULL"};
     const char *t=names[message<TL_MSG_COUNT ? message : 0u];
+    char time[24],*p=time;
+    if(message&TL_MSG_TIME) {
+        for(const char *k=&"S\0\0\0IN\0\0OUT"[(message>>28&3u)*4u];*k;)*p++=*k++;
+        *p++=' ';
+        tl_position(p,(int32_t)(message&0xfffffffu));
+        t=time;
+    }
     int n=0;
     while(t[n])n++;
     int w=n*8+6,x=g->x0+(g->width-w)/2,y=(g->top+g->bottom)/2-8;
@@ -394,21 +405,14 @@ TL_SEC void edit_timeline_draw(uint8_t *tl,uint8_t *ctx) {
             tl_rect(surface,foot,g.bottom,6,2,C_LIGHT);
         }
     }
-    /* bottom right, on the ruler: the cursor (stopped) and SNAP */
-    {
-        void *set=loop_transport_set();
-        unsigned sn=set ? (unsigned)MK_GET(set,SNAP_ID) : 0u;
-        const char *name=tl_snap_names[sn<SNAP_COUNT ? sn : 0u];
+    if(at>=0) {                                  /* bottom right, on the ruler: the cursor (stopped) */
         char t[16];
-        int n=0,m=0;
-        t[0]=0;
-        if(at>=0)tl_position(t,at);
+        int n=0;
+        tl_position(t,at);
         while(t[n])n++;
-        while(name[m])m++;
-        int w=(n+m)*4+(n ? 8 : 2),x=g.x0+g.width+4-w;
+        int w=n*8+4,x=g.x0+g.width+4-w;
         tl_rect(surface,x,g.bottom,w,TL_RULER-1,C_BLACK);
-        if(n)tl_text(surface,x+2,g.bottom+1,t,1,C_YELLOW);
-        tl_text(surface,x+w-m*4,g.bottom+1,name,1,C_WHITE);
+        tl_text(surface,x+3,g.bottom+1,t,2,C_YELLOW);
     }
     /* the take being recorded */
     if(!clip && rec && rb>g.start && ra<g.start+g.span) {

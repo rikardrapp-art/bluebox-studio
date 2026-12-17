@@ -6,18 +6,19 @@
 #include <stdint.h>
 #define CLIP_TRACKS  12u
 #define CLIP_MAGIC   0x50494c43u     /* "CLIP" */
-/* The clipboard (COPY, CUT): what the track played between IN and OUT, as
- * pieces of files; at is from the start of the copied range. A piece from a
+/* The clipboard (COPY, CUT): what the track played between IN and OUT, or
+ * with ALL every track, as pieces of files; at is from the start of the
+ * copied range. A piece from a
  * looping clip that starts on a lap keeps the loop (loop > 0). */
-#define CLIP_BOARD 32u
-struct clip_piece {int32_t at,len,ofs,loop;uint16_t name,pad;};
+#define CLIP_BOARD 256u
+struct clip_piece {int32_t at,len,ofs,loop;uint16_t name,track;};
 /* UNDO: the takes an edit changed, as they were before it (group = the
  * edit). name CLIP_NONE: the take did not exist (the edit made it). */
-#define CLIP_UNDO  256u
+#define CLIP_UNDO  1024u
 #define CLIP_NONE  0xffffu
 struct clip_undo {uint16_t asset,name;uint32_t group;int32_t track,start,end,take,play,ofs,loop;};
 /* File names the clipboard and UNDO need (a cut take loses its own). */
-#define CLIP_NAMES 32u
+#define CLIP_NAMES 128u
 #define CLIP_NAME  128u
 /* The EDIT timeline on the screen: x of its start, width, y of its bottom and
  * top, first tick, ticks shown, rows and their height (timeline_m4.h). */
@@ -32,7 +33,8 @@ struct clip_store {uint32_t magic;char project[64];
     /* B page highlight: its view and page, the last check (ms) and the take
      * heard on each track then (CLIP_NONE: none) */
     uint32_t b_view,b_page,b_last;uint16_t b_heard[CLIP_TRACKS];
-    uint32_t unused[4];                               /* were the B page knobs and REP buttons (until step 36) */
+    uint32_t all,board_all;                           /* ALL: the edits take every track; the clipboard was filled with it */
+    uint32_t unused[2];
     uint32_t wav_buf;                                 /* Make WAV: two files and a copy buffer, 0: not made */
     struct clip_piece board[CLIP_BOARD];struct clip_undo undo[CLIP_UNDO];
     char names[CLIP_NAMES][CLIP_NAME];
@@ -56,7 +58,7 @@ struct clip_copy {uint32_t valid,track;int64_t in,out;};
 enum {CLIP_B_COPY,CLIP_B_CUT,CLIP_B_PASTE,CLIP_B_UNDO,CLIP_B_SPLIT,CLIP_B_COUNT};
 /* The EDIT page's state follows its buttons in one arena block, whose
  * address is LOOP_LINE->ui_button (loop_params.h). */
-#define EDIT_BUTTONS 13u
+#define EDIT_BUTTONS 14u
 #define EDIT_BUTTON_BYTES 160u
 /* The clip view (EDIT page 3): the take shown and where it was, the knob
  * group, what the timeline shows (zoom 0: all of it, then halves around the
@@ -64,7 +66,7 @@ enum {CLIP_B_COPY,CLIP_B_CUT,CLIP_B_PASTE,CLIP_B_UNDO,CLIP_B_SPLIT,CLIP_B_COUNT}
  * waits (ms, 0: none), the page under it, the last tap on the timeline and
  * the area of the knobs on the screen. */
 struct clip_view {uint32_t clip;int32_t pos;uint32_t set,zoom;int32_t start,span;uint32_t end;
-    uint32_t knob,time,group,save,back,tap;int32_t tap_x,tap_y,kx,ky,kw,kh;};
+    uint32_t knob,time,group,save,unused,tap;int32_t tap_x,tap_y,kx,ky,kw,kh;};
 enum {CV_OPEN,CV_NEXT,CV_FIT,CV_RANGE,CV_KNOB};          /* clip_view_op; CV_KNOB + the knob */
 typedef int (*clip_text)(void *surface,int x,int y,const char *t,int z,unsigned color);
 /* zoom: timeline level (0 = the whole song, as stock); turn_*: knob

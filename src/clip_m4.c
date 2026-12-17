@@ -289,9 +289,8 @@ static int heard_at(const struct clip_store *f,unsigned t,int32_t p,int32_t *unt
 }
 /* The clipboard: what track t plays between a and b. Laps of a looping
  * clip that start on a lap stay one looping piece. */
-static int copy(struct clip_store *s,unsigned t,int32_t a,int32_t b) {
+static int copy_add(struct clip_store *s,unsigned t,int32_t a,int32_t b) {
     const struct clip_store *f=s->only ? s : 0;
-    s->board_n=0;
     for(int32_t p=a;p<b;) {
         int32_t u;
         int i=heard_at(f,t,p,&u);
@@ -311,31 +310,35 @@ static int copy(struct clip_store *s,unsigned t,int32_t a,int32_t b) {
         if(name==CLIP_NONE || s->board_n>=CLIP_BOARD)return 0;
         struct clip_piece *x=s->board_n ? &s->board[s->board_n-1u] : 0;
         int32_t ofs=file_at((unsigned)i,p);
-        if(x && !loop && !x->loop && x->name==name && x->at+x->len==p-a && x->ofs+x->len==ofs)x->len+=u-p;
-        else s->board[s->board_n++]=(struct clip_piece){p-a,u-p,ofs,loop,(uint16_t)name,0};
+        if(x && x->track==t && !loop && !x->loop && x->name==name && x->at+x->len==p-a && x->ofs+x->len==ofs)x->len+=u-p;
+        else s->board[s->board_n++]=(struct clip_piece){p-a,u-p,ofs,loop,(uint16_t)name,(uint16_t)t};
         p=u;
     }
     return 1;
 }
+static int copy(struct clip_store *s,unsigned t,int32_t a,int32_t b) {
+    s->board_n=s->board_all=0;
+    return copy_add(s,t,a,b);
+}
 /* CUT: takes of track t lose a..b; a recorded take goes inactive and its
  * clip is cut (to_clip). A clip across it splits in two, a clip inside goes. A part after b keeps its place in the file (and its laps:
- * a part lap first, then the rest looping). */
-static void cut(struct clip_store *s,unsigned t,int32_t a,int32_t b) {
+ * a part lap first, then the rest looping). 0: no room, the caller takes it back. */
+static int cut(struct clip_store *s,unsigned t,int32_t a,int32_t b) {
     for(unsigned i=0;i<ASSETS;i++) {
         int32_t st,e;
         if(!take(i,t,&st,&e) || e<=a || st>=b)continue;
         if(!pointer(i)) {
             if(st>=a && e<=b) {                      /* all of it: the take goes inactive */
-                if(!remember(s,i,0))return;
+                if(!remember(s,i,0))return 0;
                 PUT(ASSET(i),A_PLAY,0);
                 continue;
             }
             unsigned j=to_clip(s,i);                 /* the clip made from it comes later */
-            if(j==CLIP_NONE)return;
+            if(j==CLIP_NONE)return 0;
             if(j>i)continue;
             i=j;                                     /* in a lower slot: cut it now */
         }
-        if(!remember(s,i,0))return;
+        if(!remember(s,i,0))return 0;
         int32_t ofs=GET(ASSET(i),CLIP_ID_OFS),len=loop_of(i),flag=GET(ASSET(i),CLIP_ID_LOOP)&(int32_t)CLIP_POINTER;
         int32_t no=GET(ASSET(i),A_TAKE);
         const char *name=s->names[s->undo[s->undo_n-1u].name];
@@ -344,43 +347,46 @@ static void cut(struct clip_store *s,unsigned t,int32_t a,int32_t b) {
             int32_t e1=part && b+part<e ? b+part : e;
             int32_t o1=file_at(i,b),l1=part ? 0 : len;
             if(st<a) {
-                if(make(s,name,t,no,b,e1,o1,l1)==CLIP_NONE)return;
+                if(make(s,name,t,no,b,e1,o1,l1)==CLIP_NONE)return 0;
                 PUT(ASSET(i),A_END,a);
             } else fields(i,b,e1,o1,flag|l1);
-            if(e1<e && make(s,name,t,no,e1,e,ofs,len)==CLIP_NONE)return;   /* the laps after it */
+            if(e1<e && make(s,name,t,no,e1,e,ofs,len)==CLIP_NONE)return 0;   /* the laps after it */
         } else if(st<a)PUT(ASSET(i),A_END,a);       /* the part before a */
         else {
             uint32_t k=i;
             TAKE_DROP(SESSION,&k);                  /* all of it */
         }
     }
+    return 1;
 }
 /* SPLIT: the take heard at p becomes two there (the part after it as in
  * CUT), so they sound as before. 0: nothing is heard there, or p is already
- * an edge. */
+ * an edge; -1: no room. */
 #define B2 __attribute__((section(".cave2"),noinline))   /* clip4's second area */
 B2 static int split(struct clip_store *s,unsigned t,int32_t p) {
     int32_t u;
     int h=heard_at(0,t,p,&u);
     if(h<0 || GET(ASSET(h),A_START)>=p)return 0;
     unsigned i=to_clip(s,(unsigned)h);
-    if(i==CLIP_NONE || !remember(s,i,0))return 0;
+    if(i==CLIP_NONE || !remember(s,i,0))return -1;
     const char *name=s->names[s->undo[s->undo_n-1u].name];
     int32_t st=GET(ASSET(i),A_START),e=GET(ASSET(i),A_END),ofs=GET(ASSET(i),CLIP_ID_OFS),len=loop_of(i),no=GET(ASSET(i),A_TAKE);
     int32_t part=len && (p-st)%len ? len-(p-st)%len : 0,e1=part && p+part<e ? p+part : e;
-    if(make(s,name,t,no,p,e1,file_at(i,p),part ? 0 : len)==CLIP_NONE)return 0;
+    if(make(s,name,t,no,p,e1,file_at(i,p),part ? 0 : len)==CLIP_NONE)return -1;
     PUT(ASSET(i),A_END,p);
-    return e1>=e || make(s,name,t,no,e1,e,ofs,len)!=CLIP_NONE;
+    return e1>=e || make(s,name,t,no,e1,e,ofs,len)!=CLIP_NONE ? 1 : -1;
 }
 /* PASTE at p: one new take per piece, all with the next take number, so
- * they play on top. */
-static void paste(struct clip_store *s,unsigned t,int32_t p) {
+ * they play on top: on track t, or what ALL copied on the tracks it came
+ * from. 0: no room. */
+static int paste(struct clip_store *s,unsigned t,int32_t p) {
     int32_t no=GET(TAKES,0x165);
     PUT(TAKES,0x165,no+1);
     for(unsigned k=0;k<s->board_n;k++) {
         const struct clip_piece *x=&s->board[k];
-        if(make(s,s->names[x->name],t,no,p+x->at,p+x->at+x->len,x->ofs,x->loop)==CLIP_NONE)return;
+        if(make(s,s->names[x->name],s->board_all ? x->track : t,no,p+x->at,p+x->at+x->len,x->ofs,x->loop)==CLIP_NONE)return 0;
     }
+    return 1;
 }
 /* UNDO: the takes of the last edit as they were, newest change first. */
 static int undo(struct clip_store *s) {
@@ -421,8 +427,10 @@ static int any(unsigned t,int32_t a,int32_t b) {
     }
     return 0;
 }
-/* EDIT page 2 buttons (edit_page_m4.c). On the selected track, with the
- * transport stopped. Returns 1 when something changed. */
+/* The EDIT page's edits (edit_page_m4.c), with the transport stopped: on the
+ * selected track, or with ALL on every track, as one edit for UNDO. 1:
+ * something changed, 0: nothing to do, -1: no room (takes, clipboard or
+ * UNDO), and then the takes are as before on every track. */
 int clip_button(unsigned which,struct clip_copy *unused) {
     (void)unused;
     if(PLAYING || RECORDING)return 0;
@@ -439,15 +447,32 @@ int clip_button(unsigned which,struct clip_copy *unused) {
     s->touched=0;
     s->group++;
     s->hold=1;                                      /* one save, at the end */
-    int done=0;
+    int done=0,full=0;
+    uint32_t mask=s->all ? (1u<<CLIP_TRACKS)-1u : t<CLIP_TRACKS ? 1u<<t : 0u;
     if(which==CLIP_B_UNDO)done=undo(s);
-    else if(t<CLIP_TRACKS) {
+    else if(which==CLIP_B_PASTE) {
+        if(s->board_n && mask)full=!(done=paste(s,t,at));
+    } else if(which==CLIP_B_SPLIT) {
+        for(unsigned k=0;k<CLIP_TRACKS && !full;k++) {
+            int r=mask>>k&1u ? split(s,k,at) : 0;
+            if(r<0)full=1;
+            else done|=r;
+        }
+    } else {
+        unsigned k=0;
+        while(k<CLIP_TRACKS && !(mask>>k&1u && any(k,a,b)))k++;
         /* an empty range changes nothing, and the clipboard stays */
-        if((which==CLIP_B_COPY || which==CLIP_B_CUT) && !any(t,a,b)){s->hold=0;return 0;}
-        if(which==CLIP_B_COPY){s->hold=0;return b>a && copy(s,t,a,b) && s->board_n;}
-        if(which==CLIP_B_CUT && b>a && copy(s,t,a,b)){cut(s,t,a,b);done=1;}
-        if(which==CLIP_B_PASTE && s->board_n){paste(s,t,at);done=1;}
-        if(which==CLIP_B_SPLIT && !(done=split(s,t,at)) && s->touched)undo(s);   /* no room: as it was */
+        if(b<=a || k>=CLIP_TRACKS){s->hold=0;return 0;}
+        s->board_n=0;s->board_all=s->all;
+        for(k=0;k<CLIP_TRACKS;k++)
+            if(mask>>k&1u && !copy_add(s,k,a,b)){s->board_n=0;s->hold=0;return -1;}
+        if(which==CLIP_B_COPY){s->hold=0;return s->board_n!=0;}
+        for(k=0;k<CLIP_TRACKS && !full;k++)if(mask>>k&1u)full=!cut(s,k,a,b);
+        done=1;
+    }
+    if(full) {                                      /* as it was, on every track */
+        if(s->undo_n && s->undo[s->undo_n-1u].group==s->group)undo(s);
+        done=-1;
     }
     for(unsigned k=0;k<CLIP_TRACKS;k++)
         if(s->touched>>k&1u) {
@@ -773,7 +798,7 @@ B2 void clip_view_paint(void *surface,const struct tl_geo *g,struct clip_view *v
     box(surface,v->kx,v->ky,v->kw,v->kh,14u);
     if(!s || !cv_find(v)){text(surface,v->kx+100,v->ky+v->kh/2,"NO CLIP",2,9u);return;}
     float px=(float)g->width/(float)g->span;
-    int y=g->bottom+12,h=g->top-y-12;
+    int y=g->bottom+17,h=g->top-y-12;
     unsigned n=boxes_of(s,g,(int)SELECTED);
     uint8_t *a=ASSET(v->clip);
     int32_t st=GET(a,A_START),e=GET(a,A_END),len=loop_of(v->clip),ofs=GET(a,CLIP_ID_OFS);

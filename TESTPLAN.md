@@ -48,6 +48,7 @@ Rapportera som "steg 23, B-sidan punkt 3".
 | 40-layout | Samma två rader på båda sidorna, <-> under SEL, dubbeltryck på IN/OUT/START öppnar tidsrutan | nedan |
 | 41-b-klipp | B öppnar och stänger klippvyn, EDIT igen visar klipplistan | nedan |
 | 42-in-ut | Inget valt klipp: IN/OUT gäller för allt, <-> sätter dem på klippet vid markören, B öppnar det | nedan |
+| 43-all | En enda EDIT-sida, A ångrar, ALL: redigera alla spår samtidigt | nedan |
 
 ## Titta extra på
 
@@ -238,3 +239,15 @@ steg 29 även i det övre och täckte det som ritas ovanpå tagningarna.
    markören står kvar (den spolade bakåt till och med steg 41).
 7. Vrid markören förbi sista klippet: vyn växer i stora steg, inte varje gång.
    Inzoomat: markören rör sig över skärmen, vyn bläddrar vid kanten.
+
+## Steg 43 (EDIT är en sida; A byter inte sida längre)
+
+1. Går alla knappar på översta raden att träffa? Syns S som tänd när den är på?
+2. Tryck IN, OUT, S: tiden visas mitt i timelinen. Dubbeltryck: tidsrutan.
+3. < och > stannar vid markers, och vid S när den är på.
+4. ALL på, IN/OUT över flera spår, CUT: hålet blir på alla spår. A: allt tillbaka.
+5. ALL på, COPY, flytta markören, välj ett annat spår, PASTE: allt hamnar på sina egna spår.
+6. ALL på, SPLIT mitt i låten: alla spår delas. A: en ångring räcker.
+7. ALL av: bara det valda spåret, som förut.
+8. A i klippvyn ångrar, B går tillbaka.
+9. Markören nere till höger och taktsiffrorna går att läsa på avstånd.

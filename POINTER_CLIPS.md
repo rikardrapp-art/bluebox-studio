@@ -61,7 +61,7 @@ transporten stoppad.
   tagningsnummer (överst), pekarflagga och rätt start i filen. CUT + PASTE
   flyttar.
 - **UNDO** återställer tagningarna som den senaste ändringen rörde (namn och
-  fält), och tar bort de som den skapade. Upp till 256 ändrade tagningar
+  fält), och tar bort de som den skapade. Upp till 1024 ändrade tagningar (256 till och med steg 42)
   bakåt, bara i RAM: historiken och klippbordet töms när ett annat projekt
   laddas.
 - Efter varje ändring byggs spåren om, projektet markeras som ändrat och
@@ -393,3 +393,14 @@ den andra CUT inte tog förrän OUT flyttats. Orsaken är inte hittad.
 - **<->** (0x17d, CV_RANGE) sätter IN och OUT på klippets exakta kanter. CUT och
   COPY ger då hela klippet som en bit, med varven.
 - **<** och **>** i klippvyn flyttar markören till klippet (stillastående).
+
+## Steg 43: ALL
+
+- `clip_store.all` (knappen ALL): SPLIT, COPY, CUT och PASTE går över alla tolv
+  spår i samma grupp, så en UNDO tar tillbaka allt.
+- Varje bit i klippbordet minns sitt spår (`clip_piece.track`). `board_all`:
+  kopierat med ALL, då lägger PASTE bitarna på sina egna spår, annars på det valda.
+- Tar platsen slut mitt i (tagningar, klippbord, UNDO) återställs alla spår och
+  tidslinjen säger FULL. Tidigare kunde en sådan CUT bli halv.
+- Större gränser: 256 bitar, 1024 ändringar, 128 filnamn (cirka 80 KB SDRAM).
+- Test: `tests/test_clip.py`.

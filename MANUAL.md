@@ -531,56 +531,57 @@ word-sized bursts instead of byte by byte. The audio is bit-identical.
 ## EDIT: range, loop and markers
 
 ```
-  SNAP     IN            OUT
- [ BAR ][ 17:1 ][ <-> ][ 25:1 ]      both pages
- [START][  <   ][MARK ][  >   ]      both pages
- [    PUNCH    ][     LOOP    ]      page 1
- [SPLIT][COPY][CUT][PASTE][UNDO]     page 2 (A switches)
+ [ < ][ S ][ M ][ > ][ IN ][|-|][OUT]
+ [ BAR ][ ALL ]      [ PUNCH ][ LOOP ]
+ [ SPLIT ][ COPY ][  CUT  ][ PASTE  ]
 ```
+
+**A** is UNDO, **B** opens and closes the clip view.
 
 - **IN / OUT** (the stock Punch In / Out) is one range: PUNCH records only
   inside it, LOOP plays it over and over, COPY and CUT use it.
-- **START** plays from a point instead of the cursor: tap it to set it to the
-  play position (green flag on the timeline), tap it there again to turn it off. It shows the
-  position while it is on. While it is on, playing starts there again after
-  every stop, wherever the cursor was (as stock).
-- **Tap a time** (IN or OUT) to set it to where the play position
-  is, on the SNAP grid (playing or stopped). **Two quick taps** on IN, OUT or
-  START leave it as it was and open the stock box to type a time.
-- **<->** (between IN and OUT) puts IN and OUT on the exact edges of the take at
+- **S** (start) plays from a point instead of the cursor: tap it to set it to
+  the play position (green flag on the timeline), tap it there again to turn
+  it off. Lit while it is on; playing then starts there again after every
+  stop, wherever the cursor was (as stock).
+- **Tap IN, OUT or S** to set it to where the play position is, on the SNAP
+  grid (playing or stopped). The timeline shows the time for a moment. **Two
+  quick taps** leave it as it was and open the stock box, with the exact time.
+- **|-|** (between IN and OUT) puts IN and OUT on the exact edges of the take at
   the play position on the selected track; again: no range. CUT or COPY then
   take that take, with its laps. A tap on a take moves the cursor there: tap,
-  <->, CUT. To clear the same bars on another track, change track before CUT.
-- **Knobs**, both pages: **0** zooms the timeline (the whole song, then 64,
-  32, 16, 8, 4 bars, following the play position), **1** moves the cursor,
-  **2** selects the track (as on the mixer), **3** slides the whole IN–OUT
-  range, keeping its length (handy for moving a loop along the song). Turned
-  slowly, the cursor and the range move one SNAP step per click; turned
-  faster they move further across the screen, the same feel at every zoom
-  (zoomed in, a fast turn covers less time), always landing on the SNAP grid.
-- **SNAP** (both pages: Bar, 1/4, 1/8, 1/16, Off; tap to step) is the grid for
-  both pages, shown in the bottom right corner of the timeline. Off is exact (knobs step 1/64 note). Nothing is forced onto
+  |-|, CUT.
+- **Knobs**: **0** zooms the timeline (the whole song, then 64, 32, 16, 8, 4
+  bars, following the play position), **1** moves the cursor by SNAP steps
+  (more per click when turned fast), **2** selects the track (as on the
+  mixer), **3** hops the cursor between points: the start, IN, OUT, markers
+  and the edges of the takes on the selected track.
+- **SNAP** (the BAR button: Bar, 1/4, 1/8, 1/16, Off; tap to step) is the
+  grid for knobs, taps and markers. Off is exact (knobs step 1/64 note). Nothing is forced onto
   bars: a loop that is not whole bars drifts against gear on MIDI clock.
 - **PUNCH** turns punch recording on or off (both stock punch enables).
 - **LOOP** loops between IN and OUT, with or without PUNCH. With both, a
   recording started before IN starts at IN, one started inside the loop
   waits for the next lap; one lap is recorded, then it plays on.
-- **MARK** puts a marker on the nearest SNAP line (at least a beat) where you
-  are; on a marker, MARK removes it. Up to 8 per project, saved with it.
-- **<** / **>** jump to the previous / next marker (< before the first one
+- **M** puts a marker on the nearest SNAP line (at least a beat) where you
+  are; on a marker, M removes it. Up to 8 per project, saved with it.
+- **<** / **>** jump to the previous / next marker, or S while it is on (< before the first one
   goes to the start). Stopped, the cursor moves at once. Playing, the jump
   happens at the next bar line and keeps the place in the bar, so the beat
   runs on; < goes to the marker before the bar you are in.
-- **A** on EDIT switches between page 1 and page 2.
-- Page 2: **SPLIT** divides the clip heard at the cursor on the selected
-  track there; it sounds the same. SPLIT at both ends of a part, the cursor
-  on it, **<->** and CUT takes it away.
-- Page 2 also has **COPY**, **CUT**, **PASTE** and **UNDO** for the selected
-  track (choose it on the mixer; white lines on the timeline), stopped only:
-  COPY remembers what the track plays in IN–OUT, CUT removes IN–OUT and
-  keeps it for PASTE (CUT + PASTE moves), PASTE puts it at the cursor on top
-  of what is there, UNDO takes back the last edit (back to the project's
-  load). A recorded take is never changed: a cut turns it off (ACTIVE off)
+- **SPLIT** divides the clip heard at the cursor; it sounds the same. SPLIT at
+  both ends of a part, the cursor on it, **|-|** and CUT takes it away.
+- **COPY** remembers what plays in IN–OUT, **CUT** removes IN–OUT and keeps
+  it for PASTE (CUT + PASTE moves), **PASTE** puts it at the cursor on top of
+  what is there. They and SPLIT work stopped only, on the selected track
+  (choose it on the mixer or with knob 2).
+- **ALL** (lit): SPLIT, COPY, CUT and PASTE take every track at once. What was
+  copied with ALL goes back to the tracks it came from; what was copied
+  without it goes to the selected track. CUT leaves a gap; what comes after
+  stays where it is, and so do markers.
+- **A** takes back the last edit, on all the tracks it changed (back to the
+  project's load). FULL: there was no room for the edit, nothing is changed.
+- A recorded take is never changed: a cut turns it off (ACTIVE off)
   and clips take its place (a cut in the middle gives two clips, a cut over
   the whole take only turns it off); turning it on again brings back what
   was cut. A paste is a new clip. A clip plays part of a file another take uses, so nothing
@@ -594,10 +595,10 @@ word-sized bursts instead of byte by byte. The audio is bit-identical.
   START (upper left), REPEAT (lower left), END (upper right), ZOOM (lower
   right). **SET** changes them to MOVE, LAP (the length that repeats), SOUND
   (where in the recording it starts) and ZOOM. Steps follow **SNAP**; **<**
-  and **>** go to the take before and after, and take the cursor along; one **UNDO** per turn of a knob.
+  and **>** go to the take before and after, and take the cursor along; **A** takes back one turn of a knob.
   Stopped only. A take made longer over the next one lies on top; the other
   comes back when it is made shorter. The recording itself is never changed.
-  **B** (or A) goes back.
+  **B** goes back.
 - **EDIT again (Edit Configuration)** lists the takes per track: where each plays and
   its laps first (`9:1-13:1 x4`), then its file. What is heard now is green;
   stopped, that is what is at the cursor. What does not play is grey.

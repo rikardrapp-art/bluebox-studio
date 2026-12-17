@@ -13,6 +13,25 @@
 > går tillbaka; SEL två gånger gör det inte längre. Klipplistan nås med EDIT en gång till, som i stock.
 > Steg 42: inget klipp väljs längre. <-> står ensam mellan IN och OUT, rad 2 är
 > START, <, MARK, > i samma kolumner som rad 1. B gäller klippet vid markören.
+> Steg 43: **en enda sida**, A är UNDO och ALL finns. Det som står om två
+> sidor, SEL, tiderna på knapparna och SNAP i tidslinjens hörn nedan är historia.
+
+## Steg 43: en sida (2026-12-17)
+
+```
+ [ < ][ S ][ M ][ > ][ IN ][|-|][OUT]   platser i låten
+ [ BAR ][ ALL ][ RIPL ][PUNCH ][LOOP]   det som är på (RIPL: tomt till steg 45)
+ [ SPLIT ][ COPY ][  CUT  ][ PASTE  ]   redigera
+```
+
+- PUNCH och LOOP står rakt under IN, |-| och OUT. S = START, M = MARK; < och >
+  stannar även vid S när den är på.
+- IN, OUT och S visar inga tider: tidslinjen visar tiden en stund vid tryck
+  (`TL_MSG_TIME`), två snabba tryck öppnar stockens tidsruta.
+- Stockens rubriker, deras botten (+0x8c) och Enable är urkopplade. Tidslinjen
+  tar 8 px av deras rad och har 13 px linjal med dubbelt så stora taktsiffror och räknare.
+- **A** är UNDO (även i klippvyn), **B** klippvyn. Gör om (håll A) kommer i steg 44.
+- Klippvyns knappar: <, SNAP, SET, >. ALL: knapp 0x185, se `POINTER_CLIPS.md`.
 
 Spårningen står i `EDIT_SPARNING.md`, markers i `MARKERS.md`, loopen i
 `LOOP.md`.
@@ -99,9 +118,8 @@ DUP, SORT, FADE, Clean up. Först spåras B-sidan.
   `LOOP_LINE->spare[0]` och visar vyn igen (UI-händelse 0xce). PLAY FROM-värdet
   och dess Enable, PUNCH och LOOP kopplas ur vyn på sida 2, SNAP och
   edit-knapparna på sida 1. Stockens två punch-Enable är alltid urkopplade.
-- Test: `tests/test_edit_page.py` (57 kontroller), förhandsbilder
-  `tests/edit-page-preview.png` och `edit-page2-preview.png` (ignoreras av
-  git). Rubrikerna (6 px) ritas inte av testriggen.
+- Test: `tests/test_edit_page.py` (57 kontroller), förhandsbild
+  `tests/edit-page-preview.png` (ignoreras av git). Rubrikerna (6 px) ritas inte av testriggen.
 
 ## Teststeg på maskinen (`~/bluebox/steg/10-edit-knobs`)
 
