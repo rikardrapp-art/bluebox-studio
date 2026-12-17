@@ -322,11 +322,12 @@ static int copy(struct clip_store *s,unsigned t,int32_t a,int32_t b) {
 }
 /* CUT: takes of track t lose a..b; a recorded take goes inactive and its
  * clip is cut (to_clip). A clip across it splits in two, a clip inside goes. A part after b keeps its place in the file (and its laps:
- * a part lap first, then the rest looping). 0: no room, the caller takes it back. */
-static int cut(struct clip_store *s,unsigned t,int32_t a,int32_t b) {
+ * a part lap first, then the rest looping). 0: no room, the caller takes it back.
+ * under: only takes with a lower number (what a take covers). */
+static int cut_under(struct clip_store *s,unsigned t,int32_t a,int32_t b,int32_t under) {
     for(unsigned i=0;i<ASSETS;i++) {
         int32_t st,e;
-        if(!take(i,t,&st,&e) || e<=a || st>=b)continue;
+        if(!take(i,t,&st,&e) || e<=a || st>=b || (GET(ASSET(i),A_TAKE)&0xfffff)>=under)continue;
         if(!pointer(i)) {
             if(st>=a && e<=b) {                      /* all of it: the take goes inactive */
                 if(!remember(s,i,0))return 0;
@@ -359,6 +360,7 @@ static int cut(struct clip_store *s,unsigned t,int32_t a,int32_t b) {
     }
     return 1;
 }
+static int cut(struct clip_store *s,unsigned t,int32_t a,int32_t b) {return cut_under(s,t,a,b,0x100000);}
 /* SPLIT: the take heard at p becomes two there (the part after it as in
  * CUT), so they sound as before. 0: nothing is heard there, or p is already
  * an edge; -1: no room. */
@@ -492,8 +494,9 @@ int clip_button(unsigned which,struct clip_copy *unused) {
  * Stock drew up to 64 boxes, each a fill with a frame in the upper screen
  * layer, so the frames of takes under others showed through. Here the
  * oldest is drawn first and a newer one covers what it covers in the sound.
- * A black line at each lap (every k-th when closer than 3 px). Grey while
- * the track is muted. */
+ * Every other lap is darker, with a black line between (every k-th lap when
+ * closer than 4 px). The take just left in the clip view is cyan a moment.
+ * Grey while the track is muted. */
 #define FILL ((void (*)(const int *,unsigned,void *))0x0813647fu)
 B2 static void box(void *surface,int x,int y,int w,int h,unsigned color) {
     int r[4]={x,y,w,h};
@@ -517,23 +520,34 @@ B2 static unsigned boxes_of(struct clip_store *s,const struct tl_geo *g,int only
     }
     return n;
 }
+static struct clip_view *the_view(void) {
+    uint32_t b=LOOP_LINE->ui_button;
+    return b ? &((struct edit_state *)(b+EDIT_BUTTONS*EDIT_BUTTON_BYTES))->cv : 0;
+}
 B2 void clip_paint(void *surface,const struct tl_geo *g,uint32_t muted) {
     struct clip_store *s=store();
     if(!s)return;
     float px=(float)g->width/(float)g->span;
     unsigned n=boxes_of(s,g,-1);
+    struct clip_view *v=the_view();
     for(unsigned k=0;k<n;k++) {
         const struct clip_box *b=&s->boxes[k];
         uint8_t *a=ASSET(b->i);
         int32_t st=GET(a,A_START),e=GET(a,A_END),len=loop_of(b->i);
-        int y=g->top-(b->t+1)*(g->row_h+2),w=b->b-b->a,mute=(int)(muted>>b->t&1u);
+        int y=g->top-(b->t+1)*(g->row_h+2),w=b->b-b->a,mute=(int)(muted>>b->t&1u),me=v && v->glow && v->clip==b->i;
         int l=st>=g->start,q=e<=g->start+g->span;    /* an end off the screen has no edge */
-        box(surface,b->a,y,w<1 ? 1 : w,g->row_h,mute ? 9u : 4u);
-        box(surface,b->a+l,y+1,w-l-q,g->row_h-2,mute ? 16u : 1u);
+        box(surface,b->a,y,w<1 ? 1 : w,g->row_h,me ? 5u : mute ? 9u : 4u);
+        box(surface,b->a+l,y+1,w-l-q,g->row_h-2,me ? 26u : mute ? 16u : 1u);
         if(!len || e-st<=len)continue;
-        int32_t step=((int32_t)(3.0f/((float)len*px))+1)*len;
-        for(int32_t p=st+step;p<e;p+=step)
-            if(p>g->start && p<g->start+g->span)box(surface,g->x0+(int)((float)(p-g->start)*px),y,1,g->row_h,14u);
+        int32_t step=((int32_t)(4.0f/((float)len*px))+1)*len,last=g->start+g->span;
+        int dark=1;
+        for(int32_t p=st+step;p<e && p<last;p+=step,dark^=1) {
+            int32_t to=p+step<e ? p+step : e;
+            if(to<=g->start)continue;
+            int xa=p<=g->start ? g->x0 : g->x0+(int)((float)(p-g->start)*px),xb=to>=last ? g->x0+g->width : g->x0+(int)((float)(to-g->start)*px);
+            if(dark)box(surface,xa,y+1,xb-xa-(to==e && q),g->row_h-2,25u);
+            if(p>g->start)box(surface,xa,y,1,g->row_h,14u);
+        }
     }
 }
 
@@ -561,7 +575,9 @@ static char *put_number(char *p,unsigned v) {
  *          REPEAT| ZOOM            LAP  | ZOOM
  * Stopped only. A recorded take is not changed: its clip is (to_clip). One
  * UNDO per turn of a knob. A take that grows over a newer one goes on top of
- * it; the other is whole under it and comes back when this one shrinks. */
+ * it; the other is whole under it and comes back when this one shrinks. When
+ * the take is left (CV_CLOSE, CV_NEXT) what it has newly covered is cut away
+ * (settle), in the last turn's UNDO. */
 #define CV_BAR 3840
 #define CV_BEAT 960
 #define CV_ZOOMS 6u
@@ -706,6 +722,7 @@ B2 static int cv_edit(struct clip_view *v,unsigned what,int32_t d) {
         v->clip=i;
     } else if(fresh && !remember(s,i,0))return 0;
     v->knob=what;v->time=now;v->group=s->group;
+    if(!v->changed){v->changed=1;v->was_a=st0;v->was_b=e0;}
     fields(i,st,e,ofs,(int32_t)CLIP_POINTER|len);
     lift(s,t,i,st0,e0);
     uint16_t tr=(uint16_t)t;
@@ -715,6 +732,57 @@ B2 static int cv_edit(struct clip_view *v,unsigned what,int32_t d) {
     if(what!=E_REPEAT)v->end=what==E_END;
     cv_fit(v,0);
     return 1;
+}
+/* What the take shown has grown over since it was opened: cut away under it,
+ * so that nothing lies hidden there. What it lay on before stays. */
+B2 static void settle(struct clip_view *v) {
+    struct clip_store *s=store();
+    if(!s || !v->changed || PLAYING || RECORDING)return;
+    v->changed=0;
+    uint32_t t=SELECTED;
+    int32_t a,b,no=GET(ASSET(v->clip),A_TAKE)&0xfffff;
+    if(!take(v->clip,t,&a,&b))return;
+    s->touched=0;s->hold=1;
+    if(v->group!=s->group)s->group++;
+    int32_t m=b<v->was_a ? b : v->was_a;
+    if(a<m)cut_under(s,t,a,m,no);
+    m=a>v->was_b ? a : v->was_b;
+    if(m<b)cut_under(s,t,m,b,no);
+    s->hold=0;
+    if(!s->touched)return;
+    uint16_t tr=(uint16_t)t;
+    TRACK_BUILD(SESSION,&tr);
+    SESSION[0x73a1]=1;
+    v->save=MS_NOW|1u;
+}
+/* The cursor to p, stopped. */
+B2 static void cursor_to(int32_t p) {
+    if(PLAYING || RECORDING)return;
+    struct transport t;
+    uint8_t *c=(uint8_t *)&t;
+    for(unsigned k=0;k<sizeof t;k++)c[k]=0;
+    T_READ(SESSION,&t);
+    t.cursor=p<0 ? 0 : p;
+    T_WRITE(SESSION,&t);
+}
+/* The next place after p (dir > 0) or the last before it where what is heard
+ * on the selected track changes: an edge that shows, or a lap. -1: none. */
+B2 int32_t clip_edge(int32_t p,int dir) {
+    unsigned t=SELECTED;
+    int32_t u,best=-1,no=-1;
+    if(t>=CLIP_TRACKS)return -1;
+    if(dir>0){heard_at(0,t,p,&u);return u<0x3fffffff ? u : -1;}
+    int i=heard_at(0,t,--p,&u);
+    if(i>=0) {
+        int32_t st=GET(ASSET(i),A_START),len=loop_of((unsigned)i);
+        best=len ? p-(p-st)%len : st;
+        no=GET(ASSET(i),A_TAKE)&0xfffff;
+    }
+    for(unsigned k=0;k<ASSETS;k++) {
+        int32_t st,e;
+        if(take(k,t,&st,&e) && e<=p && e>best && (GET(ASSET(k),A_TAKE)&0xfffff)>no)best=e;
+    }
+    return best;
 }
 /* <->: IN and OUT on the exact edges of take i; there already: no range. */
 B2 static int range_button(unsigned i) {
@@ -731,7 +799,8 @@ B2 static int range_button(unsigned i) {
 }
 /* At tick d on the selected track, OPEN: the take heard; RANGE: above, with
  * it. NEXT: the take before or after the one shown, and the cursor to it
- * (stopped); FIT: after UNDO or a new range; KNOB+k: d steps. 1: shown or
+ * (stopped); FIT: after UNDO or a new range; CLOSE: the
+ * view is left, the cursor goes to the take unless it is in it; KNOB+k: d steps. 1: shown or
  * changed, 0: no take or no change, -1: stop first. */
 B2 int clip_view_op(struct clip_view *v,unsigned op,int32_t d) {
     int32_t a,b;
@@ -741,12 +810,22 @@ B2 int clip_view_op(struct clip_view *v,unsigned op,int32_t d) {
         if(i<0)return 0;
         if(op==CV_RANGE)return range_button((unsigned)i);
         v->clip=(uint32_t)i;
-        v->set=v->zoom=v->end=0;v->knob=99;
+        v->set=v->zoom=v->end=v->changed=v->glow=0;v->knob=99;
         cv_fit(v,1);
         return 1;
     }
     if(!cv_find(v))return 0;
+    if(op==CV_FIT)v->changed=0;                  /* UNDO: what it was over stays */
+    if(op==CV_CLOSE) {
+        settle(v);
+        a=GET(ASSET(v->clip),A_START);b=GET(ASSET(v->clip),A_END);
+        const int64_t c=*(const int64_t *)(SESSION+0x73e0u);
+        if(c<a || c>=b)cursor_to(a);
+        v->glow=MS_NOW|1u;
+        return 1;
+    }
     if(op==CV_NEXT) {
+        settle(v);
         int best=-1;int32_t bs=0,s0=GET(ASSET(v->clip),A_START);
         for(unsigned i=0;i<ASSETS;i++) {
             if(i==v->clip || !take(i,SELECTED,&a,&b))continue;
@@ -757,14 +836,7 @@ B2 int clip_view_op(struct clip_view *v,unsigned op,int32_t d) {
         }
         if(best<0)return 0;
         v->clip=(uint32_t)best;v->zoom=0;v->knob=99;
-        if(!PLAYING && !RECORDING) {             /* B and <-> mean this one then */
-            struct transport t;
-            uint8_t *p=(uint8_t *)&t;
-            for(unsigned k=0;k<sizeof t;k++)p[k]=0;
-            T_READ(SESSION,&t);
-            t.cursor=bs<0 ? 0 : bs;
-            T_WRITE(SESSION,&t);
-        }
+        cursor_to(bs);                           /* B and <-> mean this one then */
     }
     if(op>=CV_KNOB) {
         unsigned what=cv_map[v->set&1u][(op-CV_KNOB)&3u];
@@ -811,7 +883,7 @@ B2 void clip_view_paint(void *surface,const struct tl_geo *g,struct clip_view *v
         /* laps, also where another take lies over it: drawn again below */
         if(len && (float)len*px>=3.0f)
             for(int32_t p=st+len;p<e;p+=len)
-                if(p>g->start && p<g->start+g->span)box(surface,g->x0+(int)((float)(p-g->start)*px),y,1,h,5u);
+                if(p>g->start && p<g->start+g->span)box(surface,g->x0+(int)((float)(p-g->start)*px),y,(float)len*px>=8.0f ? 2 : 1,h,15u);
     }
     /* its outline, over what covers it; the ends as thick lines */
     {
@@ -957,7 +1029,7 @@ void clip_tick(void) {
     if(!b)return;
     struct edit_state *es=(struct edit_state *)(b+EDIT_BUTTONS*EDIT_BUTTON_BYTES);
     struct clip_store *s=es->store;
-    if(s && s->magic==CLIP_MAGIC && es->cv.save && MS_NOW-es->cv.save>CV_SAVE_MS && !PLAYING && !RECORDING) {
+    if(s && s->magic==CLIP_MAGIC && es->cv.save && (int32_t)(MS_NOW-es->cv.save)>(int32_t)CV_SAVE_MS && !PLAYING && !RECORDING) {
         es->cv.save=0;                           /* the clip view: its knob rests */
         ASSETS_SAVE(SESSION);
     }

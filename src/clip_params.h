@@ -66,8 +66,11 @@ enum {CLIP_B_COPY,CLIP_B_CUT,CLIP_B_PASTE,CLIP_B_UNDO,CLIP_B_SPLIT,CLIP_B_COUNT}
  * waits (ms, 0: none), the page under it, the last tap on the timeline and
  * the area of the knobs on the screen. */
 struct clip_view {uint32_t clip;int32_t pos;uint32_t set,zoom;int32_t start,span;uint32_t end;
-    uint32_t knob,time,group,save,unused,tap;int32_t tap_x,tap_y,kx,ky,kw,kh;};
-enum {CV_OPEN,CV_NEXT,CV_FIT,CV_RANGE,CV_KNOB};          /* clip_view_op; CV_KNOB + the knob */
+    uint32_t knob,time,group,save,back,tap;int32_t tap_x,tap_y,kx,ky,kw,kh;
+    /* changed since it was opened: it was at was_a..was_b then; glow: left at (ms), the take shines a moment */
+    uint32_t changed;int32_t was_a,was_b;uint32_t glow;};
+#define CV_GLOW_MS 3000u
+enum {CV_OPEN,CV_NEXT,CV_FIT,CV_RANGE,CV_CLOSE,CV_KNOB};          /* clip_view_op; CV_KNOB + the knob */
 typedef int (*clip_text)(void *surface,int x,int y,const char *t,int z,unsigned color);
 /* zoom: timeline level (0 = the whole song, as stock); turn_*: knob
  * acceleration (last event in ms, direction, speed in raw units per ms). */

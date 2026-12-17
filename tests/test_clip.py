@@ -181,7 +181,8 @@ for what,tr in ((CUT,(0,2*BAR,5*BAR)),(SPLIT,(5*BAR,0,0)),(PASTE,(30*BAR,0,0))):
 # the clip view's knobs (clip_view_op)
 u=machine_with(patched);u.mem_write(0x24010000,b'\x08');call(u,0x81202b8,APP+0xe48,0x24010000);u.mem_write(0x24010000,b'\x06')
 V=HEAP[0];HEAP[0]+=256;u.mem_write(V,bytes(256));NOW=0x3001eb3c;w32(u,NOW,10000)
-OPEN,NEXT,FIT,RANGE,KNOB=range(5)
+OPEN,NEXT,FIT,RANGE,CLOSE,KNOB=range(6)
+stub(u,0x8125440,lambda q:q.mem_write(APP+0x73e0,bytes(q.mem_read(q.reg_read(UC_ARM_REG_R1),35))))
 def op(o,d=0,ms=100):w32(u,NOW,u32(u,NOW)+ms);r=call(u,L['clip_view_op'],V,o,d&0xffffffff);return r-(1<<32) if r>>31 else r
 def kn(k,d=1,ms=100):return op(KNOB+k,d,ms)
 def at_set(n):w32(u,V+8,n)
@@ -212,6 +213,33 @@ take(u,0,0,0,8*BAR,1,'R1.WAV',loop=PTR|4*BAR);take(u,1,0,2*BAR,3*BAR,5,'R2.WAV',
 op(OPEN,BAR);kn(1,1,3000);o=sorted(takes(u,0),key=lambda x:x[6])
 check([x[0] for x in o]==['R3.WAV','R1.WAV','R2.WAV'] and o[1][1:3]==(0,12),'a longer clip goes over its neighbour, what lay on it stays there: '+str(o))
 check(press(u,UNDO)==1 and [(x[0],x[2],x[6]) for x in sorted(takes(u,0),key=lambda x:x[6])]==[('R1.WAV',8,1),('R2.WAV',3,5),('R3.WAV',12,6)],'one UNDO puts all of it back')
+# out of the view: what the clip has grown over goes, and only that
+def empty():
+ for i in range(SLOTS):
+  if name(u,i):call(u,0x81202b8,APP+0xef8+i*20,0x24010000);nb=HEAP[0];HEAP[0]+=256;u.mem_write(nb,bytes(256));w32(u,APP+0xef8+i*20+16,nb)
+brief=lambda t=0:[(x[0],x[1],x[2],x[3]) for x in takes(u,t)]
+empty();take(u,0,0,0,4*BAR,5,'R1.WAV',loop=PTR|4*BAR);take(u,1,0,6*BAR,10*BAR,2,'R2.WAV');take(u,2,0,10*BAR,12*BAR,3,'R3.WAV',loop=PTR);take(u,3,0,0,2*BAR,1,'R0.WAV');transport(u,BAR,0,0)
+was=takes(u,0);op(OPEN,BAR);kn(1,1,3000);check(('R2.WAV',6,10,0) in brief(),'still in the view: what it covers is whole under it')
+n=u.saves;check(op(CLOSE)==1 and brief()==[('R0.WAV',0,2,0),('R1.WAV',0,8,0),('R2.WAV',8,10,2),('R3.WAV',10,12,0)] and u.saves==n,'CLOSE: the recording under it starts after it now; what it lay on when it was opened stays: '+str(brief()))
+check(build(u,0)==[(0,4,0),(4,8,0),(8,10,2),(10,12,0)],'the sound as before the close')
+check(press(u,UNDO)==1 and takes(u,0)==was,'one UNDO: REPEAT and what it took away: '+str(brief()))
+op(OPEN,BAR);kn(1,2,3000);op(CLOSE);check(brief()==[('R0.WAV',0,2,0),('R1.WAV',0,12,0)],'clips all under it go')
+press(u,UNDO);check(takes(u,0)==was,'and come back with UNDO')
+op(OPEN,BAR);kn(1,2,3000);kn(1,-2);op(CLOSE);check([x[:4] for x in takes(u,0)]==[x[:4] for x in was],'rolled back in the view: nothing is lost')
+op(OPEN,BAR);op(CLOSE);check([x[:4] for x in takes(u,0)]==[x[:4] for x in was],'only looked at: nothing changes');press(u,UNDO)
+op(OPEN,BAR);kn(1,1,3000);op(NEXT,1);check(('R2.WAV',8,10,2) in brief(),'> to the next clip: the same as leaving')
+# the hop knob's points: what shows
+empty();take(u,0,0,0,8*BAR,1,'R1.WAV');take(u,1,0,2*BAR,10*BAR,4,'R2.WAV',loop=PTR|2*BAR);take(u,2,0,3*BAR,5*BAR,2,'R3.WAV');take(u,3,0,14*BAR,15*BAR,3,'R4.WAV')
+def walk(p,d):
+ out=[]
+ while len(out)<20:
+  p=call(u,L['clip_edge'],p,d&0xffffffff)
+  if p>>31:break
+  out.append(p/BAR)
+ return out
+check(walk(0,1)==[2,4,6,8,10,14,15],'hop forward: edges that show and each lap, none of the clips under (3, 5): '+str(walk(0,1)))
+check(walk(16*BAR,-1)==[15,14,10,8,6,4,2,0],'and back the same: '+str(walk(16*BAR,-1)))
+empty()
 # count-in
 take(u,3,1,0,4*BAR,9,'R4.WAV');call(u,0x8120264,APP+0xef8+3*20,0x166,-BAR&0xffffffff);select(u,1)
 check(op(OPEN,0)==1 and kn(0,-1,3000)==0 and kn(0,1)==1 and cur()==(0,4,1,0),'a recording with a count-in: START goes to 1:1, what was before it is cut: '+str(cur()))
@@ -222,7 +250,6 @@ check((a-n,u.saves-n)==(0,1),'assets.xml is saved once, when the knob has rested
 for i in range(SLOTS):
  if name(u,i):call(u,0x81202b8,APP+0xef8+i*20,0x24010000);nb=HEAP[0];HEAP[0]+=256;u.mem_write(nb,bytes(256));w32(u,APP+0xef8+i*20+16,nb)
 take(u,0,0,0,8*BAR,1,'R1.WAV');take(u,1,0,2*BAR,6*BAR,2,'R2.WAV',ofs=BAR,loop=PTR|2*BAR);select(u,0);transport(u,10*BAR,0,8*BAR)
-stub(u,0x8125440,lambda q:q.mem_write(APP+0x73e0,bytes(q.mem_read(q.reg_read(UC_ARM_REG_R1),35))))
 rng=lambda:struct.unpack('<qq',u.mem_read(APP+0x73f0,16))
 check(op(RANGE,3*BAR)==1 and rng()==(2*BAR,6*BAR),'<->: the edges of the clip heard')
 check(press(u,COPY)==1 and press(u,PASTE)==1 and [x[:5] for x in takes(u,0)]==[('R1.WAV',0,8,0,0),('R2.WAV',2,6,1,2),('R2.WAV',10,14,1,2)],'COPY: one clip with its laps; PASTE puts it at the cursor: '+str(takes(u,0)))

@@ -49,6 +49,7 @@ Rapportera som "steg 23, B-sidan punkt 3".
 | 41-b-klipp | B öppnar och stänger klippvyn, EDIT igen visar klipplistan | nedan |
 | 42-in-ut | Inget valt klipp: IN/OUT gäller för allt, <-> sätter dem på klippet vid markören, B öppnar det | nedan |
 | 43-all | En enda EDIT-sida, A ångrar, ALL: redigera alla spår samtidigt | nedan |
+| 44-tva-sidor | Inspelning och redigering var för sig, högre och renare timeline, hopp och klippvyn rättade | nedan |
 
 ## Titta extra på
 
@@ -251,3 +252,14 @@ steg 29 även i det övre och täckte det som ritas ovanpå tagningarna.
 7. ALL av: bara det valda spåret, som förut.
 8. A i klippvyn ångrar, B går tillbaka.
 9. Markören nere till höger och taktsiffrorna går att läsa på avstånd.
+
+## Steg 44 (ersätter knapplayouten i 43; A byter sida igen)
+
+1. A byter mellan inspelning och redigering. Går knapparna lätt att träffa?
+2. LOOP, PUNCH och båda: bara IN/OUT-strecken byter färg.
+3. Markers och S: bara flaggor i toppen. S på en marker: flaggan under.
+4. REPEAT på ett klipp: vartannat varv mörkare. Ratten nere till höger stannar vid varje varv.
+5. Klippvyn: REPEAT över nästa klipp och tillbaka igen: det kommer tillbaka.
+6. REPEAT över nästa klipp, B: det täckta är borta. UNDO: tillbaka.
+7. B ut ur klippvyn: klippet lyser cyan i 3 sekunder.
+8. Markören står still under ett vilande finger.

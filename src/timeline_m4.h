@@ -11,8 +11,6 @@
  * Drawn under the takes (edit_timeline_under, where the stock draw goes on to
  * its children, 0x0812f914), in place of the stock grid, which always had
  * 10-20 px between its lines and so looked the same at every zoom:
- * - the IN-OUT range as a filled area (dark cyan while LOOP is on, dark red
- *   while PUNCH is on, else grey);
  * - the grid: lines at numbered bars (the number in a ruler under the rows),
  *   dim beats when zoomed in, ticks for the bars between when zoomed out;
  * - the selected track: its box at the left is wide and white; the boxes of
@@ -21,7 +19,7 @@
  * Drawn after the stock picture (draw slot 1, 0x0814b950):
  * - the IN-OUT range: a 3 px band along the top and 2 px lines at IN and OUT,
  *   cyan while LOOP is on, red while PUNCH is on, light grey otherwise;
- * - START while it is on: a green line with a flag at the foot;
+ * - START while it is on: a green flag at the top, under a marker's there;
  * - for a moment after a zoom, its width in bars;
  * - markers: a yellow line with a flag at the top with the marker's number
  *   (1..8 from left to right);
@@ -55,9 +53,6 @@
 #define C_DIM 25u         /* 2b2b2b */
 #define C_LINE 1u         /* 56565a, the stock grid */
 #define C_GREEN 11u       /* 22bb22 */
-#define C_RANGE 16u       /* 444444 */
-#define C_RANGE_LOOP 26u  /* 046b7a */
-#define C_RANGE_PUNCH 21u /* bb2222 */
 #define C_BLACK 14u
 /* 3x5 font: five rows of three bits, bit 2 = left */
 static const char tl_chars[]="0123456789:/ABCDEFGHILNOPRSTUYMVXZ";
@@ -154,7 +149,7 @@ TL_SEC static void tl_rows_fit(uint8_t *tl) {
     int n=*(const int *)(tl+TL_ROWS),h=((const int *)(tl+4))[3];
     if(n<1 || h<40)return;
     h=(h-1-TL_RULER)/n-2;
-    *(int *)(tl+TL_ROW_H)=h<3 ? 3 : h>12 ? 12 : h;
+    *(int *)(tl+TL_ROW_H)=h<3 ? 3 : h>16 ? 16 : h;
 }
 /* The whole song (zoom 0): to the end of the last take that plays, up to a
  * whole 4 bars, at least 8 (stock: at least 30). With the cursor after that
@@ -276,16 +271,10 @@ TL_SEC void edit_timeline_under(uint8_t *tl,uint8_t *ctx) {
     struct tl_geo g;
     if(ctx[0] && tl_geo(tl,&g)) {
         void *surface=*(void **)(ctx+4);
-        int h=g.top-g.bottom+1,a,b,sel=TL_SELECTED;
+        int h=g.top-g.bottom+1,sel=TL_SELECTED;
         int low=g.bottom+TL_RULER;               /* the rows are over the ruler */
         tl_rect(surface,g.x0-10,g.bottom,g.width+15,h,C_BLACK);
         struct clip_view *v=tl_clip();
-        if(!v && tl_range(&g,&a,&b)) {
-            int loop=tl_loop_on(),punch=tl_punch_on();
-            if(loop || !punch)tl_rect(surface,a,low,b-a+1,h-TL_RULER,loop ? C_RANGE_LOOP : C_RANGE);
-            /* PUNCH: dark red lines, every other; with LOOP thicker ones on the cyan */
-            if(punch)for(int y=low;y<=g.top;y+=2+2*loop)tl_rect(surface,a,y,b-a+1,1+loop,C_RANGE_PUNCH);
-        }
         /* lines at the numbered bars, 1 or every 4, 8 ..., at least 15 px
          * apart; dim beats when there is room; the other bars as ticks */
         float bar=(float)MK_BAR*(float)g.width/(float)g.span;
@@ -367,6 +356,7 @@ TL_SEC void edit_timeline_draw(uint8_t *tl,uint8_t *ctx) {
     tl_follow(tl);
     struct edit_state *st=state();
     if(!st){TL_DRAW(tl,ctx);return;}
+    if(st->cv.glow && (int32_t)(TL_NOW-st->cv.glow)>(int32_t)CV_GLOW_MS){st->cv.glow=0;tl_redraw(tl);}
     if(st->label && (int32_t)(TL_NOW-st->label)>=0){st->label=0;tl_redraw(tl);}
     /* stopped: the cursor position is written out, drawn again when it moves */
     int32_t at=MK_SESSION[0x7408] ? -1 : tl_clamp(markers_position());
@@ -389,7 +379,11 @@ TL_SEC void edit_timeline_draw(uint8_t *tl,uint8_t *ctx) {
         int loop=tl_loop_on(),punch=tl_punch_on();
         unsigned c=loop ? C_CYAN : punch ? C_RED : C_LIGHT;
         tl_rect(surface,a,g.top-2,b-a+1,3,c);
-        if(loop && punch)tl_rect(surface,a,g.top-5,b-a+1,3,C_RED);
+        if(loop && punch) {                      /* both: red inside the cyan */
+            tl_rect(surface,a,g.top-5,b-a+1,3,C_RED);
+            if(in>=g.start)tl_rect(surface,a+2,g.bottom,2,h,C_RED);
+            if(tl_x(&g,out)>=0)tl_rect(surface,b-3,g.bottom,2,h,C_RED);
+        }
         if(in>=g.start)tl_rect(surface,a,g.bottom,2,h,c);
         if(tl_x(&g,out)>=0)tl_rect(surface,b-1,g.bottom,2,h,c);
     } else {
@@ -421,17 +415,9 @@ TL_SEC void edit_timeline_draw(uint8_t *tl,uint8_t *ctx) {
         for(int i=0;i<g.rows && i<12;i++)
             if(tl[TL_ARM+i])tl_rect(surface,xa,tl_row_y(&g,i),xb-xa+1,g.row_h,C_RED);
     }
-    /* START (the stock play from) while it is on: a green flag at the foot */
-    if(!clip && MK_SESSION[0x7400]) {
-        int x=tl_x(&g,*(const int64_t *)(MK_SESSION+0x73e8u));
-        if(x>=0) {
-            tl_rect(surface,x,g.bottom+TL_RULER,1,h-TL_RULER,C_GREEN);
-            tl_rect(surface,x,g.bottom+TL_RULER,7,9,C_GREEN);
-            tl_text(surface,x+2,g.bottom+TL_RULER+2,"S",1,C_BLACK);
-        }
-    }
-    /* markers, over all the rest: numbered from left to right */
+    /* markers, over all the rest: flags at the top, numbered from left to right */
     int32_t beats[MARKERS_MAX];
+    int sx=!clip && MK_SESSION[0x7400] ? tl_x(&g,*(const int64_t *)(MK_SESSION+0x73e8u)) : -1,sy=g.top-8;
     markers_read(beats);
     for(unsigned i=0;i<MARKERS_MAX;i++) {
         if(beats[i]<0)continue;
@@ -440,10 +426,17 @@ TL_SEC void edit_timeline_draw(uint8_t *tl,uint8_t *ctx) {
             if(beats[k]>=0 && (beats[k]<beats[i] || (beats[k]==beats[i] && k<i)))n++;
         int x=tl_x(&g,(int64_t)beats[i]*MARKERS_BEAT);
         if(x<0)continue;
-        tl_rect(surface,x,g.bottom,1,h,C_YELLOW);
+        if(x>sx-8 && x<sx+8)sy=g.top-18;
+        tl_rect(surface,x,g.top-11,1,3,C_YELLOW);
         tl_rect(surface,x,g.top-8,7,9,C_YELLOW);           /* flag: 7 x 9 */
         char t[2]={(char)('1'+n),0};
         tl_text(surface,x+2,g.top-6,t,1,C_BLACK);
+    }
+    /* START (the stock play from) while it is on: a green flag, under a marker's */
+    if(sx>=0) {
+        tl_rect(surface,sx,sy-3,1,3,C_GREEN);
+        tl_rect(surface,sx,sy,7,9,C_GREEN);
+        tl_text(surface,sx+2,sy+2,"S",1,C_BLACK);
     }
     if(st->label)tl_label_draw(&g,surface,st->message);
 }

@@ -404,3 +404,14 @@ den andra CUT inte tog förrän OUT flyttats. Orsaken är inte hittad.
   tidslinjen säger FULL. Tidigare kunde en sådan CUT bli halv.
 - Större gränser: 256 bitar, 1024 ändringar, 128 filnamn (cirka 80 KB SDRAM).
 - Test: `tests/test_clip.py`.
+
+## Steg 44: inget gömt under ett klipp
+
+- I klippvyn ligger det som klippet växer över kvar helt (som förut). När vyn
+  lämnas (CV_CLOSE) eller ett annat klipp visas (CV_NEXT) tar `settle` bort det
+  nytäckta: tagningar med lägre nummer förkortas, delas eller tas bort. En
+  inspelad tagning stängs bara av. Det som klippet låg på redan när det öppnades rörs inte.
+- Det hör till den sista vridningens UNDO. Efter UNDO i vyn tas inget bort
+  förrän något ändrats igen.
+- Klippet man lämnat är cyan i 3 s (`glow`), och markören flyttas till det om
+  den stod någon annanstans.

@@ -531,31 +531,37 @@ word-sized bursts instead of byte by byte. The audio is bit-identical.
 ## EDIT: range, loop and markers
 
 ```
- [ < ][ S ][ M ][ > ][ IN ][|-|][OUT]
- [ BAR ][ ALL ]      [ PUNCH ][ LOOP ]
- [ SPLIT ][ COPY ][  CUT  ][ PASTE  ]
+ both       [  IN   ][ <-> ][ OUT  ][ BAR  ]
+
+ recording  [ PUNCH ][ LOOP ][ UNDO ]
+            [   <   ][  S   ][  M   ][  >   ]
+
+ editing    [  ALL  ]        [ UNDO ]
+            [ SPLIT ][ COPY ][ CUT  ][ PASTE ]
 ```
 
-**A** is UNDO, **B** opens and closes the clip view.
+**A** switches between recording and editing, **B** opens and closes the clip
+view.
 
 - **IN / OUT** (the stock Punch In / Out) is one range: PUNCH records only
   inside it, LOOP plays it over and over, COPY and CUT use it.
 - **S** (start) plays from a point instead of the cursor: tap it to set it to
-  the play position (green flag on the timeline), tap it there again to turn
+  the play position (green flag at the top of the timeline), tap it there again to turn
   it off. Lit while it is on; playing then starts there again after every
   stop, wherever the cursor was (as stock).
 - **Tap IN, OUT or S** to set it to where the play position is, on the SNAP
   grid (playing or stopped). The timeline shows the time for a moment. **Two
   quick taps** leave it as it was and open the stock box, with the exact time.
-- **|-|** (between IN and OUT) puts IN and OUT on the exact edges of the take at
+- **<->** (between IN and OUT) puts IN and OUT on the exact edges of the take at
   the play position on the selected track; again: no range. CUT or COPY then
   take that take, with its laps. A tap on a take moves the cursor there: tap,
-  |-|, CUT.
+  <->, CUT.
 - **Knobs**: **0** zooms the timeline (the whole song, then 64, 32, 16, 8, 4
   bars, following the play position), **1** moves the cursor by SNAP steps
   (more per click when turned fast), **2** selects the track (as on the
   mixer), **3** hops the cursor between points: the start, IN, OUT, markers
-  and the edges of the takes on the selected track.
+  and, on the selected track, the edges that show and every repeat of a
+  looping clip. Clips hidden under another are skipped.
 - **SNAP** (the BAR button: Bar, 1/4, 1/8, 1/16, Off; tap to step) is the
   grid for knobs, taps and markers. Off is exact (knobs step 1/64 note). Nothing is forced onto
   bars: a loop that is not whole bars drifts against gear on MIDI clock.
@@ -570,7 +576,7 @@ word-sized bursts instead of byte by byte. The audio is bit-identical.
   happens at the next bar line and keeps the place in the bar, so the beat
   runs on; < goes to the marker before the bar you are in.
 - **SPLIT** divides the clip heard at the cursor; it sounds the same. SPLIT at
-  both ends of a part, the cursor on it, **|-|** and CUT takes it away.
+  both ends of a part, the cursor on it, **<->** and CUT takes it away.
 - **COPY** remembers what plays in IN–OUT, **CUT** removes IN–OUT and keeps
   it for PASTE (CUT + PASTE moves), **PASTE** puts it at the cursor on top of
   what is there. They and SPLIT work stopped only, on the selected track
@@ -579,8 +585,9 @@ word-sized bursts instead of byte by byte. The audio is bit-identical.
   copied with ALL goes back to the tracks it came from; what was copied
   without it goes to the selected track. CUT leaves a gap; what comes after
   stays where it is, and so do markers.
-- **A** takes back the last edit, on all the tracks it changed (back to the
+- **UNDO** (both pages) takes back the last edit, on all the tracks it changed (back to the
   project's load). FULL: there was no room for the edit, nothing is changed.
+  It does not take back a recording.
 - A recorded take is never changed: a cut turns it off (ACTIVE off)
   and clips take its place (a cut in the middle gives two clips, a cut over
   the whole take only turns it off); turning it on again brings back what
@@ -593,12 +600,15 @@ word-sized bursts instead of byte by byte. The audio is bit-identical.
   it too). It shows that take with
   its neighbours, and the four knobs where they sit on the box:
   START (upper left), REPEAT (lower left), END (upper right), ZOOM (lower
-  right). **SET** changes them to MOVE, LAP (the length that repeats), SOUND
+  right). **SET** (or **A**) changes them to MOVE, LAP (the length that repeats), SOUND
   (where in the recording it starts) and ZOOM. Steps follow **SNAP**; **<**
-  and **>** go to the take before and after, and take the cursor along; **A** takes back one turn of a knob.
+  and **>** go to the take before and after, and take the cursor along; **UNDO** takes back one turn of a knob.
   Stopped only. A take made longer over the next one lies on top; the other
-  comes back when it is made shorter. The recording itself is never changed.
-  **B** goes back.
+  comes back when it is made shorter, as long as you stay in the view. When
+  you leave it, or go to another take, what it has grown over is cut away, so
+  nothing lies hidden; UNDO brings it back. The recording itself is never changed.
+  **B** goes back: the take is cyan for three seconds, and the cursor goes to
+  it if it was elsewhere.
 - **EDIT again (Edit Configuration)** lists the takes per track: where each plays and
   its laps first (`9:1-13:1 x4`), then its file. What is heard now is green;
   stopped, that is what is at the cursor. What does not play is grey.

@@ -13,10 +13,29 @@
 > går tillbaka; SEL två gånger gör det inte längre. Klipplistan nås med EDIT en gång till, som i stock.
 > Steg 42: inget klipp väljs längre. <-> står ensam mellan IN och OUT, rad 2 är
 > START, <, MARK, > i samma kolumner som rad 1. B gäller klippet vid markören.
-> Steg 43: **en enda sida**, A är UNDO och ALL finns. Det som står om två
+> Steg 43: en enda sida (ändrat i steg 44), A är UNDO och ALL finns. Det som står om två
 > sidor, SEL, tiderna på knapparna och SNAP i tidslinjens hörn nedan är historia.
 
-## Steg 43: en sida (2026-12-17)
+## Steg 44: två sidor igen (2026-12-17, gäller)
+
+```
+ båda         [  IN   ][ <-> ][ OUT  ][ BAR  ]
+ 1 inspelning [ PUNCH ][ LOOP ][ UNDO ][ REDO ]
+              [   <   ][  S   ][  M   ][  >   ]
+ 2 redigering [  ALL  ][ RIPL ][ UNDO ][ REDO ]
+              [ SPLIT ][ COPY ][ CUT  ][ PASTE ]
+```
+
+- A byter sida, B är klippvyn, som på de andra skärmarna. I klippvyn byter A
+  rattgrupp (som SET). REDO och RIPL är tomma platser tills de finns.
+- Rutnät 4 × 3, 72 × 38 px (16 × 8,5 mm). Knappytan är 116 px (135 i steg 43),
+  tidslinjen 103 px (84).
+- Tidslinjen: ingen fyllning mellan IN och OUT. Strecken är cyan (LOOP), röda
+  (PUNCH), båda bredvid varandra, annars grå. Markers och START är bara flaggor i toppen.
+- Vartannat varv av ett loopat klipp är mörkare.
+- Hoppratten (`clip_edge` i clip4): bara kanter som syns, och varje varv.
+
+## Steg 43: en sida (2026-12-17, ersatt av steg 44)
 
 ```
  [ < ][ S ][ M ][ > ][ IN ][|-|][OUT]   platser i låten
