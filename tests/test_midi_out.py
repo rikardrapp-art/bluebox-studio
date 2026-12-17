@@ -352,6 +352,18 @@ for _ in range(8):main(50)
 host_in([0xb0,44,0,0,3]);got();main(50);n=len(acts)
 for _ in range(4):main(50)
 check(acts and acts[0]==(4,1) and all(a==(4,1) for a in acts) and 3<=n<=6 and len(acts)==n,'Forward: a bar at once, then repeating while held (after 300 ms), stops at release: %d steps'%n)
+# the release never comes (a cable pulled out, the row set to Off while held)
+def spool(n):
+ acts.clear()
+ for _ in range(n):main(100)
+ return len(acts)
+call(u,0x8120264,SETTINGS,0x29f,1+45);main(300);host_in([0xb0,45,127,0,3]);got();main(20)
+a_=spool(90);b_=spool(30),spool(20)
+check(a_>60 and all(x==(4,-4) or x==(4,-1) for x in acts) and b_[1]==0,'Rewind whose release is lost: ends by itself after 10 s: %d steps, then %s'%(a_,b_))
+host_in([0xb0,45,127,0,3]);got();main(20);a_=spool(6);call(u,0x8120264,SETTINGS,0x29f,0);spool(4);b_=spool(10)
+check(a_>0 and b_==0,'Rewind set to Off while held: stops')
+call(u,0x8120264,SETTINGS,0x29f,1+45);main(300);check(spool(6)==0,'and on again: not held')
+call(u,0x8120264,SETTINGS,0x29f,0)
 # learning on the MIDI page: the selected control row takes the press and its channel
 APPV=0xc0400000;w32(u,0x3000d9fc,APPV)
 EDV=APPV+0x1e978;LIST=EDV+0x9c8

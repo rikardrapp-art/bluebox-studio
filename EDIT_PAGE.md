@@ -11,6 +11,8 @@
 > tryck på IN, OUT eller START öppnar stockens tidsruta.
 > Steg 41: B är klippvyn (det valda klippet, annars det vid markören), B igen
 > går tillbaka; SEL två gånger gör det inte längre. Klipplistan nås med EDIT en gång till, som i stock.
+> Steg 42: inget klipp väljs längre. <-> står ensam mellan IN och OUT, rad 2 är
+> START, <, MARK, > i samma kolumner som rad 1. B gäller klippet vid markören.
 
 Spårningen står i `EDIT_SPARNING.md`, markers i `MARKERS.md`, loopen i
 `LOOP.md`.

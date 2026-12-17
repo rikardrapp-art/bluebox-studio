@@ -39,9 +39,9 @@ def machine_with(image):
  u.sent=[];stub(u,0x8108784,lambda q:u.sent.append((q.reg_read(UC_ARM_REG_R1),q.reg_read(UC_ARM_REG_R2),q.reg_read(UC_ARM_REG_R3))))
  u.mem_write(0x24010000,b'\x07');call(u,0x81202b8,APP+0xee8,0x24010000);call(u,0x8120264,APP+0xee8,0x165,3);u.mem_write(0x24010000,b'\x06')
  # EDIT page block: buttons, then struct edit_state {page, title[32], copy(24), store*}
- blk=HEAP[0];HEAP[0]+=14*160+256;w32(u,LINE+12,blk)
+ blk=HEAP[0];HEAP[0]+=13*160+256;w32(u,LINE+12,blk)
  st=HEAP[0];HEAP[0]+=32768;u.mem_write(st,struct.pack('<I',0x50494c43)+bytes(32764))
- w32(u,blk+14*160+64,st);u.store=st
+ w32(u,blk+13*160+64,st);u.store=st
  u.name='Proj'
  stub(u,0x8122458,lambda q:q.mem_write(q.reg_read(UC_ARM_REG_R1),u.name.encode()+b'\0'))
  return u
@@ -149,7 +149,7 @@ u.mem_write(APP+0x7408,b'\1');check(press(u,SPLIT)==0,'nothing while playing');u
 # the clip view's knobs (clip_view_op)
 u=machine_with(patched);u.mem_write(0x24010000,b'\x08');call(u,0x81202b8,APP+0xe48,0x24010000);u.mem_write(0x24010000,b'\x06')
 V=HEAP[0];HEAP[0]+=256;u.mem_write(V,bytes(256));NOW=0x3001eb3c;w32(u,NOW,10000)
-OPEN,SHOW,NEXT,FIT,TAP,SELB,RANGE,DROP,KNOB=range(9)
+OPEN,NEXT,FIT,RANGE,KNOB=range(5)
 def op(o,d=0,ms=100):w32(u,NOW,u32(u,NOW)+ms);r=call(u,L['clip_view_op'],V,o,d&0xffffffff);return r-(1<<32) if r>>31 else r
 def kn(k,d=1,ms=100):return op(KNOB+k,d,ms)
 def at_set(n):w32(u,V+8,n)
@@ -184,17 +184,17 @@ check(press(u,UNDO)==1 and [(x[0],x[2],x[6]) for x in sorted(takes(u,0),key=lamb
 take(u,3,1,0,4*BAR,9,'R4.WAV');call(u,0x8120264,APP+0xef8+3*20,0x166,-BAR&0xffffffff);select(u,1)
 check(op(OPEN,0)==1 and kn(0,-1,3000)==0 and kn(0,1)==1 and cur()==(0,4,1,0),'a recording with a count-in: START goes to 1:1, what was before it is cut: '+str(cur()))
 # the save waits for the knob to rest
-blk=u32(u,LINE+12)+14*160;w32(u,blk+116+40,u32(u,V+40));n=u.saves;w32(u,NOW,u32(u,V+40)+300);call(u,L['clip_tick']);a=u.saves;w32(u,NOW,u32(u,V+40)+800);call(u,L['clip_tick']);call(u,L['clip_tick'])
+blk=u32(u,LINE+12)+13*160;w32(u,blk+116+40,u32(u,V+40));n=u.saves;w32(u,NOW,u32(u,V+40)+300);call(u,L['clip_tick']);a=u.saves;w32(u,NOW,u32(u,V+40)+800);call(u,L['clip_tick']);call(u,L['clip_tick'])
 check((a-n,u.saves-n)==(0,1),'assets.xml is saved once, when the knob has rested')
-# COPY and CUT on the selected take (a tap or SEL), IN-OUT elsewhere and left alone
+# <-> and then COPY, CUT: a whole take, with its laps
 for i in range(SLOTS):
  if name(u,i):call(u,0x81202b8,APP+0xef8+i*20,0x24010000);nb=HEAP[0];HEAP[0]+=256;u.mem_write(nb,bytes(256));w32(u,APP+0xef8+i*20+16,nb)
 take(u,0,0,0,8*BAR,1,'R1.WAV');take(u,1,0,2*BAR,6*BAR,2,'R2.WAV',ofs=BAR,loop=PTR|2*BAR);select(u,0);transport(u,10*BAR,0,8*BAR)
-pick=lambda n:w32(u,u.store+124,n+1)
-check(op(TAP,3*BAR)==1 and u32(u,u.store+124)==2,'TAP selects the take heard')
-check(press(u,COPY)==1 and press(u,PASTE)==1 and [x[:5] for x in takes(u,0)]==[('R1.WAV',0,8,0,0),('R2.WAV',2,6,1,2),('R2.WAV',10,14,1,2)],'COPY takes the selected clip with its laps, not IN-OUT; PASTE puts it at the cursor')
-pick(1);check(press(u,CUT)==1 and [x[0] for x in takes(u,0)]==['R1.WAV','R2.WAV'] and takes(u,0)[1][1]==10 and u32(u,u.store+124)==0,'CUT takes only the selected clip away; none is selected then')
+stub(u,0x8125440,lambda q:q.mem_write(APP+0x73e0,bytes(q.mem_read(q.reg_read(UC_ARM_REG_R1),35))))
+rng=lambda:struct.unpack('<qq',u.mem_read(APP+0x73f0,16))
+check(op(RANGE,3*BAR)==1 and rng()==(2*BAR,6*BAR),'<->: the edges of the clip heard')
+check(press(u,COPY)==1 and press(u,PASTE)==1 and [x[:5] for x in takes(u,0)]==[('R1.WAV',0,8,0,0),('R2.WAV',2,6,1,2),('R2.WAV',10,14,1,2)],'COPY: one clip with its laps; PASTE puts it at the cursor: '+str(takes(u,0)))
+check(press(u,CUT)==1 and [x[1:3] for x in takes(u,0) if x[0]=='R2.WAV']==[(10,14)],'CUT takes it away: '+str(takes(u,0)))
 check(press(u,UNDO)==1 and len(takes(u,0))==3,'UNDO '+str(takes(u,0)))
-pick(0);check(press(u,CUT)==1 and get(u,0,0x16d)==0 and name(u,0)=='R1.WAV' and press(u,UNDO)==1 and get(u,0,0x16d)==1,'a selected recording goes inactive, UNDO brings it back')
-pick(1);select(u,1);take(u,3,1,0,8*BAR,9,'R4.WAV');check(press(u,CUT)==1 and not [x for x in takes(u,1)] and len(takes(u,0))==3,'another track: the selected take is not touched, IN-OUT is cut there')
+take(u,3,1,0,8*BAR,9,'R4.WAV');select(u,1);check(press(u,CUT)==1 and [x[1:3] for x in takes(u,1)]==[(0,2),(6,8)] and len(takes(u,0))==3,'another track: CUT takes the same bars there: '+str(takes(u,1)))
 print(H.checks,'pointer clip checks passed; sound at clip edges and the B page need hardware.')

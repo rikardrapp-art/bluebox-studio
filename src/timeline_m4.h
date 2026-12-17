@@ -158,9 +158,13 @@ TL_SEC static void tl_rows_fit(uint8_t *tl) {
     h=(h-1-TL_RULER)/n-2;
     *(int *)(tl+TL_ROW_H)=h<3 ? 3 : h>12 ? 12 : h;
 }
-/* The whole song (zoom 0): to the end of the last take that plays, or the
- * cursor when it is after it (and back again), up to a whole 4 bars, at least
- * 8. Stock shows at least 30 bars. */
+/* The whole song (zoom 0): to the end of the last take that plays, up to a
+ * whole 4 bars, at least 8 (stock: at least 30). With the cursor after that
+ * it shows half as much again, and keeps that until the cursor is back: a
+ * range that followed the cursor each time made it jump left on the screen,
+ * and under a resting finger, whose place then was an earlier bar, the cursor
+ * ran back all by itself (until step 41). For the same reason no range
+ * changes under a finger. */
 #define TL_GROW (4*MK_BAR)
 TL_SEC static int32_t tl_song_end(void) {
     int32_t end=0;
@@ -173,12 +177,24 @@ TL_SEC static int32_t tl_song_end(void) {
     }
     return end>0x3ff00000 ? 0x3ff00000 : end;
 }
-TL_SEC static int32_t tl_whole(int32_t end) {
+#define TL_NOW (*(volatile uint32_t *)0x3001eb3cu)
+#define TL_FINGERS 0x30d4u             /* stock: presses less releases */
+static int tl_touched(const uint8_t *tl) {
+    struct edit_state *s=state();
+    if(!s || !s->touch)return 0;
+    int32_t ms=(int32_t)(TL_NOW-s->touch);       /* -1: just now (touch is odd) */
+    return ms<300 || (ms<5000 && *(const int32_t *)(tl+TL_FINGERS)>0);
+}
+TL_SEC static int32_t tl_whole(int32_t end,int touched) {
+    struct edit_state *s=state();
     int64_t p=markers_position();
-    int32_t pos=p<0 ? 0 : p>0x3ff00000 ? 0x3ff00000 : (int32_t)p;
-    if(pos>=end)end=pos+1;                       /* the cursor is inside */
+    int32_t pos=p<0 ? 0 : p>0x2a000000 ? 0x2a000000 : (int32_t)p,was=s ? s->all : 0;
     if(end<2*TL_GROW)end=2*TL_GROW;
-    return (end+TL_GROW-1)/TL_GROW*TL_GROW;
+    end=(end+TL_GROW-1)/TL_GROW*TL_GROW;
+    if((pos>=end || touched) && was>end && pos<was)end=was;
+    else if(pos>=end)end=(pos+pos/2)/TL_GROW*TL_GROW+TL_GROW;
+    if(s)s->all=end;
+    return end;
 }
 static struct clip_view *tl_clip(void) {         /* the clip view while it shows */
     struct edit_state *s=state();
@@ -199,10 +215,11 @@ TL_SEC static void tl_follow(uint8_t *tl) {
     if(!tl_zoomed()) {
         struct edit_state *s=state();
         if(!s || !s->whole)return;
-        int32_t w=tl_whole(s->whole);
+        int32_t w=tl_whole(s->whole,tl_touched(tl));
         if(w!=g.span){int64_t from=g.start,span=w;tl_set(tl,&from,&span);}
         return;
     }
+    if(tl_touched(tl))return;
     int64_t p=markers_position();
     int32_t pos=p<0 ? 0 : p>0x3fffffff ? 0x3fffffff : (int32_t)p;
     if(pos>=g.start && pos<g.start+g.span-g.span/8)return;
@@ -307,7 +324,6 @@ TL_SEC void edit_timeline_under(uint8_t *tl,uint8_t *ctx) {
 /* A word in the middle for TL_LABEL_MS: the width after a zoom, or what COPY,
  * CUT, PASTE or UNDO did. */
 #define TL_LABEL_MS 1200u
-#define TL_NOW (*(volatile uint32_t *)0x3001eb3cu)
 enum {TL_MSG_COPY=6,TL_MSG_CUT,TL_MSG_PASTE,TL_MSG_UNDO,TL_MSG_SPLIT,TL_MSG_STOP,TL_MSG_NOTHING,TL_MSG_COUNT};
 static void tl_say(unsigned message) {
     struct edit_state *s=state();
@@ -433,6 +449,8 @@ static int clip_touch(uint8_t *tl,const int *point);
 TL_SEC int edit_timeline_touch(uint8_t *tl,const int *point) {
     struct tl_geo g;
     tl_geo(tl,&g);
+    struct edit_state *s=state();
+    if(s)s->touch=TL_NOW|1u;
     if(tl_clip())return clip_touch(tl,point);
     for(int i=0;i<g.rows;i++) {
         int y=tl_row_y(&g,i);

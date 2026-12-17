@@ -384,3 +384,12 @@ den andra CUT inte tog förrän OUT flyttats. Orsaken är inte hittad.
   avmarkera.
 - SNAP och <-> ligger överst till vänster på båda sidorna, START under på
   sida 1 (texten START när den är av).
+
+## Steg 42: inget valt klipp
+
+- Steg 39 är borttaget: IN–OUT är det enda som CUT och COPY tar, och klippet
+  vid markören på valt spår är det som B och <-> gäller. `sel`, SEL-knappen
+  och cyan klipp finns inte längre; på B-sidan är grönt det som hörs.
+- **<->** (0x17d, CV_RANGE) sätter IN och OUT på klippets exakta kanter. CUT och
+  COPY ger då hela klippet som en bit, med varven.
+- **<** och **>** i klippvyn flyttar markören till klippet (stillastående).

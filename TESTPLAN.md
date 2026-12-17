@@ -47,6 +47,7 @@ Rapportera som "steg 23, B-sidan punkt 3".
 | 39-select | Tryck på ett klipp väljer det, CUT/COPY tar det valda, <-> kopierar till IN/OUT, SNAP på samma plats på båda sidorna | nedan |
 | 40-layout | Samma två rader på båda sidorna, <-> under SEL, dubbeltryck på IN/OUT/START öppnar tidsrutan | nedan |
 | 41-b-klipp | B öppnar och stänger klippvyn, EDIT igen visar klipplistan | nedan |
+| 42-in-ut | Inget valt klipp: IN/OUT gäller för allt, <-> sätter dem på klippet vid markören, B öppnar det | nedan |
 
 ## Titta extra på
 
@@ -225,3 +226,15 @@ steg 29 även i det övre och täckte det som ritas ovanpå tagningarna.
 2. Inget valt, B: klippet vid markören. Tom plats: NOTHING.
 3. EDIT en gång till: klipplistan. EDIT eller B där: tillbaka.
 4. Från klippvyn: EDIT, EDIT. Hamnar du rätt?
+
+## Steg 42 (ersätter det som står om valt klipp i 39 och 41)
+
+1. Tryck på ett klipp, <->: IN/OUT på dess kanter. Igen: inget område.
+2. <->, CUT, UNDO. <->, COPY, flytta markören, PASTE: varven följer med.
+3. <->, byt spår, CUT: samma takter försvinner där.
+4. B: klippet vid markören. < och > där: markören följer med.
+5. START av: flytta markören, PLAY, STOP, PLAY. START på: samma sak.
+6. Håll fingret stilla på timelinen, även inzoomat och efter sista klippet:
+   markören står kvar (den spolade bakåt till och med steg 41).
+7. Vrid markören förbi sista klippet: vyn växer i stora steg, inte varje gång.
+   Inzoomat: markören rör sig över skärmen, vyn bläddrar vid kanten.

@@ -1634,7 +1634,7 @@ void mo_clock_out(uint8_t *port,const uint8_t *msg,unsigned to) {
  * Rec as the keys (stock handler 0x08123c04, events 0xf5 / 0xf6 / 0xf4),
  * Track -/+ the stock selection (0x08121c90), Loop and the markers as the
  * EDIT buttons, Rewind / Forward move the cursor a bar, repeating while held
- * (after 300 ms, every 80 ms; 4 bars a step after 1.5 s). */
+ * (after 300 ms, every 80 ms; 4 bars a step after 1.5 s; 10 s at most). */
 enum {MC_PLAY,MC_STOP,MC_REC,MC_TRK_DN,MC_TRK_UP,MC_LOOP,MC_MRK_DN,MC_MRK_UP,MC_MARK,MC_REW,MC_FF};
 #define MC_SPOOL ((1u<<MC_REW)|(1u<<MC_FF))
 void edit_action(unsigned which,int bars);   /* edit4, --defsym: 0 LOOP, 1 MARK, 2 <, 3 >, 4 cursor by bars */
@@ -1642,13 +1642,26 @@ static void mc_key(unsigned id) {
     struct pc_event e={(uint16_t)id,0,0x08148664u,0,0,0,0,0};
     ((void (*)(void *,void *))0x08123c05u)(PC_SESSION,&e);
 }
+#define MC_SPOOL_MS 10000u             /* longest spool: a lost release (a cable pulled out) ends here */
+static void mc_release(struct sc_bank *b,uint32_t bits) {
+    uint32_t primask;
+    __asm volatile("mrs %0,primask\ncpsid i":"=r"(primask)::"memory");
+    b->mc_held&=~bits;
+    __asm volatile("msr primask,%0"::"r"(primask):"memory");
+}
 static void mc_main(uint32_t now) {
     struct sc_bank *b=sc_bank();
     if(!b)return;
     if(now-b->mc_sync>=250u) {
         b->mc_sync=now;
-        b->mc_ch=(uint32_t)fw_get(PC_SETTINGS,MC_CH);
-        for(unsigned k=0;k<MC_COUNT;k++)b->mc_code[k]=(uint32_t)fw_get(PC_SETTINGS,MC_FIRST+k);
+        uint32_t drop=0,ch=(uint32_t)fw_get(PC_SETTINGS,MC_CH);
+        for(unsigned k=0;k<MC_COUNT;k++) {
+            uint32_t v=(uint32_t)fw_get(PC_SETTINGS,MC_FIRST+k);
+            if(v!=b->mc_code[k] || ch!=b->mc_ch)drop|=1u<<k;
+            b->mc_code[k]=v;
+        }
+        b->mc_ch=ch;
+        mc_release(b,drop);                      /* bound anew or Off: its release never comes */
     }
     uint32_t primask;
     __asm volatile("mrs %0,primask\ncpsid i":"=r"(primask)::"memory");
@@ -1687,7 +1700,8 @@ static void mc_main(uint32_t now) {
     if(p&MC_SPOOL) {
         edit_action(4,p&1u<<MC_REW ? -1 : 1);
         b->mc_rep=b->mc_step=now;
-    } else if(held&MC_SPOOL && now-b->mc_rep>=300u && now-b->mc_step>=80u) {
+    } else if(held&MC_SPOOL && now-b->mc_rep>=MC_SPOOL_MS)mc_release(b,MC_SPOOL);
+    else if(held&MC_SPOOL && now-b->mc_rep>=300u && now-b->mc_step>=80u) {
         b->mc_step=now;
         int n=now-b->mc_rep>=1500u ? 4 : 1;
         edit_action(4,held&1u<<MC_REW ? -n : n);
