@@ -2,7 +2,7 @@
  * Two pages; A switches. B: the clip view, and back (pc_m4.c calls
  * edit_page_flip through LOOP_LINE->spare[0]).
  *
- *   both         [  IN   ][ <-> ][ OUT  ][ BAR  ]
+ *   both         [  IN   ][<CLP>][ OUT  ][ BAR  ]
  *   1 recording  [ PUNCH ][ LOOP ][ UNDO ][ REDO ]
  *                [   <   ][  S   ][  M   ][  >   ]
  *   2 editing    [  ALL  ][ RIPL ][ UNDO ][ REDO ]
@@ -22,7 +22,7 @@
  * A tap on START, IN or OUT (the stock value buttons, events 0x170, 0x171, 0x172)
  * sets it to the play position on the SNAP grid and shows the time on the
  * timeline for a moment; two quick taps leave it and open the stock time
- * entry box. <-> between IN and OUT * puts them on the exact edges of the take
+ * entry box. <CLP> between IN and OUT * puts them on the exact edges of the take
  * heard at the play position on the selected track, again: no range. No take
  * is selected: CUT and COPY take IN-OUT. Knobs: 0 zooms the timeline (the whole
  * song, 64, 32, 16, 8, 4 bars; the view follows the play position), 1 moves
@@ -298,7 +298,7 @@ int edit_timeline_press(uint8_t *tl,const int *point) {
 }
 
 void *edit_page_build(uint8_t *view) {
-    static const char *const text[B_COUNT]={"LOOP","PUNCH","<","M",">","<->","BAR","COPY","CUT","PASTE","UNDO","SPLIT","SET","ALL","REDO","RIPL"};
+    static const char *const text[B_COUNT]={"LOOP","PUNCH","<","M",">","<CLP>","BAR","COPY","CUT","PASTE","UNDO","SPLIT","SET","ALL","REDO","RIPL"};
     LOOP_LINE->ui_button=0;
     LOOP_LINE->spare[0]=0;
     STOCK_BUILD(view);
@@ -322,7 +322,7 @@ void *edit_page_build(uint8_t *view) {
     struct edit_state *s=(struct edit_state *)(b+B_COUNT*BUTTON_BYTES);
     struct clip_store *cs=(struct clip_store *)ALLOC(sizeof(struct clip_store),1);   /* SDRAM */
     if(cs) {
-        cs->magic=CLIP_MAGIC;cs->project[0]=0;cs->board_n=cs->group=cs->redo_n=cs->rec=cs->rec_last=cs->undo_n=cs->names_n=cs->touched=cs->b_view=cs->b_page=cs->b_last=0;cs->wav_buf=0;cs->all=cs->ripl=cs->board_all=cs->hold=cs->only=cs->mark_on=cs->mark_knob=0;
+        cs->magic=CLIP_MAGIC;cs->project[0]=0;cs->board_n=cs->group=cs->redo_n=cs->rec=cs->rec_last=cs->undo_n=cs->names_n=cs->touched=cs->b_view=cs->b_page=cs->b_last=0;cs->wav_buf=0;cs->all=cs->ripl=cs->board_all=cs->hold=cs->bounce=cs->mark_on=cs->mark_knob=0;
         for(unsigned n=0;n<32u;n++)cs->marks[n]=cs->active[n]=0;
         for(unsigned t=0;t<CLIP_TRACKS;t++)cs->b_heard[t]=CLIP_NONE;
         s->store=cs;

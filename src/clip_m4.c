@@ -23,6 +23,7 @@
 #include "clip_params.h"
 #include "loop_params.h"
 #include "markers_params.h"
+#include "wav_mix.h"
 #define SESSION ((uint8_t *)0x300173d0u)
 #define GET ((int (*)(void *,unsigned))0x08120235u)
 #define PUT ((void (*)(void *,unsigned,int))0x08120265u)
@@ -52,6 +53,13 @@
 #define A_END   0x167u
 #define A_TAKE  0x169u
 #define A_PLAY  0x16du
+/* a track's mixer settings; KNOB sets one as a turn of its knob does */
+#define CHANNEL(t) (SESSION+0xc08u+(unsigned)(t)*0x30u)
+#define C_LEVEL 4u                         /* 0.001 dB, at most 6000 */
+#define C_PAN   0x63u                      /* -1000..1000 */
+#define C_MUTE  0x160u
+#define C_SOLO  0x161u
+#define KNOB ((void (*)(uint8_t *,uint16_t *,unsigned,int,int))0x08124b45u)
 #define SELECTED (*(volatile uint16_t *)(SESSION+0x7398u))
 #define PLAYING (SESSION[0x7408])
 #define RECORDING (SESSION[0x73d7])
@@ -169,6 +177,9 @@ __attribute__((naked)) void clip_resolve_shim(void) {
 }
 
 /* ---- edits ---- */
+/* A bounce being made (File menu, below): the range a..b of the tracks in
+ * mask, onto track; group: the last edit when it began; gone: another project. */
+struct bounce {struct wav_mix m;uint8_t *view;uint32_t on,gone,group,mask,track,all,shown;int32_t a,b;};
 static struct clip_store *store(void) {
     uint32_t b=LOOP_LINE->ui_button;
     if(!b)return 0;
@@ -183,6 +194,7 @@ static struct clip_store *store(void) {
         s->project[i]=0;
         s->board_n=0;s->undo_n=0;s->redo_n=0;s->names_n=0;s->mark_on=0;
         for(i=0;i<32u;i++)s->marks[i]=0;
+        if(s->bounce)((struct bounce *)s->bounce)->gone=1;
     }
     return s;
 }
@@ -220,6 +232,11 @@ static int note(struct clip_store *s,struct clip_undo *list,uint32_t *count,unsi
         uint8_t *set=loop_transport_set();
         list[(*count)++]=(struct clip_undo){CLIP_MARKS,0,s->group,-1,GET(set,markers_ids[0]),GET(set,markers_ids[1]),
             GET(set,markers_ids[2]),GET(set,markers_ids[3]),(int32_t)*(const int64_t *)(SESSION+0x73e8u),0};
+        return 1;
+    }
+    if(i==CLIP_LEVEL) {                             /* made: the track */
+        uint8_t *c=CHANNEL(made);
+        list[(*count)++]=(struct clip_undo){CLIP_LEVEL,0,s->group,made,GET(c,C_LEVEL),GET(c,C_PAN),0,0,0,0};
         return 1;
     }
     uint8_t *a=ASSET(i);
@@ -299,20 +316,20 @@ static int32_t file_at(unsigned i,int32_t p) {
     int32_t s=GET(ASSET(i),A_START),len=loop_of(i);
     return GET(ASSET(i),CLIP_ID_OFS)+(len ? (p-s)%len : p-s);
 }
-/* The newest take of track t heard at p (f: of the marked ones); -1 if none. *until: where it stops
+/* The newest take of track t heard at p; -1 if none. *until: where it stops
  * being heard (its end or lap, or a newer take starting). */
-static int heard_at(const struct clip_store *f,unsigned t,int32_t p,int32_t *until) {
+static int heard_at(unsigned t,int32_t p,int32_t *until) {
     int best=-1,bt=-1;
     for(unsigned i=0;i<ASSETS;i++) {
         int32_t s,e;
-        if((f && !marked(f,i)) || !take(i,t,&s,&e) || p<s || p>=e)continue;
+        if(!take(i,t,&s,&e) || p<s || p>=e)continue;
         int n=GET(ASSET(i),A_TAKE)&0xfffff;
         if(n>bt){bt=n;best=(int)i;}
     }
     int32_t u=0x3fffffff;
     for(unsigned i=0;i<ASSETS;i++) {
         int32_t s,e;
-        if((f && !marked(f,i)) || !take(i,t,&s,&e) || e<=p)continue;
+        if(!take(i,t,&s,&e) || e<=p)continue;
         if(s>p && s<u && (best<0 || (GET(ASSET(i),A_TAKE)&0xfffff)>bt))u=s;   /* newer on top, or the next one */
     }
     if(best>=0) {
@@ -329,10 +346,9 @@ static int heard_at(const struct clip_store *f,unsigned t,int32_t p,int32_t *unt
 /* The clipboard: what track t plays between a and b. Laps of a looping
  * clip that start on a lap stay one looping piece. */
 static int copy_add(struct clip_store *s,unsigned t,int32_t a,int32_t b) {
-    const struct clip_store *f=s->only ? s : 0;
     for(int32_t p=a;p<b;) {
         int32_t u;
-        int i=heard_at(f,t,p,&u);
+        int i=heard_at(t,p,&u);
         if(u>b)u=b;
         if(i<0){p=u;continue;}
         int32_t len=loop_of((unsigned)i),loop=0;
@@ -340,7 +356,7 @@ static int copy_add(struct clip_store *s,unsigned t,int32_t a,int32_t b) {
             int32_t e=GET(ASSET(i),A_END),q=p;
             while(q<e && q<b) {
                 int32_t v;
-                if(heard_at(f,t,q,&v)!=i)break;
+                if(heard_at(t,q,&v)!=i)break;
                 q=v<b ? v : b;
             }
             if(q-p>len){u=q;loop=len;}
@@ -354,10 +370,6 @@ static int copy_add(struct clip_store *s,unsigned t,int32_t a,int32_t b) {
         p=u;
     }
     return 1;
-}
-static int copy(struct clip_store *s,unsigned t,int32_t a,int32_t b) {
-    s->board_n=s->board_all=0;s->board_len=b-a;
-    return copy_add(s,t,a,b);
 }
 /* CUT: takes of track t lose a..b; a recorded take goes inactive and its
  * clip is cut (to_clip). A clip across it splits in two, a clip inside goes. A part after b keeps its place in the file (and its laps:
@@ -415,7 +427,7 @@ B2 static int split_take(struct clip_store *s,unsigned t,unsigned i,int32_t p) {
 }
 static int split(struct clip_store *s,unsigned t,int32_t p) {
     int32_t u;
-    int h=heard_at(0,t,p,&u);
+    int h=heard_at(t,p,&u);
     return h<0 || GET(ASSET(h),A_START)>=p ? 0 : split_take(s,t,(unsigned)h,p);
 }
 /* PASTE at p: one new take per piece, all with the next take number, so
@@ -439,6 +451,11 @@ B3 static void marks_put(const int32_t *m,int32_t from) {
     for(unsigned i=0;i<sizeof t;i++)p[i]=0;
     T_READ(SESSION,&t);
     if(t.play_from!=from){t.play_from=from;T_WRITE(SESSION,&t);}
+}
+B3 static void level_put(unsigned t,int32_t level,int32_t pan) {
+    uint16_t cell=(uint16_t)t;
+    KNOB(SESSION,&cell,C_LEVEL,level,0);
+    KNOB(SESSION,&cell,C_PAN,pan,0);
 }
 /* RIPL with ALL: the markers and START go with the takes. Those from b on move
  * by `by`; after a CUT the markers between a and b go and START there goes to a. */
@@ -489,8 +506,8 @@ B3 static int undo(struct clip_store *s,int back,int keep) {
         const struct clip_undo *u=&from[k-1u];
         unsigned i=u->asset,j=k;
         while(j<*fn && from[j].asset!=i)j++;
-        if(j<*fn || (i>=ASSETS && i!=CLIP_MARKS))continue;   /* noted already */
-        if(!note(s,to,tn,i,i<ASSETS && !used(i))){*tn=0;keep=0;break;}
+        if(j<*fn || (i>=ASSETS && i<CLIP_LEVEL))continue;   /* noted already */
+        if(!note(s,to,tn,i,i==CLIP_LEVEL ? (int)u->track : i<ASSETS && !used(i))){*tn=0;keep=0;break;}
         if(u->loop<0 && u->name!=CLIP_NONE)to[*tn-1u].loop|=(int32_t)0x80000000;
     }
     while(*fn && from[*fn-1u].group==g) {
@@ -501,6 +518,7 @@ B3 static int undo(struct clip_store *s,int back,int keep) {
             marks_put(m,u->ofs);
             continue;
         }
+        if(i==CLIP_LEVEL){level_put((unsigned)u->track,u->start,u->end);continue;}
         if(u->track>=0 && (unsigned)u->track<CLIP_TRACKS)s->touched|=1u<<u->track;
         if(i<ASSETS && used(i) && (unsigned)GET(ASSET(i),A_TRACK)<CLIP_TRACKS)s->touched|=1u<<GET(ASSET(i),A_TRACK);
         if(u->name==CLIP_NONE) {                   /* it did not exist */
@@ -512,8 +530,12 @@ B3 static int undo(struct clip_store *s,int back,int keep) {
             u->loop&=0x7fffffff;
             goto put;
         }
+        if(i<ASSETS && used(i) && same(file_of(i),s->names[u->name]))goto put;   /* still there */
+        if(!back && i<ASSETS && used(i)) {           /* what UNDO put there: the edit gave its place to this one */
+            TAKE_DROP(SESSION,&i);
+            if(keep)note(s,to,tn,i,1);
+        }
         if(i>=ASSETS || used(i)) {
-            if(i<ASSETS && same(file_of(i),s->names[u->name]))goto put;   /* still there */
             uint16_t tr=(uint16_t)u->track;           /* its place was taken: a new one */
             if(!TAKE_NEW(SESSION,s->names[u->name],&tr,&i) || i>=ASSETS)continue;
             for(unsigned k=0;k<*fn;k++)if(from[k].asset==u->asset)from[k].asset=(uint16_t)i;   /* it is there for the edits before too */
@@ -680,6 +702,10 @@ B2 void clip_paint(void *surface,const struct tl_geo *g,uint32_t muted) {
         box(surface,b->a,y,w<1 ? 1 : w,g->row_h,me ? 5u : mute ? 9u : 4u);
         box(surface,b->a+l,y+1,w-l-q,g->row_h-2,me ? 26u : mute ? 16u : 1u);
         laps(surface,g,st,e,len,y,g->row_h);
+        if(l) {                                  /* where it starts: a gap, then a thick line */
+            box(surface,b->a,y,1,g->row_h,14u);
+            if(w>3)box(surface,b->a+1,y,w>6 ? 2 : 1,g->row_h,me ? 5u : mute ? 9u : 4u);
+        }
     }
 }
 
@@ -760,7 +786,7 @@ B2 static void cv_fit(struct clip_view *v,int force) {
 B2 static int cv_find(struct clip_view *v) {
     int32_t a,b;
     if(v->clip<ASSETS && take(v->clip,SELECTED,&a,&b))return 1;
-    int i=heard_at(0,SELECTED,v->pos,&a);
+    int i=heard_at(SELECTED,v->pos,&a);
     if(i<0)return 0;
     v->clip=(uint32_t)i;
     return 1;
@@ -903,8 +929,8 @@ B2 int32_t clip_edge(int32_t p,int dir) {
     unsigned t=SELECTED;
     int32_t u,best=-1,no=-1;
     if(t>=CLIP_TRACKS)return -1;
-    if(dir>0){heard_at(0,t,p,&u);return u<0x3fffffff ? u : -1;}
-    int i=heard_at(0,t,--p,&u);
+    if(dir>0){heard_at(t,p,&u);return u<0x3fffffff ? u : -1;}
+    int i=heard_at(t,--p,&u);
     if(i>=0) {
         int32_t st=GET(ASSET(i),A_START),len=loop_of((unsigned)i);
         best=len ? p-(p-st)%len : st;
@@ -939,7 +965,7 @@ B2 int clip_view_op(struct clip_view *v,unsigned op,int32_t d) {
     int32_t a,b;
     if(!store())return 0;
     if(op==CV_OPEN || op==CV_RANGE) {
-        int i=SELECTED<CLIP_TRACKS ? heard_at(0,SELECTED,d,&a) : -1;
+        int i=SELECTED<CLIP_TRACKS ? heard_at(SELECTED,d,&a) : -1;
         if(i<0)return 0;
         if(op==CV_RANGE)return range_button((unsigned)i);
         v->clip=(uint32_t)i;
@@ -949,7 +975,7 @@ B2 int clip_view_op(struct clip_view *v,unsigned op,int32_t d) {
     }
     if(!cv_find(v))return 0;
     if(op==CV_PICK) {                            /* the one heard at d, the view stays */
-        int i=heard_at(0,SELECTED,d,&a);
+        int i=heard_at(SELECTED,d,&a);
         if(i<0 || (uint32_t)i==v->clip)return 0;
         settle(v);
         v->clip=(uint32_t)i;v->pos=GET(ASSET(i),A_START);v->knob=99;
@@ -1159,6 +1185,7 @@ void b_color(uint8_t *table,int row,int height) {
     }
     for(;lo<cells && *(int16_t *)(table+0x11cu+lo*272u+50u)==row;lo++)table[0x11cu+lo*272u+143u]=(uint8_t)color;
 }
+B3 static void bounce_tick(struct clip_store *s);
 /* From the M4 main loop (pc_m4.c): while the B page shows, 10 times a second
  * the take heard on each track; when one changes, the list is built again
  * (stock rebuild flag), which colours it. */
@@ -1167,7 +1194,7 @@ void clip_tick(void) {
     if(!b)return;
     struct edit_state *es=(struct edit_state *)(b+EDIT_BUTTONS*EDIT_BUTTON_BYTES);
     struct clip_store *s=es->store;
-    if(s && s->magic==CLIP_MAGIC)rec_tick(s);
+    if(s && s->magic==CLIP_MAGIC){rec_tick(s);bounce_tick(s);}
     if(s && s->magic==CLIP_MAGIC && es->cv.save && (int32_t)(MS_NOW-es->cv.save)>(int32_t)CV_SAVE_MS && !PLAYING && !RECORDING) {
         es->cv.save=0;                           /* the clip view: its knob rests */
         ASSETS_SAVE(SESSION);
@@ -1181,7 +1208,7 @@ void clip_tick(void) {
     int changed=0;
     for(unsigned t=0;t<CLIP_TRACKS;t++) {
         int32_t u;
-        int i=heard_at(0,t,pos,&u);
+        int i=heard_at(t,pos,&u);
         uint16_t h=i<0 ? (uint16_t)CLIP_NONE : (uint16_t)i;
         if(h!=s->b_heard[t]){s->b_heard[t]=h;changed=1;}
     }
@@ -1226,7 +1253,7 @@ int b_notify(uint8_t *view,const uint8_t *ev) {
 /* ---- B page File menu (stock: Add 17, Remove 0x12a, Rename 0x129, Delete
  * 0x128, added with 0x0813dd90; picks reach the event handler 0x08129790,
  * vtable slot 0x0814b540, as event 2 with the id at +12) ----
- * After Delete: "Mark" (below), "To WAV" (Make WAV) and "Merge". */
+ * After Delete: "Mark" (below), "To WAV" (Make WAV) and "Bounce". */
 #define MENU_ADD     ((void (*)(void *,const char *,unsigned,int))0x0813dd91u)
 #define MENU_SHOW    ((void (*)(void *,int))0x0813dc67u)
 #define PANEL_SHOW   ((void (*)(void *,int))0x08138221u)
@@ -1245,7 +1272,7 @@ B2 void b_menu(void *menu,const char *label,unsigned id,int c) {
     MENU_ADD(menu,label,id,c);
     MENU_ADD(menu,"Mark",B_MENU_MARK,c);
     MENU_ADD(menu,"To WAV",B_MENU_WAV,c);
-    MENU_ADD(menu,"Merge",B_MENU_FLAT,c);
+    MENU_ADD(menu,"Bounce",B_MENU_FLAT,c);
 }
 
 /* ---- the list built again (stock 0x081293ac, the call at 0x08129d74) ----
@@ -1304,88 +1331,126 @@ static void marks_clear(struct clip_store *s) {
     for(unsigned i=0;i<32u;i++)s->marks[i]=0;
     s->mark_on=0;
 }
-/* ---- Merge (File menu): takes into one file (wav_flatten) ----
- * Marked rows: on each track, the marked takes that play, as they sound
- * without the others. A gap of up to 4 bars becomes silence; a longer one,
- * or one where an unmarked take plays, splits the result, so clips far apart
- * do not make a long file. Nothing marked: the whole track of the selected
- * row (or the selected track), its gaps as silence.
- * The new take is an ordinary one. Clips that went into it go; recorded
- * takes are turned off. UNDO brings them back; the file stays (Del unused
- * WAVs). The clipboard is used. */
-#define MERGE_GAP (4*3840)
-int wav_flatten(const struct clip_piece *pc,unsigned count,const char (*names)[CLIP_NAME],int32_t total,int32_t bpm,uint8_t *work,char *out);   /* wav4, --defsym */
-B2 static int merge_run(struct clip_store *s,unsigned t,int32_t a,int32_t b) {
-    if(!copy(s,t,a,b) || !s->board_n)return 0;
-    if(!s->wav_buf && !(s->wav_buf=(uint32_t)ALLOC(WAV_WORK,1)))return 0;
-    char name[CLIP_NAME];
-    if(!wav_flatten(s->board,s->board_n,(const char (*)[CLIP_NAME])s->names,b-a,GET(SESSION+0xe68u,0x85u),(uint8_t *)s->wav_buf,name))return 0;
-    int32_t no=0;
-    for(uint32_t i=0;i<ASSETS;i++) {
-        int32_t st,e;
-        if((s->only && !marked(s,i)) || !take(i,t,&st,&e) || st>=b || e<=a)continue;
-        int32_t n=GET(ASSET(i),A_TAKE);
-        if(n>no)no=n;                             /* over what they were over */
-        if(!remember(s,i,0))return 0;
-        s->marks[i/32u]&=~(1u<<(i%32u));
-        if(pointer(i))TAKE_DROP(SESSION,&i);
-        else PUT(ASSET(i),A_PLAY,0);
+/* ---- Bounce (File menu): what is heard between IN and OUT, as one file ----
+ * Without a range, from the first to the last take. ALL off: the selected
+ * track; its volume and pan go on working on the new take, so they are not
+ * in the file. ALL on: the tracks that sound (not the muted; with a solo
+ * only those) mixed with volume and pan onto the selected track, which then
+ * stands at 0 dB (or what the file was turned down to fit) and centre. EQ,
+ * gate, inserts and FX are not in the file. Then the range is cut out of
+ * those tracks (a recorded take is turned off) and the new take put there:
+ * one UNDO, the file stays. A part at a time from clip_tick; the File button
+ * shows how far. File > Bounce again, playing, recording, an edit or another
+ * project ends it. */
+B3 static void bounce_word(const struct bounce *x,const char *w) {
+    if(SESSION[0x739a]==0x1au)BUTTON_TEXT(x->view+B_FILE,w);
+}
+B3 static int bounce_start(struct clip_store *s,uint8_t *view) {
+    struct bounce *x=(struct bounce *)s->bounce;
+    if(!x) {
+        if(!(x=(struct bounce *)ALLOC(sizeof *x,1)))return 0;
+        x->on=0;x->m.state=0;
+        s->bounce=(uint32_t)x;
     }
-    unsigned j=make(s,name,t,no,a,b,0,0);
-    if(j==CLIP_NONE)return 0;
-    PUT(ASSET(j),CLIP_ID_LOOP,0);                 /* an ordinary take */
+    struct transport tr;
+    uint8_t *p=(uint8_t *)&tr;
+    for(unsigned i=0;i<sizeof tr;i++)p[i]=0;
+    T_READ(SESSION,&tr);
+    unsigned t=SELECTED;
+    if(t>=CLIP_TRACKS)return 0;
+    int solo=0;
+    uint32_t mask=0;
+    for(unsigned k=0;k<CLIP_TRACKS;k++)if(GET(CHANNEL(k),C_SOLO))solo=1;
+    for(unsigned k=0;k<CLIP_TRACKS;k++)
+        if(s->all ? GET(CHANNEL(k),solo ? C_SOLO : C_MUTE)!=!solo : k==t)mask|=1u<<k;
+    if(!(mask>>t&1u))return 0;                      /* it would not be heard */
+    int32_t a=0x3fffffff,b=0,st,e;
+    if(tr.out>tr.in && tr.in>=0 && tr.out<0x3fffffff){a=(int32_t)tr.in;b=(int32_t)tr.out;}
+    else for(unsigned k=0;k<CLIP_TRACKS;k++)
+        for(unsigned i=0;mask>>k&1u && i<ASSETS;i++)
+            if(take(i,k,&st,&e)){if(st<a)a=st;if(e>b)b=e;}
+    if(b<=a)return 0;
+    rec_flush(s);
+    uint32_t n=s->board_n;                          /* the clipboard lends its place */
+    for(unsigned i=0;i<n;i++)x->m.piece[i]=s->board[i];
+    s->board_n=0;
+    int ok=1;
+    for(unsigned k=0;k<CLIP_TRACKS;k++) {
+        struct mix_track *q=&x->m.track[k];
+        int32_t pan=s->all ? GET(CHANNEL(k),C_PAN) : 0;
+        float g=s->all ? mix_gain(GET(CHANNEL(k),C_LEVEL)) : 1.f;
+        q->left=pan>0 ? g*(1.f-(float)pan*.001f) : g;
+        q->right=pan<0 ? g*(1.f+(float)pan*.001f) : g;
+        q->open=0;q->first=(uint16_t)s->board_n;
+        if(ok && mask>>k&1u)ok=copy_add(s,k,a,b);
+        q->count=(uint16_t)(s->board_n-q->first);
+    }
+    uint32_t got=s->board_n;
+    for(unsigned i=0;i<CLIP_BOARD;i++){struct clip_piece c=x->m.piece[i];x->m.piece[i]=s->board[i];s->board[i]=c;}
+    s->board_n=n;
+    if(!ok || !got)return 0;
+    x->m.names=(const char (*)[CLIP_NAME])s->names;
+    x->m.total=b-a;x->m.bpm=GET(SESSION+0xe68u,0x85u);x->m.stereo=s->all;x->m.state=1;
+    x->view=view;x->a=a;x->b=b;x->mask=mask;x->track=t;x->all=s->all;x->group=s->group;x->shown=0xffffffffu;x->gone=0;x->on=1;
     return 1;
 }
-/* An unmarked take of track t plays between a and b. */
-B2 static int other_between(struct clip_store *s,unsigned t,int32_t a,int32_t b) {
-    for(unsigned i=0;i<ASSETS;i++) {
-        int32_t st,e;
-        if(!marked(s,i) && take(i,t,&st,&e) && st<b && e>a)return 1;
-    }
-    return 0;
+B3 static int bounce_put(struct clip_store *s,struct bounce *x) {
+    for(unsigned k=0;k<CLIP_TRACKS;k++)if(x->mask>>k&1u && !cut(s,k,x->a,x->b))return 0;
+    int32_t no=GET(TAKES,0x165);
+    PUT(TAKES,0x165,no+1);
+    unsigned j=make(s,x->m.name,x->track,no,x->a,x->b,0,0);
+    if(j==CLIP_NONE)return 0;
+    PUT(ASSET(j),CLIP_ID_LOOP,0);                  /* an ordinary take */
+    if(!x->all)return 1;
+    s->redo_n=0;
+    if(!note(s,s->undo,&s->undo_n,CLIP_LEVEL,(int)x->track))return 0;
+    level_put(x->track,x->m.level>6000 ? 6000 : x->m.level,0);
+    return 1;
 }
-B2 static int merge_track(struct clip_store *s,unsigned t) {
-    int done=0;
-    for(int32_t p=0;;) {
-        int32_t a=0x3fffffff,b=0,st,e;
-        for(unsigned i=0;i<ASSETS;i++)
-            if((!s->only || marked(s,i)) && take(i,t,&st,&e) && st>=p && st<a){a=st;b=e;}
-        if(b<=a)return done;
-        unsigned n=1;
-        for(int more=1;more;) {
-            more=0;n=0;
-            for(unsigned i=0;i<ASSETS;i++) {
-                if((s->only && !marked(s,i)) || !take(i,t,&st,&e) || st<a)continue;
-                if(st<b)n++;
-                if(e<=b || (s->only && st>b && (st-b>MERGE_GAP || other_between(s,t,b,st))))continue;
-                b=e;more=1;
-            }
+B3 static void bounce_end(struct clip_store *s,struct bounce *x,const char *word) {
+    x->on=0;
+    mix_stop(&x->m);
+    if(word)bounce_word(x,word);
+    else if(SESSION[0x739a]==0x1au){mark_show(x->view,s);x->view[B_VIEW_STALE]=1;}
+}
+B3 static void bounce_tick(struct clip_store *s) {
+    struct bounce *x=(struct bounce *)s->bounce;
+    if(!x || !x->on)return;
+    if(!store() || x->gone || PLAYING || RECORDING || s->group!=x->group){bounce_end(s,x,"Stopped");return;}
+    uint32_t from=MS_NOW;
+    int r=1;
+    while(r>0 && MS_NOW-from<40u)r=mix_step(&x->m);   /* the screen and buttons go on */
+    if(r<0){bounce_end(s,x,"Failed");return;}
+    if(r) {
+        uint32_t pc=x->m.frames ? x->m.pos/(x->m.frames/100u+1u) : 0;
+        if(x->m.state<2u)pc=0;
+        if(pc!=x->shown) {
+            char t[8],*p=put_number(t,pc);
+            *p++='%';*p=0;
+            x->shown=pc;
+            bounce_word(x,t);
         }
-        if(n>1u)done|=merge_run(s,t,a,b);
-        p=b;
+        return;
     }
+    s->touched=0;s->group++;s->hold=1;
+    int ok=bounce_put(s,x);
+    if(!ok && s->undo_n && s->undo[s->undo_n-1u].group==s->group)undo(s,1,0);
+    for(uint16_t k=0;k<CLIP_TRACKS;k++)if(s->touched>>k&1u)TRACK_BUILD(SESSION,&k);
+    s->hold=0;
+    SESSION[0x73a1]=1;
+    ASSETS_SAVE(SESSION);
+    bounce_end(s,x,ok ? 0 : "Full");
 }
 B2 int b_event(uint8_t *view,const uint8_t *ev) {
     unsigned id=*(const uint16_t *)(ev+12);
     if(*(const uint16_t *)ev==2u && id==B_MENU_FLAT) {
-        int32_t i=b_selected(view);
         struct clip_store *s=store();
         MENU_SHOW(view+0x3acu,1);
         PANEL_SHOW(view+0x16bcu,0);
         if(!s || PLAYING || RECORDING)return 0;
-        uint16_t tr=i>=0 ? (uint16_t)GET(ASSET(i),A_TRACK) : (uint16_t)SELECTED;
-        s->only=mark_count(s)!=0;
-        s->group++;s->touched=0;s->hold=1;
-        for(uint16_t t=0;t<CLIP_TRACKS;t++)
-            if((s->only || t==tr) && merge_track(s,t))TRACK_BUILD(SESSION,&t);
-        s->hold=0;s->only=0;
-        if(s->touched) {
-            marks_clear(s);
-            SESSION[0x73a1]=1;
-            ASSETS_SAVE(SESSION);
-        }
-        mark_show(view,s);
-        view[B_VIEW_STALE]=1;
+        struct bounce *x=(struct bounce *)s->bounce;
+        if(x && x->on)bounce_end(s,x,"Stopped");
+        else if(!bounce_start(s,view))BUTTON_TEXT(view+B_FILE,"Nothing");
         return 0;
     }
     if(*(const uint16_t *)ev==2u && id==B_MENU_WAV) {

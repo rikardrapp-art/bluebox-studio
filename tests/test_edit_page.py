@@ -1,4 +1,4 @@
-"""The EDIT page (EDIT_PAGE.md, MARKERS.md): IN / OUT, <->, ALL, PUNCH, LOOP,
+"""The EDIT page (EDIT_PAGE.md, MARKERS.md): IN / OUT, <CLP>, ALL, PUNCH, LOOP,
 the markers, the knobs (zoom, cursor, IN, OUT) and SNAP. The stock EDIT view is built, laid out, refreshed and drawn by
 firmware code, and the stock transport writer 0x08125440 runs; substituted:
 arena allocation, clip-name lookup (no SD), the M7 mailbox, UI notifications,
@@ -47,7 +47,7 @@ STARTB=V+COL[0]+0xc4;INB=V+COL[1]+0xc4;OUTB=V+COL[2]+0xc4;SN=base+6*160
 E=[base+i*160 for i in range(7,12)]   # COPY CUT PASTE UNDO SPLIT
 UN=E[3];RE=base+14*160;RI=base+15*160;TOP=[INB,RNG,OUTB,SN]
 PAGE1=[TOP,[B[1],B[0],UN,RE],[B[2],STARTB,B[3],B[4]]];PAGE2=[TOP,[ALL,RI,UN,RE],[E[4],E[0],E[1],E[2]]]
-W1=[['IN','<->','OUT','BAR'],['PUNCH','LOOP','UNDO','REDO'],['<','S','M','>']];W2=[W1[0],['ALL','RIPL','UNDO','REDO'],['SPLIT','COPY','CUT','PASTE']]
+W1=[['IN','<CLP>','OUT','BAR'],['PUNCH','LOOP','UNDO','REDO'],['<','S','M','>']];W2=[W1[0],['ALL','RIPL','UNDO','REDO'],['SPLIT','COPY','CUT','PASTE']]
 def look(rows,words,n):
  r=[[rect(u,b) for b in row] for row in rows]
  check([[txt(u,b+0x34) for b in row] for row in rows]==words,'page %d: %s'%(n,words))
@@ -288,11 +288,11 @@ def asset(i,track,start,end,take,play=1):
 asset(0,0,4*BAR,9*BAR,1);asset(1,0,5*BAR+BEAT,7*BAR,2);asset(2,1,0,20*BAR,3);asset(3,0,6*BAR,8*BAR,4,play=0)
 inout=lambda:struct.unpack('<qq',u.mem_read(IN,16));STORE=u32(u,ST+64)
 u.mem_write(IN,struct.pack('<qq',BAR,2*BAR));u.mem_write(SEL,struct.pack('<H',0));at(6*BAR+500);button(0x17d)
-check(inout()==(5*BAR+BEAT,7*BAR),'<->: IN / OUT on the exact edges of the newest take heard at the cursor (6:2-8:1; a take with Play off is skipped)')
-button(0x17d);check(inout()==(0,0),'<-> again: no range')
+check(inout()==(5*BAR+BEAT,7*BAR),'<CLP>: IN / OUT on the exact edges of the newest take heard at the cursor (6:2-8:1; a take with Play off is skipped)')
+button(0x17d);check(inout()==(0,0),'<CLP> again: no range')
 button(0x17d);at(8*BAR);button(0x17d);check(inout()==(4*BAR,9*BAR),'the cursor on another take: that one '+str([x/BAR for x in inout()]))
 u.mem_write(SEL,struct.pack('<H',1));button(0x17d);check(inout()==(0,20*BAR),'another track: its take')
-u.mem_write(SEL,struct.pack('<H',0));at(12*BAR);button(0x17d);check(u32(u,ST+104)==12 and inout()==(0,20*BAR),'<-> in a gap: NOTHING, the range stays')
+u.mem_write(SEL,struct.pack('<H',0));at(12*BAR);button(0x17d);check(u32(u,ST+104)==12 and inout()==(0,20*BAR),'<CLP> in a gap: NOTHING, the range stays')
 asset(4,0,-BAR,2*BAR,5);at(BAR);button(0x17d);check(inout()==(0,2*BAR),'a recording with a count-in (starts before bar 1): IN at 1:1')
 call(u,0x812028e,APP+0xef8+4*20,0x16d,0);w32(u,APP+0xef8+4*20+16,0);u.mem_write(IN,struct.pack('<qq',4*BAR,9*BAR))
 # twice quickly on a time: the stock box, the time as it was
@@ -469,9 +469,9 @@ take(0,0,0,20,1);take(1,0,8,12,5);take(2,1,4,28,2,0x40000000|4*BAR);take(3,0,24,
 rh=u32(u,TL+0x30dc);rowy=lambda i:r[1]+r[3]-1-(i+1)*(rh+2)
 w32(u,ST+108,28*BAR);u.mem_write(TL+0x30c0,struct.pack('<qq',0,28*BAR));bx=lambda b:r[0]+10+int(b*BAR*(r[2]-15)/(28*BAR))
 f,up=layers();picture(f,'takes');mid0=rowy(0)+rh//2;row=lambda f,a,b,i=0:{px(f,x,rowy(i)+rh//2) for x in range(a,b)}
-check(row(f,bx(8)+1,bx(12)-1)=={0x56565a} and px(f,bx(8),mid0)==0x9455fa and px(f,bx(12)-1,mid0)==0x9455fa,'a newer take covers the one under it: plain fill, only its own frame')
-under={px(f,x,y) for x in range(bx(8)+2,bx(12)-2) for y in range(rowy(0)+1,rowy(0)+rh-1)};check(under=={0x56565a},'nothing of the lower frame shows through')
-check(px(f,bx(26)-1,mid0)==px(f,bx(26),mid0)==0x9455fa,'a split shows: the edges of both pieces')
+check(row(f,bx(8)+3,bx(12)-1)=={0x56565a} and px(f,bx(8),mid0)==0 and row(f,bx(8)+1,bx(8)+3)=={0x9455fa} and px(f,bx(12)-1,mid0)==0x9455fa,'a newer take covers the one under it: plain fill, only its own frame; it starts with a gap and a thick line')
+under={px(f,x,y) for x in range(bx(8)+3,bx(12)-2) for y in range(rowy(0)+1,rowy(0)+rh-1)};check(under=={0x56565a},'nothing of the lower frame shows through')
+check(px(f,bx(26)-1,mid0)==px(f,bx(26)+1,mid0)==px(f,bx(26)+2,mid0)==0x9455fa and px(f,bx(26),mid0)==0,'a split shows: the edges of both pieces, a gap between')
 check([px(f,bx(b),rowy(1)+rh//2) for b in (8,12,16,20,24)]==[0]*5 and [px(f,bx(b),rowy(1)+rh//2) for b in (6,10,14,18,22,26)]==[0x56565a,0x2b2b2b]*3,'a line at each lap of a looping clip, and every other lap darker')
 stub(u,0x813a414,lambda q:None)
 def tap(x,y):clock[0]+=2000;w32(u,NOW,clock[0]);u.mem_write(PT,struct.pack('<ii',x,y));call(u,u32(u,u32(u,TL)+16),TL,PT);w32(u,TL+0x30d4,0)

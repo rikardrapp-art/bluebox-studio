@@ -531,7 +531,7 @@ word-sized bursts instead of byte by byte. The audio is bit-identical.
 ## EDIT: range, loop and markers
 
 ```
- both       [  IN   ][ <-> ][ OUT  ][ BAR  ]
+ both       [  IN   ][<CLP>][ OUT  ][ BAR  ]
 
  recording  [ PUNCH ][ LOOP ][ UNDO ][ REDO ]
             [   <   ][  S   ][  M   ][  >   ]
@@ -552,10 +552,10 @@ view.
 - **Tap IN, OUT or S** to set it to where the play position is, on the SNAP
   grid (playing or stopped). The timeline shows the time for a moment. **Two
   quick taps** leave it as it was and open the stock box, with the exact time.
-- **<->** (between IN and OUT) puts IN and OUT on the exact edges of the take at
+- **<CLP>** (between IN and OUT) puts IN and OUT on the exact edges of the take at
   the play position on the selected track; again: no range. CUT or COPY then
   take that take, with its laps. A tap on a take moves the cursor there: tap,
-  <->, CUT.
+  <CLP>, CUT.
 - **Knobs**: **0** zooms the timeline (the whole song, then 64, 32, 16, 8, 4
   bars, following the play position), **1** moves the cursor by SNAP steps
   (more per click when turned fast), **2** selects the track (as on the
@@ -576,7 +576,7 @@ view.
   happens at the next bar line and keeps the place in the bar, so the beat
   runs on; < goes to the marker before the bar you are in.
 - **SPLIT** divides the clip heard at the cursor; it sounds the same. SPLIT at
-  both ends of a part, the cursor on it, **<->** and CUT takes it away.
+  both ends of a part, the cursor on it, **<CLP>** and CUT takes it away.
 - **COPY** remembers what plays in IN–OUT, **CUT** removes IN–OUT and keeps
   it for PASTE (CUT + PASTE moves), **PASTE** puts it at the cursor on top of
   what is there. They and SPLIT work stopped only, on the selected track
@@ -633,10 +633,16 @@ view.
   laps. UNDO gives the clip back (the new file stays until *Del unused
   WAVs*). With every clip of a long recording made into its own file,
   Delete on the recording removes it from the card.
-  **File → Merge** makes one file of the marked takes on a track. Gaps up to
-  4 bars become silence; a longer gap, or one where an unmarked take plays,
-  splits the result. With nothing marked the whole track becomes one file.
-  The clips go, recorded takes are turned off; UNDO brings them back.
+  **File → Bounce** (take list) makes one file of what is heard between IN and
+  OUT (no range: from the first to the last take) and puts it on the selected
+  track in place of the takes. With ALL off that is the selected track alone;
+  its volume and pan keep working on the new take. With ALL on every track that
+  sounds is mixed, with volume and pan, onto the selected track, which then
+  stands at 0 dB (higher if the mix was louder than a file can be) and centre.
+  Muted tracks are left alone; with a solo only those tracks are taken. EQ,
+  gate, inserts and FX are not in the file. The File button counts up; Bounce
+  again, PLAY or an edit stops it. UNDO brings everything back; the file stays.
+  "Failed": the files have different sample rates, or the card is full.
 - The timeline shows the markers (small numbered yellow flags along the
   top, 1–8 from left to right), the IN–OUT range (cyan with
   LOOP, red with PUNCH, grey otherwise; with both cyan with a red top) and the selected track (white lines;

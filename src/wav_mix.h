@@ -1,0 +1,35 @@
+/* Bounce (POINTER_CLIPS.md): pieces of files on up to 12 tracks mixed into
+ * one 24-bit file, a block at a time from the main loop. clip_m4.c fills in
+ * the first part and calls mix_step until it is 0 (done) or -1; wav_m4.c
+ * does the files. */
+#ifndef BLUEBOX_WAV_MIX_H
+#define BLUEBOX_WAV_MIX_H
+#include "clip_params.h"
+#define MIX_FRAMES 2048u
+#define MIX_FIL    1024u
+struct mix_track {float left,right;               /* gain */
+    uint16_t first,count;                         /* its pieces, in order */
+    uint16_t at,open;                             /* the piece reached, the name whose file is open + 1 (0: none) */
+    int32_t lap;                                  /* ticks into that piece */
+    uint32_t data,size,block;                     /* the open file: its sound, bytes, bytes a frame */
+    uint16_t bits,chans,real,pad;};
+struct wav_mix {
+    struct clip_piece piece[CLIP_BOARD];
+    struct mix_track track[CLIP_TRACKS];
+    const char (*names)[CLIP_NAME];
+    int32_t total,bpm;                            /* length in ticks, tempo */
+    uint32_t stereo;                              /* 1: two channels, 0: as many as the files have */
+    /* kept by mix_step */
+    uint32_t state,pass,rate,chans,frames,pos;
+    float peak,scale;
+    int32_t level;                                /* what the file was turned down to fit, in 0.001 dB */
+    uint8_t out[MIX_FIL],in[CLIP_TRACKS][MIX_FIL];
+    char name[CLIP_NAME];                         /* the new file */
+    float mix[MIX_FRAMES*2u];
+    uint32_t raw[MIX_FRAMES*2u+256u];             /* what is read, from a sector start */
+    uint8_t pcm[MIX_FRAMES*6u];
+};
+int mix_step(struct wav_mix *m);                  /* 1: more to do, 0: the file is there, -1: failed */
+void mix_stop(struct wav_mix *m);                 /* closes what is open */
+float mix_gain(int32_t level);                    /* 0.001 dB */
+#endif

@@ -17,7 +17,7 @@ for core in 7 4; do
   "$OBJCOPY" -O binary -j .cave "build/cm$core.elf" "build/cm$core.bin"
   "$NM" "build/cm$core.elf" > "build/cm$core.symbols"
 done
-# Make WAV (POINTER_CLIPS.md): own M4 payload at 0x0809D000; clip4 calls it.
+# Make WAV and Bounce (POINTER_CLIPS.md): own M4 payload at 0x0809C800; clip4 calls it.
 "$CC" -mcpu=cortex-m4 -mfpu=fpv4-sp-d16 -mthumb -mfloat-abi=hard -Os \
   -ffreestanding -nostdlib -fno-builtin -fno-unwind-tables -fno-asynchronous-unwind-tables \
   -Wall -Wextra -Werror -Wl,--build-id=none,-e,0 -T src/wav4.ld -o build/wav4.elf src/wav_m4.c
@@ -28,7 +28,9 @@ done
   -ffreestanding -nostdlib -fno-builtin -fno-unwind-tables -fno-asynchronous-unwind-tables \
   -Wall -Wextra -Werror -Wl,--build-id=none,-e,0 \
   -Wl,--defsym=wav_copy=0x$(awk '$3=="wav_copy"{print $1}' build/wav4.symbols) \
-  -Wl,--defsym=wav_flatten=0x$(awk '$3=="wav_flatten"{print $1}' build/wav4.symbols) \
+  -Wl,--defsym=mix_step=0x$(awk '$3=="mix_step"{print $1}' build/wav4.symbols) \
+  -Wl,--defsym=mix_stop=0x$(awk '$3=="mix_stop"{print $1}' build/wav4.symbols) \
+  -Wl,--defsym=mix_gain=0x$(awk '$3=="mix_gain"{print $1}' build/wav4.symbols) \
   -T src/clip4.ld -o build/clip4.elf src/clip_m4.c
 "$OBJCOPY" -O binary -j .cave build/clip4.elf build/clip4.bin
 "$OBJCOPY" -O binary -j .cave2 build/clip4.elf build/clip4b.bin

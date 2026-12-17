@@ -19,7 +19,7 @@
 ## Steg 44: två sidor igen (2026-12-17, gäller)
 
 ```
- båda         [  IN   ][ <-> ][ OUT  ][ BAR  ]
+ båda         [  IN   ][<CLP>][ OUT  ][ BAR  ]
  1 inspelning [ PUNCH ][ LOOP ][ UNDO ][ REDO ]
               [   <   ][  S   ][  M   ][  >   ]
  2 redigering [  ALL  ][ RIPL ][ UNDO ][ REDO ]

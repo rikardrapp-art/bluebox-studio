@@ -237,7 +237,7 @@ stoppad:
 - När inga klipp längre pekar in i en lång inspelning tar Delete bort den
   från kortet, som i stock.
 
-Kod: `src/wav_m4.c` (egen payload `wav4` på 0x0809D000, kopieringen med
+Kod: `src/wav_m4.c` (egen payload `wav4` på 0x0809C800, kopieringen med
 stockens FatFs: f_open 0x0811a190, f_read 0x0811a4ac, f_write 0x0811a64c,
 f_lseek 0x0811a9dc, f_close 0x0811a86e) och `make_wav` i `src/clip_m4.c`
 (menyval 0x1b3, uppdaterar tagningen). M4 har ingen RTOS; huvudloopen kör
@@ -443,3 +443,18 @@ den andra CUT inte tog förrän OUT flyttats. Orsaken är inte hittad.
 - Koden för UNDO och RIPL ligger i clip4:s tredje område 0x0808E000 (8 KB, efter DJ EQ).
 - Klippvyn: det valda klippet ritas sist och helt, ett tryck på ett annat klipp
   väljer det (CV_PICK). Varven ritas av samma kod som på tidslinjen (`laps`).
+
+## Steg 47: Bounce (ersätter Merge)
+
+- `bounce_start` samlar bitarna mellan IN och OUT (samma som COPY, men klippbordet
+  lämnas i fred), `bounce_tick` blandar 40 ms åt gången från huvudloopen
+  (`mix_step` i `src/wav_m4.c`), `bounce_put` klipper ut området och lägger in filen.
+- Volym och panorering som i M7: 10^(dB/20), tyst från -60 dB; panorering sänker bara
+  den andra kanalen. Gain (id 3) sitter på ingången och ingår redan i filen.
+- Övergångar som i spelaren: 256 samplingar in och 256 ut efter slutet.
+- 24 bitar ut. Läser 16, 24, 32 bitar och float, mono och stereo, alla med samma takt.
+  Läsningen börjar på en sektor. Starkare än full nivå: filen skrivs om, sänkt, och
+  spårets volym höjs lika mycket (högst +6 dB).
+- UNDO har en post för volym och panorering (`CLIP_LEVEL`). REDO lämnade kvar ett
+  klipp när redigeringen hade återanvänt dess plats; rättat.
+- Filnamn: `<första filen>-B<n>.wav`. En avbruten bounce lämnar en ofärdig fil (Del unused WAVs).

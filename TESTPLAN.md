@@ -52,6 +52,7 @@ Rapportera som "steg 23, B-sidan punkt 3".
 | 44-tva-sidor | Inspelning och redigering var för sig, högre och renare timeline, hopp och klippvyn rättade | nedan |
 | 45-redo | REDO, och UNDO för inspelningar | nedan |
 | 46-ripl | RIPL; LOOP med PUNCH enklare ritat; klippvyn: tryck väljer klipp, varven som på tidslinjen | nedan |
+| 47-bounce | Bounce i stället för Merge; tydligare streck mellan klippen; <CLP> | nedan |
 
 ## Titta extra på
 
@@ -282,3 +283,12 @@ steg 29 även i det övre och täckte det som ritas ovanpå tagningarna.
 4. LOOP och PUNCH på: cyan streck, rött band i toppen.
 5. Klippvyn: tryck på ett annat klipp: det blir cyan. < och > likaså.
 6. Klippvyn: REPEAT: vartannat varv mörkt, som på tidslinjen.
+
+## Steg 47
+
+1. ALL av, IN/OUT över några klipp, klipplistan, File, Bounce: ett klipp, låter det likadant?
+2. ALL på, tomt spår valt: alla spår på ett. Jämför med UNDO och REDO.
+3. Lyssna i skarvarna: inga klick.
+4. Stereofilen på ett monospår: hörs båda sidorna?
+5. Hur lång tid tar en minut musik med åtta spår?
+6. Tryck PLAY under tiden: "Stopped", inget är ändrat.

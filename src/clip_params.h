@@ -19,6 +19,7 @@ struct clip_piece {int32_t at,len,ofs,loop;uint16_t name,track;};
 #define CLIP_MARKS 0xfffeu           /* asset: the markers (start, end, take, play) and START (ofs) */
 struct clip_undo {uint16_t asset,name;uint32_t group;int32_t track,start,end,take,play,ofs,loop;};
 /* File names the clipboard and UNDO need (a cut take loses its own). */
+#define CLIP_LEVEL 0xfffdu           /* asset: volume (start) and pan (end) of a track */
 #define CLIP_NAMES 512u
 #define CLIP_NAME  128u
 /* The EDIT timeline on the screen: x of its start, width, y of its bottom and
@@ -39,9 +40,9 @@ struct clip_store {uint32_t magic;char project[64];
     uint32_t wav_buf;                                 /* Make WAV: two files and a copy buffer, 0: not made */
     struct clip_piece board[CLIP_BOARD];struct clip_undo undo[CLIP_UNDO];
     char names[CLIP_NAMES][CLIP_NAME];
-    /* hold: an edit is running, its saves wait (2: one is due); only: COPY
-     * reads the marked takes alone; mark_*: rows marked on the B page */
-    uint32_t hold,only,mark_on,mark_knob,marks[32];
+    /* hold: an edit is running, its saves wait (2: one is due); bounce: the
+     * struct bounce (clip_m4.c), 0: not made; mark_*: rows marked on the B page */
+    uint32_t hold,bounce,mark_on,mark_knob,marks[32];
     struct clip_box boxes[1024];                      /* clip_paint: the takes on the screen */
     /* REDO: what UNDO took back, the same way; a new edit empties it. rec:
      * 1 recording, 2 just stopped (rec_time), 0 noted; active: the takes with
