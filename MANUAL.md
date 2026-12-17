@@ -607,7 +607,9 @@ view.
   its neighbours, and the four knobs where they sit on the box:
   START (upper left), REPEAT (lower left), END (upper right), ZOOM (lower
   right). **SET** (or **A**) changes them to MOVE, LAP (the length that repeats), SOUND
-  (where in the recording it starts) and ZOOM. Steps follow **SNAP**; **<**
+  (where in the recording it starts) and ZOOM. Steps follow **SNAP** (halved where a
+  whole step does not fit in the clip); NO MORE: the recording ends there.
+  **<**
   and **>** (or a tap on it) go to the take before and after, and take the cursor along; **UNDO** takes back one turn of a knob.
   Stopped only. A take made longer over the next one lies on top; the other
   comes back when it is made shorter, as long as you stay in the view. When
@@ -633,7 +635,7 @@ view.
   laps. UNDO gives the clip back (the new file stays until *Del unused
   WAVs*). With every clip of a long recording made into its own file,
   Delete on the recording removes it from the card.
-  **File → Bounce** (take list) makes one file of what is heard between IN and
+  **File → Bounce sel** (take list) makes one file of what is heard between IN and
   OUT (no range: from the first to the last take) and puts it on the selected
   track in place of the takes. With ALL off that is the selected track alone;
   its volume and pan keep working on the new take. With ALL on every track that

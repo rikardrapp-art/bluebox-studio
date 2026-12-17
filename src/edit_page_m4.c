@@ -556,8 +556,8 @@ static void knob(uint8_t *view,unsigned k,int delta) {
     if(s->page==3u) {                /* the clip view; REPEAT and ZOOM one at a time */
         if(!(k==3u || (k==1u && !s->cv.set)))d*=turn_steps(turn_speed(s,delta));
         int r=clip_view_op(&s->cv,CV_KNOB+k,d);
-        if(r<0)tl_say(TL_MSG_STOP);
-        if(r)tl_redraw(view+TL_OFFSET);
+        if(r<=0)tl_say(r ? TL_MSG_STOP : TL_MSG_END);
+        tl_redraw(view+TL_OFFSET);
         return;
     }
     if(k==0u) {

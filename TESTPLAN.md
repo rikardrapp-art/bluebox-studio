@@ -292,3 +292,6 @@ steg 29 även i det övre och täckte det som ritas ovanpå tagningarna.
 4. Stereofilen på ett monospår: hörs båda sidorna?
 5. Hur lång tid tar en minut musik med åtta spår?
 6. Tryck PLAY under tiden: "Stopped", inget är ändrat.
+7. Klippvyn, SNAP på Bar, ett klipp på en takt utan REPEAT: START och END tar halva steg.
+8. START åt vänster vid inspelningens början: "NO MORE".
+9. ZOOM på ett långt klipp (32 takter): många steg, ända ner till en sextondel.

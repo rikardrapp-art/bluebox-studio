@@ -458,3 +458,5 @@ den andra CUT inte tog förrän OUT flyttats. Orsaken är inte hittad.
 - UNDO har en post för volym och panorering (`CLIP_LEVEL`). REDO lämnade kvar ett
   klipp när redigeringen hade återanvänt dess plats; rättat.
 - Filnamn: `<första filen>-B<n>.wav`. En avbruten bounce lämnar en ofärdig fil (Del unused WAVs).
+
+- Klippvyn: START och END halverar steget när ett helt SNAP-steg inte får plats (`within`); 24 zoomlägen i steg om 3/4 och 2/3.

@@ -273,6 +273,18 @@ kn(2,20);check(cur()==(0,12,6,2),'SOUND: not past the end of the file')
 kn(0,3);check(cur()==(3,15,6,2),'MOVE');kn(0,-9);check(cur()==(0,12,6,2),'MOVE: not before bar 1');at_set(0)
 kn(0,1);check(cur()==(2,12,6,2),'START of a loop: whole laps')
 u.mem_write(APP+0x7408,b'\1');check(kn(0,1)==-1 and cur()==(2,12,6,2),'playing: says stop');u.mem_write(APP+0x7408,b'\0')
+# a clip of one bar with SNAP on Bar: START and END take the halves
+for i in range(SLOTS):
+ if name(u,i):call(u,0x81202b8,APP+0xef8+i*20,0x24010000);nb=HEAP[0];HEAP[0]+=256;u.mem_write(nb,bytes(256));w32(u,APP+0xef8+i*20+16,nb)
+take(u,0,0,0,32*BAR,1,'R1.WAV');take(u,1,0,40*BAR,41*BAR,2,'R1.WAV',ofs=BAR,loop=PTR)
+op(OPEN,40*BAR);check(kn(0,1,3000)==1 and cur()==(40.5,41,1.5,0) and kn(0,1)==1 and cur()==(40.75,41,1.75,0),'START of a clip of one bar, SNAP Bar: half a bar, then a quarter note more: '+str(cur()))
+kn(0,-9);check(cur()==(39,41,0,0) and kn(0,-1)==0,'START back: to the start of the recording, not before it: '+str(cur()))
+kn(0,1);check(kn(2,-1,3000)==1 and cur()==(40,40.5,1,0),'END the same: '+str(cur()))
+op(OPEN,5*BAR);z=[struct.unpack('<i',u.mem_read(V+20,4))[0]/960]
+while kn(3,1) and len(z)<40:z.append(struct.unpack('<i',u.mem_read(V+20,4))[0]/960)
+check(z[:6]==[256,192,128,96,64,48] and z[-1]==.25 and len(z)==21,'ZOOM of 32 bars: 21 levels, down to a sixteenth: '+str(z))
+while kn(3,-1):pass
+check(struct.unpack('<i',u.mem_read(V+20,4))[0]==64*BAR,'and all the way out again')
 # a take that lies on the one changed stays on it
 for i in range(SLOTS):
  if name(u,i):call(u,0x81202b8,APP+0xef8+i*20,0x24010000);nb=HEAP[0];HEAP[0]+=256;u.mem_write(nb,bytes(256));w32(u,APP+0xef8+i*20+16,nb)

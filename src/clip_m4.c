@@ -738,7 +738,7 @@ static char *put_number(char *p,unsigned v) {
  * (settle), in the last turn's UNDO. */
 #define CV_BAR 3840
 #define CV_BEAT 960
-#define CV_ZOOMS 6u
+#define CV_ZOOMS 24u                  /* steps of 3/4 and 2/3, down to 1/16 note */
 #define CV_SAVE_MS 700u
 enum {E_START,E_REPEAT,E_END,E_ZOOM,E_MOVE,E_LAP,E_SOUND};
 static const uint8_t cv_map[2][4]={{E_START,E_REPEAT,E_END,E_ZOOM},{E_MOVE,E_LAP,E_SOUND,E_ZOOM}};
@@ -753,6 +753,13 @@ static int32_t on_grid(int32_t t,int32_t g,int dir) {
     int32_t r=t/g*g;
     if(r>t)r-=g;
     return dir<0 ? (r<t ? r : r-g) : r+g;
+}
+/* The same, but not as far as `end`: when the grid is too coarse for what is
+ * left (a clip of a bar, SNAP Bar) the step is halved until it fits. */
+B2 static int32_t within(int32_t t,int32_t g,int dir,int32_t end) {
+    int32_t to=on_grid(t,g,dir);
+    while(g>15 && (dir>0 ? to>=end : to<=end)){g/=2;to=on_grid(t,g,dir);}
+    return to;
 }
 /* How long the file of take i is, from the takes that play it as recorded
  * (or made by To WAV); 0: not known. */
@@ -776,7 +783,8 @@ B2 static void cv_fit(struct clip_view *v,int force) {
     while(span<0x20000000 && span<(e-st)+(e-st)/4)span*=2;
     int32_t from=(st/2+e/2)-span/2;
     if(v->zoom) {
-        span>>=v->zoom;
+        span>>=v->zoom/2u;
+        if(v->zoom&1u)span=span/4*3;
         from=(v->end ? e : st)-span/2;
     }
     from=from<0 ? 0 : from/(span/16)*(span/16);
@@ -841,7 +849,7 @@ B2 static int cv_edit(struct clip_view *v,unsigned what,int32_t d) {
             if(dir<0 && to>st)break;
             e+=to-st;st=to;
         } else if(what==E_END) {
-            int32_t to=on_grid(e,g,dir);
+            int32_t to=dir<0 ? within(e,g,dir,st) : on_grid(e,g,dir);
             if(!len && file && ofs+(to-st)>file)to=st+file-ofs;   /* to the end of the recording */
             if(to<=st || (dir>0 && to<=e))break;
             e=to;
@@ -861,7 +869,7 @@ B2 static int cv_edit(struct clip_view *v,unsigned what,int32_t d) {
             if(to<0 || to>=e)break;
             st=to;
         } else {                                 /* START: the sound stays where it is */
-            int32_t to=on_grid(st,g,dir);
+            int32_t to=dir>0 ? within(st,g,dir,e) : on_grid(st,g,dir);
             if(to<0)to=0;
             if(to<st-ofs)to=st-ofs;              /* to the start of the recording */
             if(to>=e || (dir<0 ? to>=st : to<=st))break;
@@ -1008,7 +1016,7 @@ B2 int clip_view_op(struct clip_view *v,unsigned op,int32_t d) {
         unsigned what=cv_map[v->set&1u][(op-CV_KNOB)&3u];
         if(what!=E_ZOOM)return cv_edit(v,what,d);
         int z=(int)v->zoom+(d>0 ? 1 : -1);
-        if(z<0 || z>(int)CV_ZOOMS || (d>0 && v->span<=CV_BEAT))return 0;
+        if(z<0 || z>(int)CV_ZOOMS || (d>0 && v->span<=CV_BEAT/4))return 0;
         v->zoom=(uint32_t)z;
     }
     cv_fit(v,1);
@@ -1253,7 +1261,7 @@ int b_notify(uint8_t *view,const uint8_t *ev) {
 /* ---- B page File menu (stock: Add 17, Remove 0x12a, Rename 0x129, Delete
  * 0x128, added with 0x0813dd90; picks reach the event handler 0x08129790,
  * vtable slot 0x0814b540, as event 2 with the id at +12) ----
- * After Delete: "Mark" (below), "To WAV" (Make WAV) and "Bounce". */
+ * After Delete: "Mark" (below), "To WAV" (Make WAV) and "Bounce sel". */
 #define MENU_ADD     ((void (*)(void *,const char *,unsigned,int))0x0813dd91u)
 #define MENU_SHOW    ((void (*)(void *,int))0x0813dc67u)
 #define PANEL_SHOW   ((void (*)(void *,int))0x08138221u)
@@ -1272,7 +1280,7 @@ B2 void b_menu(void *menu,const char *label,unsigned id,int c) {
     MENU_ADD(menu,label,id,c);
     MENU_ADD(menu,"Mark",B_MENU_MARK,c);
     MENU_ADD(menu,"To WAV",B_MENU_WAV,c);
-    MENU_ADD(menu,"Bounce",B_MENU_FLAT,c);
+    MENU_ADD(menu,"Bounce sel",B_MENU_FLAT,c);
 }
 
 /* ---- the list built again (stock 0x081293ac, the call at 0x08129d74) ----
