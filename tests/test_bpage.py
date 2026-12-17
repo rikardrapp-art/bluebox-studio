@@ -78,8 +78,8 @@ ev=0x24017200;u.mem_write(ev,struct.pack('<H10xH',2,0x128)+bytes(8))
 call(u,L['b_event'],u.view,ev)
 check(stockev==[1],'other picks go to stock')
 # highlight: what is heard while playing (the store as the EDIT page makes it)
-LINE=0x38800ee0;blk=HEAP[0];HEAP[0]+=14*160+256;w32(u,LINE+12,blk)
-st=HEAP[0];HEAP[0]+=131072;u.mem_write(st,struct.pack('<I',0x50494c43)+bytes(131068));w32(u,blk+14*160+64,st)
+LINE=0x38800ee0;blk=HEAP[0];HEAP[0]+=15*160+256;w32(u,LINE+12,blk)
+st=HEAP[0];HEAP[0]+=131072;u.mem_write(st,struct.pack('<I',0x50494c43)+bytes(131068));w32(u,blk+15*160+64,st)
 u.mem_write(st+4+64+20+12,b'\xff'*24)            # b_heard: none
 stub(u,0x8122458,lambda q:q.mem_write(q.reg_read(UC_ARM_REG_R1),b'\0'))
 def rebuild(u):                                   # a fresh table (stock clears the cells' drawing objects)
@@ -158,8 +158,8 @@ def real(build):
  stub(u,0x81233b0,nm)
  for a in (0x8124030,0x8123454,0x813c384,0x8108784):stub(u,a,lambda q:None)
  stub(u,0x8122458,lambda q:q.mem_write(q.reg_read(UC_ARM_REG_R1),b'Proj\0'))
- blk=HEAP[0];HEAP[0]+=14*160+256;w32(u,0x38800ee0+12,blk);st=HEAP[0];HEAP[0]+=131072
- u.mem_write(st,struct.pack('<I',0x50494c43)+bytes(131068));w32(u,blk+14*160+64,st)
+ blk=HEAP[0];HEAP[0]+=15*160+256;w32(u,0x38800ee0+12,blk);st=HEAP[0];HEAP[0]+=131072
+ u.mem_write(st,struct.pack('<I',0x50494c43)+bytes(131068));w32(u,blk+15*160+64,st)
  u.view=HEAP[0];HEAP[0]+=0xa0000;u.mem_write(u.view,bytes(0xa0000));T=u.view+0x1a38
  call(u,0x813f818,T);u.mem_write(T+4,struct.pack('<4i',0,0,320,182));u.mem_write(T+56,struct.pack('<4i',0,0,320,182))
  u.mem_write(0x24010000,b'\x06')

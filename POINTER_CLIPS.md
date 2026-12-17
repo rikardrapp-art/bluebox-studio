@@ -415,3 +415,16 @@ den andra CUT inte tog förrän OUT flyttats. Orsaken är inte hittad.
   förrän något ändrats igen.
 - Klippet man lämnat är cyan i 3 s (`glow`), och markören flyttas till det om
   den stod någon annanstans.
+
+## Steg 45: REDO, och UNDO för inspelningar
+
+- `undo(s, back, keep)`: samma funktion åt båda hållen. Innan tagningarna ställs
+  tillbaka noteras de som de är i den andra listan (`redo`, 1024 ändringar).
+  En ny ändring (`remember`) tömmer REDO. En ändring som inte fick plats
+  (FULL) kan inte göras om.
+- Har en tagnings plats tagits av en annan får den en ny, och de äldre
+  ändringarna i listan pekas om dit (förut blev det en dubblett).
+- Inspelning: stock skapar tagningarna när den börjar spela in, så de
+  aktiva noteras 10 gånger i sekunden när den inte spelar in (`rec_tick`). 0,5 s
+  efter stopp (eller vid nästa knapp) blir de nya ett eget steg: UNDO ställer
+  Play av, REDO på. Tagningen och filen ligger kvar.

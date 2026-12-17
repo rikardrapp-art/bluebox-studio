@@ -533,10 +533,10 @@ word-sized bursts instead of byte by byte. The audio is bit-identical.
 ```
  both       [  IN   ][ <-> ][ OUT  ][ BAR  ]
 
- recording  [ PUNCH ][ LOOP ][ UNDO ]
+ recording  [ PUNCH ][ LOOP ][ UNDO ][ REDO ]
             [   <   ][  S   ][  M   ][  >   ]
 
- editing    [  ALL  ]        [ UNDO ]
+ editing    [  ALL  ]        [ UNDO ][ REDO ]
             [ SPLIT ][ COPY ][ CUT  ][ PASTE ]
 ```
 
@@ -587,7 +587,9 @@ view.
   stays where it is, and so do markers.
 - **UNDO** (both pages) takes back the last edit, on all the tracks it changed (back to the
   project's load). FULL: there was no room for the edit, nothing is changed.
-  It does not take back a recording.
+  After a recording it turns the new takes off (the files stay). **REDO**
+  does again what UNDO took back, step by step, until you make a new edit or
+  recording. Both work stopped only.
 - A recorded take is never changed: a cut turns it off (ACTIVE off)
   and clips take its place (a cut in the middle gives two clips, a cut over
   the whole take only turns it off); turning it on again brings back what

@@ -41,7 +41,12 @@ struct clip_store {uint32_t magic;char project[64];
     /* hold: an edit is running, its saves wait (2: one is due); only: COPY
      * reads the marked takes alone; mark_*: rows marked on the B page */
     uint32_t hold,only,mark_on,mark_knob,marks[32];
-    struct clip_box boxes[1024];};                    /* clip_paint: the takes on the screen */
+    struct clip_box boxes[1024];                      /* clip_paint: the takes on the screen */
+    /* REDO: what UNDO took back, the same way; a new edit empties it. rec:
+     * 1 recording, 2 just stopped (rec_time), 0 noted; active: the takes with
+     * Play on before it, seen 10 times a second (rec_last) */
+    uint32_t redo_n;struct clip_undo redo[CLIP_UNDO];
+    uint32_t rec,rec_time,rec_last,active[32];};
 /* Unused since the pointer clips (kept so the EDIT page layout stays). */
 struct clip_copy {uint32_t valid,track;int64_t in,out;};
 /* Clip fields of a take (asset set, type 6), saved in assets.xml:
@@ -55,10 +60,10 @@ struct clip_copy {uint32_t valid,track;int64_t in,out;};
 #define CLIP_LOOP_LEN 0x3fffffffu
 #define CLIP_POINTER  0x40000000u
 /* What the EDIT page buttons ask (clip_button). */
-enum {CLIP_B_COPY,CLIP_B_CUT,CLIP_B_PASTE,CLIP_B_UNDO,CLIP_B_SPLIT,CLIP_B_COUNT};
+enum {CLIP_B_COPY,CLIP_B_CUT,CLIP_B_PASTE,CLIP_B_UNDO,CLIP_B_SPLIT,CLIP_B_REDO,CLIP_B_COUNT};
 /* The EDIT page's state follows its buttons in one arena block, whose
  * address is LOOP_LINE->ui_button (loop_params.h). */
-#define EDIT_BUTTONS 14u
+#define EDIT_BUTTONS 15u
 #define EDIT_BUTTON_BYTES 160u
 /* The clip view (EDIT page 3): the take shown and where it was, the knob
  * group, what the timeline shows (zoom 0: all of it, then halves around the

@@ -3,9 +3,9 @@
  * edit_page_flip through LOOP_LINE->spare[0]).
  *
  *   both         [  IN   ][ <-> ][ OUT  ][ BAR  ]
- *   1 recording  [ PUNCH ][ LOOP ][ UNDO ][      ]   (the gap: for REDO)
+ *   1 recording  [ PUNCH ][ LOOP ][ UNDO ][ REDO ]
  *                [   <   ][  S   ][  M   ][  >   ]
- *   2 editing    [  ALL  ][      ][ UNDO ][      ]   (RIPL, REDO)
+ *   2 editing    [  ALL  ][      ][ UNDO ][ REDO ]   (the gap: for RIPL)
  *                [ SPLIT ][ COPY ][ CUT  ][ PASTE ]
  *
  * START is the stock PLAY FROM with its Enable in one button: a tap sets it to
@@ -54,7 +54,7 @@
  * Page 3, the clip view: B (the take at the cursor) or two quick taps on a
  * take on the timeline open it, B goes back. The timeline shows that take and its neighbours; the knobs are
  * drawn below where the real ones sit, with what they do (clip_view_op,
- * clip_m4.c). The buttons: < and > the take before and after, SNAP, UNDO and
+ * clip_m4.c). The buttons: < and > the take before and after, SNAP, UNDO, REDO and
  * the other set of values for the knobs (SET, or A). */
 #include <stdint.h>
 #include "loop_params.h"
@@ -75,7 +75,7 @@ int32_t clip_edge(int32_t p,int dir);
 #define V_BUSY 0x4537u
 #define EV_BUTTON 2u
 #define EV_KNOB 50u
-enum {B_LOOP,B_PUNCH,B_PREV,B_MARK,B_NEXT,B_RANGE,B_SNAP,B_COPY,B_CUT,B_PASTE,B_UNDO,B_SPLIT,B_SET,B_ALL,B_COUNT};
+enum {B_LOOP,B_PUNCH,B_PREV,B_MARK,B_NEXT,B_RANGE,B_SNAP,B_COPY,B_CUT,B_PASTE,B_UNDO,B_SPLIT,B_SET,B_ALL,B_REDO,B_COUNT};
 #define EV_PLAY_VALUE 0x170u      /* stock value buttons: PLAY FROM, IN, OUT */
 #define EV_OUT_VALUE  0x172u
 /* struct edit_state (clip_params.h) follows the buttons in the same block */
@@ -200,10 +200,10 @@ static void edit_show(void) {
 
 /* Show page 1, 2 or 3 (the clip view): link its controls, unlink the others. */
 static void set_page(uint8_t *view,unsigned page) {
-#define BOTH (1u<<B_RANGE|1u<<B_SNAP|1u<<B_UNDO)
+#define BOTH (1u<<B_RANGE|1u<<B_SNAP|1u<<B_UNDO|1u<<B_REDO)
     static const uint16_t shown[4]={0,BOTH|1u<<B_LOOP|1u<<B_PUNCH|1u<<B_PREV|1u<<B_MARK|1u<<B_NEXT,
         BOTH|1u<<B_ALL|1u<<B_COPY|1u<<B_CUT|1u<<B_PASTE|1u<<B_SPLIT,
-        1u<<B_PREV|1u<<B_NEXT|1u<<B_SNAP|1u<<B_UNDO|1u<<B_SET};
+        1u<<B_PREV|1u<<B_NEXT|1u<<B_SNAP|1u<<B_UNDO|1u<<B_REDO|1u<<B_SET};
     static const uint16_t cols[3]={COL_PLAY,COL_IN,COL_OUT};
     struct edit_state *s=state();
     if(!s)return;
@@ -217,7 +217,7 @@ static void go_page(uint8_t *view,unsigned page) {
     EDIT_REFRESH(view);                              /* another range */
     edit_show();
 }
-/* SPLIT, COPY, CUT, PASTE, UNDO, and the word for what came of it. */
+/* SPLIT, COPY, CUT, PASTE, UNDO, REDO, and the word for what came of it. */
 static void edit(uint8_t *view,unsigned which) {
     struct edit_state *s=state();
     if(SESSION[0x7408] || SESSION[0x73d7]){tl_say(TL_MSG_STOP);return;}
@@ -226,7 +226,7 @@ static void edit(uint8_t *view,unsigned which) {
         if(s->page==3u)clip_view_op(&s->cv,CV_FIT,0);
         EDIT_REFRESH(view);
     }
-    tl_say(r>0 ? TL_MSG_COPY+which : r ? TL_MSG_FULL : TL_MSG_NOTHING);
+    tl_say(r>0 ? (which==CLIP_B_REDO ? (unsigned)TL_MSG_REDO : TL_MSG_COPY+which) : r ? TL_MSG_FULL : TL_MSG_NOTHING);
 }
 
 /* A and B on EDIT (pc_m4.c, through LOOP_LINE->spare[0]). A: the other page,
@@ -292,7 +292,7 @@ int edit_timeline_press(uint8_t *tl,const int *point) {
 }
 
 void *edit_page_build(uint8_t *view) {
-    static const char *const text[B_COUNT]={"LOOP","PUNCH","<","M",">","<->","BAR","COPY","CUT","PASTE","UNDO","SPLIT","SET","ALL"};
+    static const char *const text[B_COUNT]={"LOOP","PUNCH","<","M",">","<->","BAR","COPY","CUT","PASTE","UNDO","SPLIT","SET","ALL","REDO"};
     LOOP_LINE->ui_button=0;
     LOOP_LINE->spare[0]=0;
     STOCK_BUILD(view);
@@ -316,8 +316,8 @@ void *edit_page_build(uint8_t *view) {
     struct edit_state *s=(struct edit_state *)(b+B_COUNT*BUTTON_BYTES);
     struct clip_store *cs=(struct clip_store *)ALLOC(sizeof(struct clip_store),1);   /* SDRAM */
     if(cs) {
-        cs->magic=CLIP_MAGIC;cs->project[0]=0;cs->board_n=cs->group=cs->undo_n=cs->names_n=cs->touched=cs->b_view=cs->b_page=cs->b_last=0;cs->wav_buf=0;cs->all=cs->board_all=cs->hold=cs->only=cs->mark_on=cs->mark_knob=0;
-        for(unsigned n=0;n<32u;n++)cs->marks[n]=0;
+        cs->magic=CLIP_MAGIC;cs->project[0]=0;cs->board_n=cs->group=cs->redo_n=cs->rec=cs->rec_last=cs->undo_n=cs->names_n=cs->touched=cs->b_view=cs->b_page=cs->b_last=0;cs->wav_buf=0;cs->all=cs->board_all=cs->hold=cs->only=cs->mark_on=cs->mark_knob=0;
+        for(unsigned n=0;n<32u;n++)cs->marks[n]=cs->active[n]=0;
         for(unsigned t=0;t<CLIP_TRACKS;t++)cs->b_heard[t]=CLIP_NONE;
         s->store=cs;
     }
@@ -337,10 +337,10 @@ void *edit_page_build(uint8_t *view) {
 #define ROWS_H 116
 struct cell {uint16_t x;uint8_t w,b,row;};
 static const struct cell cells[]={
-#define TOP {0,72,33,0},{73,72,B_RANGE,0},{146,72,34,0},{219,71,B_SNAP,0},{146,72,B_UNDO,1}
+#define TOP {0,72,33,0},{73,72,B_RANGE,0},{146,72,34,0},{219,71,B_SNAP,0},{146,72,B_UNDO,1},{219,71,B_REDO,1}
     TOP,{0,72,B_PUNCH,1},{73,72,B_LOOP,1},{0,72,B_PREV,2},{73,72,32,2},{146,72,B_MARK,2},{219,71,B_NEXT,2},{0,0,0,0},
     TOP,{0,72,B_ALL,1},{0,72,B_SPLIT,2},{73,72,B_COPY,2},{146,72,B_CUT,2},{219,71,B_PASTE,2},{0,0,0,0},
-    {0,46,B_PREV,2},{47,66,B_SNAP,2},{114,66,B_UNDO,2},{181,64,B_SET,2},{246,44,B_NEXT,2},{0,0,0,0}};
+    {0,40,B_PREV,2},{41,54,B_SNAP,2},{96,54,B_UNDO,2},{151,54,B_REDO,2},{206,42,B_SET,2},{249,41,B_NEXT,2},{0,0,0,0}};
 static void place(uint8_t *b,int x,int y,int w,int h) {
     int r[4]={x,y,w,h};
     BUTTON_RECT(b,r);
@@ -355,7 +355,7 @@ void edit_page_layout(uint8_t *view) {
     int r[4]={x,bottom+ROWS_H+1,ROW_W,220-ROWS_H-1};
     CHILD_RECT(view+TL_OFFSET+0x3038u,r);            /* the frame, then the timeline, as stock */
     for(unsigned i=0;i<4u;i++)((int *)(view+TL_OFFSET+4u))[i]=r[i];
-    const struct cell *c=cells+(s->page==3u ? 23 : s->page==2u ? 12 : 0);
+    const struct cell *c=cells+(s->page==3u ? 25 : s->page==2u ? 13 : 0);
     for(;c->w;c++) {
         int y=bottom+(2-c->row)*(h+1);
         uint8_t *b=button(c->b);
@@ -456,6 +456,7 @@ int edit_page_event(uint8_t *view,const uint8_t *ev) {
         break;
     }
     case B_COPY: case B_CUT: case B_PASTE: case B_UNDO: case B_SPLIT: edit(view,id-EV_FIRST-B_COPY);break;
+    case B_REDO: edit(view,CLIP_B_REDO);break;
     case B_ALL: if(state()->store)state()->store->all^=1u;break;
     case B_SNAP: {
         void *set=loop_transport_set();

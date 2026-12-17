@@ -178,7 +178,7 @@ static struct clip_store *store(void) {
         unsigned i=0;
         for(;i<sizeof s->project-1u && name[i];i++)s->project[i]=name[i];
         s->project[i]=0;
-        s->board_n=0;s->undo_n=0;s->names_n=0;s->mark_on=0;
+        s->board_n=0;s->undo_n=0;s->redo_n=0;s->names_n=0;s->mark_on=0;
         for(i=0;i<32u;i++)s->marks[i]=0;
     }
     return s;
@@ -202,23 +202,53 @@ static unsigned name_of(struct clip_store *s,const char *n) {
     s->names[s->names_n][i]=0;
     return n[i] ? CLIP_NONE : s->names_n++;    /* longer names are not kept */
 }
-/* Remember take i as it is now, for UNDO of the current edit. */
-static int remember(struct clip_store *s,unsigned i,int made) {
-    if(s->undo_n>=CLIP_UNDO) {                     /* drop the oldest edit */
-        uint32_t g=s->undo[0].group;
+/* Note take i as it is now in UNDO's or REDO's list (made: that it does not
+ * exist), for the current edit (group). 0: no room. */
+static int note(struct clip_store *s,struct clip_undo *list,uint32_t *count,unsigned i,int made) {
+    if(*count>=CLIP_UNDO) {                        /* drop the oldest edit */
+        uint32_t g=list[0].group;
         unsigned k=0;
-        while(k<s->undo_n && s->undo[k].group==g)k++;
-        if(k>=s->undo_n)return 0;                  /* one edit fills it all */
-        for(unsigned j=k;j<s->undo_n;j++)s->undo[j-k]=s->undo[j];
-        s->undo_n-=k;
+        while(k<*count && list[k].group==g)k++;
+        if(k>=*count || g==s->group)return 0;      /* one edit fills it all */
+        for(unsigned j=k;j<*count;j++)list[j-k]=list[j];
+        *count-=k;
     }
     uint8_t *a=ASSET(i);
     struct clip_undo u={(uint16_t)i,CLIP_NONE,s->group,GET(a,A_TRACK),GET(a,A_START),GET(a,A_END),
         GET(a,A_TAKE),GET(a,A_PLAY),GET(a,CLIP_ID_OFS),GET(a,CLIP_ID_LOOP)};
     if(!made && (u.name=(uint16_t)name_of(s,file_of(i)))==CLIP_NONE)return 0;
-    s->undo[s->undo_n++]=u;
+    list[(*count)++]=u;
     if(u.track>=0 && (unsigned)u.track<CLIP_TRACKS)s->touched|=1u<<u.track;
     return 1;
+}
+/* Remember take i as it is now, for UNDO of the current edit. */
+static int remember(struct clip_store *s,unsigned i,int made) {
+    s->redo_n=0;                                   /* something new: nothing to do again */
+    return note(s,s->undo,&s->undo_n,i,made);
+}
+/* A recording just made: an edit of its own, whose UNDO turns its takes off
+ * (files and takes stay) and whose REDO turns them on. */
+static void rec_flush(struct clip_store *s) {
+    if(!s->rec)return;
+    s->rec=0;s->group++;
+    for(unsigned i=0;i<ASSETS;i++)
+        if(used(i) && !(s->active[i/32u]>>(i%32u)&1u) && GET(ASSET(i),A_PLAY) && !pointer(i) && remember(s,i,0))
+            s->undo[s->undo_n-1u].play=0;
+}
+/* From the main loop: stock makes the takes as it starts to record, so the
+ * ones before are noted all the time it does not. */
+static void rec_tick(struct clip_store *s) {
+    uint32_t now=MS_NOW;
+    if(RECORDING){s->rec=1;return;}
+    if(s->rec==1u){s->rec=2;s->rec_time=now;}
+    if(s->rec && now-s->rec_time<500u)return;      /* stock finishes the takes */
+    if(s->rec && store())rec_flush(s);
+    if(now-s->rec_last<100u)return;
+    s->rec_last=now;
+    for(unsigned i=0;i<ASSETS;i++) {
+        uint32_t m=1u<<(i%32u);
+        if(used(i) && GET(ASSET(i),A_PLAY))s->active[i/32u]|=m;else s->active[i/32u]&=~m;
+    }
 }
 static void fields(unsigned i,int32_t start,int32_t end,int32_t ofs,int32_t loop) {
     uint8_t *a=ASSET(i);
@@ -390,16 +420,28 @@ static int paste(struct clip_store *s,unsigned t,int32_t p) {
     }
     return 1;
 }
-/* UNDO: the takes of the last edit as they were, newest change first. */
-static int undo(struct clip_store *s) {
-    if(!s->undo_n)return 0;
-    uint32_t g=s->undo[s->undo_n-1u].group;
-    while(s->undo_n && s->undo[s->undo_n-1u].group==g) {
-        struct clip_undo *u=&s->undo[--s->undo_n];
+/* UNDO (back) and REDO: the takes of the last edit in the one list as they
+ * were, newest change first; as they are now goes to the other one. Without
+ * keep (an edit that found no room) there is nothing to do again. */
+static int undo(struct clip_store *s,int back,int keep) {
+    struct clip_undo *from=back ? s->undo : s->redo,*to=back ? s->redo : s->undo;
+    uint32_t *fn=back ? &s->undo_n : &s->redo_n,*tn=back ? &s->redo_n : &s->undo_n;
+    if(!*fn)return 0;
+    uint32_t g=from[*fn-1u].group;
+    for(unsigned k=*fn;keep && k && from[k-1u].group==g;k--) {
+        const struct clip_undo *u=&from[k-1u];
+        unsigned i=u->asset,j=k;
+        while(j<*fn && from[j].asset!=i)j++;
+        if(j<*fn || i>=ASSETS)continue;            /* noted already */
+        if(!note(s,to,tn,i,!used(i))){*tn=0;keep=0;break;}
+        if(u->loop<0 && u->name!=CLIP_NONE)to[*tn-1u].loop|=(int32_t)0x80000000;
+    }
+    while(*fn && from[*fn-1u].group==g) {
+        struct clip_undo *u=&from[--*fn];
         uint32_t i=u->asset;
         if(u->track>=0 && (unsigned)u->track<CLIP_TRACKS)s->touched|=1u<<u->track;
         if(i<ASSETS && used(i) && (unsigned)GET(ASSET(i),A_TRACK)<CLIP_TRACKS)s->touched|=1u<<GET(ASSET(i),A_TRACK);
-        if(u->name==CLIP_NONE) {                   /* the edit made it */
+        if(u->name==CLIP_NONE) {                   /* it did not exist */
             if(i<ASSETS && used(i))TAKE_DROP(SESSION,&i);
             continue;
         }
@@ -412,6 +454,8 @@ static int undo(struct clip_store *s) {
             if(i<ASSETS && same(file_of(i),s->names[u->name]))goto put;   /* still there */
             uint16_t tr=(uint16_t)u->track;           /* its place was taken: a new one */
             if(!TAKE_NEW(SESSION,s->names[u->name],&tr,&i) || i>=ASSETS)continue;
+            for(unsigned k=0;k<*fn;k++)if(from[k].asset==u->asset)from[k].asset=(uint16_t)i;   /* it is there for the edits before too */
+            if(keep)note(s,to,tn,i,1);
         } else {
             NAME_SET(ASSET(i)+16u,s->names[u->name]);
         }
@@ -446,12 +490,13 @@ int clip_button(unsigned which,struct clip_copy *unused) {
     int32_t a=tr.in<0 ? 0 : tr.in>0x3fffffff ? 0x3fffffff : (int32_t)tr.in;
     int32_t b=tr.out<0 ? 0 : tr.out>0x3fffffff ? 0x3fffffff : (int32_t)tr.out;
     int32_t at=tr.cursor<0 ? 0 : tr.cursor>0x3fffffff ? 0x3fffffff : (int32_t)tr.cursor;
+    rec_flush(s);
     s->touched=0;
     s->group++;
     s->hold=1;                                      /* one save, at the end */
     int done=0,full=0;
     uint32_t mask=s->all ? (1u<<CLIP_TRACKS)-1u : t<CLIP_TRACKS ? 1u<<t : 0u;
-    if(which==CLIP_B_UNDO)done=undo(s);
+    if(which==CLIP_B_UNDO || which==CLIP_B_REDO)done=undo(s,which==CLIP_B_UNDO,1);
     else if(which==CLIP_B_PASTE) {
         if(s->board_n && mask)full=!(done=paste(s,t,at));
     } else if(which==CLIP_B_SPLIT) {
@@ -473,7 +518,7 @@ int clip_button(unsigned which,struct clip_copy *unused) {
         done=1;
     }
     if(full) {                                      /* as it was, on every track */
-        if(s->undo_n && s->undo[s->undo_n-1u].group==s->group)undo(s);
+        if(s->undo_n && s->undo[s->undo_n-1u].group==s->group)undo(s,1,0);
         done=-1;
     }
     for(unsigned k=0;k<CLIP_TRACKS;k++)
@@ -1029,6 +1074,7 @@ void clip_tick(void) {
     if(!b)return;
     struct edit_state *es=(struct edit_state *)(b+EDIT_BUTTONS*EDIT_BUTTON_BYTES);
     struct clip_store *s=es->store;
+    if(s && s->magic==CLIP_MAGIC)rec_tick(s);
     if(s && s->magic==CLIP_MAGIC && es->cv.save && (int32_t)(MS_NOW-es->cv.save)>(int32_t)CV_SAVE_MS && !PLAYING && !RECORDING) {
         es->cv.save=0;                           /* the clip view: its knob rests */
         ASSETS_SAVE(SESSION);
@@ -1329,14 +1375,14 @@ static void del_one(uint8_t *session,const uint32_t *asset) {
  * room for all of them; else the UNDO history is cleared. */
 B2 static void drop_marked(struct clip_store *s,int del) {
     int keep=!del && mark_count(s)<CLIP_UNDO/2u;
-    if(!keep)s->undo_n=0;
+    if(!keep)s->undo_n=s->redo_n=0;
     s->group++;
     s->hold=1;
     for(unsigned pass=0;pass<2u;pass++)
         for(uint32_t i=0;i<ASSETS;i++) {
             if(!marked(s,i) || !used(i) || (!pass && !pointer(i)))continue;
             if(del){del_one(SESSION,&i);continue;}
-            if(keep && !remember(s,i,0)){keep=0;s->undo_n=0;}
+            if(keep && !remember(s,i,0)){keep=0;s->undo_n=s->redo_n=0;}
             TAKE_DROP(SESSION,&i);
         }
     s->hold=0;

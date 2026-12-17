@@ -50,6 +50,7 @@ Rapportera som "steg 23, B-sidan punkt 3".
 | 42-in-ut | Inget valt klipp: IN/OUT gäller för allt, <-> sätter dem på klippet vid markören, B öppnar det | nedan |
 | 43-all | En enda EDIT-sida, A ångrar, ALL: redigera alla spår samtidigt | nedan |
 | 44-tva-sidor | Inspelning och redigering var för sig, högre och renare timeline, hopp och klippvyn rättade | nedan |
+| 45-redo | REDO, och UNDO för inspelningar | nedan |
 
 ## Titta extra på
 
@@ -263,3 +264,11 @@ steg 29 även i det övre och täckte det som ritas ovanpå tagningarna.
 6. REPEAT över nästa klipp, B: det täckta är borta. UNDO: tillbaka.
 7. B ut ur klippvyn: klippet lyser cyan i 3 sekunder.
 8. Markören står still under ett vilande finger.
+
+## Steg 45
+
+1. CUT, CUT, UNDO, UNDO, REDO, REDO: som efter andra CUT.
+2. Spela in på två spår, stopp, UNDO: båda borta ur timelinen. REDO: tillbaka, och de låter.
+3. UNDO på en inspelning med LOOP och PUNCH.
+4. UNDO, sedan en ny redigering: REDO säger NOTHING.
+5. UNDO och REDO i klippvyn efter en vridning.
