@@ -364,3 +364,15 @@ steg 29 även i det övre och täckte det som ritas ovanpå tagningarna.
 4. FX duck med Src = MIDI Ch: noter på den kanalen duckar fortfarande.
 5. MIDI-learn på insert-rattarna fungerar, och MIDI-mappningar till stock går som förut.
 6. Klippvyn: REPEAT går ett varv per steg även vid snabb vridning.
+
+## Steg 54
+
+1. B på ett klipp: alla rattar syns samtidigt med stockens rattbild och en ram runt
+   vänster grupp. A flyttar ramen till MOVE och SOUND, och rattarna gör det som står
+   under ramen.
+2. Ingen knapprad i klippvyn. Ett tryck på ett annat klipp byter klipp, och B går tillbaka.
+3. Vrid START eller SOUND och släpp: efter en knapp halv sekund spelas klippets början
+   i 1,5 s, sedan stannar det och markören står vid klippets början. Vrid medan det
+   spelar: det stannar.
+4. SOUND: den gula linjen visar var filen börjar och följer med när du vrider.
+5. Bounce på ett klipp på 3 s: hur lång tid tar det nu?

@@ -68,7 +68,7 @@ struct clip_copy {uint32_t valid,track;int64_t in,out;};
 enum {CLIP_B_COPY,CLIP_B_CUT,CLIP_B_PASTE,CLIP_B_UNDO,CLIP_B_SPLIT,CLIP_B_REDO,CLIP_B_COUNT};
 /* The EDIT page's state follows its buttons in one arena block, whose
  * address is LOOP_LINE->ui_button (loop_params.h). */
-#define EDIT_BUTTONS 16u
+#define EDIT_BUTTONS 15u
 #define EDIT_BUTTON_BYTES 160u
 /* The clip view (EDIT page 3): the take shown and where it was, the knob
  * group, what the timeline shows (zoom 0: all of it, then halves around the
@@ -90,5 +90,8 @@ struct edit_state {uint32_t page;char play_title[32];struct clip_copy copy;struc
     int32_t whole,shown;     /* ticks of the whole song view; the cursor position written out */
     struct clip_view cv;
     uint32_t tap,tap_id,was_on;int64_t was[3];   /* a tap on START, IN or OUT: when (ms), which, and what they were */
-    int32_t all;uint32_t touch;};                  /* ticks the whole song view shows; the last touch on the timeline (ms) */
+    int32_t all;uint32_t touch;                    /* ticks the whole song view shows; the last touch on the timeline (ms) */
+    /* step 54: the clip view plays its start after START or SOUND rests
+     * (clip_tick): when (ms), until when, then the cursor back (1). */
+    uint32_t preview_due,preview_end,preview_back;};
 #endif

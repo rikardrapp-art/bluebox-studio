@@ -560,3 +560,20 @@ den andra CUT inte tog förrän OUT flyttats. Orsaken är inte hittad.
   A-cykeln är Normal, Inserts och tredje sidan.
 - Parameterutrymmet 112 är kvar eftersom Main har 68 (stockgränsen). Spåren har nu 59.
 - Med i bygget: REPEAT i klippvyn går ett varv per steg (ingen acceleration).
+
+## Steg 54: klippvyn som stock, lyssning, snabbare bounce
+
+- **Klippvyn** ser ut som stockens TRACK-sida. Alla rattar syns i ett fönster i fyra
+  kolumner och två rader, och de ritas med stockens rattbild (0x0814af9c) och visare
+  i temats rattfärg. A flyttar ramen mellan vänster grupp (START, REPEAT, END, ZOOM)
+  och höger grupp (MOVE, SOUND). Knapparna SET, <, >, SNAP, UNDO och REDO och hela
+  knappraden är borta. Rattarna har nu hela höjden under tidslinjen. En annan tagning
+  väljs genom att trycka på den.
+- **Lyssna**: när START eller SOUND har stått still i 400 ms och transporten står,
+  spelas klippet från början i 1,5 s med PLAY-tangentens kommando (0x7a). Sedan kommer
+  STOP (0x79), och markören går tillbaka till klippets början. En vridning under
+  lyssningen stoppar den. Alla spår hörs.
+- **SOUND syns**: en gul linje med flagga visar var klippets fil börjar på tidslinjen.
+  När ljudet flyttas i klippet flyttas linjen.
+- **Bounce**: varje varv får 250 ms i stället för 40, så det går snabbare och skärmen
+  blir trögare så länge det pågår.

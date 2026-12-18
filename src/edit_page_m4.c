@@ -66,6 +66,8 @@ static struct edit_state *state(void);
 int clip_button(unsigned which,struct clip_copy *cb);   /* clip4, --defsym */
 int clip_view_op(struct clip_view *v,unsigned op,int32_t d);
 int32_t clip_edge(int32_t p,int dir);
+void clip_preview_stop(struct edit_state *es);   /* clip4: the clip view's listening stops */
+#define CV_PREVIEW_WAIT 400u   /* ms a START or SOUND turn rests before the clip view plays it */
 #define SESSION ((uint8_t *)0x300173d0u)
 #define DIRTY (SESSION[0x73a1])
 #define BUTTON_BYTES 160u
@@ -76,7 +78,7 @@ int32_t clip_edge(int32_t p,int dir);
 #define V_BUSY 0x4537u          /* stock: recording (from the transport block, 0x081300a2) */
 #define EV_BUTTON 2u
 #define EV_KNOB 50u
-enum {B_LOOP,B_PUNCH,B_PREV,B_MARK,B_NEXT,B_RANGE,B_SNAP,B_COPY,B_CUT,B_PASTE,B_UNDO,B_SPLIT,B_SET,B_ALL,B_REDO,B_RIPL,B_COUNT};
+enum {B_LOOP,B_PUNCH,B_PREV,B_MARK,B_NEXT,B_RANGE,B_SNAP,B_COPY,B_CUT,B_PASTE,B_UNDO,B_SPLIT,B_ALL,B_REDO,B_RIPL,B_COUNT};
 #define EV_PLAY_VALUE 0x170u      /* stock value buttons: PLAY FROM, IN, OUT */
 #define EV_OUT_VALUE  0x172u
 /* struct edit_state (clip_params.h) follows the buttons in the same block */
@@ -187,7 +189,6 @@ static void edit_show(void) {
     static const char *const names[SNAP_COUNT]={"BAR","1/4","1/8","1/16","OFF"};
     tl_redraw(EDIT_VIEW+TL_OFFSET);
     BUTTON_STATE(button(B_LOOP),loop_is_on());
-    BUTTON_STATE(button(B_SET),state()->cv.set!=0);
     BUTTON_STATE(button(B_ALL),state()->store && state()->store->all);
     BUTTON_STATE(button(B_RIPL),state()->store && state()->store->ripl);
     BUTTON_STATE(button(B_PUNCH),SESSION[0x7401] || SESSION[0x7402]);
@@ -205,7 +206,7 @@ static void set_page(uint8_t *view,unsigned page) {
 #define BOTH (1u<<B_RANGE|1u<<B_SNAP|1u<<B_UNDO|1u<<B_REDO)
     static const uint16_t shown[4]={0,BOTH|1u<<B_LOOP|1u<<B_PUNCH|1u<<B_PREV|1u<<B_MARK|1u<<B_NEXT,
         BOTH|1u<<B_ALL|1u<<B_RIPL|1u<<B_COPY|1u<<B_CUT|1u<<B_PASTE|1u<<B_SPLIT,
-        1u<<B_PREV|1u<<B_NEXT|1u<<B_SNAP|1u<<B_UNDO|1u<<B_REDO|1u<<B_SET};
+        0};                                          /* the clip view: knobs only (step 54) */
     static const uint16_t cols[3]={COL_PLAY,COL_IN,COL_OUT};
     struct edit_state *s=state();
     if(!s)return;
@@ -298,7 +299,7 @@ int edit_timeline_press(uint8_t *tl,const int *point) {
 }
 
 void *edit_page_build(uint8_t *view) {
-    static const char *const text[B_COUNT]={"LOOP","PUNCH","<","M",">","<CLP>","BAR","COPY","CUT","PASTE","UNDO","SPLIT","SET","ALL","REDO","RIPL"};
+    static const char *const text[B_COUNT]={"LOOP","PUNCH","<","M",">","<CLP>","BAR","COPY","CUT","PASTE","UNDO","SPLIT","ALL","REDO","RIPL"};
     LOOP_LINE->ui_button=0;
     LOOP_LINE->spare[0]=0;
     STOCK_BUILD(view);
@@ -346,7 +347,7 @@ static const struct cell cells[]={
 #define TOP {0,72,33,0},{73,72,B_RANGE,0},{146,72,34,0},{219,71,B_SNAP,0},{146,72,B_UNDO,1},{219,71,B_REDO,1}
     TOP,{0,72,B_PUNCH,1},{73,72,B_LOOP,1},{0,72,B_PREV,2},{73,72,32,2},{146,72,B_MARK,2},{219,71,B_NEXT,2},{0,0,0,0},
     TOP,{0,72,B_ALL,1},{73,72,B_RIPL,1},{0,72,B_SPLIT,2},{73,72,B_COPY,2},{146,72,B_CUT,2},{219,71,B_PASTE,2},{0,0,0,0},
-    {0,40,B_PREV,2},{41,54,B_SNAP,2},{96,54,B_UNDO,2},{151,54,B_REDO,2},{206,42,B_SET,2},{249,41,B_NEXT,2},{0,0,0,0}};
+    {0,0,0,0}};
 static void place(uint8_t *b,int x,int y,int w,int h) {
     int r[4]={x,y,w,h};
     BUTTON_RECT(b,r);
@@ -373,7 +374,7 @@ void edit_page_layout(uint8_t *view) {
         }
         place(b,x+c->x,y,c->w,h);
     }
-    s->cv.kx=x;s->cv.ky=bottom+h+1;s->cv.kw=ROW_W;s->cv.kh=ROWS_H-h;   /* the clip view's knobs, up to the timeline */
+    s->cv.kx=x;s->cv.ky=bottom;s->cv.kw=ROW_W;s->cv.kh=ROWS_H;   /* the clip view's knobs: all of it under the timeline */
 }
 
 /* The next marker or START (while it is on) from a position; -1: none. */
@@ -480,7 +481,6 @@ int edit_page_event(uint8_t *view,const uint8_t *ev) {
         else if(!clip_view_op(&state()->cv,CV_NEXT,dir))tl_say(TL_MSG_NOTHING);
         break;
     }
-    case B_SET: state()->cv.set^=1u;break;
     }
     edit_show();
     return 0;
@@ -551,13 +551,16 @@ static int knob_steps(uint8_t *model,int delta) {
     return *value-mid;
 }
 static void knob(uint8_t *view,unsigned k,int delta) {
+    struct edit_state *s=state();
+    if(s->page==3u && s->preview_end){clip_preview_stop(s);return;}   /* listening: a turn stops it */
     int d=knob_steps(view+(k==2u ? 88u : k==3u ? 120u : 56u),delta);
     if(!d)return;
     int dir=d>0 ? 1 : -1;
-    struct edit_state *s=state();
     if(s->page==3u) {                /* the clip view; only points in time (START, END, MOVE, SOUND) speed up */
         if(k==0u || k==2u)d*=turn_steps(turn_speed(s,delta));
         int r=clip_view_op(&s->cv,CV_KNOB+k,d);
+        /* START (left, upper left) or SOUND (right, upper right): listen when it rests */
+        if(r>0 && ((!(s->cv.set&1u) && k==0u) || ((s->cv.set&1u) && k==2u)))s->preview_due=(TL_NOW+CV_PREVIEW_WAIT)|1u;
         if(r<=0)tl_say(r ? TL_MSG_STOP : TL_MSG_END);
         tl_redraw(view+TL_OFFSET);
         return;

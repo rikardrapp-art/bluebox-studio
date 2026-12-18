@@ -747,7 +747,7 @@ static int32_t cv_span(unsigned z) {
 }
 #define CV_SAVE_MS 700u
 enum {E_START,E_REPEAT,E_END,E_ZOOM,E_MOVE,E_NONE,E_SOUND};
-static const uint8_t cv_map[2][4]={{E_START,E_REPEAT,E_END,E_ZOOM},{E_MOVE,E_NONE,E_SOUND,E_ZOOM}};   /* E_NONE: free (LAP until step 52) */
+static const uint8_t cv_map[2][4]={{E_START,E_REPEAT,E_END,E_ZOOM},{E_MOVE,E_NONE,E_SOUND,E_NONE}};   /* left and right group; E_NONE: no knob */
 static int32_t cv_grid(void) {
     static const int16_t grid[SNAP_COUNT]={3840,960,480,240,15};   /* Off: 1/64 */
     void *set=loop_transport_set();
@@ -1057,6 +1057,24 @@ B2 static void cv_len(char *p,int32_t t) {
     if(n!=1 && t%CV_BEAT==0)*p++='S';
     *p=0;
 }
+/* Stock's knob (TRACK page, 0x0812808c): its outline from the stock
+ * bitmap (36 x 30, 0x0814af9c, a bit a pixel, first bit left), from 17 px
+ * above the centre down, and the pointer from 6 to 16 px out at
+ * (1-f)*3pi/2 - pi/4, in the knob colour (theme entry 34, knob_theme.h). */
+#define KNOB_BITS ((const uint8_t *)0x0814af9cu)
+#define KNOB_COS  ((float (*)(float))0x081426f1u)
+#define KNOB_SIN  ((float (*)(float))0x08142c45u)
+void theme_knob_pixel(uint8_t *surface,unsigned x,unsigned y,unsigned index);   /* cm4 (knob_theme.h), --defsym: stock's knob pixel in the theme's knob colour */
+B3 static void cv_knob(void *surface,int cx,int cy,float f) {
+    for(int r=0;r<30;r++)
+        for(int b=0;b<36;b++)
+            if(KNOB_BITS[r*5+(b>>3)]&(0x80>>(b&7)))theme_knob_pixel(surface,(unsigned)(cx-18+b),(unsigned)(cy+17-r),15u);
+    float a=(1.f-f)*4.712389f-.7853982f,c=KNOB_COS(a),sn=KNOB_SIN(a);
+    for(int i=0;i<=20;i++) {
+        float d=6.f+(float)i*.5f;
+        theme_knob_pixel(surface,(unsigned)(cx+(int)(d*c)),(unsigned)(cy+(int)(d*sn)),15u);
+    }
+}
 /* The take and its neighbours in the timeline, then the knobs under it. */
 B2 void clip_view_paint(void *surface,const struct tl_geo *g,struct clip_view *v,clip_text text) {
     struct clip_store *s=store();
@@ -1087,15 +1105,29 @@ B2 void clip_view_paint(void *surface,const struct tl_geo *g,struct clip_view *v
             if(e<=last)box(surface,xb-2,y-3,2,h+6,15u);
         }
     }
+    /* step 54: where its file starts, a yellow line with a flag (SOUND: the
+     * line moves away from the clip as the sound moves in it). */
+    {
+        int32_t last=g->start+g->span,f=st-ofs;
+        if(f>=g->start && f<last) {
+            int xa=g->x0+(int)((float)(f-g->start)*px);
+            box(surface,xa,y,1,h,20u);
+            box(surface,xa,y+h-4,5,4,20u);
+        }
+    }
     static const char names[7][7]={"START","REPEAT","END","ZOOM","MOVE","","SOUND"};
-    static const int8_t sn[6]={-45,-61,-63,-52,-29,0},cs[6]={-45,-20,10,38,57,64};
     int32_t file=file_len(v->clip);
-    int cw=v->kw/2,ch=v->kh/2,r=ch/2-4;
-    if(r>18)r=18;
-    for(unsigned k=0;k<4u;k++) {
-        unsigned what=cv_map[v->set&1u][k];
+    /* step 54: as stock's TRACK page, the eight knobs in one window, four
+     * columns of two; A moves the frame between the left and the right
+     * group, whose knobs the encoders turn (0 upper left, 1 lower left,
+     * 2 upper right, 3 lower right). */
+    int cw=v->kw/4,ch=v->kh/2;
+    box(surface,v->kx+(int)(v->set&1u)*2*cw,v->ky,2*cw,v->kh,5u);
+    box(surface,v->kx+(int)(v->set&1u)*2*cw+1,v->ky+1,2*cw-2,v->kh-2,14u);
+    for(unsigned q=0;q<8u;q++) {
+        unsigned grp=q>>2,k=q&3u,what=cv_map[grp][k];
         if(what==E_NONE)continue;
-        int x=v->kx+(k>>1 ? cw : 0),cy=v->ky+(k&1u ? 0 : ch)+ch/2,cx=x+r+6;
+        int col=(int)(grp*2u+(k>>1)),x=v->kx+col*cw,cx=x+cw/2,cy=v->ky+(k&1u ? 0 : ch)+ch/2-3;
         char t[16];
         int32_t val=0,of=1;
         if(what==E_START || what==E_MOVE || what==E_END) {
@@ -1109,14 +1141,12 @@ B2 void clip_view_paint(void *surface,const struct tl_geo *g,struct clip_view *v
             cv_len(t,g->span);
         } else {cv_pos(t,ofs);val=ofs;of=file ? file : ofs+(e-st);}
         val=val<0 ? 0 : val>of ? of : val;
-        int at=of>0 ? (int)((float)val/(float)of*10.0f+0.5f) : 0;
-        for(int i=0;i<=10;i++) {
-            int dx=(i<5 ? sn[i] : -sn[10-i])*r/64,dy=cs[i<5 ? i : 10-i]*r/64;
-            box(surface,cx+dx-1,cy+dy-1,3,3,i<=at ? 5u : 1u);
-            if(i==at)for(int q=1;q<4;q++)box(surface,cx+dx*q/5-1,cy+dy*q/5-1,3,3,15u);
-        }
-        text(surface,x+2*r+16,cy+3,names[what],2,22u);
-        text(surface,x+2*r+16,cy-13,t,2,15u);
+        cv_knob(surface,cx,cy,of>0 ? (float)val/(float)of : 0.f);
+        int n=0;
+        while(t[n])n++;
+        text(surface,cx-(n*8-2)/2,cy+20,t,2,15u);
+        for(n=0;names[what][n];)n++;
+        text(surface,cx-(n*8-2)/2,cy-24,names[what],2,22u);
     }
 }
 
@@ -1215,6 +1245,38 @@ void b_color(uint8_t *table,int row,int height) {
     }
 }
 B3 static void bounce_tick(struct clip_store *s);
+/* Step 54, listening in the clip view: START or SOUND turned and left for
+ * CV_PREVIEW_WAIT ms, stopped: play from the clip's start for
+ * CV_PREVIEW_MS (the PLAY key's engine command), then stop (the STOP key's)
+ * and the cursor back to the start. A turn while it plays stops it
+ * (edit_page_m4.c: the clip cannot change while the transport runs). */
+#define CV_PREVIEW_MS 1500u
+#define ENGINE_CMD ((void (*)(void *,unsigned,unsigned,unsigned,unsigned))0x081087e9u)
+#define ENGINE (*(void **)0x3000a894u)
+void clip_preview_stop(struct edit_state *es) {
+    if(!es->preview_end)return;
+    es->preview_end=0;es->preview_back=1;
+    if(PLAYING) {
+        ((void (*)(uint8_t *,unsigned))0x08123819u)(SESSION,0);
+        ENGINE_CMD(ENGINE,0x79u,0x18u,0,0);
+    }
+}
+B3 static void preview_tick(struct edit_state *es) {
+    uint32_t now=MS_NOW;
+    struct clip_view *v=&es->cv;
+    if(es->page!=3u){es->preview_due=0;clip_preview_stop(es);}
+    if(es->preview_end && (int32_t)(now-es->preview_end)>=0)clip_preview_stop(es);
+    if(es->preview_back && !PLAYING) {
+        es->preview_back=0;
+        if(es->page==3u && cv_find(v))cursor_to(GET(ASSET(v->clip),A_START));
+    }
+    if(!es->preview_due || (int32_t)(now-es->preview_due)<0)return;
+    es->preview_due=0;
+    if(PLAYING || RECORDING || es->page!=3u || !cv_find(v))return;
+    cursor_to(GET(ASSET(v->clip),A_START));
+    ENGINE_CMD(ENGINE,0x7au,0x18u,0,0);
+    es->preview_end=(now+CV_PREVIEW_MS)|1u;
+}
 /* From the M4 main loop (pc_m4.c): while the B page shows, 10 times a second
  * the take heard on each track; when one changes, the list is built again
  * (stock rebuild flag), which colours it. */
@@ -1228,6 +1290,7 @@ void clip_tick(void) {
         es->cv.save=0;                           /* the clip view: its knob rests */
         ASSETS_SAVE(SESSION);
     }
+    if(s && s->magic==CLIP_MAGIC)preview_tick(es);
     if(!s || s->magic!=CLIP_MAGIC || !s->b_view || SESSION[0x739a]!=s->b_page)return;
     uint32_t now=MS_NOW;
     if(now-s->b_last<100u)return;
@@ -1457,7 +1520,7 @@ B3 static void bounce_tick(struct clip_store *s) {
     if(!store() || x->gone || PLAYING || RECORDING || s->group!=x->group){bounce_end(s,x,"Stopped");return;}
     uint32_t from=MS_NOW;
     int r=1;
-    while(r>0 && MS_NOW-from<40u)r=mix_step(&x->m);   /* the screen and buttons go on */
+    while(r>0 && MS_NOW-from<250u)r=mix_step(&x->m);  /* step 54: faster; the screen goes on a few times a second */
     if(r<0){bounce_end(s,x,mix_why(&x->m));return;}
     if(r) {
         uint32_t pc=x->m.frames ? x->m.pos/(x->m.frames/100u+1u) : 0;
