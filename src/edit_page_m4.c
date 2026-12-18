@@ -73,7 +73,7 @@ int32_t clip_edge(int32_t p,int dir);
 #define G_TITLE 0x34u
 #define G_VALUE 0xc4u
 #define G_ENABLE 0x164u
-#define V_BUSY 0x4537u
+#define V_BUSY 0x4537u          /* stock: recording (from the transport block, 0x081300a2) */
 #define EV_BUTTON 2u
 #define EV_KNOB 50u
 enum {B_LOOP,B_PUNCH,B_PREV,B_MARK,B_NEXT,B_RANGE,B_SNAP,B_COPY,B_CUT,B_PASTE,B_UNDO,B_SPLIT,B_SET,B_ALL,B_REDO,B_RIPL,B_COUNT};
@@ -418,7 +418,9 @@ int edit_page_event(uint8_t *view,const uint8_t *ev) {
     int ours=id>=EV_FIRST && id<EV_FIRST+B_COUNT,value=id>=EV_PLAY_VALUE && id<=EV_OUT_VALUE;
     if(!button(0) || *(const uint16_t *)ev!=EV_BUTTON || !(ours || value))
         return STOCK_EVENT(view,ev);
-    if(view[V_BUSY])return 0;
+    /* stock locks the page while recording; LOOP can still be turned off
+     * (reported on the box, step 49: the loop could not be left) */
+    if(view[V_BUSY] && id!=EV_FIRST+B_LOOP)return 0;
     if(value) {                     /* the play position, on the grid */
         struct transport t;
         struct edit_state *s=state();

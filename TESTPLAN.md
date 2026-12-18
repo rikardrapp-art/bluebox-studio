@@ -340,3 +340,5 @@ steg 29 även i det övre och täckte det som ritas ovanpå tagningarna.
 6. REPEAT: snabb vridning tar flera varv åt gången.
 7. Bounce på repeat-klippet igen, och på ett vanligt klipp: vad står det på
    File-knappen om det misslyckas (No file, Read err, Card err ...)?
+8. LOOP på, spela in: tryck LOOP under inspelningen. Loopen slutar, inspelningen
+   går vidare rakt fram. PUNCH och de andra knapparna är låsta som förut.

@@ -77,6 +77,8 @@ button(0x179);check(u.mem_read(APP+0x7401,2)==b'\0\0' and not lit(B[1]),'PUNCH t
 u.mem_write(APP+0x7402,b'\1');u.mem_write(EV,struct.pack('<H30x',107));call(u,L['edit_page_notify'],V,EV)
 check(lit(B[1]),'PUNCH lit when either stock enable is on (old projects)')
 u.mem_write(APP+0x7402,b'\0')
+u.mem_write(V+0x4537,b'\1');button(0x178);busy=(get(0x17d),lit(B[0]));button(0x179);busy+=(u.mem_read(APP+0x7401,2),);button(0x178);u.mem_write(V+0x4537,b'\0')
+check(busy==(0,0,b'\0\0') and get(0x17d)==1,'recording (stock locks the page): LOOP still turns off and on, PUNCH stays locked (reported on the box: the loop could not be left)')
 # touch: stock finds the button under a point (slot 10, 0x0813a25e) through
 # the child list's other direction than drawing: no hidden button may be there
 def hit(q,x,y):

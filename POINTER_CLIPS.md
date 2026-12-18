@@ -524,3 +524,5 @@ den andra CUT inte tog förrän OUT flyttats. Orsaken är inte hittad.
 - **REPEAT accelererar** som de andra rattarna i klippvyn; bara ZOOM går ett steg i taget.
 - **Bounce** säger varför det inte gick: No file, Not WAV, Format (olika
   samplingstakt eller format), Read err, Too long, Card err (`mix_why`).
+- **LOOP under inspelning**: stock låser EDIT-sidan medan den spelar in (+0x4537,
+  från transportblocket). LOOP släpps igenom så att loopen går att stänga av.
