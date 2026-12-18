@@ -29,7 +29,7 @@ def take_set(image):
  n=struct.unpack('<H',u.mem_read(0x2402000a,2))[0];e=u32(u,0x24020004)
  return u,[struct.unpack('<H2xi',u.mem_read(e+i*8,8)) for i in range(n)]
 _,a=take_set(stock);u,b=take_set(patched)
-check(b==a+[(OFS,0),(LOOP,0)],'take defaults (type 6, as a project load resets all 1024): the stock five, then start 0 and no loop: '+str(b))
+check(b==a+[(OFS,0),(LOOP,0),(0x88,0)],'take defaults (type 6, as a project load resets all 1024): the stock five, then start 0, no loop, phase 0: '+str(b))
 # assets.xml: the stock set writer / reader with the XML objects stubbed
 SET=0x24020000;XML=0x24050000;VTY=0x24021000;VXML=0x24051000
 call(u,0x8120264,SET,OFS,7*BAR+480);call(u,0x8120264,SET,LOOP,PTR|2*BAR)
