@@ -58,7 +58,7 @@ static inline float flt_dj_wet(float position,unsigned *high) {
 }
 
 /* Cutoff for the smoothed position plus follower octaves;
- * g = tan(pi*hz/48000) via the synth's rational prewarp. */
+ * g = tan(pi*hz/48000) via a rational prewarp. */
 static inline void flt_cutoff(struct flt_state *f,unsigned type,float octaves) {
     float position=f->base,hz;
     if(type!=FLT_DJ) {

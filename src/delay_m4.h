@@ -517,43 +517,6 @@ void sg_title(void *label,const char *stock) {
  * so Density 4 yields (4-1)/4. Correct only its drawing fraction; the native
  * cursor range, input mapping, saved value and DSP remain 1..4 unchanged. */
 float dly_knob_fraction(uint8_t *w) {
-    if(*(uint16_t *)(w+0x32)<12 && (*(uint16_t *)(w+0x94)==SYN_LFO_SYNC || *(uint16_t *)(w+0x94)==SYN_LFO2_SYNC))
-        return SYN_LFO_SYNCED(*(int *)(w+0x98))?(float)(*(int *)(w+0x98)-1)/(float)(SYN_LFO_DIVISIONS-1u):0.f;
-    if(*(uint16_t *)(w+0x32)<12 && *(uint16_t *)(w+0x94)==SYN_ENV_ATTACK) {
-        int value=*(int *)(w+0x98);
-        if(value<=0)return 0.f;
-        if(value>=5000)return 1.f;
-        return lg2((float)(value+SYN_ENV_ATTACK_OFFSET)/(float)SYN_ENV_ATTACK_OFFSET)/lg2((float)(5000+SYN_ENV_ATTACK_OFFSET)/(float)SYN_ENV_ATTACK_OFFSET);
-    }
-    if(*(uint16_t *)(w+0x32)<12 && (*(uint16_t *)(w+0x94)==SYN_LFO_RATE || *(uint16_t *)(w+0x94)==SYN_LFO2_RATE)) {
-        /* S15: the ring follows the same log travel as the encoder. */
-        int value=*(int *)(w+0x98);
-        if(value<=10)return 0.f;
-        if(value>=20000)return 1.f;
-        return lg2((float)(value+SYN_LFO_RATE_OFFSET)/(float)(10+SYN_LFO_RATE_OFFSET))/lg2((float)(20000+SYN_LFO_RATE_OFFSET)/(float)(10+SYN_LFO_RATE_OFFSET));
-    }
-    if(*(uint16_t *)(w+0x32)<12 && *(uint16_t *)(w+0x94)==SYN_CUTOFF) {
-        int value=*(int *)(w+0x98);
-        if(value<=20)return 0.f;
-        if(value>=20000)return 1.f;
-        return lg2((float)value/20.f)/lg2(1000.f);
-    }
-    if(*(uint16_t *)(w+0x32)<12 && (*(uint16_t *)(w+0x94)==SYN_ATTACK || *(uint16_t *)(w+0x94)==SYN_RELEASE)) {
-        /* S23: Attack 1..2000 ms and Release 5..5000 ms on their log travel. */
-        int value=*(int *)(w+0x98),attack=*(uint16_t *)(w+0x94)==SYN_ATTACK;
-        float lo=attack?1.f:5.f,hi=attack?2000.f:5000.f,offset=attack?(float)SYN_ATTACK_OFFSET:0.f;
-        if(value<=(int)lo)return 0.f;
-        if(value>=(int)hi)return 1.f;
-        return lg2(((float)value+offset)/(lo+offset))/lg2((hi+offset)/(lo+offset));
-    }
-    if(*(uint16_t *)(w+0x32)<12 && *(uint16_t *)(w+0x94)==SYN_ENV_DECAY) {
-        /* S20: the ring follows the encoder's and the CC's log travel
-         * (5..5000 ms, as Cutoff); it was drawn linear. */
-        int value=*(int *)(w+0x98);
-        if(value<=5)return 0.f;
-        if(value>=5000)return 1.f;
-        return lg2((float)value/5.f)/lg2(1000.f);
-    }
     if(*(uint16_t *)(w+0x32)<12 && *(uint16_t *)(w+0x94)==INS_MODE) {
         /* Per group: CLIP, SAT, FOLD, WRAP or LP, BP, HP, DJ or SHFT, SPRD, RING,
          * HARM, CHRD, BELL (0 and 2 show CLIP). */

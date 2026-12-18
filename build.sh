@@ -118,15 +118,4 @@ done
 "$OBJCOPY" -O binary -j .cave build/cue4.elf build/cue4.bin
 "$NM" build/cue4.elf > build/cue4.symbols
 rm -f build/gr7_main.o build/gr7_fast.o build/delay7_main.o build/delay7_fast.o build/gate7_main.o build/insert7_fast.o
-CXX=${ARM_CXX:-${CC%gcc}g++}
-SYN_FLAGS="$M7_FLAGS -O3 -std=c++11 -fno-exceptions -fno-rtti -fno-threadsafe-statics -fno-use-cxa-atexit -ffunction-sections -fdata-sections -fno-tree-loop-distribute-patterns -Wno-unused-parameter -Isrc/freestanding -Ivendor/mutable -Isrc"
-"$CXX" $SYN_FLAGS -c -o build/synth_main.o src/synth_m7.cc
-for unit in plaits/dsp/engine/virtual_analog_engine plaits/resources stmlib/dsp/units; do # F2: FM and Shape removed
-  target=$(basename "$unit")
-  "$CXX" $SYN_FLAGS -c -o "build/synth_$target.o" "vendor/mutable/$unit.cc"
-done
-"$CXX" $SYN_FLAGS -Wl,--gc-sections,--build-id=none,-e,synth_source_process -T src/synth7.ld -o build/synth7.elf build/synth_*.o
-"$OBJCOPY" -O binary -j .cave build/synth7.elf build/synth7.bin
-"$NM" build/synth7.elf > build/synth7.symbols
-rm -f build/synth_*.o
 python3 tools/make_release.py "$@"

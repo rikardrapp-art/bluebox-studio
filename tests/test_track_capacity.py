@@ -1,5 +1,5 @@
-"""S7b/S8a: every native preallocation of the twelve track settings lists holds
-the 80 Cobalt entries (S8a adds Insert On) with headroom. At 68 slots a full list overran into the following array
+"""S7b/S8a: every native preallocation of the parameter sets holds the Cobalt
+entries with headroom (tracks 59, Main 68 = the stock capacity). At 68 slots a full list overran into the following array
 (observed on hardware: track 12 carried the FX delay's settings, and loading
 zeroed FX1/FX2 sends). Real native allocator/reset/defaults; allocation only stubbed."""
 from firmware_harness import *
@@ -12,7 +12,7 @@ SITES={0x0811e164:'r6',0x0811e26e:'r6',0x08126cce:'r7'}
 for at,reg in SITES.items():
  check(imm(stock,at)==('movs',reg+', #0x44'),'stock track-list loop preallocates 68 at '+hex(at))
  check(imm(patched,at)==('movs',reg+', #0x70'),'patched track-list loop preallocates 112 at '+hex(at)) # spectral, as combo: parameter sets 112
-# Fill an 88-slot preallocation with the real track defaults and append past
+# Fill a 112-slot preallocation with the real track defaults and append past
 # them: the neighbouring array must be untouched and capacity must hold.
 u=machine();heap=[0xc0010000]
 def allocate(q):
@@ -24,8 +24,8 @@ call(u,0x8120202,SET,112);call(u,0x8120202,NEXT,14)
 neighbour=bytes(u.mem_read(u32(u,NEXT+4),14*8))
 u.mem_write(TMP,b'\1');call(u,0x81202b8,SET,TMP)
 n,cap=struct.unpack('<HH',u.mem_read(SET+10,4))
-check(n==88 and cap==112,'all 88 track defaults (synth 87 + chord) fit a 112-slot preallocation, 24 free')
-for extra in range(30):call(u,0x812028e,SET,0x500+extra,1)
+check(n==59 and cap==112,'all 59 track defaults fit a 112-slot preallocation, 53 free')
+for extra in range(60):call(u,0x812028e,SET,0x500+extra,1)
 check(struct.unpack('<HH',u.mem_read(SET+10,4))==(112,112),'native add stops at capacity')
 check(bytes(u.mem_read(u32(u,NEXT+4),14*8))==neighbour,'the following settings array is never overwritten')
 check(u32(u,NEXT+4)>=u32(u,SET+4)+112*8,'112 entries are really allocated before the next array')

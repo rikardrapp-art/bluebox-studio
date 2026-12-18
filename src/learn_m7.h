@@ -55,12 +55,6 @@ void learn_defs_build(void *owner) {
 }
 static int learn_track_param(unsigned id) {return id==0x1aeu || LEARN_EXTRA_TRACK(id);}
 void learn_post(void *queues,uint8_t *event,unsigned queue) {
-#ifdef LEARN_EVENT
-    /* Optional: reshape a mapped CC's event in place (its value, e.g. on a
-     * log curve, or its parameter), so the audio core and the value echoed
-     * to the M4 agree. */
-    if(event[0]==0x39)LEARN_EVENT(event);
-#endif
     unsigned target=*(uint32_t *)(event+8),id=*(uint16_t *)(event+0xc);
     ((void (*)(void *,void *,unsigned))0x08053419u)(queues,event,queue);
     if(event[0]==0x39 && target<12u && target!=queue && learn_track_param(id))

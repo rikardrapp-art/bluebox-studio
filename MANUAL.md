@@ -10,7 +10,6 @@ in each version, the [CHANGELOG](CHANGELOG.md).
 - [FX2 Gazer reverb](#fx2-gazer-reverb)
 - [FX return ducking](#fx-return-ducking)
 - [Track inserts](#track-inserts)
-- [Synth tracks](#synth-tracks)
 - [Noise gate](#noise-gate)
 - [Phones AUTO cue](#phones-auto-cue)
 - [Master saturation](#master-saturation)
@@ -278,73 +277,12 @@ turning or while a mapped CC moves them.
 - A drive or filter costs about 1–2 % CPU per track, a shifter about 3 %
   (stereo) and a resonator about 2 %.
 
-## Synth tracks
-
-![Synth voice and modulation routing](assets/readme/synth.svg)
-
-Every track can play a built-in synth instead of its input. Press **TRACK**
-on the TRACK page to cycle Normal → Sidechain → **Synth**, then tap **SYN
-ON**. The synth replaces the track's input; SYN OFF gives the input back.
-A synth track needs no input: with Input None it still plays (and is not
-greyed). VOL, Gain, the mixer, the gate and the inserts work on
-the synth as on any track.
-
-It is monophonic with last-note priority. It plays notes from USB and MIDI
-in on its **MIDI Ch**, with velocity. **Drone** plays a held note with no
-MIDI at all.
-
-**A** cycles four groups of knobs, two pages of left and right:
-
-| Page | Left | Right |
-|---|---|---|
-| 1 | SYN ON, **Timbre**, **Harm**, **Morph** | **Attack** (1 ms–2 s), **Cutoff** (20 Hz–20 kHz), **Release** (5 ms–5 s), **Reso** |
-| 2 | **LFO S** and **LFO A** (speed and amount), **LFO2 S** and **LFO2 A** | **Env %** (−100 to +100 %), **Env Atk**, **Env Dec**, **Seed** (Cluster only) |
-
-**B** opens the setup menu (B returns): **Engine**, **MIDI Ch**, **Drone**,
-**Env Dest**, **LFO Dest**, **LFO Shape**, **LFO Sync**, **LFO2 Dest**,
-**LFO2 Shape**, **LFO2 Sync**.
-
-**Engines**
-
-- **VA:** the virtual analog engine of Mutable Instruments Plaits: two
-  detunable oscillators morphing between saw, square and sync sounds.
-  Timbre, Harm and Morph are Plaits' own controls for it.
-- **Cluster:** Cobalt's own engine, four oscillators across 16 band-limited
-  waves.
-  - **Harm** is the span: left detunes them apart (up to ±12 semitones),
-    centre is unison, and right stacks them on scale degrees (thirds,
-    fourths, fifths).
-  - **Timbre** is the warp: centre is clean, left is phase modulation
-    around the four oscillators, right is cross-modulation with ring mod at
-    the end.
-  - **Morph** scans the waves.
-  - **Seed** (1–32) re-rolls the small detunes and phases of that track.
-
-**Shaping**
-
-- **Cutoff** and **Reso** set a low-pass filter with a gentle peak (no
-  self-oscillation).
-- **Attack** and **Release** shape the volume.
-- The modulation envelope (**Env %**, **Env Atk**, **Env Dec**, destination
-  **Env Dest**) and the two LFOs (rate 0.01–20 Hz, or a tempo division from
-  1/64 to 1 bar with **LFO Sync**) can each move Timbre, Harm, Morph or
-  Cutoff. Two sources on the same destination add up.
-- LFO shapes are Triangle, Sine, Square and Random.
-
-**Saving and MIDI**
-
-- Every setting is saved with the track in the project, and every knob can
-  be MIDI-learned. Cutoff, the LFO rates and the envelope times follow the
-  same curve by CC as on the encoder.
-- Scenes don't include synth settings.
-- **Cost:** each synth track uses roughly 6 % of the audio CPU.
-
 ## Scenes
 
 A scene is a snapshot of the mixer (track level, pregain, pan, sends, mute,
 solo, compressor, EQ and gate), each track's insert settings, the
 master and aux buses, every FX1/FX2 parameter including the effect type, and
-the BPM. Synth settings are not part of scenes. Each project holds up to
+the BPM. Each project holds up to
 16, saved in the project file. Recalling a scene changes only the values
 that differ, without loading anything, so playback and recording carry on.
 
@@ -400,8 +338,8 @@ Also in TOOLS > **MIDI Settings**:
   coming from the USB-A device are ignored.
 
 **MIDI Learn** (EDIT → B → Learn) works on every Cobalt control: the FX1
-delay modes and Gazer, master saturation, the Gate threshold, the synth
-knobs and SYN ON, the insert knobs and INSRT, and the DJ knobs. Their CCs
+delay modes and Gazer, master saturation, the Gate threshold, the insert
+knobs and INSRT, and the DJ knobs. Their CCs
 are also sent by Map CC Sync. A mapped CC on an FX1 or Gazer control shows
 its value with units (such as `-7 st` on Pitch) for three seconds, as a turn
 does.

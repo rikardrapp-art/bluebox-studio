@@ -160,3 +160,9 @@ unsigned duck_reverb(uint8_t *obj,void *ctx,duck_node_fn inner) {
     *link=p->next;
     return result;
 }
+/* Every parsed MIDI message on its way to the stock mappings (0x0804f5dc):
+ * note-ons are counted per channel for a duck keyed by MIDI. */
+void duck_midi_dispatch(void *mapper,const uint8_t *message,void *ctx) {
+    duck_midi(message);
+    ((void (*)(void *,const uint8_t *,void *))0x0804f0c5u)(mapper,message,ctx);
+}

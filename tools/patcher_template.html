@@ -273,14 +273,14 @@ function recallText(){const b=G.bank,p=G.pc,o=G.from1?1:0;
  return `<p class="gresult">Bank Select <b>${b+o}</b> loads the project with <b>Bank # ${b+1}</b>; Program Change <b>${p+o}</b> then recalls <b>scene ${p+1}</b>.</p>`;}
 // ---- New in v1.3: interactive feature guide (diagrams only, no device screens).
 const FT=(rows,head)=>'<table class="gtable">'+(head?'<tr>'+head.map(h=>'<th>'+h+'</th>').join('')+'</tr>':'')+rows.map(r=>'<tr>'+r.map((c,i)=>(i?'<td>':'<td><b>')+c+(i?'</td>':'</b></td>')).join('')+'</tr>').join('')+'</table>';
-const FS={topic:'inserts',spec:0,sm:0,fb:1,sh:0,sp:0,grp:0,type:0,chord:0,eng:0,src:0,dest:[1,0,4],page:0,l:3,r:1,mono:0,play:1,tpl:0};
+const FS={topic:'inserts',spec:0,sm:0,fb:1,sh:0,sp:0,grp:0,type:0,chord:0,l:3,r:1,mono:0,play:1,tpl:0};
 const fseg=(key,opts,cur)=>`<div class="seg" role="group">${opts.map((o,i)=>`<button type="button" data-f-set="${key}:${i}" aria-pressed="${i===cur}">${o}</button>`).join('')}</div>`;
 const fsvg=(w,h,label,body)=>`<svg class="gflow" viewBox="0 0 ${w} ${h}" role="img" aria-label="${label}">${body}</svg>`;
 const ftext=(x,y,s,cls='',anchor='middle')=>`<text class="${cls}" x="${x}" y="${y}" text-anchor="${anchor}">${s}</text>`;
 const fpath=(d,cls)=>`<path class="${cls}" d="${d}"/>`;
 const fpoly=(f,x0,y0,w,h,n=160,lo=-1,hi=1)=>{let d='';for(let i=0;i<=n;i++){const x=lo+(hi-lo)*i/n,y=Math.max(-1.2,Math.min(1.2,f(x)));d+=(i?'L':'M')+(x0+w*i/n).toFixed(1)+' '+(y0+h/2-y*h/2.4).toFixed(1);}return d;};
 // Track signal chain (the highlighted stage changes per tab).
-function fchain(lit){const st=[['Input','or synth'],['Track EQ',''],['Gate',''],['Insert','3 groups'],['Mixer','sends · cue']],w=96,g=12;
+function fchain(lit){const st=[['Input',''],['Track EQ',''],['Gate',''],['Insert','3 groups'],['Mixer','sends · cue']],w=96,g=12;
  return fsvg(5*w+4*g+20,92,'Track signal chain',st.map(([l,s],i)=>(i?wire(`M${10+i*(w+g)-g} 46 L ${10+i*(w+g)} 46`,i===lit||i-1===lit):'')+node(10+i*(w+g),18,w,56,l,s,i===lit?'lit':'')).join(''));}
 // ---- Inserts
 const INS=[['DRV',[['CLIP','Hard clip; dirtier over the top 30 % of Drive'],['SAT','Soft saturation that CURVE morphs into an overdriven hard clip (by Alex Bonhomme, pull request #7)'],['FOLD','Wavefolder: loud peaks fold back down'],['WRAP','Wrap-around, anti-aliased: peaks jump to the other side']],'Drive · Tone (CURVE on SAT) · Mix · Output'],
@@ -313,18 +313,6 @@ function insPlot(type){const W=520,H=170,x0=40,y0=14,w=460,h=120;let b=`<rect cl
  default:{const r=type==='CHRD'?RATIOS[CHORDS[FS.chord]].map(s=>2**(s/12)):RATIOS[type];axis();
   b+=lines(r.map((k,i)=>[65.4*k,1-i*.08]),'fbar')+ftext(x0+w,y0+14,(type==='CHRD'?CHORDS[FS.chord]+' on C2':type==='BELL'?'bell partials on C2':'harmonics of C2')+' · higher partials decay sooner','fnote','end');}}
  return fsvg(W,H,'What '+type+' does',b);}
-// ---- Synth
-const ENG=[['VA','Plaits virtual analog: two oscillators, saw / square / sync'],['Cluster','Four oscillators over 16 waves: Harm spreads them, Timbre warps, Morph scans, Seed re-rolls']];
-const DEST=['Off','Timbre','Harm','Morph','Cutoff'],SRC=['LFO','LFO2','Env'];
-function synthFlow(){const d=FS.dest,src=FS.src,tx={1:200,2:240,3:280,4:410};let b='';
- b+=wire('M130 60 L 170 60',true)+wire('M330 60 L 360 60',true)+wire('M460 60 L 490 60',true)+wire('M590 60 L 600 60',true);
- b+=node(10,30,120,60,'MIDI','on MIDI Ch','lit')+node(170,20,160,80,ENG[FS.eng][0],'Timbre · Harm · Morph','lit')+node(360,30,100,60,'Filter','Cutoff · Reso')+node(490,30,100,60,'Amp','Attack · Release');
- SRC.forEach((s,i)=>{const x=150+i*150,on=d[i]>0,t=tx[d[i]];if(on)b+=wire(`M${x+50} 160 C ${x+50} 120 ${t} 130 ${t} ${d[i]===4?92:102}`,i===src,i===src?'':'dim');
-  b+=node(x,160,100,44,s,on?'→ '+DEST[d[i]]:'off',i===src?'lit':'');});
- b+=`<g class="gnote"><text x="606" y="64" text-anchor="start">track</text><text x="330" y="232">two sources on one destination add up · Drone plays with no MIDI</text></g>`;
- return fsvg(660,240,'Synth signal flow',b);}
-const PAGES=[[['SYN ON','Timbre','Harm','Morph'],['Attack','Cutoff','Release','Reso']],[['LFO S','LFO2 S','LFO A','LFO2 A'],['Env %','Env Atk','Env Dec','Seed (Cluster)']]];
-function synthKnobs(){const p=PAGES[FS.page];return '<table class="gtable"><tr><th>Encoder</th><th>Left</th><th>Right</th></tr>'+[0,1,2,3].map(i=>`<tr><td>${i+1}</td><td>${p[0][i]}</td><td>${p[1][i]}</td></tr>`).join('')+'</table>';}
 // ---- Out 2 clock
 const PPQ=['Off','1','2','4','8','12','24'],PPQN=[0,1,2,4,8,12,24];
 function clockTimeline(){const x0=70,w=560,y=[46,96],play=FS.play;let b='';
@@ -407,12 +395,6 @@ const FEATURES=[
   ${fseg('spec',SPEC.map(x=>x[0]),FS.spec)}<p class="gdesc"><b>${S[0]}</b>: ${S[1]}</p>${specChain(S[0],S[4])}
   ${FS.spec===0?fseg('sm',['SNAP','CHOP','Freeze'],FS.sm)+stasisPlot():FS.spec===1?fseg('fb',['Short Blur','Long Blur','Full Blur'],FS.fb)+fluxPlot():fseg('sh',['Shift +77 Hz','+300 Hz','−77 Hz'],FS.sh)+fseg('sp',['SPRD off','SPRD on'],FS.sp)+spiralPlot()}
   <p class="gsub">Controls</p>${FT(S[2])}${S[3]?`<p class="muted">${S[3]}</p>`:''}`;}],
- ['synth','Synth tracks',()=>`<p>Any track can play a built-in mono synth from MIDI. On TRACK press ${kbd('TRACK')} to cycle Normal → Sidechain → <b>Synth</b>, then tap ${kbd('SYN ON')}. It needs no input, plays on its <b>MIDI Ch</b> with velocity and last-note priority, and everything after it (gate, inserts, DJ EQ, mixer) works as on any track.</p>
-  ${fseg('eng',ENG.map(e=>e[0]),FS.eng)}<p class="gdesc">${ENG[FS.eng][1]}${FS.eng===0?' (Mutable Instruments Plaits by Émilie Gillet, MIT licence)':''}.</p>
-  <p class="gsub">Modulation: pick a source, then where it goes (B menu: LFO Dest, LFO2 Dest, Env Dest)</p>${fseg('src',SRC,FS.src)}${fseg('dest',DEST,FS.dest[FS.src])}
-  <div>${synthFlow()}</div>
-  <p class="gsub">Knobs: ${kbd('A')} cycles page 1 and page 2, left then right · ${kbd('B')} opens the setup menu</p>${fseg('page',['Page 1','Page 2'],FS.page)}${synthKnobs()}
-  <p class="muted">Every knob can be MIDI-learned; Cutoff, LFO rates and envelope times follow the encoder’s curve by CC. Scenes don’t include synth settings. Each synth track uses roughly 6 % of the audio CPU.</p>`],
  ['clock','Out 2 clock',()=>`<p>PROJ › ${kbd('B')} › <b>Clk Out L</b> and <b>Clk Out R</b> turn Out 2’s left and right channels into analog clocks for modular gear: short (5 ms) positive pulses at 1, 2, 4, 8, 12 or 24 pulses per quarter note (PPQ), following the bluebox tempo or the MIDI clock it follows.</p>
   <div class="gcalc"><label>Clk Out L ${fseg('l',PPQ,FS.l)}</label><label>Clk Out R ${fseg('r',PPQ,FS.r)}</label></div>
   ${fseg('mono',['OUT2 Mode Mono','Stereo'],FS.mono)} ${fseg('play',['Stopped','Playing'],FS.play)}
@@ -427,7 +409,7 @@ function renderFeatures(){const tabs=el('featTabs'),body=el('featBody');if(!tabs
 const froot=el('features');
 if(froot){froot.onclick=e=>{const t=e.target.closest?.('[data-f-topic]'),s=e.target.closest?.('[data-f-set]');
   if(t){FS.topic=t.dataset.fTopic;}
-  else if(s){const [key,v]=s.dataset.fSet.split(':'),n=+v;if(key==='dest')FS.dest[FS.src]=n;else{FS[key]=n;if(key==='grp')FS.type=0;}}
+  else if(s){const [key,v]=s.dataset.fSet.split(':'),n=+v;FS[key]=n;if(key==='grp')FS.type=0;}
   else return;
   renderFeatures();};renderFeatures();}
 const GUIDE_BODY={

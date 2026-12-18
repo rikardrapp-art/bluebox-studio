@@ -1,7 +1,7 @@
 """Verify all 25 generated artifacts reproduce across two fresh rebuilds."""
 import hashlib,json,pathlib,subprocess,sys
 root=pathlib.Path(__file__).resolve().parents[1]
-files=[*(f'build/{name}.{suffix}' for name in ('cm7','cm4','gr7','delay7','gate7','synth7') for suffix in ('elf','bin','symbols')),
+files=[*(f'build/{name}.{suffix}' for name in ('cm7','cm4','gr7','delay7','gate7') for suffix in ('elf','bin','symbols')),
        'build/pcmhot.bin','build/pcmdm.bin','build/pcmds.bin','patch_manifest.json','patch_bluebox.py','patch_bluebox.html','docs/index.html']
 def snapshot():return {p:hashlib.sha256((root/p).read_bytes()).hexdigest() for p in files}
 initial=snapshot();runs=[]

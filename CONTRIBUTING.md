@@ -80,7 +80,6 @@ deployment → Source: GitHub Actions**.
 | `tools/` | Release builder and patcher templates |
 | `tests/` | Emulator, host and patcher tests |
 | `themes/` | Theme presets as JSON |
-| `vendor/mutable/` | Mutable Instruments Plaits and stmlib sources (MIT) for the VA engine |
 | `docs/` | GitHub Pages copy of the patcher |
 | `assets/readme/` | README and manual images, made by `node tools/readme_images.cjs` from the patcher page |
 | `MANUAL.md` | The user manual: every feature, control by control |

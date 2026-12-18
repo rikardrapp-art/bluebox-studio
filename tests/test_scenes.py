@@ -30,9 +30,9 @@ def definitions(image,size):
 a,old=definitions(stock,0x3934);u,new=definitions(patched,0x49b8)
 check(patched[0x08134cce-0x08040000:][:4]==bytes.fromhex('44f6b810') and patched[0x08134ce0-0x08040000:][:4]==bytes.fromhex('44f6ba12'),'definition table: allocation (r0) 0x49b8 = 0x2a2 records, clear length (r2) 0x49ba')
 cobalt={0x43,0x3a,0x3d,0x4a,0x4b,0x155,*range(0x1a0,0x1ba)}
-# S9: the insert (0x1ba-0x1be, 0x1d5) and synth (0x1bf-0x1d4) parameters are
-# Cobalt definitions too; the name table still ends at 0x294 for the PC map.
-cobalt|={*range(0x1ba,0x1d6),*range(0x1d7,0x1df)} # S10: LFO2; S18: Reso; F6: Chord
+# S9: the insert parameters (0x1ba-0x1be, 0x1d5, F6 chord 0x1de) are Cobalt
+# definitions too; the name table still ends at 0x294 for the PC map.
+cobalt|={*range(0x1ba,0x1bf),0x1d5,0x1de}
 cobalt|={0x178} # v1.2.0: Phones Src AUTO list
 cobalt|={0x1e1,0x1e2,0x1e3,0x1e4,0x1e5,0x1f5,0x1f6,0x151,0x152,0x153,0x154,0x156} # FX duck ids (duck_params.h)
 cobalt|={0x110,0x111} # Out 2 clock: Clk Out L/R

@@ -61,9 +61,6 @@ cue4={f[2]:int(f[0],16) for line in (ROOT/'build'/'cue4.symbols').read_text().sp
 add('M4 cue icon code',0x0809c000,bytes(len(cue4code)),cue4code)
 add('settings redraw check call',0x0813408e,branch(0x0813408e,0x08139586),branch(0x0813408e,cue4['cue_ui_tick']))
 C4=symbols(4)
-add('TRACK Synth after Sidechain 0x8123af4',0x08123af4,branch(0x08123af4,0x08122508),branch(0x08123af4,C4['synth_track_button_action']))
-add('TRACK Synth after Sidechain 0x8123b00',0x08123b00,branch(0x08123b00,0x08122508),branch(0x08123b00,C4['synth_track_button_action']))
-add('TRACK Synth B setup',0x08123a12,branch(0x08123a12,0x08122508),branch(0x08123a12,C4['synth_track_b_action']))
 # Theme .data is copied from flash 0x0814d230 to SRAM 0x30000000 at startup.
 # The stock palette getter 0x08101064 indexes it by r1. Slot 4 is observed in
 # the selected-row draw path; slot 32 is the second pink theme accent.
@@ -132,7 +129,7 @@ if len(ngcode)>0x8000:raise ValueError('gate code cave too large')
 ngs={f[2]:int(f[0],16) for line in (ROOT/'build'/'gate7.symbols').read_text().splitlines() if len(f:=line.split())==3}
 add('M7 adaptive gate code',0x080c0000,bytes(len(ngcode)),ngcode)
 add('channel EQ gate and inserts process pointer',0x0806a2b4,struct.pack('<I',0x08043b91),struct.pack('<I',ngs['gate_process']|1))
-# S9b: MIDI-mapped CCs for Gate, insert and synth parameters: their ranges in
+# S9b: MIDI-mapped CCs for Gate and insert parameters: their ranges in
 # the M7's own definition table, and delivery to the track's own event queue.
 add('M7 MIDI map definitions build',0x0804f41c,branch(0x0804f41c,0x0805342c),branch(0x0804f41c,ngs['learn_defs_build']))
 add('M7 MIDI map event post',0x0804f1ca,branch(0x0804f1ca,0x08053418),branch(0x0804f1ca,ngs['learn_post']))
@@ -171,7 +168,7 @@ add('TRACK shared Gate edit commit',0x0814bb6c,struct.pack('<I',0x08132e39),stru
 # both the source-row highlight and the header write. Retarget the cbz so the
 # name write still runs (it does not depend on 0x112); the highlight stays
 # correctly skipped. The name is refreshed on every selection, as on the TRACK
-# page's own label. Synth tracks with Input None hit this constantly.
+# page's own label.
 add('input picker header name on input-less track',0x08131eee,bytes.fromhex('23b3'),bytes.fromhex('d3b1'))
 # Phones Src AUTO: cue bus while a track has its cue on, otherwise Main;
 # the same cue and input masks feed the track header icons (cue_m4.c).
@@ -307,7 +304,7 @@ for name,at,size,section,symbol,digest in (
 # Scenes experiment (bluebox-scenes, ../SCENES.md), on the PC-map machinery
 # (../../bluebox-pc-map/INVESTIGATION.md): Program Change recalls a scene,
 # Bank Select (CC 0) loads the project with that Bank # number.
-# S9: the synth/insert UI makes Cobalt's cm4 code larger than 16 KB, so the PC
+# S9: the insert UI makes Cobalt's cm4 code larger than 16 KB, so the PC
 # map payload moves from 0x080BC000 to its own cave at 0x08090000 (zero flash
 # 0x0808A0D0-0x080A0000) and cm4 keeps its whole 32 KB cave.
 if len((ROOT/'build'/'cm4.bin').read_bytes())>0x8000:raise ValueError('Cobalt M4 code too large for its cave')
@@ -325,9 +322,9 @@ for at in (0x08122e4e,0x08122f3e,0x0812305a,0x08125b96):
 add('PC map load done result',0x08126710,branch(0x08126710,0x0811e910),branch(0x08126710,PC['pc_load_result']))
 add('PC map settings defaults',0x08120aae,branch(0x08120aae,0x0812028e),branch(0x08120aae,PC['pc_settings_defaults']))
 add('transport set loop defaults',0x081209ce,branch(0x081209ce,0x0812028e),branch(0x081209ce,PC['loop_set_defaults']))
-# Parameter sets (tracks, Main, buses, FX) hold 68 entries; tracks were at
-# 87/88 with the synth. Spectral, as combo: 112 at all 13 sites, so new
-# per-track settings have room.
+# Parameter sets (tracks, Main, buses, FX) hold 68 entries; Main is at 68
+# with the master saturation and Gazer, tracks at 59 (stock 51). 112 at all
+# 13 sites gives every set room.
 add('parameter set capacity 68 to 112',0x081202be,bytes.fromhex('4421'),bytes.fromhex('7021'))
 # The session allocates its sets once at boot, and the copies of them, at
 # these sites (movs rN,#0x44 feeding 0x08120202, which never grows a set).
@@ -386,48 +383,16 @@ add('Tools MIDI row has no value',0x0814ba3c,struct.pack('<I',0x08131211),struct
 add('Row list tap on the MIDI row opens the MIDI page',0x0814cac4,struct.pack('<I',0x0813d89d),struct.pack('<I',PC['pc_list_event']|1))
 add('Scenes project reader',0x08121416,branch(0x08121416,0x081079c0),branch(0x08121416,PC['sc_read']))
 
-# Experimental native track-source replacement and parsed MIDI observer.
-scode=(ROOT/'build/synth7.bin').read_bytes()
-ss={f[2]:int(f[0],16) for line in (ROOT/'build/synth7.symbols').read_text().splitlines() if len(f:=line.split())==3}
-if len(scode)>0x18000:raise ValueError('synth code cave too large')
-add('M7 Plaits synth engine',0x080c8000,bytes(len(scode)),scode)
-add('track source synth processing',0x0806b5b4,struct.pack('<I',0x08057209),struct.pack('<I',ss['synth_source_process']|1))
-for at in (0x08050ce2,0x08056e2c):
- add('synth source constructor '+hex(at),at,branch(at,0x08056d54),branch(at,ss['synth_source_construct']))
-for at,old in ((0x08050cd8,bytes.fromhex('4ff4b560')),(0x08056e22,bytes.fromhex('4ff4b560'))):
- add('synth source allocation '+hex(at),at,old,bytes.fromhex('40f62020')) # movw r0,#0xa20 (S10: +0x20 for LFO2)
-add('synth source destructor',0x0806b5ac,struct.pack('<I',0x08056d3d),struct.pack('<I',ss['synth_source_destroy']|1))
-add('synth source deleting destructor',0x0806b5b0,struct.pack('<I',0x08056d41),struct.pack('<I',ss['synth_source_delete']|1))
-add('MIDI notes to synth and native mappings',0x0804f5dc,branch(0x0804f5dc,0x0804f0c4),branch(0x0804f5dc,ss['synth_midi_dispatch']))
-# Track settings preallocation (S7b's 88 at 0x08126cce / 0x0811e164 /
-# 0x0811e26e): replaced by the 112-entry parameter set capacity at all 13 sites.
+# FX duck MIDI keys: every parsed MIDI message passes the duck engine on its
+# way to the native mappings (note-ons counted per channel).
+add('MIDI notes to duck and native mappings',0x0804f5dc,branch(0x0804f5dc,0x0804f0c4),branch(0x0804f5dc,dks['duck_midi_dispatch']))
 # S8: filter-mode value text (Cutoff Hz / DJ / signed Env) after the native
 # knob formatter, at all six of its call sites.
 for at in (0x08127d06,0x08127de6,0x08127e8c,0x081325de,0x08132604,0x0813262a):
  add('insert filter knob text '+hex(at),at,branch(at,0x081278b0),branch(at,symbols(4)['insert_knob_text']))
-add('track-aware native settings reset',0x081202c0,branch(0x081202c0,0x08120202),branch(0x081202c0,symbols(4)['synth_settings_reset_shim']))
-add('Sidechain B routing with synth menu return',0x08123a98,branch(0x08123a98,0x08122508),branch(0x08123a98,symbols(4)['synth_track_b_action']))
-add('Sidechain native list synth contents',0x08128e8c,branch(0x08128e8c,0x0812894c),branch(0x08128e8c,symbols(4)['synth_menu_populate']))
-add('Sidechain synth menu local edits',0x0814b4ac,struct.pack('<I',0x081290f9),struct.pack('<I',symbols(4)['synth_menu_local']|1))
-add('Sidechain synth menu title',0x08128fbe,branch(0x08128fbe,0x08136aa4),branch(0x08128fbe,symbols(4)['synth_menu_title']))
-
-# S14 experiment: every interface -> audio core value send (bl 0x08108784)
-# goes through synth_send, which gives a synth track with Input None a
-# stand-in input. Sites are found in the stock M4 code.
-def bl_sites(target,lo,hi):
- out=[]
- for at in range(lo,hi,2):
-  if stock[at-0x08040000:at-0x08040000+4]==branch(at,target):out.append(at)
- return out
-send_sites=bl_sites(0x08108784,0x08100000,0x0814a000)
-if len(send_sites)<50:raise ValueError('expected the interface value-send call sites')
-for at in send_sites:
- add('synth input stand-in send '+hex(at),at,branch(at,0x08108784),branch(at,symbols(4)['synth_send']))
 manifest=dict(name='Cobalt for 1010music bluebox desktop',version='1.3.0',firmware='desktop 1.5.2',size=len(stock),stock_sha256=STOCK_HASH,patched_sha256=hashlib.sha256(patched).hexdigest(),patches=patches,symbols={str(c):symbols(c) for c in [7,4]})
 manifest['symbols']['gate7']=ngs
-manifest['symbols']['synth7']=ss
 manifest['symbols']['pcm4']=PC
-manifest['synth_experiment']=dict(tools='Cblt 1.3',engines=['Plaits Virtual Analog','Cobalt Cluster'],parameter_ids=list(range(0x1bf,0x1d5))+list(range(0x1d7,0x1de)),source_allocation=0xa20,hardware_tested=False)
 baseline=json.loads((ROOT/'tests/references/cobalt-1.2.0-manifest.json').read_text())
 if baseline['patched_sha256']!='c28981e5bf1b511a6be70de3293d11f81533e6606fb9d5492f90c7d0a1ad4c88':raise ValueError('Unexpected Cobalt release baseline')
 # Spectral F3: the delay constructor also allocates the shifter bank, so the
@@ -554,8 +519,6 @@ manifest['symbols']['gr7']=gr_symbols
 manifest['symbols']['delay7']=ds
 manifest['symbols']['duck7']=dks
 manifest['symbols']['gate7']=ngs
-manifest['symbols']['synth7']=ss
-manifest['synth_experiment']=dict(tools='Cblt 1.3',engines=['Plaits Virtual Analog','Cobalt Cluster'],parameter_ids=list(range(0x1bf,0x1d5))+list(range(0x1d7,0x1de)),source_allocation=0xa20,hardware_tested=False)
 manifest['symbols']['cue7']=cues
 manifest['symbols']['loop7']=lps
 manifest['symbols']['edit4']=lpu
@@ -584,4 +547,4 @@ field_html='<div class="swatches">'+''.join(row(f) for f in fields)+'</div>'
 (ROOT/'docs'/'index.html').write_text((ROOT/'patch_bluebox.html').read_text())
 (ROOT/'docs'/'.nojekyll').write_text('')
 print('Built Cobalt 1.3.0. Expected output SHA256:',manifest['patched_sha256'])
-print('Added code bytes:',sum(len(base64.b64decode(p['new'])) for p in patches if p['name'].endswith('code') or p['name']=='M7 Plaits synth engine'))
+print('Added code bytes:',sum(len(base64.b64decode(p['new'])) for p in patches if p['name'].endswith('code')))

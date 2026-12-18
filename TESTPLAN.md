@@ -354,3 +354,13 @@ steg 29 även i det övre och täckte det som ritas ovanpå tagningarna.
    fel kommer en ruta "Bounce: ..." och File-knappen står kvar.
 5. File → Add med en wav-fil (till exempel en BNC-fil som Bounce gjort): klippet läggs vid markören.
 6. Klippvyn, sida 2: MOVE, SOUND och ZOOM. Ratten nere till vänster gör ingenting.
+
+## Steg 53
+
+1. TRACK-sidan: TRACK-knappen fungerar som stock, och ingen Synth-sida syns. A bläddrar
+   Normal, Inserts och tredje sidan (OUT3) som förut. INSRT slås av och på.
+2. B på TRACK öppnar stockens Sidechain-meny med stockens innehåll.
+3. Ett gammalt projekt med syntspår laddas utan krasch, och spåret spelar sin ingång.
+4. FX duck med Src = MIDI Ch: noter på den kanalen duckar fortfarande.
+5. MIDI-learn på insert-rattarna fungerar, och MIDI-mappningar till stock går som förut.
+6. Klippvyn: REPEAT går ett varv per steg även vid snabb vridning.

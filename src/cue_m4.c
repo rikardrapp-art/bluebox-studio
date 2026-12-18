@@ -26,9 +26,9 @@ struct cue_state {uint32_t magic;int32_t src;uint32_t hold,mixer,shown,inputs,se
 #define CUE ((volatile struct cue_state *)0x38800660u)
 /* extra: what else the overlay shows (cue_extra), so a change redraws. */
 struct cue_view {uint32_t magic,shown,inputs,extra;};
-/* M4-only: after the synth resync state (0xc20..0xc2f); 0x1e0 is the insert UI. */
+/* M4-only backup SRAM; 0x1e0 is the insert UI. */
 #define VIEW ((volatile struct cue_view *)0x38800c30u)
-_Static_assert(0xc30+sizeof(struct cue_view)<=0xc40,"cue view in its slot after the synth resync state");
+_Static_assert(0xc30+sizeof(struct cue_view)<=0xc40,"cue view in its slot");
 #define VIEW_MAGIC 0x43554957u
 /* Native palette, rewritten by the patcher's theme: 2 background, 5 active fill. */
 #define PALETTE ((const volatile uint32_t *)0x0814d230u)

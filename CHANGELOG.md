@@ -10,6 +10,9 @@
 - **DJ EQ removed** (with its DJ view, kills, DJ settings and parameters):
   the box is used as a mixer for external gear. The FLTR insert keeps its
   DJ filter type.
+- **Synth tracks removed** (VA/Plaits and Cluster engines, the Synth page on
+  TRACK, its B menu, settings and MIDI-learn ranges): the TRACK button
+  works as stock again. FX duck keyed by MIDI channel still counts note-ons.
 
 ## v1.3.0
 

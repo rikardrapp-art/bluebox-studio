@@ -22,7 +22,7 @@ ingenting annat än att läras in.
 Tryck = CC med värde > 0 eller Note On med anslag; släpp (CC 0, Note Off,
 anslag 0) avslutar spolningen; kommer inget släpp (kabeln drogs ut) slutar den
 efter 10 s, eller när raden ändras. Meddelandet går vidare till stock som förut
-(stockens MIDI-karta och synthspår påverkas inte).
+(stockens MIDI-karta påverkas inte).
 
 ## Kod
 

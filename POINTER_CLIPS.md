@@ -543,3 +543,20 @@ den andra CUT inte tog förrän OUT flyttats. Orsaken är inte hittad.
   "Bounce: Stopped"). File-knappen visar bara hur långt den har kommit.
 - **LAP är borttagen** från klippvyn: START–END och REPEAT gör samma sak. Ratten
   nere till vänster på sida 2 är ledig.
+
+## Steg 53: synten borta
+
+- **Synthspåren är helt borttagna**: M7-motorn (Plaits VA och Cluster, `vendor/mutable/`),
+  syntsidorna på TRACK, B-menyn, inställningarna 0x1bf–0x1d4 och 0x1d7–0x1dd,
+  MIDI-learn-intervallen och CC-kurvorna, Input None-ersättaren (`synth_send`)
+  och omsändningen efter start.
+- **Stock igen**: TRACK-knappens krokar (0x08123af4, 0x08123b00, 0x08123a12 och
+  0x08123a98), Sidechain-menyns krokar (0x08128e8c, 0x0814b4ac och 0x08128fbe),
+  inställningsåterställningen (0x081202c0), alla värdesändningar (bl 0x08108784)
+  och M7:s spårkälla (konstruktor, allokering och destruktorer).
+- **FX duck via MIDI** räknar noter som förut. Kroken 0x0804f5dc går nu till
+  `duck_midi_dispatch` i duck7, sedan vidare till stockens MIDI-karta.
+- **Inserts**: knappen GAIN blir INSRT som förut (`ins_button_restore`).
+  A-cykeln är Normal, Inserts och tredje sidan.
+- Parameterutrymmet 112 är kvar eftersom Main har 68 (stockgränsen). Spåren har nu 59.
+- Med i bygget: REPEAT i klippvyn går ett varv per steg (ingen acceleration).

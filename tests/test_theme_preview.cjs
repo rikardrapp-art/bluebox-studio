@@ -75,7 +75,7 @@ check(html.indexOf('id="features"')>html.indexOf('id="go"')&&html.indexOf('id="f
 for(const t of run('FEATURES.map(f=>f[0])')){elements.features.onclick({target:{closest:s=>s==='[data-f-topic]'?{dataset:{fTopic:t}}:null}});
  const body=elements.featBody.innerHTML;check(body.length>300&&!body.includes('undefined')&&elements.featTabs.innerHTML.includes('data-f-topic="'+t+'" aria-pressed="true"'),'feature tab '+t+' renders');}
 const fclick=(attr,v)=>elements.features.onclick({target:{closest:s=>s==='[data-'+attr+']'?{dataset:attr==='f-topic'?{fTopic:v}:{fSet:v}}:null}});
-check(run('FEATURES.map(f=>f[0]).join()')==='inserts,spectral,synth,clock,user','feature tabs: inserts first, then spectral FX1, synth, clock, User Settings');
+check(run('FEATURES.map(f=>f[0]).join()')==='inserts,spectral,clock,user','feature tabs: inserts first, then spectral FX1, clock, User Settings');
 fclick('f-topic','clock');fclick('f-set','l:3');fclick('f-set','r:0');fclick('f-set','mono:0');fclick('f-set','play:1');
 let fb=elements.featBody.innerHTML;check((fb.match(/class="fpulse"/g)||[]).length===16&&fb.includes('Off: Out 2 R plays audio')&&fb.includes('4 PPQ clock'),'clock: 4 PPQ on L draws 16 pulses in a bar, R Off keeps audio');
 fclick('f-set','play:0');fb=elements.featBody.innerHTML;check(!fb.includes('class="fpulse"')&&fb.includes('no pulses while stopped'),'clock: no pulses while the transport is stopped');
@@ -87,7 +87,6 @@ fclick('f-topic','spectral');fclick('f-set','spec:0');fclick('f-set','sm:1');che
 fclick('f-set','sm:2');check(elements.featBody.innerHTML.includes('held while Freeze is on'),'spectral FX1: Stasis Freeze draws one hand-held hold');
 fclick('f-set','spec:1');fclick('f-set','fb:2');check(elements.featBody.innerHTML.includes('Blur at full'),'spectral FX1: Flux full Blur holds the wash');
 fclick('f-set','spec:2');fclick('f-set','sp:1');check(elements.featBody.innerHTML.includes('class="fbar2"')&&elements.featBody.innerHTML.includes('FX1 · Spiral'),'spectral FX1: Spiral SPRD draws the right repeats the other way');
-fclick('f-topic','synth');fclick('f-set','src:2');fclick('f-set','dest:2');check(elements.featBody.innerHTML.includes('→ Harm'),'synth: Env routed to Harm');
 // Scenes & MIDI guide under Generate: every topic renders a themed device screen.
 check(html.indexOf('id="guide"')>html.indexOf('id="go"'),'Scenes and MIDI guide sits under Generate');
 const gclick=(attr,v)=>elements.guide.onclick({target:{closest:s=>s==='[data-'+attr+']'?{dataset:attr==='g-topic'?{gTopic:v}:{gSet:v}}:null}});

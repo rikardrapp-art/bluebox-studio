@@ -10,7 +10,8 @@
  *   so stock styles and Gazer are ducked alike, after their own processing.
  * - gate7 (gate_m7.c): measures the peak of a track that is a duck key
  *   (the scan it already does for the Gate), once per block.
- * - synth7 (synth_m7.cc): counts note-ons per MIDI channel.
+ * - the stock MIDI parser's call to its mappings (duck_midi_dispatch, in
+ *   the engine payload) counts note-ons per MIDI channel.
  * State: one SDRAM block from the stock boot-time bump allocator (taken in
  * the delay constructor, as Granular, Gazer and Freeze do). The link and a
  * copy of the twelve settings live in the M7-only backup-SRAM line
@@ -23,7 +24,7 @@ struct duck_bank {
     struct duck_fx fx[2];          /* 0 FX1 delay, 1 FX2 reverb */
     uint32_t key_mask;             /* tracks the gate node measures for us */
     float peak[12];                /* this block's key peaks (gate node) */
-    uint32_t midi_count[16];       /* note-ons per channel (synth MIDI hook) */
+    uint32_t midi_count[16];       /* note-ons per channel (duck_midi_dispatch) */
     struct duck_proxy proxy;
 };
 /* flags: bits 0..11 key tracks (the gate node measures them), bit 12 FX1
@@ -62,7 +63,7 @@ static inline void duck_peak(unsigned ch,float peak) {
     struct duck_bank *b=duck_bank();
     if(b && ch<12u)b->peak[ch]=peak;
 }
-/* MIDI note-on, from the synth's MIDI hook. */
+/* MIDI note-on, from duck_midi_dispatch. */
 static inline void duck_midi(const uint8_t *m) {
     if((m[0]&0xf0u)!=0x90u || !m[2])return;
     struct duck_bank *b=duck_bank();

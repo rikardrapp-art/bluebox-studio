@@ -1,6 +1,5 @@
-"""S9a: MIDI Learn on the insert TRACK page. Same boundaries as
-test_s9a_learn_synth: real TRACK view, native learn info and overlays,
-SessionMgr arm and CC learn."""
+"""S9a: MIDI Learn on the insert TRACK page: real TRACK view, native learn
+info and overlays, SessionMgr arm and CC learn."""
 from gate_ui_fixture import *
 import firmware_harness as H
 IU=0x388001e0;OFFSETS=[0xc398,0xcb38,0xc768,0xd6a8,0xcf08,0xd2d8,0xda78,0xde48]
