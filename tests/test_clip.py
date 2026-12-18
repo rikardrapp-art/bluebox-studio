@@ -66,7 +66,7 @@ def build(u,t):
 def transport(u,cursor,i,o):u.mem_write(APP+0x73e0,struct.pack('<qqqq',cursor,0,i,o))
 def select(u,t):u.mem_write(APP+0x7398,struct.pack('<H',t))
 COPY,CUT,PASTE,UNDO=range(4)
-def press(u,which):return call(u,L['clip_button'],which,0)
+def press(u,which):return call(u,L['clip_button'],which,0,count=6000000)   # CUT of everything on every track: about 3.5 M (step 58)
 
 s=machine_with(stock);u=machine_with(patched)
 for q in (s,u):take(q,0,0,0,16*BAR,1,'T1.WAV');take(q,1,1,0,8*BAR,2,'T2.WAV')
@@ -272,7 +272,7 @@ check(takes(u,0)[0][6]>2 and [x[:3] for x in takes(u,0)]==[('R1.WAV',0,16),('R2.
 check(build(u,0)==[(0,4,0),(4,8,0),(8,12,0),(12,16,0)],'and covers it in the sound: '+str(build(u,0)))
 kn(1,-1);check((12,16,0) in build(u,0) and cur()==(0,12,0,4),'shorter again: the other is back')
 kn(2,-2,3000);check(cur()==(0,6,0,2),'END of a loop: the lap 2 bars, still 3 laps (reported on the box, step 49: REPEAT made the first lap whole again): '+str(cur()))
-at_set(1);check(kn(1,1)==1 and cur()==(0,6,0,2),'the free knob (LAP until step 52) changes nothing');kn(2,1);check(cur()==(0,6,1,2),'SOUND: from bar 2 of the file')
+at_set(1);r_=kn(1,1);check(r_ in (0,1) and cur()==(0,6,0,2),'SNAP (step 58; LAP until step 52) changes nothing in the clip');(r_==1 and kn(1,-1));kn(2,1);check(cur()==(0,6,1,2),'SOUND: from bar 2 of the file')
 kn(2,20);check(cur()==(0,6,6,2),'SOUND: not past the end of the file')
 kn(0,3);check(cur()==(3,9,6,2),'MOVE');kn(0,-9);check(cur()==(0,6,6,2),'MOVE: not before bar 1');at_set(0)
 kn(0,1);check(cur()==(1,4,7,1) and build(u,0)[:2]==[(1,2,7),(2,3,7)],'START of a loop: by SNAP, START..END is the lap that repeats, still 3 laps: '+str((cur(),build(u,0)[:2])))
