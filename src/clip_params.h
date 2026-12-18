@@ -94,9 +94,11 @@ struct edit_state {uint32_t page;char play_title[32];struct clip_copy copy;struc
     /* step 54: the clip view plays its start after START or SOUND rests
      * (clip_tick): when (ms), until when, then the cursor back (1). */
     uint32_t preview_due,preview_end,preview_back;
-    /* the clip view's stock knob widgets (CLIP_KNOBS of CLIP_KNOB_BYTES), the
-     * slot showing its value and until when (ms) */
-    uint32_t knobs,knob_shown,knob_due,knob_drag;};   /* knob_drag: a screen drag; clip_tick puts the values back */
+    /* the clip view's stock knob widgets (CLIP_KNOBS of CLIP_KNOB_BYTES, then
+     * their vtable that draws nothing): touch and drag only; knob_drag: one
+     * moved, clip_tick puts them back to the middle */
+    uint32_t knobs,knob_drag;};
 #define CLIP_KNOBS 8u
 #define CLIP_KNOB_BYTES 0x3d0u
+#define CV_CELL 48           /* a clip view knob's column, as TRACK's */
 #endif

@@ -395,6 +395,8 @@ steg 29 även i det övre och täckte det som ritas ovanpå tagningarna.
 
 ## Steg 56
 
+0. Klippvyn: rattarna är lika stora som på TRACK, med namnet ovanför och värdet under hela
+   tiden. Ramen sluter tätt om gruppen. Tryck på en ratt för att flytta ramen, och dra för att vrida.
 1. LOOP och PUNCH på, spela inne i loopen och tryck REC mitt i ett varv. Inspelningen ska vänta
    tills loopen börjar om, spela in exakt ett varv och sedan inte spela in mer.
 2. Tryck REC medan den spelar före PUNCH IN. Inspelningen ska starta vid PUNCH IN och bara ta ett varv.

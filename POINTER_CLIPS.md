@@ -561,6 +561,16 @@ den andra CUT inte tog förrän OUT flyttats. Orsaken är inte hittad.
 - Parameterutrymmet 112 är kvar eftersom Main har 68 (stockgränsen). Spåren har nu 59.
 - Med i bygget: REPEAT i klippvyn går ett varv per steg (ingen acceleration).
 
+## Steg 56: egen rattgrafik i stockens storlek
+
+- Klippvyn ritar rattarna själv igen, med namn ovanför och värde under samtidigt, i litet
+  typsnitt. Rattbilden är stockens lilla (28×24, 0x0814b3d4), samma som på TRACK-sidan.
+  Rattarna sitter i fyra kolumner om 48 px mitt under tidslinjen, och ramen sluter tätt
+  om gruppen.
+- Stockens rattobjekt finns kvar på samma ställen för tryck och drag. De har en egen kopia
+  av vtabellen där ritfunktionen inte gör något, och clip_tick ställer tillbaka dem i
+  mitten efter ett drag.
+
 ## Steg 55: stockens rattobjekt i klippvyn
 
 - Klippvyns rattar är nu stockens egna rattobjekt, samma som TRACK-sidan använder

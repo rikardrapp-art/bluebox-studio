@@ -67,14 +67,14 @@ int clip_button(unsigned which,struct clip_copy *cb);   /* clip4, --defsym */
 int clip_view_op(struct clip_view *v,unsigned op,int32_t d);
 int32_t clip_edge(int32_t p,int dir);
 void clip_preview_stop(struct edit_state *es);   /* clip4: the clip view's listening stops */
-void clip_view_knobs(struct clip_view *v,uint8_t *knobs,unsigned shown);   /* clip4: values into the stock knobs */
 static void knob_touch(uint8_t *view,const uint8_t *ev);
 #define E3 __attribute__((section(".cave3"),noinline))   /* edit4's third area (edit4.ld) */
 #define KNOB_CTOR ((void (*)(uint8_t *))0x08127199u)    /* stock knob widget (TRACK's) */
 #define KNOB_RECT ((void (*)(uint8_t *,const int *))0x08127f89u)   /* places it and its text */
 #define KNOB_ID   0xff00u                                /* ours: knob q posts KNOB_ID + q (+0x94) */
 #define IS_KNOB(id) (((id)&0xfff8u)==KNOB_ID)
-#define KNOB_SHOW_MS 1000u                               /* a turned knob shows its value this long, as stock */
+#define KNOB_VT   0x0814af64u                            /* its vtable; ours is a copy that draws nothing */
+#define KNOB_VT_WORDS 20u
 #define CV_PREVIEW_WAIT 400u   /* ms a START or SOUND turn rests before the clip view plays it */
 #define SESSION ((uint8_t *)0x300173d0u)
 #define DIRTY (SESSION[0x73a1])
@@ -196,14 +196,9 @@ E3 static uint8_t *knob_w(unsigned q) {
     struct edit_state *s=state();
     return s && s->knobs ? (uint8_t *)s->knobs+q*CLIP_KNOB_BYTES : 0;
 }
-E3 static void knobs_show(void) {
-    struct edit_state *s=state();
-    if(!s || !s->knobs || s->page!=3u)return;
-    clip_view_knobs(&s->cv,(uint8_t *)s->knobs,s->knob_due ? s->knob_shown : 0xffu);
-}
+static void knob_quiet(uint8_t *w,void *ctx){(void)w;(void)ctx;}   /* the clip view draws the knobs (clip_view_paint) */
 static void edit_show(void) {
     if(!button(0))return;
-    knobs_show();
     static const char *const names[SNAP_COUNT]={"BAR","1/4","1/8","1/16","OFF"};
     tl_redraw(EDIT_VIEW+TL_OFFSET);
     BUTTON_STATE(button(B_LOOP),loop_is_on());
@@ -340,16 +335,22 @@ E3 void *edit_page_build(uint8_t *view) {
         unlink(view+cols[i],view+cols[i]+0x8cu);     /* the title's ground */
     }
     struct edit_state *s=(struct edit_state *)(b+B_COUNT*BUTTON_BYTES);
-    uint8_t *k=ALLOC(CLIP_KNOBS*CLIP_KNOB_BYTES,1);   /* the clip view's knobs: stock's own widget */
+    /* the clip view's knobs: stock's widget for the touch and drag, with a
+     * copy of its vtable whose paint (slot 1) does nothing */
+    uint8_t *k=ALLOC(CLIP_KNOBS*CLIP_KNOB_BYTES+KNOB_VT_WORDS*4u,1);
     if(k) {
         for(unsigned i=0;i<CLIP_KNOBS*CLIP_KNOB_BYTES;i++)k[i]=0;
+        uint32_t *vt=(uint32_t *)(k+CLIP_KNOBS*CLIP_KNOB_BYTES);
+        for(unsigned i=0;i<KNOB_VT_WORDS;i++)vt[i]=((const uint32_t *)KNOB_VT)[i];
+        vt[1]=(uint32_t)knob_quiet;
         for(unsigned q=0;q<CLIP_KNOBS;q++) {
             uint8_t *w=k+q*CLIP_KNOB_BYTES;
             KNOB_CTOR(w);
             *(uint16_t *)(w+0x94)=(uint16_t)(KNOB_ID+q);*(uint16_t *)(w+0x32)=0xffffu;
-            *(int32_t *)(w+0x88)=1001;               /* a drag moves it 0..1000, as the ring (clip_view_knobs) */
+            *(uint32_t *)w=(uint32_t)vt;
+            *(int32_t *)(w+0x88)=1001;*(int32_t *)(w+0x98)=500;   /* a drag moves it from the middle (clip_tick puts it back) */
         }
-        s->knobs=(uint32_t)k;s->knob_shown=0xffu;
+        s->knobs=(uint32_t)k;
     }
     struct clip_store *cs=(struct clip_store *)ALLOC(sizeof(struct clip_store),1);   /* SDRAM */
     if(cs) {
@@ -405,11 +406,12 @@ E3 void edit_page_layout(uint8_t *view) {
         place(b,x+c->x,y,c->w,h);
     }
     s->cv.kx=x;s->cv.ky=bottom;s->cv.kw=ROW_W;s->cv.kh=ROWS_H;   /* the clip view's knobs: all of it under the timeline */
-    /* four columns of two, 48 x 44 as on TRACK, in the middle of each place */
+    /* the cells clip_view_paint draws the knobs in: four columns of two,
+     * CV_CELL wide, in the middle */
     for(unsigned q=0;s->knobs && q<CLIP_KNOBS;q++) {
         int col=(int)((q>>2)*2u+((q&3u)>>1)),row=(int)(q&1u);  /* encoder 0 upper left, 1 lower left, 2 upper right, 3 lower right */
-        int cw=ROW_W/4,ch=ROWS_H/2;
-        int kr[4]={x+col*cw+(cw-48)/2,bottom+(row ? 0 : ch)+(ch-44)/2,48,44};
+        int ch=ROWS_H/2;
+        int kr[4]={x+(ROW_W-4*CV_CELL)/2+col*CV_CELL,bottom+(row ? 0 : ch),CV_CELL,ch};
         KNOB_RECT(knob_w(q),kr);
     }
 }
@@ -598,7 +600,6 @@ static void knob(uint8_t *view,unsigned k,int delta) {
     if(s->page==3u) {                /* the clip view; only points in time (START, END, MOVE, SOUND) speed up */
         if((k==0u || k==2u) && !screen)d*=turn_steps(turn_speed(s,delta));
         int r=clip_view_op(&s->cv,CV_KNOB+k,d);
-        if(r>0){s->knob_shown=(s->cv.set&1u)*4u+k;s->knob_due=(TL_NOW+KNOB_SHOW_MS)|1u;knobs_show();}
         /* START (left, upper left) or SOUND (right, upper right): listen when it rests */
         if(r>0 && ((!(s->cv.set&1u) && k==0u) || ((s->cv.set&1u) && k==2u)))s->preview_due=(TL_NOW+CV_PREVIEW_WAIT)|1u;
         if(r<=0)tl_say(r ? TL_MSG_STOP : TL_MSG_END);
