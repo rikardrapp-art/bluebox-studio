@@ -526,3 +526,20 @@ den andra CUT inte tog förrän OUT flyttats. Orsaken är inte hittad.
   samplingstakt eller format), Read err, Too long, Card err (`mix_why`).
 - **LOOP under inspelning**: stock låser EDIT-sidan medan den spelar in (+0x4537,
   från transportblocket). LOOP släpps igenom så att loopen går att stänga av.
+
+## Steg 52: rapporter från steg 51
+
+- **Sökväg till filerna**: Bounce och Add öppnade `.\01-1-00003.wav`, men på
+  M4 utgår FatFs från kortets rot. Stock bygger `Projects\<projekt>\<fil>`
+  (0x0811f0e0 och 0x08122458), och så gör nu `card_path` i wav4. Det var därför
+  Bounce sa "No file" på boxen. Tagningarna behåller sina relativa namn.
+- **Frågerutan**: stock stänger den med händelse 293 (0x081297ae), inte 302. Därför
+  krävdes två tryck på OK. Svaren går nu till 293 när Ja inte ska göra något.
+- **Remove och Delete på en fil som spelar** frågar nu, till exempel "Del file+2 clips?"
+  eller "Remove 3 files+5 clips?". Ja tar filen med alla tagningar som spelar den
+  (`marks_whole`; Delete genom `clip_del` med `INFO_DELETE`), Nej gör ingenting.
+  Remove kan ångras med UNDO, Delete tar bort filen från kortet.
+- **Bounce** visar hur det slutade i rutan ("Bounce: No file", "Nothing to bounce",
+  "Bounce: Stopped"). File-knappen visar bara hur långt den har kommit.
+- **LAP är borttagen** från klippvyn: START–END och REPEAT gör samma sak. Ratten
+  nere till vänster på sida 2 är ledig.

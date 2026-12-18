@@ -24,6 +24,25 @@
 #define FA_READ 0x01u
 #define FA_NEW  0x06u                  /* FA_WRITE | FA_CREATE_NEW */
 #define NAME_MAX  128u
+#define PROJ_NAME ((void (*)(void *,char *))0x08122459u)            /* the loaded project's name */
+#define PROJ_DIR  ((char *(*)(char *,void *,const char *))0x0811f0e1u) /* "Projects\\<name>", as stock opens it */
+/* Where a file the takes call ".\\01-1-00003.wav" is on the card: stock
+ * opens files from the card's root, "Projects\\<project>\\01-1-00003.wav"
+ * (the relative name failed on the box, step 49: "No file"). out: 256. */
+static const char *card_path(char *out,const char *name) {
+    char proj[256];
+    proj[0]=0;
+    PROJ_NAME((void *)0x300173d0u,proj);
+    PROJ_DIR(out,0,proj);
+    unsigned k=0;
+    while(out[k] && k<200u)k++;
+    if(k && out[k-1]!='\\')out[k++]='\\';
+    if(name[0]=='.' && (name[1]=='\\' || name[1]=='/'))name+=2;
+    while(*name=='\\' || *name=='/')name++;
+    while(*name && k<255u)out[k++]=*name++;
+    out[k]=0;
+    return out;
+}
 static uint32_t u32le(const uint8_t *p) {return p[0]|p[1]<<8|p[2]<<16|(uint32_t)p[3]<<24;}
 static void put32(uint8_t *p,uint32_t v) {p[0]=(uint8_t)v;p[1]=(uint8_t)(v>>8);p[2]=(uint8_t)(v>>16);p[3]=(uint8_t)(v>>24);}
 static int tag(const uint8_t *p,const char *t) {return p[0]==t[0] && p[1]==t[1] && p[2]==t[2] && p[3]==t[3];}
@@ -63,12 +82,12 @@ static int wav_head(uint8_t *f,uint8_t *buf,struct wav_src *w) {
  * once more, turned down to fit (level says how much). */
 #define FADE 256
 /* File -> Add: how long the file at name plays, in ticks at bpm; 0: not a
- * WAV file it can read. work: MIX_FIL + 512 bytes. */
+ * WAV file it can read. work: MIX_FIL + 768 bytes. */
 int32_t wav_ticks(const char *name,int32_t bpm,uint8_t *work) {
     struct wav_src w;
     uint8_t *f=work;
     for(unsigned n=0;n<MIX_FIL;n++)f[n]=0;
-    if(bpm<=0 || F_OPEN(f,name,FA_READ))return 0;
+    if(bpm<=0 || F_OPEN(f,card_path((char *)work+MIX_FIL+512u,name),FA_READ))return 0;
     int ok=wav_head(f,work+MIX_FIL,&w);
     F_CLOSE(f);
     if(!ok)return 0;
@@ -94,7 +113,7 @@ static int mix_open(struct wav_mix *m,unsigned t,unsigned name) {
     k->open=0;
     for(unsigned n=0;n<MIX_FIL;n++)f[n]=0;
     m->err=MIX_ERR_OPEN;
-    if(F_OPEN(f,m->names[name],FA_READ))return 0;
+    if(F_OPEN(f,card_path(m->path,m->names[name]),FA_READ))return 0;
     k->open=(uint16_t)(name+1u);
     struct wav_src w;
     m->err=MIX_ERR_WAV;
@@ -170,8 +189,9 @@ static int mix_begin(struct wav_mix *m) {
         *p++=(char)('0'+n%10u);
         *p++='.';*p++='w';*p++='a';*p++='v';*p=0;
         for(unsigned i=0;i<MIX_FIL;i++)m->out[i]=0;
-        if(!F_OPEN(m->out,m->name,FA_READ)){F_CLOSE(m->out);continue;}   /* taken */
-        if(F_OPEN(m->out,m->name,FA_NEW))return 0;
+        card_path(m->path,m->name);
+        if(!F_OPEN(m->out,m->path,FA_READ)){F_CLOSE(m->out);continue;}   /* taken */
+        if(F_OPEN(m->out,m->path,FA_NEW))return 0;
         m->state=2;                                 /* open */
         uint8_t *h=m->pcm;
         uint32_t size=m->frames*m->chans*3u;

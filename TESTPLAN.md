@@ -342,3 +342,15 @@ steg 29 även i det övre och täckte det som ritas ovanpå tagningarna.
    File-knappen om det misslyckas (No file, Read err, Card err ...)?
 8. LOOP på, spela in: tryck LOOP under inspelningen. Loopen slutar, inspelningen
    går vidare rakt fram. PUNCH och de andra knapparna är låsta som förut.
+
+## Steg 52
+
+1. Delete på en fil som spelar: frågan "Del file+N clips?". Nej: inget händer, ett
+   tryck räcker. Ja: filen och alla klipp av den försvinner från låten och kortet.
+2. Remove på en fil som spelar: "Remove file+N clips?". Ja tar bort dem ur projektet
+   (filen ligger kvar på kortet), och UNDO tar tillbaka dem.
+3. Clean när allt används: rutan "No unused files" stängs med ett tryck.
+4. Bounce sel på ett repeat-klipp och på ett vanligt klipp: blir det en ny fil? Vid
+   fel kommer en ruta "Bounce: ..." och File-knappen står kvar.
+5. File → Add med en wav-fil (till exempel en BNC-fil som Bounce gjort): klippet läggs vid markören.
+6. Klippvyn, sida 2: MOVE, SOUND och ZOOM. Ratten nere till vänster gör ingenting.

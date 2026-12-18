@@ -25,7 +25,8 @@ struct wav_mix {
     int32_t level;                                /* what the file was turned down to fit, in 0.001 dB */
     uint32_t err;                                 /* why it failed: MIX_ERR_* */
     uint8_t out[MIX_FIL],in[CLIP_TRACKS][MIX_FIL];
-    char name[CLIP_NAME];                         /* the new file */
+    char name[CLIP_NAME];                         /* the new file, as the take calls it */
+    char path[256];                               /* a file's place on the card (card_path) */
     float mix[MIX_FRAMES*2u];
     uint32_t raw[MIX_FRAMES*2u+256u];             /* what is read, from a sector start */
     uint8_t pcm[MIX_FRAMES*6u];

@@ -38,8 +38,10 @@ def wav44(frames):
 SRC='.\\01-DR-00001.wav'
 card={SRC:wav44(4*96000)}
 fil={}
+paths=[]
 def f_open(q):
  fp,path,mode=q.reg_read(UC_ARM_REG_R0),cstr(q,q.reg_read(UC_ARM_REG_R1)),q.reg_read(UC_ARM_REG_R2)
+ paths.append(path);path='.\\'+path.split('\\')[-1]     # the card: Projects\<project>\<file>, kept by file name
  if mode&2:
   if path in card and mode&4:q.reg_write(UC_ARM_REG_R0,8);return   # FR_EXIST
   card[path]=bytearray();fil[fp]=[path,0,True]
@@ -73,6 +75,9 @@ def drop(q):
  if n:q.mem_write(n,b'\0')
 stub(u,0x8126194,drop)     # stock take drop (its stream close needs the card)
 word=[];stub(u,0x813820c,lambda q:word.append(cstr(q,q.reg_read(UC_ARM_REG_R1))))
+def box_(q):                         # step 51: how a bounce ended is a box (stock's question box), not the File button
+ t=cstr(q,q.reg_read(UC_ARM_REG_R1));word.append({'Nothing to bounce':'Nothing'}.get(t,t[8:] if t.startswith('Bounce: ') else t));boxes.append(t)
+boxes=[];stub(u,0x81386f8,box_)
 # the mixer: every track a set with level, pan, mute and solo; a turn of a knob
 import random
 from array import array
@@ -91,7 +96,7 @@ def knob(q):
 stub(u,0x8124b44,knob)
 levels=lambda t:tuple(struct.unpack('<i',struct.pack('<I',G_(CH(t),k)&0xffffffff))[0] for k in (4,0x63))
 G_=lambda a,k:call(u,0x8120234,a,k)
-MS=0x3001eb3c;ALL=st+124;ON=66204;ST_B=lambda:u32(u,st+112784)   # clip_params.h, struct bounce
+MS=0x3001eb3c;ALL=st+124;ON=66460;ST_B=lambda:u32(u,st+112784)   # clip_params.h, struct bounce
 def menu(id_):u.mem_write(ev,struct.pack('<H10xH',2,id_)+bytes(8));return call(u,L['b_event'],view,ev)
 def tick():
  w32(u,MS,u32(u,MS)+50);call(u,L['clip_tick'],count=400000000)
@@ -159,6 +164,8 @@ start(0,4);menu(0x1b5);check(u32(u,ST_B()+ON)==0 and rows()==before and not fil,
 start(0,4);call(u,L['clip_button'],3,0);tick();check(u32(u,ST_B()+ON)==0 and not fil,'an edit ends it');call(u,L['clip_button'],5,0)
 card['.\\01-A.wav']=wavf(m1,rate=44100);card['.\\01-X.wav']=wavf(m1);put(6,0,2,3,'.\\01-X.wav',no=9);r=rows();check(bounce(0,0,4)==[] and word[-1]=='Format' and rows()==r and not fil,'files of different rates: says Format (the reason, not only Failed), nothing written')
 check(bounce(7,0,4)==[] and word[-1]=='Nothing','an empty track: Nothing')
+check('Bounce: Format' in boxes and 'Nothing to bounce' in boxes,'how a bounce ended shows in a box, not on the File button (reported on the box, step 51): '+str(boxes[-2:]))
+check(paths and all(p.startswith('Projects\\') and '\\.\\' not in p and p.count('\\')==2 for p in paths),'files are opened from the card root, Projects\\<project>\\<file>, as stock opens them (reported on the box: No file): '+paths[-1])
 clear();put(0,0,0,4,'.\\01-GONE.wav',loop=1,no=1);r=rows();check(bounce(0,0,4)==[] and word[-1]=='No file' and rows()==r and not fil,'a file not on the card: says No file: '+str(word[-1:]))
 clear();put(0,0,0,1,SRC,no=1,ptr=0);put(1,0,1,2,'.\\01-A-BNC2.wav',no=2,ptr=0);new=bounce(0,0,2)
 check(new==['.\\01-DR-BNC1.wav'],'a recording\'s name (track-name-take) gives the track and name only: '+str(new))
