@@ -555,8 +555,8 @@ static void knob(uint8_t *view,unsigned k,int delta) {
     if(!d)return;
     int dir=d>0 ? 1 : -1;
     struct edit_state *s=state();
-    if(s->page==3u) {                /* the clip view; ZOOM one level at a time */
-        if(k!=3u)d*=turn_steps(turn_speed(s,delta));
+    if(s->page==3u) {                /* the clip view; only points in time (START, END, MOVE, SOUND) speed up */
+        if(k==0u || k==2u)d*=turn_steps(turn_speed(s,delta));
         int r=clip_view_op(&s->cv,CV_KNOB+k,d);
         if(r<=0)tl_say(r ? TL_MSG_STOP : TL_MSG_END);
         tl_redraw(view+TL_OFFSET);
