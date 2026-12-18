@@ -94,8 +94,14 @@ struct edit_state {uint32_t page;char play_title[32];struct clip_copy copy;struc
     /* the clip view's stock knob widgets (CLIP_KNOBS of CLIP_KNOB_BYTES, then
      * their vtable that draws nothing): touch and drag only; knob_drag: one
      * moved, clip_tick puts them back to the middle */
-    uint32_t knobs,knob_drag;};
-#define CLIP_KNOBS 8u
+    uint32_t knobs,knob_drag;
+    /* step 58: SOLO in the clip view (on: the selected track soloed while the
+     * view shows; solo_t: the track it soloed + 1, solo_was: its solo
+     * before), when MOVE was turned (ms, direction: its arrow lights), and
+     * edit4's redraw (clip4 cannot link to it) */
+    uint32_t solo_on,solo_t,solo_was,move_ms;int32_t move_dir;uint32_t redraw;};
+#define CLIP_KNOBS 12u       /* three groups of four */
+#define CV_GROUPS 3u
 #define CLIP_KNOB_BYTES 0x3d0u
 #define CV_CELL 48           /* a clip view knob's column, as TRACK's */
 #endif

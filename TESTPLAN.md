@@ -420,3 +420,17 @@ steg 29 även i det övre och täckte det som ritas ovanpå tagningarna.
    fortsätter. Vid loopstarten tänds REC, ett varv spelas in, sedan släcks REC. Trycker du
    REC igen medan den väntar, blir det ingen inspelning.
 
+## Steg 58: klippvyn i tre grupper
+
+A (eller en tryckning på en ratt) flyttar ramen: grupp 1 → 2 → 3 → 1.
+1. Grupp 1: START, END, REPEAT, ZOOM som förut.
+2. Grupp 2: MOVE är två pilar. Pilen åt det håll du vrider lyser en kort stund. SNAP-ratten
+   ställer stockens SNAP (BAR, 1/4, 1/8, 1/16, OFF): höger finare, vänster grövre. Låg SNAP
+   plus MOVE ger fina steg. SOUND som förut.
+3. Grupp 3: REV och SOLO är knappar. Vrid höger för på och vänster för av, eller tryck en gång
+   (när ramen redan står där) för att växla.
+   - REV: bara det här klippet spelas baklänges. Första gången skapas `…-REV1.wav`, och
+     knappen visar procent under tiden. Sedan växlar REV direkt mellan filerna. UNDO fungerar.
+   - SOLO: spåret sololäggs så länge klippvyn är öppen, och solot släpps när du går ur med B.
+     Läget sparas, så nästa gång du öppnar klippvyn, även på ett annat spår, sololäggs det spåret.
+

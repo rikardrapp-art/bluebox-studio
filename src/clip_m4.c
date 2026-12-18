@@ -187,7 +187,7 @@ __attribute__((naked)) void clip_resolve_shim(void) {
 /* A bounce being made (File menu, below): the range a..b of the tracks in
  * mask, onto track; group: the last edit when it began; gone: another project. */
 struct bounce {struct wav_mix m;uint8_t *view;uint32_t on,gone,group,mask,track,all,shown;int32_t a,b;
-    uint32_t rev,src;};   /* rev: File -> Reverse of take src's file (step 56) */
+    uint32_t rev,src,only;};   /* only: Reverse of take src alone (the clip view's REV), view 0 */   /* rev: File -> Reverse of take src's file (step 56) */
 static struct clip_store *store(void) {
     uint32_t b=LOOP_LINE->ui_button;
     if(!b)return 0;
@@ -747,8 +747,24 @@ static int32_t cv_span(unsigned z) {
     return z&1u ? span/4*3 : span;
 }
 #define CV_SAVE_MS 700u
-enum {E_START,E_REPEAT,E_END,E_ZOOM,E_MOVE,E_NONE,E_SOUND};
-static const uint8_t cv_map[2][4]={{E_START,E_REPEAT,E_END,E_ZOOM},{E_MOVE,E_NONE,E_SOUND,E_NONE}};   /* left and right group; E_NONE: no knob */
+#define CV_LIT_MS 400u                 /* MOVE's arrow lights this long after a turn */
+enum {E_START,E_REPEAT,E_END,E_ZOOM,E_MOVE,E_NONE,E_SOUND,E_SNAP,E_REV,E_SOLO};
+/* Step 58: three groups (A, or a touch, picks one), knobs 0 upper left,
+ * 1 lower left, 2 upper right, 3 lower right. REV and SOLO are on/off:
+ * right on, left off, a tap flips. */
+static const uint8_t cv_map[CV_GROUPS][4]={{E_START,E_REPEAT,E_END,E_ZOOM},{E_MOVE,E_SNAP,E_SOUND,E_NONE},{E_REV,E_SOLO,E_NONE,E_NONE}};
+#define CV_TOGGLE(w) ((w)==E_REV || (w)==E_SOLO)
+static struct edit_state *es_of(void) {
+    uint32_t b=LOOP_LINE->ui_button;
+    return b ? (struct edit_state *)(b+EDIT_BUTTONS*EDIT_BUTTON_BYTES) : 0;
+}
+B3 static int cv_rev(struct clip_view *v,int want);
+static int rev_name(const char *n);
+/* edit4's redraw of the EDIT page (it links after clip4). */
+static void edit_redraw(void) {
+    struct edit_state *es=es_of();
+    if(es && es->redraw)((void (*)(void))es->redraw)();
+}
 static int32_t cv_grid(void) {
     static const int16_t grid[SNAP_COUNT]={3840,960,480,240,15};   /* Off: 1/64 */
     void *set=loop_transport_set();
@@ -1041,8 +1057,25 @@ B2 int clip_view_op(struct clip_view *v,unsigned op,int32_t d) {
         cursor_to(bs);                           /* B and <-> mean this one then */
     }
     if(op>=CV_KNOB) {
-        unsigned what=cv_map[v->set&1u][(op-CV_KNOB)&3u];
+        unsigned what=cv_map[v->set%CV_GROUPS][(op-CV_KNOB)&3u];
+        struct edit_state *es=es_of();
         if(what==E_NONE)return 1;                 /* a knob with nothing on it */
+        if(!d && !CV_TOGGLE(what))return 1;      /* a tap: only on/off */
+        if(what==E_MOVE && es){es->move_ms=MS_NOW|1u;es->move_dir=d>0 ? 1 : -1;}
+        if(what==E_SOLO) {
+            if(es)es->solo_on=d ? d>0 : !es->solo_on;  /* clip_tick solos the track */
+            return 1;
+        }
+        if(what==E_REV)return cv_rev(v,d ? d>0 : 2);
+        if(what==E_SNAP) {                       /* stock's SNAP (EDIT page 2): right finer */
+            uint8_t *set=loop_transport_set();
+            if(!set)return 0;
+            int n=(int)GET(set,SNAP_ID)+(d>0 ? 1 : -1);
+            if(n<0 || n>=(int)SNAP_COUNT)return 0;
+            PUT(set,SNAP_ID,n);
+            SESSION[0x73a1]=1;
+            return 1;
+        }
         if(what!=E_ZOOM)return cv_edit(v,what,d);
         int z=(int)v->zoom+(d>0 ? -1 : 1);       /* tested on the box: this way turns as the timeline zoom does */
         if(z<0 || z>=(int)CV_ZOOMS)return 0;
@@ -1146,26 +1179,45 @@ B2 void clip_view_paint(void *surface,const struct tl_geo *g,struct clip_view *v
             box(surface,xa,y+2,xb-xa<1 ? 1 : xb-xa,4,20u);
         }
     }
-    static const char names[7][7]={"START","REPEAT","END","ZOOM","MOVE","","SOUND"};
-    /* step 56: as stock's TRACK page, four columns of two knobs, 48 px
-     * apart (CV_CELL), in the middle under the timeline; a frame round the
-     * group the encoders turn (A, or a touch, moves it). Each knob shows
-     * its name over it and its value under it. The touch and drag come
-     * from stock knob widgets on the same cells that draw nothing
-     * (edit_page_m4.c). */
-    int x0=v->kx+(v->kw-4*CV_CELL)/2,ch=v->kh/2;
+    static const char names[10][7]={"START","REPEAT","END","ZOOM","MOVE","","SOUND","SNAP","REV","SOLO"};
+    /* as stock's TRACK page: columns of two knobs, 48 px apart (CV_CELL),
+     * in the middle under the timeline, three groups of two columns; stock's
+     * frame round the group the encoders turn (A, or a touch, moves it).
+     * Each knob shows its value over it and its name under it. The touch and
+     * drag come from stock knob widgets on the same cells that draw nothing
+     * (edit_page_m4.c). MOVE: two arrows, the one turned lit; REV, SOLO: a
+     * button, filled when on. */
+    struct edit_state *es=es_of();
+    int x0=v->kx+(v->kw-(int)(2u*CV_GROUPS)*CV_CELL)/2,ch=v->kh/2;
     {                                            /* stock's frame (0x0813f4c2): colour 4, 2 px, inwards */
-        int r[4]={x0+(int)(v->set&1u)*2*CV_CELL,v->ky+1,2*CV_CELL,v->kh-2};
+        int r[4]={x0+(int)(v->set%CV_GROUPS)*2*CV_CELL,v->ky+1,2*CV_CELL,v->kh-2};
         STOCK_FRAME(r,4u,surface);
         r[0]++;r[1]++;r[2]-=2;r[3]-=2;
         STOCK_FRAME(r,4u,surface);
     }
-    for(unsigned q=0;q<8u;q++) {
+    for(unsigned q=0;q<CLIP_KNOBS;q++) {
         unsigned grp=q>>2,k=q&3u,what=cv_map[grp][k];
         if(what==E_NONE)continue;
         int col=(int)(grp*2u+(k>>1)),cx=x0+col*CV_CELL+CV_CELL/2,cy=v->ky+(k&1u ? 0 : ch)+ch/2-3;   /* 3 px down: the value clear of the frame */
         char t[16];
+        t[0]=0;
         int32_t val=0,of=1;
+        if(CV_TOGGLE(what)) {
+            int on=what==E_SOLO ? es && es->solo_on : rev_name(file_of(v->clip));
+            struct bounce *x=(struct bounce *)s->bounce;
+            if(what==E_REV && x && x->on && x->only) {   /* the reversed file being made */
+                char *p=put_number(t,x->shown<=100u ? x->shown : 0u);
+                *p++='%';*p=0;
+            }
+            int r[4]={cx-17,cy-4,34,16};
+            if(on)box(surface,r[0],r[1],r[2],r[3],4u);
+            STOCK_FRAME(r,4u,surface);
+            r[0]++;r[1]++;r[2]-=2;r[3]-=2;
+            STOCK_FRAME(r,4u,surface);
+            stock_text(surface,cx,cy,names[what]);
+            if(t[0])stock_text(surface,cx,cy+19,t);
+            continue;
+        }
         if(what==E_START || what==E_MOVE || what==E_END) {
             int32_t p=what==E_END ? first_end(v->clip) : st;
             cv_pos(t,p);val=p-g->start;of=g->span;
@@ -1175,11 +1227,25 @@ B2 void clip_view_paint(void *surface,const struct tl_geo *g,struct clip_view *v
         } else if(what==E_ZOOM) {
             val=(int32_t)(CV_ZOOMS-1u-v->zoom);of=(int32_t)CV_ZOOMS-1;
             cv_len(t,g->span);
+        } else if(what==E_SNAP) {
+            static const char snap[SNAP_COUNT][5]={"BAR","1/4","1/8","1/16","OFF"};
+            uint8_t *set=loop_transport_set();
+            val=set ? GET(set,SNAP_ID) : 0;
+            if(val<0 || val>=(int32_t)SNAP_COUNT)val=0;
+            for(unsigned n=0;n<5u;n++)t[n]=snap[val][n];
+            of=(int32_t)SNAP_COUNT-1;
         } else {cv_pos(t,ofs);val=ofs;of=file ? file : ofs+(e-st);}
-        val=val<0 ? 0 : val>of ? of : val;
-        cv_knob(surface,cx,cy,of>0 ? (float)val/(float)of : 0.f);
-        int n=0;
-        (void)n;
+        if(what==E_MOVE) {                       /* two arrows; the one turned lights a moment */
+            int lit=es && es->move_ms && MS_NOW-es->move_ms<CV_LIT_MS ? es->move_dir : 0;
+            for(int side=-1;side<=1;side+=2) {
+                unsigned c=lit==side ? 15u : 9u;
+                for(int i=0;i<8;i++)            /* a triangle, its point outwards */
+                    box(surface,side<0 ? cx-14+i : cx+13-i,cy+4-i,1,2*i+1,c);
+            }
+        } else {
+            val=val<0 ? 0 : val>of ? of : val;
+            cv_knob(surface,cx,cy,of>0 ? (float)val/(float)of : 0.f);
+        }
         stock_text(surface,cx,cy-16,names[what]);   /* the name under it, as stock's knob label */
         stock_text(surface,cx,cy+19,t);             /* the value over it */
     }
@@ -1292,6 +1358,17 @@ void clip_tick(void) {
     if(s && s->magic==CLIP_MAGIC && es->cv.save && (int32_t)(MS_NOW-es->cv.save)>(int32_t)CV_SAVE_MS && !PLAYING && !RECORDING) {
         es->cv.save=0;                           /* the clip view: its knob rests */
         ASSETS_SAVE(SESSION);
+    }
+    {   /* step 58: the clip view's SOLO: the selected track soloed while the view shows, as it was after */
+        unsigned want=es->solo_on && es->page==3u && SESSION[0x739a]==29u && SELECTED<CLIP_TRACKS ? SELECTED+1u : 0u;
+        if(want!=es->solo_t) {
+            uint16_t tr;
+            if(es->solo_t){tr=(uint16_t)(es->solo_t-1u);KNOB(SESSION,&tr,C_SOLO,(int)es->solo_was,0);}
+            es->solo_t=want;
+            if(want){tr=(uint16_t)(want-1u);es->solo_was=(uint32_t)GET(CHANNEL(tr),C_SOLO);KNOB(SESSION,&tr,C_SOLO,1,0);}
+            edit_redraw();
+        }
+        if(es->move_ms && MS_NOW-es->move_ms>=CV_LIT_MS){es->move_ms=0;edit_redraw();}   /* MOVE's arrow goes dark */
     }
     if(es->knob_drag && es->knobs) {             /* a drag on a knob: its widget back to the middle, both ways free */
         es->knob_drag=0;
@@ -1443,7 +1520,7 @@ static void marks_clear(struct clip_store *s) {
  * project ends it. */
 B2 static void b_notice(uint8_t *view,struct clip_store *s,const char *t);
 B3 static void bounce_word(const struct bounce *x,const char *w) {
-    if(SESSION[0x739a]==0x1au)BUTTON_TEXT(x->view+B_FILE,w);
+    if(x->view && SESSION[0x739a]==0x1au)BUTTON_TEXT(x->view+B_FILE,w);
 }
 B3 static int bounce_start(struct clip_store *s,uint8_t *view) {
     struct bounce *x=(struct bounce *)s->bounce;
@@ -1492,7 +1569,7 @@ B3 static int bounce_start(struct clip_store *s,uint8_t *view) {
     x->m.names=(const char (*)[CLIP_NAME])s->names;
     x->m.total=b-a;x->m.bpm=GET(SESSION+0xe68u,0x85u);x->m.stereo=s->all;x->m.state=1;
     x->view=view;x->a=a;x->b=b;x->mask=mask;x->track=t;x->all=s->all;x->group=s->group;x->shown=0xffffffffu;x->gone=0;x->on=1;
-    x->rev=0;x->m.reverse=0;
+    x->rev=0;x->only=0;x->m.reverse=0;
     return 1;
 }
 /* ---- Reverse (File menu, step 56): the selected row's file backwards ----
@@ -1516,27 +1593,110 @@ B3 static int reverse_start(struct clip_store *s,uint8_t *view) {
     for(unsigned t=0;t<CLIP_TRACKS;t++)x->m.track[t].open=0;
     x->m.piece[0].name=(uint16_t)n;
     x->m.names=(const char (*)[CLIP_NAME])s->names;x->m.reverse=1;x->m.state=1;
-    x->view=view;x->src=(uint32_t)i;x->rev=1;x->all=0;x->group=s->group;x->shown=0xffffffffu;x->gone=0;x->on=1;
+    x->view=view;x->src=(uint32_t)i;x->only=0;x->rev=1;x->all=0;x->group=s->group;x->shown=0xffffffffu;x->gone=0;x->on=1;
     return 1;
+}
+/* Take j plays file name (f ticks long) mirrored instead: what played
+ * ofs..ofs+n plays f-ofs-n..f-ofs; take j goes off. The new take. */
+B3 static unsigned rev_swap(struct clip_store *s,unsigned j,const char *name,int32_t f) {
+    uint8_t *a=ASSET(j);
+    int32_t st=GET(a,A_START),e=GET(a,A_END),ofs=GET(a,CLIP_ID_OFS),len=loop_of(j),ph=phase_of(j);
+    int32_t n=len ? len : e-st,to=f-ofs-n;
+    if(to<0)to=0;
+    if(!remember(s,j,0))return CLIP_NONE;
+    PUT(a,A_PLAY,0);
+    return make(s,name,(unsigned)GET(a,A_TRACK),GET(a,A_TAKE),st,e,to,len,len && ph ? len-ph : 0);
 }
 B3 static int reverse_put(struct clip_store *s,struct bounce *x) {
     int32_t f=wav_ticks(x->m.name,GET(SESSION+0xe68u,0x85u),(uint8_t *)x->m.raw);
     if(f<=0)return 0;
     unsigned src=x->src;
     int any=0;
+    if(x->only)return used(src) && GET(ASSET(src),A_PLAY) && rev_swap(s,src,x->m.name,f)!=CLIP_NONE;
     for(unsigned j=0;j<ASSETS;j++) {
-        uint8_t *a=ASSET(j);
-        if(!used(j) || !GET(a,A_PLAY) || !same_file(j,src))continue;
-        int32_t st=GET(a,A_START),e=GET(a,A_END),ofs=GET(a,CLIP_ID_OFS),len=loop_of(j),ph=phase_of(j);
-        int32_t n=len ? len : e-st,to=f-ofs-n;
-        if(to<0)to=0;
-        unsigned t=(unsigned)GET(a,A_TRACK);
-        if(!remember(s,j,0))return 0;
-        PUT(a,A_PLAY,0);
-        if(make(s,x->m.name,t,GET(a,A_TAKE),st,e,to,len,len && ph ? len-ph : 0)==CLIP_NONE)return 0;
+        if(!used(j) || !GET(ASSET(j),A_PLAY) || !same_file(j,src))continue;
+        if(rev_swap(s,j,x->m.name,f)==CLIP_NONE)return 0;
         any=1;
     }
     return any;
+}
+/* A reversed file's name: "-REV<n>" before its end. */
+static int rev_name(const char *n) {
+    for(;n && *n;n++)if(n[0]=='-' && n[1]=='R' && n[2]=='E' && n[3]=='V' && n[4]>='0' && n[4]<='9')return 1;
+    return 0;
+}
+/* The clip view's REV (step 58): this clip alone plays its file backwards
+ * (want 1), or the file it was made from again (0); 2: the other. The
+ * reversed file is <name>-REV<n>.wav: one already on the card is used, else
+ * it is made first (as File -> Reverse, the button shows how far). One UNDO. */
+B3 static int cv_rev(struct clip_view *v,int want) {
+    struct clip_store *s=store();
+    if(!s)return 0;
+    if(PLAYING || RECORDING)return -1;
+    const char *n=file_of(v->clip);
+    int on=rev_name(n);
+    if(want==2)want=!on;
+    if(want==on)return 1;
+    struct bounce *x=(struct bounce *)s->bounce;
+    if(x && x->on)return 1;                      /* one at a time */
+    if(!s->add_buf && !(s->add_buf=(uint32_t)ALLOC(MIX_FIL+768u,1)))return 0;
+    char c[CLIP_NAME];
+    unsigned k=0,base;
+    while(n[k] && k<CLIP_NAME-12u)k++;
+    base=k;
+    while(base && n[base-1u]!='.' && n[base-1u]!='\\')base--;
+    if(!base || n[base-1u]!='.')base=k+1u;        /* no .wav */
+    base--;                                      /* before the dot */
+    int32_t bpm=GET(SESSION+0xe68u,0x85u),f=0;
+    if(on) {                                     /* back: without -REV<n> */
+        unsigned r=base;
+        while(r && n[r-1u]>='0' && n[r-1u]<='9')r--;
+        if(r<4u)return 0;
+        r-=4u;                                   /* at "-REV" */
+        unsigned m=0;
+        for(unsigned i=0;i<r;i++)c[m++]=n[i];
+        for(unsigned i=base;i<k;i++)c[m++]=n[i];
+        c[m]=0;
+        f=wav_ticks(c,bpm,(uint8_t *)s->add_buf);
+    } else for(unsigned w=1;w<100u && f<=0;w++) {
+        unsigned m=0;
+        for(unsigned i=0;i<base;i++)c[m++]=n[i];
+        c[m++]='-';c[m++]='R';c[m++]='E';c[m++]='V';
+        if(w>=10u)c[m++]=(char)('0'+w/10u);
+        c[m++]=(char)('0'+w%10u);
+        for(unsigned i=base;i<k;i++)c[m++]=n[i];
+        if(base==k){c[m++]='.';c[m++]='w';c[m++]='a';c[m++]='v';}
+        c[m]=0;
+        f=wav_ticks(c,bpm,(uint8_t *)s->add_buf);
+    }
+    if(f<=0) {
+        if(on)return 0;                          /* the file it came from is gone */
+        unsigned name=name_of(s,n);              /* make it: as File -> Reverse, this clip only */
+        if(name==CLIP_NONE)return 0;
+        if(!x) {
+            if(!(x=(struct bounce *)ALLOC(sizeof *x,1)))return 0;
+            x->on=0;x->m.state=0;
+            s->bounce=(uint32_t)x;
+        }
+        rec_flush(s);
+        for(unsigned t=0;t<CLIP_TRACKS;t++)x->m.track[t].open=0;
+        x->m.piece[0].name=(uint16_t)name;
+        x->m.names=(const char (*)[CLIP_NAME])s->names;x->m.reverse=1;x->m.state=1;
+        x->view=0;x->src=v->clip;x->only=1;x->rev=1;x->all=0;x->group=s->group;x->shown=0;x->gone=0;x->on=1;
+        return 1;
+    }
+    s->touched=0;s->group++;
+    unsigned j=rev_swap(s,v->clip,c,f);
+    if(j==CLIP_NONE) {
+        if(s->undo_n && s->undo[s->undo_n-1u].group==s->group)undo(s,1,0);
+        return 0;
+    }
+    v->clip=j;v->knob=99;
+    uint16_t tr=(uint16_t)SELECTED;
+    TRACK_BUILD(SESSION,&tr);
+    SESSION[0x73a1]=1;
+    v->save=MS_NOW|1u;
+    return 1;
 }
 B3 static int bounce_put(struct clip_store *s,struct bounce *x) {
     for(unsigned k=0;k<CLIP_TRACKS;k++)if(x->mask>>k&1u && !cut(s,k,x->a,x->b))return 0;
@@ -1554,7 +1714,7 @@ B3 static int bounce_put(struct clip_store *s,struct bounce *x) {
 B3 static void bounce_end(struct clip_store *s,struct bounce *x,const char *word) {
     x->on=0;
     mix_stop(&x->m);
-    if(SESSION[0x739a]!=0x1au)return;
+    if(!x->view || SESSION[0x739a]!=0x1au)return;   /* the clip view's REV: its button shows it */
     mark_show(x->view,s);                        /* the File button as it was */
     x->view[B_VIEW_STALE]=1;
     if(word) {                                   /* why it ended, in a box (step 51: the button was missed) */
@@ -1582,6 +1742,7 @@ B3 static void bounce_tick(struct clip_store *s) {
             *p++='%';*p=0;
             x->shown=pc;
             bounce_word(x,t);
+            if(x->only)edit_redraw();
         }
         return;
     }
@@ -1593,6 +1754,7 @@ B3 static void bounce_tick(struct clip_store *s) {
     SESSION[0x73a1]=1;
     ASSETS_SAVE(SESSION);
     bounce_end(s,x,ok ? 0 : x->rev ? "No take plays it" : "Full");
+    if(x->only)edit_redraw();
 }
 /* Stock's Delete question box (the Delete menu pick opens it about the
  * selected take) with our words. info says what Yes does: INFO_NOTICE only

@@ -196,4 +196,20 @@ check(got==want,'its takes play the new file mirrored, where they were: '+str(go
 check(not any(G(i,0x16d) and cstr(u,u32(u,APP+0xef8+i*20+16))=='.\\05-R.wav' for i in range(32)),'the old takes are off')
 call(u,L['clip_button'],3,0)
 check(sum(1 for i in range(32) if G(i,0x16d) and cstr(u,u32(u,APP+0xef8+i*20+16))=='.\\05-R.wav')==3,'UNDO: the old takes back')
+# step 58: the clip view's REV, this clip alone
+CVV=HEAP[0];HEAP[0]+=256;u.mem_write(CVV,bytes(256))
+def cvop(clip,k,d):
+ w32(u,CVV,clip);w32(u,CVV+4,G(clip,0x166));w32(u,CVV+8,2);return call(u,L['clip_view_op'],CVV,6+k,d&0xffffffff)
+clear();card['.\\06-S.wav']=wavf(m1)
+put(0,0,0,1,'.\\06-S.wav',no=1,ofs=.5);put(1,1,2,3,'.\\06-S.wav',no=2);u.mem_write(APP+0x7398,b'\0\0')
+old=set(card);r_=cvop(0,0,1)
+while ST_B() and u32(u,ST_B()+ON):tick()
+new=sorted(set(card)-old);cl=u32(u,CVV)
+names=lambda:sorted((G(i,0x164),cstr(u,u32(u,APP+0xef8+i*20+16)),G(i,OFS)/BAR) for i in range(32) if u32(u,APP+0xef8+i*20+16) and cstr(u,u32(u,APP+0xef8+i*20+16)) and G(i,0x16d))
+F6=len(m1)/24000*960/BAR
+check(r_==1 and new==['.\\06-S-REV1.wav'] and names()==[(0,'.\\06-S-REV1.wav',F6-1.5),(1,'.\\06-S.wav',0)],'REV on: the reversed file is made, this clip plays it mirrored, the other clip of the file stays: '+str((new,names())))
+i0=[i for i in range(32) if G(i,0x16d) and G(i,0x164)==0 and u32(u,APP+0xef8+i*20+16)][0]
+old=set(card);check(cvop(i0,0,-1)==1 and set(card)==old and names()==[(0,'.\\06-S.wav',.5),(1,'.\\06-S.wav',0)],'REV off: back to the file it came from, where it was: '+str(names()))
+i0=[i for i in range(32) if G(i,0x16d) and G(i,0x164)==0 and u32(u,APP+0xef8+i*20+16)][0]
+check(cvop(i0,0,0)==1 and set(card)==old and names()[0]==(0,'.\\06-S-REV1.wav',F6-1.5),'a tap: REV on again, with the file already there (none made)')
 print(H.checks,'Bounce and Add checks passed; the SD card itself, speed and the stock file work alongside need hardware.')

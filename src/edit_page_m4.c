@@ -71,7 +71,7 @@ static void knob_touch(uint8_t *view,const uint8_t *ev);
 #define KNOB_CTOR ((void (*)(uint8_t *))0x08127199u)    /* stock knob widget (TRACK's) */
 #define KNOB_RECT ((void (*)(uint8_t *,const int *))0x08127f89u)   /* places it and its text */
 #define KNOB_ID   0xff00u                                /* ours: knob q posts KNOB_ID + q (+0x94) */
-#define IS_KNOB(id) (((id)&0xfff8u)==KNOB_ID)
+#define IS_KNOB(id) (((id)&0xfff0u)==KNOB_ID)   /* 12 of them (step 58) */
 #define KNOB_VT   0x0814af64u                            /* its vtable; ours is a copy that draws nothing */
 #define KNOB_VT_WORDS 20u
 #define SESSION ((uint8_t *)0x300173d0u)
@@ -195,6 +195,11 @@ E3 static uint8_t *knob_w(unsigned q) {
     return s && s->knobs ? (uint8_t *)s->knobs+q*CLIP_KNOB_BYTES : 0;
 }
 static void knob_quiet(uint8_t *w,void *ctx){(void)w;(void)ctx;}   /* the clip view draws the knobs (clip_view_paint) */
+static void edit_show(void);
+/* For clip4 (edit_state.redraw): the EDIT page again, while it shows. */
+static void edit_redraw(void) {
+    if(EDIT_VIEW && SESSION[0x739a]==29u)edit_show();
+}
 static void edit_show(void) {
     if(!button(0))return;
     static const char *const names[SNAP_COUNT]={"BAR","1/4","1/8","1/16","OFF"};
@@ -253,7 +258,7 @@ void edit_page_flip(unsigned b) {
     uint8_t *view=EDIT_VIEW;
     if(!s || !view)return;
     unsigned page=s->page;
-    if(!b && page==3u){s->cv.set^=1u;edit_show();return;}
+    if(!b && page==3u){s->cv.set=(s->cv.set+1u)%CV_GROUPS;edit_show();return;}   /* step 58: three groups */
     if(b && page!=3u) {
         if(!clip_view_op(&s->cv,CV_OPEN,tl_clamp(markers_position()))){tl_say(TL_MSG_NOTHING);return;}
         s->cv.back=page;page=3u;
@@ -350,6 +355,7 @@ E3 void *edit_page_build(uint8_t *view) {
         }
         s->knobs=(uint32_t)k;
     }
+    s->redraw=(uint32_t)edit_redraw;
     struct clip_store *cs=(struct clip_store *)ALLOC(sizeof(struct clip_store),1);   /* SDRAM */
     if(cs) {
         cs->magic=CLIP_MAGIC;cs->project[0]=0;cs->board_n=cs->group=cs->redo_n=cs->rec=cs->rec_last=cs->undo_n=cs->names_n=cs->touched=cs->b_view=cs->b_page=cs->b_last=cs->add_buf=cs->info=0;cs->all=cs->ripl=cs->board_all=cs->hold=cs->bounce=cs->mark_on=cs->mark_knob=0;
@@ -409,7 +415,7 @@ E3 void edit_page_layout(uint8_t *view) {
     for(unsigned q=0;s->knobs && q<CLIP_KNOBS;q++) {
         int col=(int)((q>>2)*2u+((q&3u)>>1)),row=(int)(q&1u);  /* encoder 0 upper left, 1 lower left, 2 upper right, 3 lower right */
         int ch=ROWS_H/2;
-        int kr[4]={x+(ROW_W-4*CV_CELL)/2+col*CV_CELL,bottom+(row ? 0 : ch),CV_CELL,ch};
+        int kr[4]={x+(ROW_W-(int)(2u*CV_GROUPS)*CV_CELL)/2+col*CV_CELL,bottom+(row ? 0 : ch),CV_CELL,ch};
         KNOB_RECT(knob_w(q),kr);
     }
 }
@@ -639,9 +645,10 @@ static void knob(uint8_t *view,unsigned k,int delta) {
 static void knob(uint8_t *view,unsigned k,int delta);
 static void knob_touch(uint8_t *view,const uint8_t *ev) {
     struct edit_state *s=state();
-    unsigned type=*(const uint16_t *)ev,q=*(const uint16_t *)(ev+12)&7u;
-    if(!s || s->page!=3u)return;
-    if(type==0x16au && (s->cv.set&1u)!=q>>2){s->cv.set=q>>2;edit_show();tl_redraw(view+TL_OFFSET);return;}
+    unsigned type=*(const uint16_t *)ev,q=(*(const uint16_t *)(ev+12)-KNOB_ID)&15u;
+    if(!s || s->page!=3u || q>=CLIP_KNOBS)return;
+    if(type==0x16au && s->cv.set%CV_GROUPS!=q>>2){s->cv.set=q>>2;edit_show();tl_redraw(view+TL_OFFSET);return;}
+    if(type==0x16au){clip_view_op(&s->cv,CV_KNOB+(q&3u),0);edit_show();return;}   /* a tap in the group: REV, SOLO on/off */
     if(type!=0x6eu)return;
     uint8_t *w=knob_w(q);
     int d=*(const int32_t *)(ev+16)-(w ? *(const int32_t *)(w+0x98) : 0);

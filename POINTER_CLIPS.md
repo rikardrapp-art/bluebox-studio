@@ -561,6 +561,16 @@ den andra CUT inte tog förrän OUT flyttats. Orsaken är inte hittad.
 - Parameterutrymmet 112 är kvar eftersom Main har 68 (stockgränsen). Spåren har nu 59.
 - Med i bygget: REPEAT i klippvyn går ett varv per steg (ingen acceleration).
 
+## Steg 58: klippvyn i tre grupper
+
+- Tolv platser i tre grupper: START REPEAT END ZOOM | MOVE SNAP SOUND – | REV SOLO – –.
+  Platserna FADE IN/OUT och GAIN fylls senare.
+- MOVE ritas som pilar, där den som vreds lyser i 400 ms. SNAP ställer stockens SNAP_ID.
+- REV byter bara detta klipp mellan filen och `<namn>-REV<n>.wav`, speglat (rev_swap). En
+  befintlig REV-fil används direkt, annars görs den först som File → Reverse, för klippet ensamt.
+- SOLO är ett läge (edit_state.solo_on). clip_tick sololägger det valda spåret medan
+  klippvyn visas (sida 29, page 3) och lägger tillbaka spårets solo när den stängs.
+
 ## Steg 57: Reverse i File-menyn
 
 - **File → Reverse**: filen på den valda raden läses baklänges till en ny fil,
