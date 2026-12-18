@@ -404,4 +404,6 @@ steg 29 även i det övre och täckte det som ritas ovanpå tagningarna.
 4. Efter varvet slutar inspelningen som när man trycker REC, och skärmen visar att den inte spelar in.
    Uppspelningen fortsätter. Lampan på knappen får gärna slockna, men det är inget krav.
 5. Vrid START eller SOUND i klippvyn: inget spelas upp av sig självt.
+6. SOUND: remsan i klippets nederkant visar filen (grå) och den del som spelas (gul).
+   När du vrider glider den gula delen längs filen.
 

@@ -1066,11 +1066,11 @@ B2 static void cv_len(char *p,int32_t t) {
     if(n!=1 && t%CV_BEAT==0)*p++='S';
     *p=0;
 }
-/* Stock's small knob (TRACK page, 0x0812808c with +0x3c9 clear): its
- * outline from the stock bitmap (28 x 24, 0x0814b3d4, 4 bytes a row, first
- * bit left), from 18 px above the centre down, and the pointer from 4 to
- * 11 px out at (1-f)*3pi/2 - pi/4, in the knob colour (theme entry 34,
- * knob_theme.h). */
+/* Stock's small knob (TRACK page, 0x0812808c with +0x3c9 clear), drawn as
+ * it does about the middle cx, cy of its cell: the bitmap (28 x 24,
+ * 0x0814b3d4, 4 bytes a row, first bit left) from cy + 18 down at cx - 14,
+ * and the pointer a line about cx, cy + 4 from 4 to 14 px out at
+ * (1-f)*3pi/2 - pi/4; in the knob colour (theme entry 34, knob_theme.h). */
 #define KNOB_BITS ((const uint8_t *)0x0814b3d4u)
 #define KNOB_COS  ((float (*)(float))0x081426f1u)
 #define KNOB_SIN  ((float (*)(float))0x08142c45u)
@@ -1078,12 +1078,12 @@ void theme_knob_pixel(uint8_t *surface,unsigned x,unsigned y,unsigned index);   
 B3 static void cv_knob(void *surface,int cx,int cy,float f) {
     for(int r=0;r<24;r++)
         for(int b=0;b<28;b++)
-            if(KNOB_BITS[r*4+(b>>3)]&(0x80>>(b&7)))theme_knob_pixel(surface,(unsigned)(cx-14+b),(unsigned)(cy+18-r-6),15u);
+            if(KNOB_BITS[r*4+(b>>3)]&(0x80>>(b&7)))theme_knob_pixel(surface,(unsigned)(cx-14+b),(unsigned)(cy+18-r),15u);
     float a=(1.f-f)*4.712389f-.7853982f,c=KNOB_COS(a),sn=KNOB_SIN(a);
-    for(int i=0;i<=14;i++) {
-        float d=4.f+(float)i*.5f;
-        theme_knob_pixel(surface,(unsigned)(cx+(int)(d*c)),(unsigned)(cy+(int)(d*sn)),15u);
-    }
+    int x0=cx+(int)(4.f*c),y0=cy+4+(int)(4.f*sn),x1=cx+(int)(14.f*c),y1=cy+4+(int)(14.f*sn);
+    int dx=x1-x0,dy=y1-y0,n=dx<0 ? -dx : dx,m=dy<0 ? -dy : dy;
+    if(m>n)n=m;
+    for(int i=0;i<=n;i++)theme_knob_pixel(surface,(unsigned)(x0+(n ? (dx*i+(dx<0 ? -n : n)/2)/n : 0)),(unsigned)(y0+(n ? (dy*i+(dy<0 ? -n : n)/2)/n : 0)),15u);
 }
 /* The take and its neighbours in the timeline, then the knobs under it. */
 B2 void clip_view_paint(void *surface,const struct tl_geo *g,struct clip_view *v,clip_text text) {
@@ -1115,18 +1115,25 @@ B2 void clip_view_paint(void *surface,const struct tl_geo *g,struct clip_view *v
             if(e<=last)box(surface,xb-2,y-3,2,h+6,15u);
         }
     }
-    /* step 54: where its file starts, a yellow line with a flag (SOUND: the
-     * line moves away from the clip as the sound moves in it). */
+    int32_t file=file_len(v->clip);
+    /* step 56: its file as a strip along the bottom of the take: all of
+     * the recording dim, the part that plays (the first lap) yellow. SOUND
+     * slides the file under the take, so the strip shows which part is
+     * heard. */
     {
-        int32_t last=g->start+g->span,f=st-ofs;
-        if(f>=g->start && f<last) {
-            int xa=g->x0+(int)((float)(f-g->start)*px);
-            box(surface,xa,y,1,h,20u);
-            box(surface,xa,y+h-4,5,4,20u);
+        int32_t last=g->start+g->span,f0=st-ofs,f1=f0+(file ? file : ofs+(e-st)),p1=len && st+len<e ? st+len : e;
+        int32_t a0=f0<g->start ? g->start : f0,a1=f1>last ? last : f1;
+        if(a1>a0) {
+            int xa=g->x0+(int)((float)(a0-g->start)*px),xb=g->x0+(int)((float)(a1-g->start)*px);
+            box(surface,xa,y+2,xb-xa<1 ? 1 : xb-xa,4,9u);
+        }
+        a0=st<g->start ? g->start : st;a1=p1>last ? last : p1;
+        if(a1>a0) {
+            int xa=g->x0+(int)((float)(a0-g->start)*px),xb=g->x0+(int)((float)(a1-g->start)*px);
+            box(surface,xa,y+2,xb-xa<1 ? 1 : xb-xa,4,20u);
         }
     }
     static const char names[7][7]={"START","REPEAT","END","ZOOM","MOVE","","SOUND"};
-    int32_t file=file_len(v->clip);
     /* step 56: as stock's TRACK page, four columns of two knobs, 48 px
      * apart (CV_CELL), in the middle under the timeline; a frame round the
      * group the encoders turn (A, or a touch, moves it). Each knob shows
@@ -1159,9 +1166,9 @@ B2 void clip_view_paint(void *surface,const struct tl_geo *g,struct clip_view *v
         cv_knob(surface,cx,cy,of>0 ? (float)val/(float)of : 0.f);
         int n=0;
         while(t[n])n++;
-        text(surface,cx-(n*4-1)/2,cy-21,t,1,15u);
+        text(surface,cx-(n*4-1)/2,cy-15,t,1,15u);
         for(n=0;names[what][n];)n++;
-        text(surface,cx-(n*4-1)/2,cy+17,names[what],1,22u);
+        text(surface,cx-(n*4-1)/2,cy+21,names[what],1,22u);
     }
 }
 

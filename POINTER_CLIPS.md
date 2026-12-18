@@ -564,6 +564,10 @@ den andra CUT inte tog förrän OUT flyttats. Orsaken är inte hittad.
 ## Steg 56: egen rattgrafik i stockens storlek
 
 - Lyssningen i klippvyn (steg 54) är borttagen. Du lyssnar med vanliga PLAY.
+- Rattarna ritas exakt som stockens lilla ratt (0x0812808c): bilden börjar 18 px ovanför
+  cellens mitt, och visaren är en linje från 4 till 14 px runt mitten plus 4 px.
+- SOUND: den gula linjen för filens början är borttagen. I stället går en remsa längs klippets
+  nederkant. Hela filen är grå, och den del som spelas är gul.
 - Klippvyn ritar rattarna själv igen, med namn ovanför och värde under samtidigt, i litet
   typsnitt. Rattbilden är stockens lilla (28×24, 0x0814b3d4), samma som på TRACK-sidan.
   Rattarna sitter i fyra kolumner om 48 px mitt under tidslinjen, och ramen sluter tätt
