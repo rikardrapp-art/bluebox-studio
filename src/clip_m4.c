@@ -767,6 +767,14 @@ B2 static int32_t within(int32_t t,int32_t g,int dir,int32_t end) {
     while(g>15 && (dir>0 ? to>=end : to<=end)){g/=2;to=on_grid(t,g,dir);}
     return to;
 }
+/* Step 55: away from `end` the step that within() took towards it, so that
+ * a turn back lands where it came from: the coarsest of g, g/2, g/4 .. on
+ * which t lies; t on none of them (a point not on the grid): g. */
+B2 static int32_t away(int32_t t,int32_t g,int dir) {
+    int32_t h=g;
+    while(h>30 && t%h)h/=2;
+    return on_grid(t,t%h ? g : h,dir);
+}
 /* How long the file of take i is, from the takes that play it as recorded
  * (or made by To WAV); 0: not known. */
 B2 static int32_t file_len(unsigned i) {
@@ -868,23 +876,25 @@ B2 static int cv_edit(struct clip_view *v,unsigned what,int32_t d) {
             if(dir<0 && to>st)break;
             e+=to-st;st=to;
         } else if(what==E_END && len) {
-            int32_t to=dir<0 ? within(st+len,g,dir,st) : on_grid(st+len,g,dir);
+            int32_t to=dir<0 ? within(st+len,g,dir,st) : away(st+len,g,dir);
             if(file && ofs+(to-st)>file)to=st+file-ofs;
             if(to<=st || (dir>0 && to<=st+len))break;
             len=to-st;e=st+laps*len;
         } else if(what==E_END) {
-            int32_t to=dir<0 ? within(e,g,dir,st) : on_grid(e,g,dir);
+            int32_t to=dir<0 ? within(e,g,dir,st) : away(e,g,dir);
             if(!len && file && ofs+(to-st)>file)to=st+file-ofs;   /* to the end of the recording */
             if(to<=st || (dir>0 && to<=e))break;
             e=to;
         } else if(what==E_SOUND) {
-            int32_t to=on_grid(ofs,g,dir),most=file ? file-(len ? len : e-st) : 0x3fffffff;
+            /* step 55: as far as the last grid step of the file (beyond the
+             * recording is silence); the take using all of it moved not at all */
+            int32_t to=on_grid(ofs,g,dir),most=file>g ? file-g : file ? 0 : 0x3fffffff;
             if(to>most)to=most;
             if(to<0)to=0;
             if(dir>0 ? to<=ofs : to>=ofs)break;
             ofs=to;
         } else {                                 /* START: the sound stays where it is */
-            int32_t last=len ? st+len : e,to=dir>0 ? within(st,g,dir,last) : on_grid(st,g,dir);
+            int32_t last=len ? st+len : e,to=dir>0 ? within(st,g,dir,last) : away(st,g,dir);
             if(to<0)to=0;
             if(to<st-ofs)to=st-ofs;              /* to the start of the recording */
             if(to>=last || (dir<0 ? to>=st : to<=st))break;
@@ -1289,6 +1299,7 @@ void clip_tick(void) {
         ASSETS_SAVE(SESSION);
     }
     if(s && s->magic==CLIP_MAGIC)preview_tick(es);
+    if(es->knob_drag){es->knob_drag=0;if(es->page==3u)clip_view_knobs(&es->cv,(uint8_t *)es->knobs,es->knob_shown);}
     if(es->knob_due && (int32_t)(MS_NOW-es->knob_due)>=0) {   /* a turned knob shows its name again */
         es->knob_due=0;es->knob_shown=0xffu;
         if(es->page==3u)clip_view_knobs(&es->cv,(uint8_t *)es->knobs,0xffu);
@@ -1522,7 +1533,7 @@ B3 static void bounce_tick(struct clip_store *s) {
     if(!store() || x->gone || PLAYING || RECORDING || s->group!=x->group){bounce_end(s,x,"Stopped");return;}
     uint32_t from=MS_NOW;
     int r=1;
-    while(r>0 && MS_NOW-from<250u)r=mix_step(&x->m);  /* step 54: faster; the screen goes on a few times a second */
+    while(r>0 && MS_NOW-from<40u)r=mix_step(&x->m);   /* step 55: 40 ms again; 250 ms (step 54) brought the box down with ALL */
     if(r<0){bounce_end(s,x,mix_why(&x->m));return;}
     if(r) {
         uint32_t pc=x->m.frames ? x->m.pos/(x->m.frames/100u+1u) : 0;

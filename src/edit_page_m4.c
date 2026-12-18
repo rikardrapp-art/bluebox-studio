@@ -68,10 +68,12 @@ int clip_view_op(struct clip_view *v,unsigned op,int32_t d);
 int32_t clip_edge(int32_t p,int dir);
 void clip_preview_stop(struct edit_state *es);   /* clip4: the clip view's listening stops */
 void clip_view_knobs(struct clip_view *v,uint8_t *knobs,unsigned shown);   /* clip4: values into the stock knobs */
+static void knob_touch(uint8_t *view,const uint8_t *ev);
 #define E3 __attribute__((section(".cave3"),noinline))   /* edit4's third area (edit4.ld) */
 #define KNOB_CTOR ((void (*)(uint8_t *))0x08127199u)    /* stock knob widget (TRACK's) */
 #define KNOB_RECT ((void (*)(uint8_t *,const int *))0x08127f89u)   /* places it and its text */
-#define KNOB_ID   0xfffeu                                /* ours: a touch on one posts this id, and is dropped */
+#define KNOB_ID   0xff00u                                /* ours: knob q posts KNOB_ID + q (+0x94) */
+#define IS_KNOB(id) (((id)&0xfff8u)==KNOB_ID)
 #define KNOB_SHOW_MS 1000u                               /* a turned knob shows its value this long, as stock */
 #define CV_PREVIEW_WAIT 400u   /* ms a START or SOUND turn rests before the clip view plays it */
 #define SESSION ((uint8_t *)0x300173d0u)
@@ -344,7 +346,8 @@ E3 void *edit_page_build(uint8_t *view) {
         for(unsigned q=0;q<CLIP_KNOBS;q++) {
             uint8_t *w=k+q*CLIP_KNOB_BYTES;
             KNOB_CTOR(w);
-            *(uint16_t *)(w+0x94)=(uint16_t)KNOB_ID;*(uint16_t *)(w+0x32)=0xffffu;
+            *(uint16_t *)(w+0x94)=(uint16_t)(KNOB_ID+q);*(uint16_t *)(w+0x32)=0xffffu;
+            *(int32_t *)(w+0x88)=1001;               /* a drag moves it 0..1000, as the ring (clip_view_knobs) */
         }
         s->knobs=(uint32_t)k;s->knob_shown=0xffu;
     }
@@ -450,7 +453,7 @@ E3 static void jump(int dir) {
 /* Vtable slot 12 (0x0814b9fc): button events. */
 int edit_page_event(uint8_t *view,const uint8_t *ev) {
     unsigned id=*(const uint16_t *)(ev+12);
-    if(id==KNOB_ID)return 0;                     /* a touch on a clip view knob: the encoders turn them */
+    if(IS_KNOB(id)){knob_touch(view,ev);return 0;}
     int ours=id>=EV_FIRST && id<EV_FIRST+B_COUNT,value=id>=EV_PLAY_VALUE && id<=EV_OUT_VALUE;
     if(!button(0) || *(const uint16_t *)ev!=EV_BUTTON || !(ours || value))
         return STOCK_EVENT(view,ev);
@@ -588,11 +591,12 @@ static int knob_steps(uint8_t *model,int delta) {
 static void knob(uint8_t *view,unsigned k,int delta) {
     struct edit_state *s=state();
     if(s->page==3u && s->preview_end){clip_preview_stop(s);return;}   /* listening: a turn stops it */
-    int d=knob_steps(view+(k==2u ? 88u : k==3u ? 120u : 56u),delta);
+    int screen=(k&0x100u)!=0;k&=3u;
+    int d=screen ? delta : knob_steps(view+(k==2u ? 88u : k==3u ? 120u : 56u),delta);
     if(!d)return;
     int dir=d>0 ? 1 : -1;
     if(s->page==3u) {                /* the clip view; only points in time (START, END, MOVE, SOUND) speed up */
-        if(k==0u || k==2u)d*=turn_steps(turn_speed(s,delta));
+        if((k==0u || k==2u) && !screen)d*=turn_steps(turn_speed(s,delta));
         int r=clip_view_op(&s->cv,CV_KNOB+k,d);
         if(r>0){s->knob_shown=(s->cv.set&1u)*4u+k;s->knob_due=(TL_NOW+KNOB_SHOW_MS)|1u;knobs_show();}
         /* START (left, upper left) or SOUND (right, upper right): listen when it rests */
@@ -631,10 +635,29 @@ static void knob(uint8_t *view,unsigned k,int delta) {
     T_WRITE(SESSION,&t);
 }
 
+/* Step 55: a clip view knob on the screen, as stock's: a touch (0x16a)
+ * moves the frame to its group, a drag (0x6e, the new value at +16; the
+ * knob still holds the old one) turns it one step per change, in its
+ * direction. Then the knobs show the values again (the knob keeps the
+ * value the drag gave until then). */
+static void knob(uint8_t *view,unsigned k,int delta);
+static void knob_touch(uint8_t *view,const uint8_t *ev) {
+    struct edit_state *s=state();
+    unsigned type=*(const uint16_t *)ev,q=*(const uint16_t *)(ev+12)&7u;
+    if(!s || s->page!=3u)return;
+    if(type==0x16au && (s->cv.set&1u)!=q>>2){s->cv.set=q>>2;edit_show();tl_redraw(view+TL_OFFSET);return;}
+    if(type!=0x6eu)return;
+    uint8_t *w=knob_w(q);
+    int d=*(const int32_t *)(ev+16)-(w ? *(const int32_t *)(w+0x98) : 0);
+    if(!d)return;
+    s->cv.set=q>>2;
+    s->knob_drag=1;
+    knob(view,(q&3u)|0x100u,d>0 ? 1 : -1);
+}
 /* Vtable slot 13 (0x0814ba00): knobs and refreshes. */
 int edit_page_notify(uint8_t *view,const uint8_t *ev) {
     unsigned type=*(const uint16_t *)ev;
-    if(*(const uint16_t *)(ev+12)==KNOB_ID)return 0;
+    if(IS_KNOB(*(const uint16_t *)(ev+12))){knob_touch(view,ev);return 0;}
     if(type==EV_KNOB && button(0) && !view[V_BUSY]) {
         unsigned k=*(const uint16_t *)(ev+12);
         if(k<4u){knob(view,k,*(const int16_t *)(ev+16));return 0;}

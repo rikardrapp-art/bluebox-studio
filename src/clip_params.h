@@ -96,7 +96,7 @@ struct edit_state {uint32_t page;char play_title[32];struct clip_copy copy;struc
     uint32_t preview_due,preview_end,preview_back;
     /* the clip view's stock knob widgets (CLIP_KNOBS of CLIP_KNOB_BYTES), the
      * slot showing its value and until when (ms) */
-    uint32_t knobs,knob_shown,knob_due;};
+    uint32_t knobs,knob_shown,knob_due,knob_drag;};   /* knob_drag: a screen drag; clip_tick puts the values back */
 #define CLIP_KNOBS 8u
 #define CLIP_KNOB_BYTES 0x3d0u
 #endif

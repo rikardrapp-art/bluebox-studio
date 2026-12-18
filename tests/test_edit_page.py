@@ -556,6 +556,14 @@ knob(3,400);knob(3,400);knob(3,400);knob(3,400);z2,s2=u32(u,CV+12),struct.unpack
 check(z0<25 and s1<vt[1] and z1>z0 and z2<z1 and s2>s1,'the lower right knob zooms: left in, right out, from where the clip fits (%d, %d, %d)'%(z0,z1,z2))
 knob(3,-400);knob(3,-400);knob(3,-400);knob(3,-400)
 w32(u,ST+100,0);w32(u,ST+68,0);f,up=layers();picture(f,'clip-view-zoom')
+# step 55: a touch on a knob moves the frame to it; a drag turns it; SOUND moves on a take that uses all its file
+def kev(typ,q,val=0):u.mem_write(EV,struct.pack('<HHIIII8x',typ,0,0x8148664,0xffff,0xff00+q,val));call(u,L['edit_page_event'],V,EV)
+kev(0x16a,4);s1=u32(u,CV+8);kev(0x16a,1);s0=u32(u,CV+8)
+check(s1==1 and s0==0,'a touch on MOVE: the frame on the right group; on REPEAT: on the left (%d, %d)'%(s1,s0))
+# (SOUND itself: its edit makes a recorded take a clip, which this harness cannot: hardware)
+kev(0x16a,3);w3=u32(u,KN_AT)+3*0x3d0;z0=u32(u,CV+12);kev(0x6e,3,u32(u,w3+0x98)-5);z1=u32(u,CV+12);call(u,M['symbols']['clip4']['clip_tick']);kev(0x6e,3,u32(u,w3+0x98)+5);z2=u32(u,CV+12)
+check(u32(u,CV+8)==0 and z1==z0+1 and z2==z0,'a drag on ZOOM: one step each way, as the knob turns (%d, %d, %d)'%(z0,z1,z2))
+kev(0x16a,0)
 # step 54: START or SOUND turned and left (edit_page sets when): the clip plays from its start a moment, then stops, the cursor back
 cmds=[];stub(u,0x81087e8,lambda q:cmds.append(q.reg_read(UC_ARM_REG_R1)));stub(u,0x8123818,lambda q:None)
 CT=M['symbols']['clip4']['clip_tick'];PV=ST+0xf8   # preview_due, preview_end, preview_back (clip_params.h)
