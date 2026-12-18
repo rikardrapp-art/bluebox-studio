@@ -29,7 +29,7 @@ struct clk_state {uint32_t magic;uint8_t rate[2],armed[2];uint16_t left[2];uint3
 /* After the Tape Lo C state (0xb0..0xe3), below the Shoegaze link at 0x100;
  * M7-only, like everything else in this cache line. */
 #define CLK ((struct clk_state *)0x388000e8u)
-_Static_assert(0xe8+sizeof(struct clk_state)<=0x100,"clock state below the Shoegaze link");
+_Static_assert(0xe8+sizeof(struct clk_state)<=0xfc,"clock state below the loop take word (0xfc, loop_m7.c) and the Shoegaze link");
 #define clk_offset ((int (*)(void *,const int64_t *))0x08058911u)
 #define clk_stereo ((int (*)(void *,float **,float **))0x0804ce19u)
 

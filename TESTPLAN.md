@@ -392,3 +392,12 @@ steg 29 även i det övre och täckte det som ritas ovanpå tagningarna.
    samma ställen som på vägen dit. Gör samma sak med END.
 8. Bounce med ALL på: ingen krasch. Delarna är på 40 ms igen.
 9. Lyssning: hörs något? Om inte, vrid START, vänta och tryck PLAY själv. Hörs klippet då?
+
+## Steg 56
+
+1. LOOP och PUNCH på, spela inne i loopen och tryck REC mitt i ett varv. Inspelningen ska vänta
+   tills loopen börjar om, spela in exakt ett varv och sedan inte spela in mer.
+2. Tryck REC medan den spelar före PUNCH IN. Inspelningen ska starta vid PUNCH IN och bara ta ett varv.
+3. REC av och på igen: nästa hela varv spelas in.
+4. Säg om REC-lampan står kvar som tänd efter varvet. Den slutar spela in, men transporten står kvar i REC.
+

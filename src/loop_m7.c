@@ -15,21 +15,18 @@
  * (T+0x158) while playing; each lap usually lands on the same tick, so the
  * last target is cleared first.
  *
- * Recording with punch on (T+0x17b: punch in or out enabled). Stock counts
- * samples to PUNCH IN (T+0x180) and PUNCH OUT (T+0x184) from the start of
- * playback (0x080585fc / 0x080589f0), down by the block length every step;
- * the gate 0x08058868, asked by the recorders every block, records only
- * between the two. The counts follow played time, not position, so after a
- * jump they keep going: one take, PUNCH IN to PUNCH OUT, then playback only.
- * With the loop on:
- * - started inside the window, the take waits for the next lap: both counts
- *   are parked (LOOP_WAIT) and set from the position at the jump;
- * - a take in progress ends at the jump, so it is exactly the lap played
- *   (the lap is whole blocks; PUNCH OUT's count may fall a few samples
- *   into the next lap);
- * - the gate uses both points even if only one enable is on.
- * Punch off: stock (records from the start, laps written one after another;
- * the overwrite-per-lap mode is a later step). */
+ * Recording with punch on (T+0x17b: punch in or out enabled) and the loop
+ * on (step 56). Stock counts samples to PUNCH IN and OUT down only while
+ * recording, from counts set when playback starts, so REC pressed while it
+ * already played the laps recorded at once and again a lap later (reported
+ * on the box). Here the position decides, when recording comes on:
+ * - before PUNCH IN: the take starts at PUNCH IN (inside the block);
+ * - inside the window: it waits for the next lap;
+ * then it records one lap and ends at the jump, exactly the lap played (the
+ * lap is whole blocks). No more takes until recording goes off and on
+ * again. The gate uses both points even if only one enable is on.
+ * Loop off: stock. Punch off: stock (records from the start, laps written
+ * one after another; the overwrite-per-lap mode is a later step). */
 #include "shared.h"
 #include "loop_params.h"
 #define SCB_DCIMVAC (*(volatile uint32_t *)0xe000ef5cu)
@@ -45,14 +42,18 @@
 #define T_PUNCH_IN  0x168u   /* int64 ticks */
 #define T_PUNCH_OUT 0x170u
 #define T_PUNCH_ON  0x17bu   /* punch in or out enabled */
-#define T_TO_IN     0x180u   /* int32 samples, counted down */
-#define T_TO_OUT    0x184u
+#define T_RECORD_A  0x143u   /* recording (either: the step counts punch then) */
+#define T_RECORD_B  0x144u
 /* Only an end crossed in this block loops (a block is at most ~3 ticks at
  * 250 BPM): playing on from a cursor already past the end does not jump. */
 #define LOOP_CATCH 16
-/* A parked take: far beyond any count (2^30 samples is over 6 hours). */
-#define LOOP_WAIT     0x7fffffff
-#define LOOP_WAITING  0x40000000
+/* The take of a loop with punch on: none (not recording), from PUNCH IN
+ * this lap, waiting for the next lap, this lap, recorded. */
+enum {LAP_NONE,LAP_ARMED,LAP_WAIT,LAP_REC,LAP_DONE};
+/* M7 only: the free word after the clock state (clock_m7.h, 0xe8..0xfb),
+ * in its cache line. Set to LAP_NONE every block that does not record, so
+ * what it held at boot does not matter. */
+#define lap_take (*(volatile uint32_t *)0x388000fcu)
 #define I64(o) (*(volatile int64_t *)(T+(o)))
 #define I32(o) (*(volatile int32_t *)(T+(o)))
 
@@ -95,44 +96,29 @@ void loop_step(uint8_t *T,int frames) {
     int64_t before=I64(T_TICK);
     TR_STEP(T,frames);
     if(marker_jump(T,before))return;
-    if(!loop_active(T))return;
+    int act=loop_active(T),punch=act && T[T_PUNCH_ON] && (T[T_RECORD_A] || T[T_RECORD_B]);
+    if(!punch)lap_take=LAP_NONE;
+    if(!act)return;
     int64_t start=I64(T_PUNCH_IN),end=I64(T_PUNCH_OUT);
     int64_t tick=I64(T_TICK);
+    if(punch && lap_take==LAP_NONE)lap_take=tick<start ? LAP_ARMED : LAP_WAIT;   /* recording came on */
     if(tick<end || tick-end>=LOOP_CATCH)return;
     int64_t to=start+(tick-end);
     I64(T_LAST_SEEK)=INT64_MIN;
     TR_SEEK(T,&to);
-    if(!T[T_PUNCH_ON])return;
-    if(I32(T_TO_IN)>=LOOP_WAITING) {             /* the parked take starts */
-        I32(T_TO_IN)=samples_to(T,T_PUNCH_IN);    /* <= 0: records from here */
-        I32(T_TO_OUT)=samples_to(T,T_PUNCH_OUT);
-    } else if(I32(T_TO_IN)<=0 && I32(T_TO_OUT)>0) {
-        I32(T_TO_OUT)=0;    /* a take ends at the jump: exactly the lap played */
-    }
-}
-
-/* After either stock start has set the counts (shim: the stock store of
- * T+0x184 is redone here, then this runs with T). Started inside the window
- * (PUNCH IN passed, PUNCH OUT not yet): park the take for the next lap. */
-void loop_start(uint8_t *T) {
-    if(!T[T_PUNCH_ON] || !loop_on())return;
-    if(!(I64(T_PUNCH_OUT)>I64(T_PUNCH_IN) && I64(T_PUNCH_IN)>=0))return;
-    if(I32(T_TO_IN)<=0 && I32(T_TO_OUT)>0)I32(T_TO_IN)=I32(T_TO_OUT)=LOOP_WAIT;
-}
-__attribute__((naked)) void loop_start_shim(void) {
-    __asm volatile("str.w r3,[r4,#388]\nmov r0,r4\nb loop_start");
+    if(lap_take==LAP_WAIT)lap_take=LAP_REC;                       /* the waiting take starts */
+    else if(lap_take==LAP_ARMED || lap_take==LAP_REC)lap_take=LAP_DONE;   /* ends at the jump: the lap played */
 }
 
 /* The recorders' punch gate: with the loop on and punch on, both points
  * bound the take, whichever enables are on. Otherwise stock. */
 int loop_gate(uint8_t *T,int32_t *offset,int32_t *length) {
     if(!T[T_PUNCH_ON] || !loop_active(T))return TR_GATE(T,offset,length);
-    int32_t to_in=I32(T_TO_IN),to_out=I32(T_TO_OUT);
-    if(to_in>0) {
-        if(to_in>=*length)return 0;
-        *offset=to_in;*length-=to_in;return 1;
-    }
-    if(to_out<=0)return 0;
-    if(to_out<*length)*length=to_out;
+    if(lap_take==LAP_REC)return 1;
+    if(lap_take!=LAP_ARMED)return 0;
+    int32_t to_in=samples_to(T,T_PUNCH_IN);       /* PUNCH IN in this block or later */
+    if(to_in<=0)return 1;
+    if(to_in>=*length)return 0;
+    *offset=to_in;*length-=to_in;
     return 1;
 }

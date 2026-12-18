@@ -183,10 +183,8 @@ if len(loopcode)>0x800:raise ValueError('loop code cave too large')
 lps={f[2]:int(f[0],16) for line in (ROOT/'build'/'loop7.symbols').read_text().splitlines() if len(f:=line.split())==3}
 add('M7 transport loop code',0x0809a000,bytes(len(loopcode)),loopcode)
 add('transport step goes through the loop',0x08051ec4,branch(0x08051ec4,0x08058230),branch(0x08051ec4,lps['loop_step']))
-# Recording with punch on and the loop on: a take started inside the window
-# waits for the next lap; the punch gate uses both points (loop_m7.c).
-for at in (0x080586c0,0x08058aa2):
-    add('punch counts at start go through the loop',at,bytes.fromhex('c4f88431'),branch(at,lps['loop_start_shim']))
+# Recording with punch on and the loop on: the loop position decides, one
+# lap a take (loop_m7.c); the punch gate uses both points.
 for at in (0x0804fa24,0x0804fb7e,0x08055902,0x0805762e):
     add('recorder punch gate goes through the loop',at,branch(at,0x08058868),branch(at,lps['loop_gate']))
 # EDIT page 1 (EDIT_PAGE.md, MARKERS.md): IN / OUT, PUNCH, LOOP, markers
