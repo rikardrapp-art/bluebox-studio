@@ -886,10 +886,8 @@ B2 static int cv_edit(struct clip_view *v,unsigned what,int32_t d) {
             if(to<=st || (dir>0 && to<=e))break;
             e=to;
         } else if(what==E_SOUND) {
-            /* a lap stays in the file; step 55: a take that does not repeat
-             * goes as far as the last grid step of it (silence after the
-             * recording): one using all of it did not move at all */
-            int32_t to=on_grid(ofs,g,dir),most=!file ? 0x3fffffff : len ? file-len : file>g ? file-g : 0;
+            /* the take stays in its file: one using all of it has nowhere to go */
+            int32_t to=on_grid(ofs,g,dir),most=file ? file-(len ? len : e-st) : 0x3fffffff;
             if(to>most)to=most;
             if(to<0)to=0;
             if(dir>0 ? to<=ofs : to>=ofs)break;

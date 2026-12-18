@@ -387,7 +387,7 @@ steg 29 även i det övre och täckte det som ritas ovanpå tagningarna.
    ett steg per rörelse.
 4. B tillbaka till tidslinjen: rattarna är borta, och knapparna och IN/OUT fungerar som förut.
 5. A till höger grupp: övre vänstra vredet flyttar klippet (MOVE) och övre högra vredet SOUND.
-6. SOUND går att vrida även på en tagning som använder hela filen.
+6. SOUND på en tagning som använder hela filen står still och säger END. Det finns inget mer ljud.
 7. Snap: vrid START åt höger nära END så att steget halveras, och sedan tillbaka. Den ska landa på
    samma ställen som på vägen dit. Gör samma sak med END.
 8. Bounce med ALL på: ingen krasch. Delarna är på 40 ms igen.

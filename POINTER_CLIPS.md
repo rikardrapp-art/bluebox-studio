@@ -574,8 +574,6 @@ den andra CUT inte tog förrän OUT flyttats. Orsaken är inte hittad.
   (0x6e, nytt värde på +16) vrider den ett steg åt det hållet. Steget har ingen acceleration.
 - Snap är symmetrisk. På väg från andra änden tar `away()` det grövsta av g, g/2, g/4 … som
   punkten ligger på, alltså samma steg som `within()` tog dit.
-- SOUND kan gå till sista rutnätssteget i filen. Förut var gränsen filen minus klippets
-  längd, och då kunde en tagning som använder hela filen inte röra sig alls.
 - Bounce kör 40 ms per varv igen. Med 250 ms (steg 54) kraschade boxen med ALL.
 - EDIT-koden fick ett tredje område i tomt flash på 0x080C8000 (synthens fram till
   steg 53).
