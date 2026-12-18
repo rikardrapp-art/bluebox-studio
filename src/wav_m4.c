@@ -251,7 +251,80 @@ const char *mix_why(const struct wav_mix *m) {
     static const char *const w[]={"Failed","No file","Not WAV","Format","Read err","Too long","Card err"};
     return w[m->err<sizeof w/sizeof *w ? m->err : 0u];
 }
+/* ---- Reverse (File menu, step 56) ----
+ * The file of piece[0] backwards into <its name>-REV<n>.wav, the first n
+ * not on the card, in its own format (bits, channels, rate; the stock
+ * 512-byte header). A block at a time from the end: read from a sector
+ * start, the frames turned round, written. */
+static int rev_begin(struct wav_mix *m) {
+    m->chans=1u;
+    if(!mix_open(m,0,m->piece[0].name))return 0;
+    const struct mix_track *k=&m->track[0];
+    m->err=MIX_ERR_WRITE;
+    m->frames=k->size/k->block;
+    if(!m->frames)return 0;
+    const char *src=m->names[m->piece[0].name];
+    unsigned n=0;
+    while(src[n] && n<NAME_MAX-12u)n++;
+    unsigned dot=n;
+    while(dot && src[dot-1]!='.' && src[dot-1]!='\\' && src[dot-1]!='/')dot--;
+    if(dot && src[dot-1]=='.')n=dot-1u;
+    for(unsigned i=0;i<n;i++)m->name[i]=src[i];
+    for(unsigned v=1;v<100u;v++) {
+        char *p=m->name+n;
+        *p++='-';*p++='R';*p++='E';*p++='V';
+        if(v>=10u)*p++=(char)('0'+v/10u);
+        *p++=(char)('0'+v%10u);
+        *p++='.';*p++='w';*p++='a';*p++='v';*p=0;
+        for(unsigned i=0;i<MIX_FIL;i++)m->out[i]=0;
+        card_path(m->path,m->name);
+        if(!F_OPEN(m->out,m->path,FA_READ)){F_CLOSE(m->out);continue;}   /* taken */
+        if(F_OPEN(m->out,m->path,FA_NEW))return 0;
+        m->state=2;
+        uint8_t *h=m->pcm;
+        uint32_t size=m->frames*k->block;
+        unsigned put=0;
+        for(unsigned i=0;i<512u;i++)h[i]=0;
+        put4(h,"RIFF");put4(h+8,"WAVE");put4(h+12,"fmt ");put4(h+36,"JUNK");put4(h+504,"data");
+        put32(h+4,504u+size);put32(h+16,16u);h[20]=k->real ? 3 : 1;h[22]=(uint8_t)k->chans;
+        put32(h+24,m->rate);put32(h+28,m->rate*k->block);h[32]=(uint8_t)k->block;h[34]=(uint8_t)k->bits;
+        put32(h+40,460u);put32(h+508,size);
+        return !F_WRITE(m->out,h,512u,&put) && put==512u;
+    }
+    return 0;
+}
+static int rev_step(struct wav_mix *m) {
+    const struct mix_track *k=&m->track[0];
+    if(m->state==1u) {
+        m->pass=0;m->rate=0;m->err=0;m->pos=0;m->level=0;
+        if(rev_begin(m))return 1;
+    } else if(m->pos<m->frames) {
+        uint32_t count=m->frames-m->pos<MIX_FRAMES ? m->frames-m->pos : MIX_FRAMES,b=k->block;
+        uint64_t byte=k->data+(uint64_t)(m->frames-m->pos-count)*b;
+        unsigned skip=(unsigned)byte&511u,n=count*b,got=0,put=0;
+        uint8_t *f=m->in[0],*out=(uint8_t *)m->mix;       /* the float buffer: room for 2048 frames of 8 bytes */
+        m->err=MIX_ERR_READ;
+        if(!F_LSEEK(f,byte-skip) && !F_READ(f,m->raw,skip+n,&got) && got==skip+n) {
+            const uint8_t *p=(const uint8_t *)m->raw+skip+n;
+            for(uint32_t i=0;i<count;i++) {
+                p-=b;
+                for(uint32_t j=0;j<b;j++)out[i*b+j]=p[j];
+            }
+            m->err=MIX_ERR_WRITE;
+            if(!F_WRITE(m->out,out,n,&put) && put==n){m->pos+=count;m->err=0;return 1;}
+        }
+    } else {
+        int bad=F_CLOSE(m->out);
+        m->err=bad ? MIX_ERR_WRITE : 0u;
+        m->state=1;
+        mix_stop(m);
+        return bad ? -1 : 0;
+    }
+    mix_stop(m);
+    return -1;
+}
 int mix_step(struct wav_mix *m) {
+    if(m->reverse)return rev_step(m);
     if(m->state==1u) {
         m->pass=0;m->rate=0;m->peak=0.f;m->scale=1.f;m->level=0;m->err=0;
         mix_rewind(m);

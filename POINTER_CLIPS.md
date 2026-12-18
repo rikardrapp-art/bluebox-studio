@@ -561,6 +561,17 @@ den andra CUT inte tog förrän OUT flyttats. Orsaken är inte hittad.
 - Parameterutrymmet 112 är kvar eftersom Main har 68 (stockgränsen). Spåren har nu 59.
 - Med i bygget: REPEAT i klippvyn går ett varv per steg (ingen acceleration).
 
+## Steg 57: Reverse i File-menyn
+
+- **File → Reverse**: filen på den valda raden läses baklänges till en ny fil,
+  `<namn>-REV<n>.wav`. Den får samma format som originalet, alltså bitar, kanaler och
+  samplingsfrekvens, med stockens huvud på 512 byte (wav_m4.c, `rev_step`). Den görs ett
+  block i taget, som bounce.
+- Alla tagningar som spelar filen byter till den nya, speglad på samma plats. Det som
+  spelade ofs..ofs+n av en fil med längden F spelar nu F-ofs-n..F-ofs, så varje klipp
+  låter baklänges där det ligger. Ett varv speglas på samma sätt. De gamla tagningarna
+  stängs av och kommer tillbaka med en UNDO. Originalfilen ligger kvar.
+
 ## Steg 56: egen rattgrafik i stockens storlek
 
 - Lyssningen i klippvyn (steg 54) är borttagen. Du lyssnar med vanliga PLAY.

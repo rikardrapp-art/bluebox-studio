@@ -186,7 +186,8 @@ __attribute__((naked)) void clip_resolve_shim(void) {
 /* ---- edits ---- */
 /* A bounce being made (File menu, below): the range a..b of the tracks in
  * mask, onto track; group: the last edit when it began; gone: another project. */
-struct bounce {struct wav_mix m;uint8_t *view;uint32_t on,gone,group,mask,track,all,shown;int32_t a,b;};
+struct bounce {struct wav_mix m;uint8_t *view;uint32_t on,gone,group,mask,track,all,shown;int32_t a,b;
+    uint32_t rev,src;};   /* rev: File -> Reverse of take src's file (step 56) */
 static struct clip_store *store(void) {
     uint32_t b=LOOP_LINE->ui_button;
     if(!b)return 0;
@@ -1374,6 +1375,7 @@ enum {INFO_NONE,INFO_NOTICE,INFO_REMOVE,INFO_DELETE};
 #define DIALOG_TEXT  ((void (*)(uint8_t *,const char *))0x081386f9u)
 #define B_MENU_CLEAN 0x1b3u
 #define B_MENU_FLAT  0x1b5u
+#define B_MENU_REV   0x1b4u   /* ours, as Clean and Bounce sel: the event handler takes it before stock */
 static void marks_clear(struct clip_store *s);
 B2 static void drop_marked(struct clip_store *s,int del);
 B2 void b_menu(void *menu,const char *label,unsigned id,int c) {
@@ -1381,6 +1383,7 @@ B2 void b_menu(void *menu,const char *label,unsigned id,int c) {
     MENU_ADD(menu,"Mark",B_MENU_MARK,c);
     MENU_ADD(menu,"Clean",B_MENU_CLEAN,c);
     MENU_ADD(menu,"Bounce sel",B_MENU_FLAT,c);
+    MENU_ADD(menu,"Reverse",B_MENU_REV,c);
 }
 
 /* ---- the list built again (stock 0x081293ac, the call at 0x08129d74) ----
@@ -1477,7 +1480,51 @@ B3 static int bounce_start(struct clip_store *s,uint8_t *view) {
     x->m.names=(const char (*)[CLIP_NAME])s->names;
     x->m.total=b-a;x->m.bpm=GET(SESSION+0xe68u,0x85u);x->m.stereo=s->all;x->m.state=1;
     x->view=view;x->a=a;x->b=b;x->mask=mask;x->track=t;x->all=s->all;x->group=s->group;x->shown=0xffffffffu;x->gone=0;x->on=1;
+    x->rev=0;x->m.reverse=0;
     return 1;
+}
+/* ---- Reverse (File menu, step 56): the selected row's file backwards ----
+ * A new file (wav_m4.c, rev_step), then every take that plays the old file
+ * plays the new one, mirrored, so each sounds backwards where it is: what
+ * played ofs..ofs+n of a file of F plays F-ofs-n..F-ofs (a lap the same,
+ * its phase turned round). The old takes go off (UNDO brings them back);
+ * the file stays. */
+B3 static int reverse_start(struct clip_store *s,uint8_t *view) {
+    int i=b_selected(view);
+    if(i<0)return 0;
+    struct bounce *x=(struct bounce *)s->bounce;
+    if(!x) {
+        if(!(x=(struct bounce *)ALLOC(sizeof *x,1)))return 0;
+        x->on=0;x->m.state=0;
+        s->bounce=(uint32_t)x;
+    }
+    rec_flush(s);
+    unsigned n=name_of(s,file_of((unsigned)i));
+    if(n==CLIP_NONE)return 0;
+    for(unsigned t=0;t<CLIP_TRACKS;t++)x->m.track[t].open=0;
+    x->m.piece[0].name=(uint16_t)n;
+    x->m.names=(const char (*)[CLIP_NAME])s->names;x->m.reverse=1;x->m.state=1;
+    x->view=view;x->src=(uint32_t)i;x->rev=1;x->all=0;x->group=s->group;x->shown=0xffffffffu;x->gone=0;x->on=1;
+    return 1;
+}
+B3 static int reverse_put(struct clip_store *s,struct bounce *x) {
+    int32_t f=wav_ticks(x->m.name,GET(SESSION+0xe68u,0x85u),(uint8_t *)x->m.raw);
+    if(f<=0)return 0;
+    unsigned src=x->src;
+    int any=0;
+    for(unsigned j=0;j<ASSETS;j++) {
+        uint8_t *a=ASSET(j);
+        if(!used(j) || !GET(a,A_PLAY) || !same_file(j,src))continue;
+        int32_t st=GET(a,A_START),e=GET(a,A_END),ofs=GET(a,CLIP_ID_OFS),len=loop_of(j),ph=phase_of(j);
+        int32_t n=len ? len : e-st,to=f-ofs-n;
+        if(to<0)to=0;
+        unsigned t=(unsigned)GET(a,A_TRACK);
+        if(!remember(s,j,0))return 0;
+        PUT(a,A_PLAY,0);
+        if(make(s,x->m.name,t,GET(a,A_TAKE),st,e,to,len,len && ph ? len-ph : 0)==CLIP_NONE)return 0;
+        any=1;
+    }
+    return any;
 }
 B3 static int bounce_put(struct clip_store *s,struct bounce *x) {
     for(unsigned k=0;k<CLIP_TRACKS;k++)if(x->mask>>k&1u && !cut(s,k,x->a,x->b))return 0;
@@ -1500,7 +1547,7 @@ B3 static void bounce_end(struct clip_store *s,struct bounce *x,const char *word
     x->view[B_VIEW_STALE]=1;
     if(word) {                                   /* why it ended, in a box (step 51: the button was missed) */
         char t[32],*p=t;
-        const char *w="Bounce: ";
+        const char *w=x->rev ? "Reverse: " : "Bounce: ";
         while(*w)*p++=*w++;
         while(*word && p<t+31)*p++=*word++;
         *p=0;
@@ -1527,13 +1574,13 @@ B3 static void bounce_tick(struct clip_store *s) {
         return;
     }
     s->touched=0;s->group++;s->hold=1;
-    int ok=bounce_put(s,x);
+    int ok=x->rev ? reverse_put(s,x) : bounce_put(s,x);
     if(!ok && s->undo_n && s->undo[s->undo_n-1u].group==s->group)undo(s,1,0);
     for(uint16_t k=0;k<CLIP_TRACKS;k++)if(s->touched>>k&1u)TRACK_BUILD(SESSION,&k);
     s->hold=0;
     SESSION[0x73a1]=1;
     ASSETS_SAVE(SESSION);
-    bounce_end(s,x,ok ? 0 : "Full");
+    bounce_end(s,x,ok ? 0 : x->rev ? "No take plays it" : "Full");
 }
 /* Stock's Delete question box (the Delete menu pick opens it about the
  * selected take) with our words. info says what Yes does: INFO_NOTICE only
@@ -1583,8 +1630,18 @@ B2 static void ask_files(uint8_t *view,struct clip_store *s,const char *verb,int
     while((*p++=*w++));
     b_ask(view,s,t,info);
 }
-B2 int b_event(uint8_t *view,const uint8_t *ev) {
+B3 int b_event(uint8_t *view,const uint8_t *ev) {
     unsigned id=*(const uint16_t *)(ev+12);
+    if(*(const uint16_t *)ev==2u && id==B_MENU_REV) {
+        struct clip_store *s=store();
+        MENU_SHOW(view+0x3acu,1);
+        PANEL_SHOW(view+0x16bcu,0);
+        if(!s || PLAYING || RECORDING)return 0;
+        struct bounce *x=(struct bounce *)s->bounce;
+        if(x && x->on)bounce_end(s,x,"Stopped");
+        else if(!reverse_start(s,view))b_notice(view,s,"Reverse: no file");
+        return 0;
+    }
     if(*(const uint16_t *)ev==2u && id==B_MENU_FLAT) {
         struct clip_store *s=store();
         MENU_SHOW(view+0x3acu,1);

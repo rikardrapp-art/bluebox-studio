@@ -407,3 +407,11 @@ steg 29 även i det övre och täckte det som ritas ovanpå tagningarna.
 6. SOUND: remsan i klippets nederkant visar filen (grå) och den del som spelas (gul).
    När du vrider glider den gula delen längs filen.
 
+## Steg 57
+
+1. B-sidan: markera en rad och välj File → Reverse. Knappen visar procent, och en ny fil
+   `…-REV1.wav` dyker upp. Klippen på tidslinjen låter baklänges på samma plats.
+2. UNDO: originalet är tillbaka.
+3. Reverse på ett loopat klipp och på ett klipp som bara använder en del av filen: rätt del
+   spelas baklänges.
+

@@ -67,7 +67,7 @@ def bl_at(image,a):
  return a+4+(off-(1<<25) if s_ else off)
 added=[];stub(u,0x813dd90,lambda q:added.append(cstr(q,q.reg_read(UC_ARM_REG_R1))))
 call(u,L['b_menu'],0x24019000,0x8146adc,0x128,15)
-check(added==['Delete','Mark','Clean','Bounce sel'],'the File menu: ... Delete, Mark, Clean, Bounce sel (no To WAV): '+str(added))
+check(added==['Delete','Mark','Clean','Bounce sel','Reverse'],'the File menu: ... Delete, Mark, Clean, Bounce sel, Reverse (no To WAV): '+str(added))
 ev=0x24017200
 dropped=[]
 def drop(q):
@@ -96,7 +96,7 @@ def knob(q):
 stub(u,0x8124b44,knob)
 levels=lambda t:tuple(struct.unpack('<i',struct.pack('<I',G_(CH(t),k)&0xffffffff))[0] for k in (4,0x63))
 G_=lambda a,k:call(u,0x8120234,a,k)
-MS=0x3001eb3c;ALL=st+124;ON=66460;ST_B=lambda:u32(u,st+112784)   # clip_params.h, struct bounce
+MS=0x3001eb3c;ALL=st+124;ON=66464;ST_B=lambda:u32(u,st+112784)   # clip_params.h, struct bounce
 def menu(id_):u.mem_write(ev,struct.pack('<H10xH',2,id_)+bytes(8));return call(u,L['b_event'],view,ev)
 def tick():
  w32(u,MS,u32(u,MS)+50);call(u,L['clip_tick'],count=400000000)
@@ -178,4 +178,22 @@ check((G(9,0x166),G(9,0x167),G(9,0x16d))==(5*BAR+960,8*BAR+960,1),'Add: at the c
 call(u,L['clip_button'],3,0);check(not cstr(u,u32(u,APP+0xef8+9*20+16)) or not G(9,0x16d),'UNDO takes it away')
 take(10,0,0,0,1,'.\\nothing.wav');call(u,L['clip_added'],APP+0xef8+10*20,0x16d,1)
 check((G(10,0x166),G(10,0x167),G(10,0x16d))==(0,0,1),'a file it cannot read: as stock')
+# step 56: File -> Reverse, the selected row's file backwards; its takes play it mirrored
+def reverse(sel,n=4000):
+ old=set(card);word.clear();boxes.clear();w32(u,view+0x1a2c,sel);menu(0x1b4)
+ while n and ST_B() and u32(u,ST_B()+ON):tick();n-=1
+ return sorted(set(card)-old)
+clear();card['.\\05-R.wav']=wavf(m2,2,16)
+put(0,0,0,1,'.\\05-R.wav',no=1,ptr=0);put(1,1,4,5,'.\\05-R.wav',ofs=.5,no=2);put(2,0,8,10,'.\\05-R.wav',ofs=1,loop=.5,no=3)
+new=reverse(0);check(new==['.\\05-R-REV1.wav'],'Reverse: a new file, <name>-REV1: '+str(new))
+f=card['.\\05-R.wav'];r=card[new[0]];d=bytes(f[44:]);e=bytes(r[512:])
+check(r[:4]==b'RIFF' and r[504:508]==b'data' and r[22]==2 and r[34]==16 and struct.unpack('<I',r[24:28])[0]==48000,'in the format of the file (16 bit stereo) with the stock header')
+check(len(e)==len(d) and all(e[k:k+4]==d[len(d)-k-4:len(d)-k] for k in range(0,len(d),4)),'every frame, backwards')
+F4=len(d)//4/24000*960   # ticks of the file at 120 bpm
+got=sorted((G(i,0x164),G(i,0x166)/BAR,G(i,0x167)/BAR,G(i,OFS)/BAR,(G(i,LOOP)&0xffffff)/BAR) for i in range(32) if u32(u,APP+0xef8+i*20+16) and cstr(u,u32(u,APP+0xef8+i*20+16))==new[0] and G(i,0x16d))
+want=sorted([(0,0,1,F4/BAR-1,0),(1,4,5,F4/BAR-1.5,0),(0,8,10,F4/BAR-1.5,.5)])
+check(got==want,'its takes play the new file mirrored, where they were: '+str(got)+' '+str(want))
+check(not any(G(i,0x16d) and cstr(u,u32(u,APP+0xef8+i*20+16))=='.\\05-R.wav' for i in range(32)),'the old takes are off')
+call(u,L['clip_button'],3,0)
+check(sum(1 for i in range(32) if G(i,0x16d) and cstr(u,u32(u,APP+0xef8+i*20+16))=='.\\05-R.wav')==3,'UNDO: the old takes back')
 print(H.checks,'Bounce and Add checks passed; the SD card itself, speed and the stock file work alongside need hardware.')

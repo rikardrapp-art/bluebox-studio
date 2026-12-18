@@ -30,10 +30,11 @@ struct wav_mix {
     float mix[MIX_FRAMES*2u];
     uint32_t raw[MIX_FRAMES*2u+256u];             /* what is read, from a sector start */
     uint8_t pcm[MIX_FRAMES*6u];
+    uint32_t reverse;                             /* 1: File -> Reverse: piece[0]'s file backwards, as it is (rev_step) */
 };
 enum {MIX_ERR_NONE,MIX_ERR_OPEN,MIX_ERR_WAV,MIX_ERR_FORMAT,MIX_ERR_READ,MIX_ERR_LONG,MIX_ERR_WRITE};
 const char *mix_why(const struct wav_mix *m);       /* what a failed bounce says */
-int mix_step(struct wav_mix *m);                  /* 1: more to do, 0: the file is there, -1: failed */
+int mix_step(struct wav_mix *m);                  /* 1: more to do, 0: the file is there, -1: failed (also Reverse) */
 void mix_stop(struct wav_mix *m);                 /* closes what is open */
 float mix_gain(int32_t level);                    /* 0.001 dB */
 int32_t wav_ticks(const char *name,int32_t bpm,uint8_t *work);   /* File -> Add: the file's length */
