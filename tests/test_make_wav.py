@@ -1,9 +1,8 @@
-"""Make WAV (POINTER_CLIPS.md step 10): the B page File menu entry copies the
-part of a file a selected clip plays to a file of its own, and the clip then
-plays that as an ordinary take. Firmware code: the hooks (clip4, wav4) and
-the stock set code; the stock FatFs calls (f_open, f_read, f_write, f_lseek,
-f_close) are replaced by an SD card in memory, the menu and track build by
-stubs. Bounce (step 47): the takes between IN and OUT mixed into one file.
+"""Bounce sel (POINTER_CLIPS.md step 47): the B page File menu entry mixes the
+takes between IN and OUT, on one track or all, into one new file. Firmware
+code: the hooks (clip4, wav4) and the stock set code; the stock FatFs calls
+(f_open, f_read, f_write, f_lseek, f_close) are replaced by an SD card in
+memory, the menu and track build by stubs.
 """
 from firmware_harness import *
 import firmware_harness as H
@@ -60,35 +59,14 @@ closed=[]
 def f_close(q):
  fp=q.reg_read(UC_ARM_REG_R0);closed.append(fil.pop(fp,[None])[0]);q.reg_write(UC_ARM_REG_R0,0)
 for a,f in ((0x811a190,f_open),(0x811a4ac,f_read),(0x811a64c,f_write),(0x811a9dc,f_lseek),(0x811a86e,f_close)):stub(u,a,f)
-# the recorded take and a clip of it: bars 3-4 of the file, looping at bar 9 for 4 laps
-take(0,0,0,4*BAR,1,SRC);take(1,0,8*BAR,12*BAR,1,SRC,ofs=2*BAR,loop=PTR|BAR)
 def bl_at(image,a):
  h1,h2=struct.unpack('<HH',image[a-0x8040000:a-0x8040000+4]);s_=(h1>>10)&1;j1=(h2>>13)&1;j2=(h2>>11)&1
  off=(s_<<24)|((1-(j1^s_))<<23)|((1-(j2^s_))<<22)|((h1&0x3ff)<<12)|((h2&0x7ff)<<1)
  return a+4+(off-(1<<25) if s_ else off)
 added=[];stub(u,0x813dd90,lambda q:added.append(cstr(q,q.reg_read(UC_ARM_REG_R1))))
 call(u,L['b_menu'],0x24019000,0x8146adc,0x128,15)
-check(added==['Delete','Mark','To WAV','Bounce sel'],'the File menu: ... Delete, Mark, To WAV, Bounce sel: '+str(added))
+check(added==['Delete','Mark','Clean','Bounce sel'],'the File menu: ... Delete, Mark, Clean, Bounce sel (no To WAV): '+str(added))
 ev=0x24017200
-def menu_wav():u.mem_write(ev,struct.pack('<H10xH',2,0x1b3)+bytes(8));u.mem_write(view+0x1a30,b'\0');return call(u,L['b_event'],view,ev)
-w32(u,view+0x1a2c,0);menu_wav()
-check(len(card)==1 and G(0,0x16d)==1,'on a recorded take (not a clip): nothing')
-w32(u,view+0x1a2c,1);u.mem_write(APP+0x73a1,b'\0');menu_wav()
-NEW='.\\01-DR-00001-L1.wav'
-f=card.get(NEW,b'')
-check(len(f)==512+96000*6,'one lap (1 bar at 120 bpm, 96000 frames) copied to '+NEW+': '+str(len(f)))
-check(f[:4]==b'RIFF' and struct.unpack('<I',f[4:8])[0]==504+96000*6 and f[8:16]==b'WAVEfmt ' and f[20:36]==card[SRC][20:36] and f[36:40]==b'JUNK' and struct.unpack('<I',f[40:44])[0]==460 and f[504:508]==b'data' and struct.unpack('<I',f[508:512])[0]==96000*6,'the stock 512-byte header: fmt from the source, JUNK to 504, data at 512')
-check(f[512:]==card[SRC][44+2*96000*6:44+3*96000*6],'the data: frames 192000..287999 of the source (bar 3)')
-check(cstr(u,u32(u,APP+0xef8+20+16))==NEW and G(1,OFS)==0 and G(1,LOOP)==BAR and (G(1,0x166),G(1,0x167))==(8*BAR,12*BAR),'the clip plays the new file from its start, no longer a pointer (ordinary colour, no indent), still 4 laps')
-check(cstr(u,u32(u,APP+0xef8+16))==SRC and G(0,0x16d)==1,'the recorded take is untouched')
-check(built and u.mem_read(APP+0x73a1,1)==b'\1' and u.mem_read(view+0x1a30,1)==b'\1' and not fil,'the track is built again, the project marked changed, the list rebuilt; every file closed')
-call(u,L['clip_button'],3,0)
-check(cstr(u,u32(u,APP+0xef8+20+16))==SRC and G(1,OFS)==2*BAR and G(1,LOOP)==PTR|BAR,'UNDO: the clip points into the source again (the new file stays on the card)')
-menu_wav()
-check('.\\01-DR-00001-L2.wav' in card,'again: -L1 is taken, so -L2')
-u.mem_write(APP+0x7408,b'\1');n=len(card);menu_wav();u.mem_write(APP+0x7408,b'\0')
-check(len(card)==n,'while playing: nothing')
-call(u,L['clip_button'],3,0)                      # UNDO the second Make WAV: the clip points again
 dropped=[]
 def drop(q):
  i=u32(q,q.reg_read(UC_ARM_REG_R1));dropped.append(i);n=u32(q,APP+0xef8+i*20+16)
@@ -113,7 +91,7 @@ def knob(q):
 stub(u,0x8124b44,knob)
 levels=lambda t:tuple(struct.unpack('<i',struct.pack('<I',G_(CH(t),k)&0xffffffff))[0] for k in (4,0x63))
 G_=lambda a,k:call(u,0x8120234,a,k)
-MS=0x3001eb3c;ALL=st+124;ON=65176;ST_B=lambda:u32(u,st+107668)   # clip_params.h, struct bounce
+MS=0x3001eb3c;ALL=st+124;ON=66200;ST_B=lambda:u32(u,st+112784)   # clip_params.h, struct bounce
 def menu(id_):u.mem_write(ev,struct.pack('<H10xH',2,id_)+bytes(8));return call(u,L['b_event'],view,ev)
 def tick():
  w32(u,MS,u32(u,MS)+50);call(u,L['clip_tick'],count=400000000)
@@ -152,7 +130,7 @@ far=lambda a,b:max(abs(x-y) for x,y in zip(a,b)) if len(a)==len(b) else 9
 u.mem_write(APP+0x739a,b'\x1a')                    # the take list shows
 # one track: volume and pan stay with the track
 put(0,0,0,1,'.\\01-A.wav',no=1,ptr=0);put(1,0,1,2,'.\\01-A.wav',ofs=1,no=2);put(2,0,3,4.5,'.\\01-A.wav',ofs=2,loop=.5,no=3);before=rows();mixer(0,level=-6000,pan=500)
-new=bounce(0,0,4.5);check(new==['.\\01-A-B1.wav'],'Bounce, ALL off: one file: '+str(new));o=sound(new[0])
+new=bounce(0,0,4.5);check(new==['.\\01-A-BNC1.wav'],'Bounce, ALL off: one file, named by the first file and BNC: '+str(new));o=sound(new[0])
 want=[0.]*int(4.5*A)
 for at,src,n in ((0,0,2*A),(3*A,2*A,A//2),(int(3.5*A),2*A,A//2),(4*A,2*A,A//2)):lap(want,at,m1,src,n,[1])
 check(far(o,want)<2.5e-7,'mono, without volume and pan; parts that go on from each other seamless, laps crossfaded, silence between: '+str(far(o,want)))
@@ -161,7 +139,7 @@ call(u,L['clip_button'],3,0);check(rows()==before and new[0] in card,'one UNDO: 
 # IN, OUT inside takes; ALL: volume, pan, mute
 put(3,1,0,2,'.\\02-B.wav',no=4);put(4,2,1,3,'.\\03-C.wav',no=5);put(5,3,0,3,'.\\01-A.wav',no=6);mixer(1,level=3000,pan=-250);mixer(3,mute=1);before=rows()
 db=lambda x:10**(x/20)
-new=bounce(5,.5,2.5,1);check(new==['.\\01-A-B2.wav'],'ALL: one file, the next number free: '+str(new));o=sound(new[0]);want=[0.]*(4*A)
+new=bounce(5,.5,2.5,1);check(new==['.\\01-A-BNC2.wav'],'ALL: one file, the next number free: '+str(new));o=sound(new[0]);want=[0.]*(4*A)
 for at,src,f0,n,g,ch in ((0,m1,A//2,3*A//2,[db(-6)*.5,db(-6)],1),(0,m2,A//2,3*A//2,[db(3),db(3)*.75],2),(A//2,m3,0,3*A//2,[1,1],1)):lap(want,at,src,f0,n,g,ch)
 check(far(o,want)<4e-7,'IN-OUT of every track, mixed with volume and pan, without the muted one: mono 24, stereo 16 and float files: '+str(far(o,want)))
 check(rows()==sorted([(0,0,.5,'.\\01-A.wav',True),(0,3,4.5,'.\\01-A.wav',True),(1,0,.5,'.\\02-B.wav',True),(2,2.5,3,'.\\03-C.wav',True),(3,0,3,'.\\01-A.wav',True),(5,.5,2.5,new[0],False)]),'the range cut out of those tracks, the muted one left, the new take on the selected track: '+str(rows()))
@@ -181,4 +159,7 @@ start(0,4);menu(0x1b5);check(u32(u,ST_B()+ON)==0 and rows()==before and not fil,
 start(0,4);call(u,L['clip_button'],3,0);tick();check(u32(u,ST_B()+ON)==0 and not fil,'an edit ends it');call(u,L['clip_button'],5,0)
 card['.\\01-A.wav']=wavf(m1,rate=44100);card['.\\01-X.wav']=wavf(m1);put(6,0,2,3,'.\\01-X.wav',no=9);r=rows();check(bounce(0,0,4)==[] and word[-1]=='Failed' and rows()==r and not fil,'files of different rates: Failed, nothing written')
 check(bounce(7,0,4)==[] and word[-1]=='Nothing','an empty track: Nothing')
-print(H.checks,'Make WAV and Bounce checks passed; the SD card itself, speed and the stock file work alongside need hardware.')
+clear();put(0,0,0,1,SRC,no=1,ptr=0);put(1,0,1,2,'.\\01-A-BNC2.wav',no=2,ptr=0);new=bounce(0,0,2)
+check(new==['.\\01-DR-BNC1.wav'],'a recording\'s name (track-name-take) gives the track and name only: '+str(new))
+clear();put(0,0,0,1,'.\\01-A-BNC2.wav',no=1,ptr=0);new=bounce(0,0,1);check(len(new)==1 and new[0].startswith('.\\01-A-BNC') and new[0].count('BNC')==1,'a bounce of a bounce does not grow its name: '+str(new))
+print(H.checks,'Bounce checks passed; the SD card itself, speed and the stock file work alongside need hardware.')

@@ -8,16 +8,16 @@
 #define CLIP_MAGIC   0x50494c43u     /* "CLIP" */
 /* The clipboard (COPY, CUT): what the track played between IN and OUT, or
  * with ALL every track, as pieces of files; at is from the start of the
- * copied range. A piece from a
- * looping clip that starts on a lap keeps the loop (loop > 0). */
+ * copied range. A piece from a looping clip that is longer than the rest of
+ * its lap keeps the loop (loop > 0, starting phase ticks into a lap). */
 #define CLIP_BOARD 256u
-struct clip_piece {int32_t at,len,ofs,loop;uint16_t name,track;};
+struct clip_piece {int32_t at,len,ofs,loop,phase;uint16_t name,track;};
 /* UNDO: the takes an edit changed, as they were before it (group = the
  * edit). name CLIP_NONE: the take did not exist (the edit made it). */
 #define CLIP_UNDO  1024u
 #define CLIP_NONE  0xffffu
 #define CLIP_MARKS 0xfffeu           /* asset: the markers (start, end, take, play) and START (ofs) */
-struct clip_undo {uint16_t asset,name;uint32_t group;int32_t track,start,end,take,play,ofs,loop;};
+struct clip_undo {uint16_t asset,name;uint32_t group;int32_t track,start,end,take,play,ofs,loop,phase;};
 /* File names the clipboard and UNDO need (a cut take loses its own). */
 #define CLIP_LEVEL 0xfffdu           /* asset: volume (start) and pan (end) of a track */
 #define CLIP_NAMES 512u
@@ -37,7 +37,6 @@ struct clip_store {uint32_t magic;char project[64];
     uint32_t b_view,b_page,b_last;uint16_t b_heard[CLIP_TRACKS];
     uint32_t all,board_all;                           /* ALL: the edits take every track; the clipboard was filled with it */
     uint32_t ripl;int32_t board_len;                  /* RIPL: CUT closes the gap, PASTE makes room; ticks of the copied range */
-    uint32_t wav_buf;                                 /* Make WAV: two files and a copy buffer, 0: not made */
     struct clip_piece board[CLIP_BOARD];struct clip_undo undo[CLIP_UNDO];
     char names[CLIP_NAMES][CLIP_NAME];
     /* hold: an edit is running, its saves wait (2: one is due); bounce: the
@@ -56,9 +55,11 @@ struct clip_copy {uint32_t valid,track;int64_t in,out;};
  * ticks (0: the start, as stock);
  * CLIP_ID_LOOP, "trackloop": bits 0..29 the loop length in ticks (0: plays
  * through), bit 30 set for a clip that points into a file it shares (drawn
- * in its own colour). Takes with the same file name share the file. */
+ * in its own colour). Takes with the same file name share the file.
+ * CLIP_ID_PHASE, "trackphase": how far into a lap a looping take starts. */
 #define CLIP_ID_OFS   0x86u
 #define CLIP_ID_LOOP  0x87u
+#define CLIP_ID_PHASE 0x88u
 #define CLIP_LOOP_LEN 0x3fffffffu
 #define CLIP_POINTER  0x40000000u
 /* What the EDIT page buttons ask (clip_button). */

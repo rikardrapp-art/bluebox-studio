@@ -10,6 +10,7 @@ filer. Design: `EDIT_PAGE.md` ("klipp som pekare") och samtalet om B-sidan.
 |---|---|---|---|
 | Start i filen | 0x86 | `trackofs` | var i filen tagningen börjar spela, ticks (0 = början, som stock) |
 | Loop | 0x87 | `trackloop` | bit 0–29: loop-längd i ticks (0 = spelar igenom); bit 30: pekarklipp (egen färg) |
+| Fas | 0x88 | `trackphase` | hur långt in i ett varv ett loopat klipp börjar, ticks (steg 48) |
 
 - **Plats:** stock återställer alla 1024 tagningar med plats för 68 fält när
   ett projekt laddas (`0x08122ea0` → `0x081202b8` typ 6), och fyller i
@@ -362,7 +363,7 @@ den andra CUT inte tog förrän OUT flyttats. Orsaken är inte hittad.
 - **Rattarna** ritas där de sitter: 0 uppe till vänster, 1 nere till vänster,
   2 uppe till höger, 3 nere till höger. Grupp 1: START, REPEAT, END, ZOOM.
   Grupp 2 (SET): MOVE, LAP, SOUND (var i filen ljudet börjar), ZOOM.
-- **START** låter ljudet ligga kvar; på ett loopat klipp hela varv. **END** går
+- **START** låter ljudet ligga kvar (på ett loopat klipp hela varv; från steg 48 efter SNAP, med fas). **END** går
   högst till inspelningens slut utan loop. Filens längd tas från den
   oförändrade inspelningen (`file_len`), även när den är avslagen.
 - **Förlängning över en granne** (`lift`): klippet får högre tagningsnummer och
@@ -457,6 +458,28 @@ den andra CUT inte tog förrän OUT flyttats. Orsaken är inte hittad.
   spårets volym höjs lika mycket (högst +6 dB).
 - UNDO har en post för volym och panorering (`CLIP_LEVEL`). REDO lämnade kvar ett
   klipp när redigeringen hade återanvänt dess plats; rättat.
-- Filnamn: `<första filen>-B<n>.wav`. En avbruten bounce lämnar en ofärdig fil (Del unused WAVs).
+- Filnamn: `<första filen>-B<n>.wav` (från steg 48 `<spår>-<namn>-BNC<n>.wav`). En avbruten bounce lämnar en ofärdig fil (Del unused WAVs).
 
 - Klippvyn: START och END halverar steget när ett helt SNAP-steg inte får plats (`within`); 24 zoomlägen i steg om 3/4 och 2/3.
+
+## Steg 48: listan visar filer, repeat-klipp mitt i ett varv
+
+- **Fas** (0x88, `trackphase`): ett loopat klipp kan börja mitt i ett varv.
+  `lap0` ger var varvet började; spellistan, `file_at`, ritningen (`laps`) och
+  bounce räknar från den. CUT, SPLIT, COPY och PASTE mitt i ett varv ger ett
+  loopat klipp (`part_of`), inte längre [resten av varvet][hela varv]. START i
+  klippvyn går efter SNAP och ändrar fasen så att varven ligger kvar. Tagningarna
+  har nu åtta fält (stockens fem och tre klippfält), precis vad platsen räcker till.
+- **Listan** (B-sidan): en rad per fil och spår, med filens riktiga namn
+  (`b_takes`, `b_name`); radens tagning är inspelningen om filen har den.
+  Kolumn 2 (förut ACTIVE) visar hur många tagningar som spelar filen, på alla
+  spår (`2 CLIPS`), annars UNUSED och grått (`b_color`).
+- **Remove och Delete** tar filen med alla dess tagningar, och bara om ingen av
+  dem spelar (annars *In use* på File-knappen). Märkta rader räknas som filer.
+- **File → Clean** (0x1b3): alla filer som inget spelar, efter stockens
+  Delete-fråga med texten "Clean N files?". Ett annat menyval glömmer den.
+- **To WAV är borta** (`make_wav`, `wav_copy`, `wav_buf`, menyraden, UNDO:s
+  namnbyte). `<CLP>` + Bounce sel gör samma sak, med alla varv.
+- **Bounce** heter `<spår>-<namn>-BNC<n>.wav`: den första filens namn fram till
+  andra bindestrecket, så att en bounce av en bounce inte växer.
+

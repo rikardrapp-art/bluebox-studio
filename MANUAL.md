@@ -594,13 +594,15 @@ view.
   After a recording it turns the new takes off (the files stay). **REDO**
   does again what UNDO took back, step by step, until you make a new edit or
   recording. Both work stopped only.
-- A recorded take is never changed: a cut turns it off (ACTIVE off)
+- A recorded take is never changed: a cut turns it off
   and clips take its place (a cut in the middle gives two clips, a cut over
   the whole take only turns it off); turning it on again brings back what
   was cut. A paste is a new clip. A clip plays part of a file another take uses, so nothing
   is written to the WAV files (the file stays until no clip uses it). Clips
   are saved with the project like takes. Edit points crossfade over about
-  5 ms (stock playback), so they do not click.
+  5 ms (stock playback), so they do not click. A repeating clip cut,
+  split or copied in the middle of a lap stays one repeating clip that
+  starts part way into its lap.
 - **Clip view**: press **B**. It opens the take at the play position
   on the selected track (a double tap on a take does
   it too). It shows that take with
@@ -608,7 +610,8 @@ view.
   START (upper left), REPEAT (lower left), END (upper right), ZOOM (lower
   right). **SET** (or **A**) changes them to MOVE, LAP (the length that repeats), SOUND
   (where in the recording it starts) and ZOOM. Steps follow **SNAP** (halved where a
-  whole step does not fit in the clip); NO MORE: the recording ends there.
+  whole step does not fit in the clip; START of a repeating clip too, and its laps stay where
+  they were); NO MORE: the recording ends there.
   **<**
   and **>** (or a tap on it) go to the take before and after, and take the cursor along; **UNDO** takes back one turn of a knob.
   Stopped only. A take made longer over the next one lies on top; the other
@@ -617,24 +620,19 @@ view.
   nothing lies hidden; UNDO brings it back. The recording itself is never changed.
   **B** goes back: the take is cyan for three seconds, and the cursor goes to
   it if it was elsewhere.
-- **EDIT again (Edit Configuration)** lists the takes per track: where each plays and
-  its laps first (`9:1-13:1 x4`), then its file. What is heard now is green;
-  stopped, that is what is at the cursor. What does not play is grey.
-  **EDIT** again (or B) goes back.
-  The list is by start time. A recording that its clips have replaced is not
-  listed; it is again when the last of its clips is gone, until you delete
-  it. Takes are changed on EDIT. **File → Mark** lets you tap
+- **EDIT again (Edit Configuration)** lists the files per track, one row
+  each under its real name, by start time; clips are edited on the timeline
+  and not listed. The right column counts the takes that play the file
+  (`2 CLIPS`), or says UNUSED. A file heard now is green; stopped, that is
+  what is at the cursor. A file nothing plays is grey.
+  **EDIT** again (or B) goes back. **File → Mark** lets you tap
   several rows (`*`, yellow; the File button counts them); Remove and Delete
-  then take all of them, Mark again ends it. Remove takes the row out of the
-  song and keeps the file, with UNDO; Delete also deletes the file. Delete
-  on a recorded take that clips still play only turns it off (row and file
-  stay); delete the clips first to remove it.
-  **File → To WAV** on a selected clip copies the part of the file it
-  plays (one lap of a looping clip) to `<file>-L<n>.wav` in the project
-  folder; the clip then plays that file as an ordinary take and keeps its
-  laps. UNDO gives the clip back (the new file stays until *Del unused
-  WAVs*). With every clip of a long recording made into its own file,
-  Delete on the recording removes it from the card.
+  then take all of them, Mark again ends it. Remove takes the file out of the
+  project with all its takes and keeps it on the card, with UNDO; Delete
+  also deletes it from the card. Both work only on files nothing plays (the
+  File button says *In use*): cut the clips on the timeline first.
+  **File → Clean** deletes every file nothing plays, with its takes, after
+  a question.
   **File → Bounce sel** (take list) makes one file of what is heard between IN and
   OUT (no range: from the first to the last take) and puts it on the selected
   track in place of the takes. With ALL off that is the selected track alone;

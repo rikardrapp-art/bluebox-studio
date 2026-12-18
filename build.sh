@@ -27,7 +27,6 @@ done
 "$CC" -mcpu=cortex-m4 -mfpu=fpv4-sp-d16 -mthumb -mfloat-abi=hard -Os \
   -ffreestanding -nostdlib -fno-builtin -fno-unwind-tables -fno-asynchronous-unwind-tables \
   -Wall -Wextra -Werror -Wl,--build-id=none,-e,0 \
-  -Wl,--defsym=wav_copy=0x$(awk '$3=="wav_copy"{print $1}' build/wav4.symbols) \
   -Wl,--defsym=mix_step=0x$(awk '$3=="mix_step"{print $1}' build/wav4.symbols) \
   -Wl,--defsym=mix_stop=0x$(awk '$3=="mix_stop"{print $1}' build/wav4.symbols) \
   -Wl,--defsym=mix_gain=0x$(awk '$3=="mix_gain"{print $1}' build/wav4.symbols) \

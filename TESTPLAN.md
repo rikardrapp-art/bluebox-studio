@@ -53,6 +53,7 @@ Rapportera som "steg 23, B-sidan punkt 3".
 | 45-redo | REDO, och UNDO för inspelningar | nedan |
 | 46-ripl | RIPL; LOOP med PUNCH enklare ritat; klippvyn: tryck väljer klipp, varven som på tidslinjen | nedan |
 | 47-bounce | Bounce i stället för Merge; tydligare streck mellan klippen; <CLP> | nedan |
+| 48-filer | Listan visar filer med riktiga namn, Clean, To WAV borta; repeat-klipp mitt i varv blir ett klipp | nedan |
 
 ## Titta extra på
 
@@ -295,3 +296,16 @@ steg 29 även i det övre och täckte det som ritas ovanpå tagningarna.
 7. Klippvyn, SNAP på Bar, ett klipp på en takt utan REPEAT: START och END tar halva steg.
 8. START åt vänster vid inspelningens början: "NO MORE".
 9. ZOOM på ett långt klipp (32 takter): många steg, ända ner till en sextondel.
+
+## Steg 48
+
+1. Listan (EDIT två gånger): en rad per fil, riktiga filnamn, inga klipprader.
+   Högra kolumnen: `2 CLIPS` eller UNUSED (grå).
+2. Remove eller Delete på en fil som spelar: "In use", inget försvinner.
+3. Spela in något, UNDO (inspelningen blir avstängd, UNUSED), sedan File → Clean:
+   frågan räknar filerna; Ja tar bort dem från kortet.
+4. Ett repeat-klipp, IN mitt i ett varv, COPY och PASTE: ett klipp, inga extra streck.
+   Samma med CUT och SPLIT mitt i ett varv. Låter det likadant?
+5. Klippvyn på ett repeat-klipp: START går efter SNAP och varven ligger kvar.
+6. Bounce: filen heter till exempel `01-1-BNC1.wav` på kortet.
+

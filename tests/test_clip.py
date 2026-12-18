@@ -8,7 +8,7 @@ result), the assets.xml save, the UI notification and the project name.
 from firmware_harness import *
 import firmware_harness as H
 L=M['symbols']['clip4']
-APP=0x300173d0;BAR=3840;LINE=0x38800ee0;OFS=0x86;LOOP=0x87;PTR=0x40000000
+APP=0x300173d0;BAR=3840;LINE=0x38800ee0;OFS=0x86;LOOP=0x87;PTR=0x40000000;SPLIT=4
 HEAP=[0xc0010000]
 def alloc(q):
  a=HEAP[0];HEAP[0]=(a+q.reg_read(UC_ARM_REG_R0)+15)&~15;q.reg_write(UC_ARM_REG_R0,a)
@@ -108,12 +108,16 @@ check(build(u,2)==[(8,9,2),(9,10,2),(10,11,2),(11,12,2)],'a looping clip plays f
 transport(u,0,9*BAR+BAR//2,10*BAR+BAR//2)
 press(u,CUT)
 got=[x[:5] for x in takes(u,2)]
-check(got==[('T3.WAV',8,9.5,2,1),('T3.WAV',10.5,11,2.5,0),('T3.WAV',11,12,2,1)],'CUT inside the laps: the loop ends at 10.5, then the rest of a lap (from 2.5 in the file), then whole laps again: '+str(got))
+check(got==[('T3.WAV',8,9.5,2,1),('T3.WAV',10.5,12,2,1)] and sorted(get(u,i,0x88) for i in range(SLOTS) if name(u,i)=='T3.WAV' and get(u,i,0x16d))==[0,BAR//2],'CUT inside the laps: two looping clips, the second starting half a lap in (phase), no extra piece: '+str(got))
 check(build(u,2)==[(8,9,2),(9,9.5,2),(10.5,11,2.5),(11,12,2)],'it plays the same audio around the gap')
 press(u,UNDO)
 transport(u,0,9*BAR,12*BAR);press(u,COPY);transport(u,40*BAR,0,0);press(u,PASTE)
 got=[x[:5] for x in takes(u,2) if x[1]>=40]
 check(got==[('T3.WAV',40,43,2,1)],'COPY of whole laps stays one looping clip: '+str(got))
+press(u,UNDO)
+transport(u,0,9*BAR+BAR//2,12*BAR);press(u,COPY);transport(u,40*BAR,0,0);press(u,PASTE)
+got=[x[:5] for x in takes(u,2) if x[1]>=40]
+check(got==[('T3.WAV',40,42.5,2,1)] and build(u,2)[-3:]==[(40,40.5,2.5),(40.5,41.5,2),(41.5,42.5,2)],'reported: COPY from the middle of a lap stays one clip, which plays from there: '+str((got,build(u,2)[-3:])))
 press(u,UNDO)
 # refused while playing, and a new project starts over
 u.mem_write(APP+0x7408,b'\1');transport(u,0,0,4*BAR)
@@ -127,7 +131,6 @@ check(first[0]==1 and again==(0,first[1]) and pasted==1 and (10.0,12.0) in [(x[1
 press(u,UNDO);back=press(u,UNDO);transport(u,0,2*BAR,4*BAR)
 check(back==1 and press(u,CUT)==1 and takes(u,0)==first[1],'CUT, UNDO, CUT on the same range: cut again')
 # SPLIT at the cursor: the piece stays where it is and sounds the same
-SPLIT=4
 u=machine_with(patched);take(u,0,0,0,8*BAR,1,'T1.WAV');select(u,0);transport(u,3*BAR,0,0)
 done=press(u,SPLIT);got=[x[:6] for x in takes(u,0)]
 check(done==1 and got==[('T1.WAV',0,3,0,0,True),('T1.WAV',3,8,3,0,True)] and get(u,0,0x16d)==0 and build(u,0)==[(0,3,0),(3,8,3)],'SPLIT a recorded take at bar 4: two clips, the second from bar 4 of the file; the recording is kept, off: '+str(got))
@@ -141,7 +144,7 @@ select(u,2);take(u,3,2,8*BAR,12*BAR,10,'T3.WAV',ofs=2*BAR,loop=PTR|BAR);before=b
 transport(u,10*BAR,0,0);press(u,SPLIT)
 check([x[:5] for x in takes(u,2)]==[('T3.WAV',8,10,2,1),('T3.WAV',10,12,2,1)] and build(u,2)==before,'a looping clip on a lap: two looping clips, the same sound')
 press(u,UNDO);transport(u,9*BAR+BAR//2,0,0);press(u,SPLIT);got=[x[:5] for x in takes(u,2)]
-check(got==[('T3.WAV',8,9.5,2,1),('T3.WAV',9.5,10,2.5,0),('T3.WAV',10,12,2,1)] and build(u,2)==[(8,9,2),(9,9.5,2),(9.5,10,2.5),(10,11,2),(11,12,2)],'inside a lap: the rest of the lap is a piece of its own, the same sound: '+str(got))
+check(got==[('T3.WAV',8,9.5,2,1),('T3.WAV',9.5,12,2,1)] and build(u,2)==[(8,9,2),(9,9.5,2),(9.5,10,2.5),(10,11,2),(11,12,2)],'inside a lap: two looping clips, nothing else, the same sound: '+str(got))
 press(u,UNDO)
 take(u,4,0,2*BAR,4*BAR,9,'T9.WAV');select(u,0);transport(u,3*BAR,0,0);press(u,SPLIT)
 check(sorted(x[:3] for x in takes(u,0))==[('T1.WAV',0,8),('T9.WAV',2,3),('T9.WAV',3,4)],'takes over each other: only the one that is heard is split')
@@ -271,8 +274,8 @@ kn(1,-1);check((12,16,0) in build(u,0) and cur()==(0,12,0,4),'shorter again: the
 at_set(1);kn(1,-2,3000);check(cur()==(0,12,0,2),'LAP: 2 bars');kn(2,1);check(cur()==(0,12,1,2),'SOUND: from bar 2 of the file')
 kn(2,20);check(cur()==(0,12,6,2),'SOUND: not past the end of the file')
 kn(0,3);check(cur()==(3,15,6,2),'MOVE');kn(0,-9);check(cur()==(0,12,6,2),'MOVE: not before bar 1');at_set(0)
-kn(0,1);check(cur()==(2,12,6,2),'START of a loop: whole laps')
-u.mem_write(APP+0x7408,b'\1');check(kn(0,1)==-1 and cur()==(2,12,6,2),'playing: says stop');u.mem_write(APP+0x7408,b'\0')
+kn(0,1);check(cur()==(1,12,6,2) and build(u,0)[:2]==[(1,2,7),(2,4,6)],'START of a loop: by SNAP, the laps stay where they were (it starts half a lap in): '+str((cur(),build(u,0)[:2])))
+u.mem_write(APP+0x7408,b'\1');check(kn(0,1)==-1 and cur()==(1,12,6,2),'playing: says stop');u.mem_write(APP+0x7408,b'\0')
 # a clip of one bar with SNAP on Bar: START and END take the halves
 for i in range(SLOTS):
  if name(u,i):call(u,0x81202b8,APP+0xef8+i*20,0x24010000);nb=HEAP[0];HEAP[0]+=256;u.mem_write(nb,bytes(256));w32(u,APP+0xef8+i*20+16,nb)
