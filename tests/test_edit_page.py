@@ -444,7 +444,7 @@ for arm in (0,1):
 check(got==[({0xffffff},{0x666666}),({0xffffff,0xff0000},{0xff0000})],'boxes: selected white, selected and armed white with a red core, only armed red: '+str(got))
 # reported on hardware (steps 29-34): markers work but never show. The screen is
 # two layers: the lower drawn with ctx {1,0}, then the upper, cleared, with {0,1}
-KN_AT=ST+0x104   # edit_state.knobs: after the preview fields at +0xf8
+KN_AT=ST+0xf8   # edit_state.knobs (clip_params.h)
 def knobs_linked():
  k=u32(u,KN_AT)
  return [w for w in children(u,V) if k and k<=w<k+8*0x3d0 and not u.mem_read(w+0x30,1)[0]]
@@ -562,16 +562,12 @@ check(s1==1 and s0==0,'a touch on MOVE: the frame on the right group; on REPEAT:
 kev(0x16a,3);w3=u32(u,KN_AT)+3*0x3d0;z0=u32(u,CV+12);kev(0x6e,3,u32(u,w3+0x98)-5);z1=u32(u,CV+12);call(u,M['symbols']['clip4']['clip_tick']);kev(0x6e,3,u32(u,w3+0x98)+5);z2=u32(u,CV+12)
 check(u32(u,CV+8)==0 and z1==z0+1 and z2==z0,'a drag on ZOOM: one step each way, as the knob turns (%d, %d, %d)'%(z0,z1,z2))
 kev(0x16a,0)
-# step 54: START or SOUND turned and left (edit_page sets when): the clip plays from its start a moment, then stops, the cursor back
-cmds=[];stub(u,0x81087e8,lambda q:cmds.append(q.reg_read(UC_ARM_REG_R1)));stub(u,0x8123818,lambda q:None)
-CT=M['symbols']['clip4']['clip_tick'];PV=ST+0xf8   # preview_due, preview_end, preview_back (clip_params.h)
-def ctick(ms):clock[0]+=ms;w32(u,NOW,clock[0]);call(u,CT)
-st0=call(u,0x8120234,APP+0xef8+u32(u,CV)*20,0x166);at(30*BAR);w32(u,PV,clock[0]+400|1);ctick(100);n100=list(cmds);ctick(400)
-check(not n100 and cmds==[0x7a] and struct.unpack('<q',u.mem_read(CUR,8))[0]==st0,'400 ms after the turn: PLAY from the clip start (%d)'%(st0//BAR))
-u.mem_write(APP+0x7408,b'\1');ctick(1000);n1=list(cmds);ctick(600);u.mem_write(APP+0x7408,b'\0');at(31*BAR);ctick(50)
-check(n1==[0x7a] and cmds==[0x7a,0x79] and struct.unpack('<q',u.mem_read(CUR,8))[0]==st0,'1.5 s later: STOP, the cursor at the start again')
-z_=u32(u,CV+12);w32(u,PV,clock[0]+400|1);ctick(500);u.mem_write(APP+0x7408,b'\1');knob(3,400);u.mem_write(APP+0x7408,b'\0');ctick(50)
-check(cmds==[0x7a,0x79,0x7a,0x79] and u32(u,PV+4)==0 and u32(u,CV+12)==z_,'a turn while it plays stops it, and does nothing else')
+# step 56: no listening in the clip view any more: a turn, then time, plays nothing
+cmds=[];stub(u,0x81087e8,lambda q:cmds.append(q.reg_read(UC_ARM_REG_R1)))
+CT=M['symbols']['clip4']['clip_tick'];knob(3,-400)
+for _ in range(5):clock[0]+=500;w32(u,NOW,clock[0]);call(u,CT)
+check(cmds==[],'a turn in the clip view starts no playback')
+knob(3,400)
 refresh=[];stub(u,0x81305cc,lambda q:refresh.append(1));nr=0
 hit[0]=1;button(0x182);check(page()==3 and msg()[0]==9,'UNDO there: it stays open')
 u.mem_write(APP+0x739a,bytes([29]));call(u,L['edit_page_flip'],1);kp=children(u,V)

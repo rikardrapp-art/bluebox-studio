@@ -23,8 +23,8 @@
  * - before PUNCH IN: the take starts at PUNCH IN (inside the block);
  * - inside the window: it waits for the next lap;
  * then it records one lap and ends at the jump, exactly the lap played (the
- * lap is whole blocks). No more takes until recording goes off and on
- * again. The gate uses both points even if only one enable is on.
+ * lap is whole blocks), and recording goes off as the REC key does (step
+ * 56: the screen shows it); playback goes on. The gate uses both points even if only one enable is on.
  * Loop off: stock. Punch off: stock (records from the start, laps written
  * one after another; the overwrite-per-lap mode is a later step). */
 #include "shared.h"
@@ -33,6 +33,7 @@
 #define TR_STEP   ((void (*)(uint8_t *,int))0x08058231u)
 #define TR_SEEK   ((void (*)(uint8_t *,const int64_t *))0x08058719u)
 #define TR_GATE   ((int (*)(uint8_t *,int32_t *,int32_t *))0x08058869u)
+#define TR_RECORD ((void (*)(uint8_t *,unsigned))0x080519adu)   /* engine command 0x7a (the REC key): while recording, recording stops, playback goes on */
 #define TR_SAMPLE ((void (*)(int64_t *,const uint8_t *,const int64_t *))0x0804cba9u)
 #define T_SAMPLES   0x000u   /* int64, advanced by the step */
 #define T_TIMEBASE  0x008u
@@ -107,7 +108,10 @@ void loop_step(uint8_t *T,int frames) {
     I64(T_LAST_SEEK)=INT64_MIN;
     TR_SEEK(T,&to);
     if(lap_take==LAP_WAIT)lap_take=LAP_REC;                       /* the waiting take starts */
-    else if(lap_take==LAP_ARMED || lap_take==LAP_REC)lap_take=LAP_DONE;   /* ends at the jump: the lap played */
+    else if(lap_take==LAP_ARMED || lap_take==LAP_REC) {
+        lap_take=LAP_DONE;                        /* ends at the jump: the lap played */
+        TR_RECORD(T,1u);                          /* and recording goes off, as REC pressed: the screen shows it */
+    }
 }
 
 /* The recorders' punch gate: with the loop on and punch on, both points

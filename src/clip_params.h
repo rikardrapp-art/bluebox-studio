@@ -91,9 +91,6 @@ struct edit_state {uint32_t page;char play_title[32];struct clip_copy copy;struc
     struct clip_view cv;
     uint32_t tap,tap_id,was_on;int64_t was[3];   /* a tap on START, IN or OUT: when (ms), which, and what they were */
     int32_t all;uint32_t touch;                    /* ticks the whole song view shows; the last touch on the timeline (ms) */
-    /* step 54: the clip view plays its start after START or SOUND rests
-     * (clip_tick): when (ms), until when, then the cursor back (1). */
-    uint32_t preview_due,preview_end,preview_back;
     /* the clip view's stock knob widgets (CLIP_KNOBS of CLIP_KNOB_BYTES, then
      * their vtable that draws nothing): touch and drag only; knob_drag: one
      * moved, clip_tick puts them back to the middle */

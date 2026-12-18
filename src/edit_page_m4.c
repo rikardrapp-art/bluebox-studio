@@ -66,7 +66,6 @@ static struct edit_state *state(void);
 int clip_button(unsigned which,struct clip_copy *cb);   /* clip4, --defsym */
 int clip_view_op(struct clip_view *v,unsigned op,int32_t d);
 int32_t clip_edge(int32_t p,int dir);
-void clip_preview_stop(struct edit_state *es);   /* clip4: the clip view's listening stops */
 static void knob_touch(uint8_t *view,const uint8_t *ev);
 #define E3 __attribute__((section(".cave3"),noinline))   /* edit4's third area (edit4.ld) */
 #define KNOB_CTOR ((void (*)(uint8_t *))0x08127199u)    /* stock knob widget (TRACK's) */
@@ -75,7 +74,6 @@ static void knob_touch(uint8_t *view,const uint8_t *ev);
 #define IS_KNOB(id) (((id)&0xfff8u)==KNOB_ID)
 #define KNOB_VT   0x0814af64u                            /* its vtable; ours is a copy that draws nothing */
 #define KNOB_VT_WORDS 20u
-#define CV_PREVIEW_WAIT 400u   /* ms a START or SOUND turn rests before the clip view plays it */
 #define SESSION ((uint8_t *)0x300173d0u)
 #define DIRTY (SESSION[0x73a1])
 #define BUTTON_BYTES 160u
@@ -592,7 +590,6 @@ static int knob_steps(uint8_t *model,int delta) {
 }
 static void knob(uint8_t *view,unsigned k,int delta) {
     struct edit_state *s=state();
-    if(s->page==3u && s->preview_end){clip_preview_stop(s);return;}   /* listening: a turn stops it */
     int screen=(k&0x100u)!=0;k&=3u;
     int d=screen ? delta : knob_steps(view+(k==2u ? 88u : k==3u ? 120u : 56u),delta);
     if(!d)return;
@@ -600,8 +597,6 @@ static void knob(uint8_t *view,unsigned k,int delta) {
     if(s->page==3u) {                /* the clip view; only points in time (START, END, MOVE, SOUND) speed up */
         if((k==0u || k==2u) && !screen)d*=turn_steps(turn_speed(s,delta));
         int r=clip_view_op(&s->cv,CV_KNOB+k,d);
-        /* START (left, upper left) or SOUND (right, upper right): listen when it rests */
-        if(r>0 && ((!(s->cv.set&1u) && k==0u) || ((s->cv.set&1u) && k==2u)))s->preview_due=(TL_NOW+CV_PREVIEW_WAIT)|1u;
         if(r<=0)tl_say(r ? TL_MSG_STOP : TL_MSG_END);
         tl_redraw(view+TL_OFFSET);
         return;

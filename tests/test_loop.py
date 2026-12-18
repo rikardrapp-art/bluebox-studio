@@ -69,7 +69,12 @@ def transport(image=patched,pin=0,pout=0,punch=0,start=0,on=None,tempo=None,reco
  if on is not None:line(u,*on) if isinstance(on,tuple) else line(u,on)
  call(u,0x80585fc,T)
  if record:u.mem_write(T+0x144,b'\1')   # recording: the step counts the punch samples down
+ if image is patched:   # stock's REC command (0x080519ac) stops recording: here it clears the flag and is counted
+  def rec_off(q):
+   if q.reg_read(UC_ARM_REG_R1):q.mem_write(T+0x143,b'\0\0');stops.append(1)
+  stub(u,0x80519ac,rec_off)
  return u
+stops=[]
 def tick(u):return struct.unpack('<q',u.mem_read(T+0x30,8))[0]
 def run(u,blocks,image=patched,gate=False):
  step=L7['loop_step'] if image is patched else 0x8058230
@@ -120,12 +125,12 @@ check((s_t,s_rec)==(p_t,p_rec),'Loop Off: punch recording identical to stock')
 # step 56 (reported on the box): REC pressed while the loop already plays.
 for at_lap in (0.3,0.9):
  u=transport(pin=BAR,pout=3*BAR,punch=1,on=1,start=0)
- t0=run(u,int(1500+6000*(1+at_lap)));u.mem_write(T+0x144,b'\1');t,rec=run(u,30000,gate=True);l=laps(t)
- check(take(rec)==LAP and rec[0][0]==l[0] and rec[0][3]==BAR and all(r[0]<l[1] for r in rec),'REC pressed %d%% into a lap: waits for the next lap, records exactly that lap, then no more (%d samples)'%(at_lap*100,take(rec)))
+ stops.clear();t0=run(u,int(1500+6000*(1+at_lap)));u.mem_write(T+0x144,b'\1');t,rec=run(u,30000,gate=True);l=laps(t)
+ check(take(rec)==LAP and stops==[1] and u.mem_read(T+0x144,1)==b'\0' and rec[0][0]==l[0] and rec[0][3]==BAR and all(r[0]<l[1] for r in rec),'REC pressed %d%% into a lap: waits for the next lap, records exactly that lap, then recording goes off (REC command once) (%d samples)'%(at_lap*100,take(rec)))
 u=transport(pin=BAR,pout=3*BAR,punch=1,on=1,start=0);run(u,500);u.mem_write(T+0x144,b'\1');t,rec=run(u,20000,gate=True)
 check(take(rec)==LAP and rec[0][3]==BAR,'REC pressed while playing before PUNCH IN: from PUNCH IN, one lap')
-u.mem_write(T+0x144,b'\0');run(u,10);u.mem_write(T+0x144,b'\1');t,rec=run(u,20000,gate=True)
-check(take(rec)==LAP,'REC off and on again: the next lap is recorded')
+run(u,10);u.mem_write(T+0x144,b'\1');t,rec=run(u,20000,gate=True)
+check(take(rec)==LAP,'REC on again after it went off: the next lap is recorded')
 s_t,s_rec=run(transport(stock,pin=BAR,pout=3*BAR,punch=0,record=True),9000,stock,gate=True)
 p_t,p_rec=run(transport(pin=BAR,pout=3*BAR,punch=0,on=1,record=True),9000,gate=True)
 check(take(p_rec)==9000*32 and take(s_rec)==9000*32,'punch off: records every block, as stock (overwrite per lap is a later step)')

@@ -1260,38 +1260,6 @@ void b_color(uint8_t *table,int row,int height) {
     }
 }
 B3 static void bounce_tick(struct clip_store *s);
-/* Step 54, listening in the clip view: START or SOUND turned and left for
- * CV_PREVIEW_WAIT ms, stopped: play from the clip's start for
- * CV_PREVIEW_MS (the PLAY key's engine command), then stop (the STOP key's)
- * and the cursor back to the start. A turn while it plays stops it
- * (edit_page_m4.c: the clip cannot change while the transport runs). */
-#define CV_PREVIEW_MS 1500u
-#define ENGINE_CMD ((void (*)(void *,unsigned,unsigned,unsigned,unsigned))0x081087e9u)
-#define ENGINE (*(void **)0x3000a894u)
-void clip_preview_stop(struct edit_state *es) {
-    if(!es->preview_end)return;
-    es->preview_end=0;es->preview_back=1;
-    if(PLAYING) {
-        ((void (*)(uint8_t *,unsigned))0x08123819u)(SESSION,0);
-        ENGINE_CMD(ENGINE,0x79u,0x18u,0,0);
-    }
-}
-B3 static void preview_tick(struct edit_state *es) {
-    uint32_t now=MS_NOW;
-    struct clip_view *v=&es->cv;
-    if(es->page!=3u){es->preview_due=0;clip_preview_stop(es);}
-    if(es->preview_end && (int32_t)(now-es->preview_end)>=0)clip_preview_stop(es);
-    if(es->preview_back && !PLAYING) {
-        es->preview_back=0;
-        if(es->page==3u && cv_find(v))cursor_to(GET(ASSET(v->clip),A_START));
-    }
-    if(!es->preview_due || (int32_t)(now-es->preview_due)<0)return;
-    es->preview_due=0;
-    if(PLAYING || RECORDING || es->page!=3u || !cv_find(v))return;
-    cursor_to(GET(ASSET(v->clip),A_START));
-    ENGINE_CMD(ENGINE,0x7au,0x18u,0,0);
-    es->preview_end=(now+CV_PREVIEW_MS)|1u;
-}
 /* From the M4 main loop (pc_m4.c): while the B page shows, 10 times a second
  * the take heard on each track; when one changes, the list is built again
  * (stock rebuild flag), which colours it. */
@@ -1305,7 +1273,6 @@ void clip_tick(void) {
         es->cv.save=0;                           /* the clip view: its knob rests */
         ASSETS_SAVE(SESSION);
     }
-    if(s && s->magic==CLIP_MAGIC)preview_tick(es);
     if(es->knob_drag && es->knobs) {             /* a drag on a knob: its widget back to the middle, both ways free */
         es->knob_drag=0;
         for(unsigned q=0;q<CLIP_KNOBS;q++)*(int32_t *)((uint8_t *)es->knobs+q*CLIP_KNOB_BYTES+0x98u)=500;

@@ -401,5 +401,7 @@ steg 29 även i det övre och täckte det som ritas ovanpå tagningarna.
    tills loopen börjar om, spela in exakt ett varv och sedan inte spela in mer.
 2. Tryck REC medan den spelar före PUNCH IN. Inspelningen ska starta vid PUNCH IN och bara ta ett varv.
 3. REC av och på igen: nästa hela varv spelas in.
-4. Säg om REC-lampan står kvar som tänd efter varvet. Den slutar spela in, men transporten står kvar i REC.
+4. Efter varvet slutar inspelningen som när man trycker REC, och skärmen visar att den inte spelar in.
+   Uppspelningen fortsätter. Lampan på knappen får gärna slockna, men det är inget krav.
+5. Vrid START eller SOUND i klippvyn: inget spelas upp av sig självt.
 
