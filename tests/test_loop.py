@@ -61,6 +61,11 @@ check(all(patched[a-0x8040000:a-0x8040000+4]==stock[a-0x8040000:a-0x8040000+4] f
 T=0xc0100000;POS=0x24000100;OFF=0x24000200;LEN=0x24000204
 BAR=3840
 def line(u,on,magic=MAGIC,jump_to=0,jump_from=0):u.mem_write(LINE,struct.pack('<IIIIII8x',magic,on,1,0,jump_to,jump_from))
+def rec_off(q):            # and starts it when off (step 57)
+ if not q.reg_read(UC_ARM_REG_R1):return
+ if q.mem_read(T+0x143,2)!=b'\0\0':q.mem_write(T+0x143,b'\0\0');stops.append(1)
+ else:q.mem_write(T+0x143,b'\1');stops.append(0)
+def rec_cmd(u):stub(u,0x80519ac,rec_off)
 def transport(image=patched,pin=0,pout=0,punch=0,start=0,on=None,tempo=None,record=False):
  u=machine(image,double=True);call(u,0x805808c,T)
  if tempo:u.mem_write(T+0x13c,struct.pack('<f',tempo))
@@ -70,9 +75,7 @@ def transport(image=patched,pin=0,pout=0,punch=0,start=0,on=None,tempo=None,reco
  call(u,0x80585fc,T)
  if record:u.mem_write(T+0x144,b'\1')   # recording: the step counts the punch samples down
  if image is patched:   # stock's REC command (0x080519ac) stops recording: here it clears the flag and is counted
-  def rec_off(q):
-   if q.reg_read(UC_ARM_REG_R1):q.mem_write(T+0x143,b'\0\0');stops.append(1)
-  stub(u,0x80519ac,rec_off)
+  rec_cmd(u)
  return u
 stops=[]
 def tick(u):return struct.unpack('<q',u.mem_read(T+0x30,8))[0]
@@ -117,7 +120,7 @@ t,rec=run(u,40000,gate=True);l=laps(t);lap=2*BAR*48000*60/127/960
 check(rec and rec[0][0]==l[0] and take(rec)==(l[1]-l[0])*32 and abs(take(rec)-lap)<=32 and all(r[0]<l[1] for r in rec),'127 BPM, started inside: the take is exactly the lap played, first jump to second (%d samples; exact bar %.0f)'%(take(rec),lap))
 u=machine(patched,double=True);call(u,0x805808c,T)
 u.mem_write(T+0x168,struct.pack('<qq',BAR,3*BAR));u.mem_write(T+0x179,b'\1\0\1');u.mem_write(T+0x158,struct.pack('<q',2*BAR));line(u,1)
-call(u,0x80585fc,T);u.mem_write(T+0x144,b'\1');t,rec=run(u,30000,gate=True)
+call(u,0x80585fc,T);rec_cmd(u);u.mem_write(T+0x144,b'\1');t,rec=run(u,30000,gate=True)
 check(take(rec)==LAP and rec[0][0]==laps(t)[0],'only PUNCH IN enabled: the loop still ends the take at PUNCH OUT')
 s_t,s_rec=run(transport(stock,pin=BAR,pout=3*BAR,punch=1,record=True,start=2*BAR),12000,stock,gate=True)
 p_t,p_rec=run(transport(pin=BAR,pout=3*BAR,punch=1,on=0,record=True,start=2*BAR),12000,gate=True)
@@ -126,11 +129,13 @@ check((s_t,s_rec)==(p_t,p_rec),'Loop Off: punch recording identical to stock')
 for at_lap in (0.3,0.9):
  u=transport(pin=BAR,pout=3*BAR,punch=1,on=1,start=0)
  stops.clear();t0=run(u,int(1500+6000*(1+at_lap)));u.mem_write(T+0x144,b'\1');t,rec=run(u,30000,gate=True);l=laps(t)
- check(take(rec)==LAP and stops==[1] and u.mem_read(T+0x144,1)==b'\0' and rec[0][0]==l[0] and rec[0][3]==BAR and all(r[0]<l[1] for r in rec),'REC pressed %d%% into a lap: waits for the next lap, records exactly that lap, then recording goes off (REC command once) (%d samples)'%(at_lap*100,take(rec)))
+ check(take(rec)==LAP and stops==[1,0,1] and u.mem_read(T+0x143,2)==b'\0\0' and rec[0][0]==l[0] and rec[0][3]==BAR and all(r[0]<l[1] for r in rec),'REC pressed %d%% into a lap: recording off at once, on as the next lap starts, exactly that lap, then off (REC command off, on, off) (%d samples)'%(at_lap*100,take(rec)))
 u=transport(pin=BAR,pout=3*BAR,punch=1,on=1,start=0);run(u,500);u.mem_write(T+0x144,b'\1');t,rec=run(u,20000,gate=True)
 check(take(rec)==LAP and rec[0][3]==BAR,'REC pressed while playing before PUNCH IN: from PUNCH IN, one lap')
 run(u,10);u.mem_write(T+0x144,b'\1');t,rec=run(u,20000,gate=True)
 check(take(rec)==LAP,'REC on again after it went off: the next lap is recorded')
+u=transport(pin=BAR,pout=3*BAR,punch=1,on=1,start=0);run(u,1500+6000+3000);stops.clear();u.mem_write(T+0x144,b'\1');run(u,100);u.mem_write(T+0x143,b'\1');t,rec=run(u,12000,gate=True)
+check(not rec and stops==[1,1] and u.mem_read(T+0x143,2)==b'\0\0','REC pressed again while it waits for the next lap: it stays off, nothing recorded '+str((len(rec),stops)))
 s_t,s_rec=run(transport(stock,pin=BAR,pout=3*BAR,punch=0,record=True),9000,stock,gate=True)
 p_t,p_rec=run(transport(pin=BAR,pout=3*BAR,punch=0,on=1,record=True),9000,gate=True)
 check(take(p_rec)==9000*32 and take(s_rec)==9000*32,'punch off: records every block, as stock (overwrite per lap is a later step)')

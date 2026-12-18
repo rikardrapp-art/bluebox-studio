@@ -1086,6 +1086,18 @@ B3 static void cv_knob(void *surface,int cx,int cy,float f) {
     if(m>n)n=m;
     for(int i=0;i<=n;i++)theme_knob_pixel(surface,(unsigned)(x0+(n ? (dx*i+(dx<0 ? -n : n)/2)/n : 0)),(unsigned)(y0+(n ? (dy*i+(dy<0 ? -n : n)/2)/n : 0)),15u);
 }
+/* Stock's frame and 8 px text, as its TRACK page draws them: the outline
+ * of a rectangle (0x081363f0), and a knob label (0x0813fe9e, centred: the
+ * text's width from 0x08136780, a quarter of it left of the middle; drawn
+ * by 0x08136e8c in its colour 3). */
+#define STOCK_FRAME ((void (*)(const int *,unsigned,void *))0x081363f1u)
+#define STOCK_TEXT_W ((int (*)(const char *))0x08136781u)
+#define STOCK_TEXT ((void (*)(const char *,const int *,unsigned,void *))0x08136e8du)
+B3 static void stock_text(void *surface,int cx,int y,const char *t) {
+    int w=STOCK_TEXT_W(t);
+    int r[4]={cx-(w<0 ? w+3 : w)/4,y,CV_CELL,8};
+    STOCK_TEXT(t,r,3u,surface);
+}
 /* The take and its neighbours in the timeline, then the knobs under it. */
 B2 void clip_view_paint(void *surface,const struct tl_geo *g,struct clip_view *v,clip_text text) {
     struct clip_store *s=store();
@@ -1142,15 +1154,16 @@ B2 void clip_view_paint(void *surface,const struct tl_geo *g,struct clip_view *v
      * from stock knob widgets on the same cells that draw nothing
      * (edit_page_m4.c). */
     int x0=v->kx+(v->kw-4*CV_CELL)/2,ch=v->kh/2;
-    {
-        int fx=x0+(int)(v->set&1u)*2*CV_CELL;
-        box(surface,fx,v->ky+2,2*CV_CELL,v->kh-4,5u);
-        box(surface,fx+1,v->ky+3,2*CV_CELL-2,v->kh-6,14u);
+    {                                            /* stock's frame (0x0813f4c2): colour 4, 2 px, inwards */
+        int r[4]={x0+(int)(v->set&1u)*2*CV_CELL,v->ky+1,2*CV_CELL,v->kh-2};
+        STOCK_FRAME(r,4u,surface);
+        r[0]++;r[1]++;r[2]-=2;r[3]-=2;
+        STOCK_FRAME(r,4u,surface);
     }
     for(unsigned q=0;q<8u;q++) {
         unsigned grp=q>>2,k=q&3u,what=cv_map[grp][k];
         if(what==E_NONE)continue;
-        int col=(int)(grp*2u+(k>>1)),cx=x0+col*CV_CELL+CV_CELL/2,cy=v->ky+(k&1u ? 0 : ch)+ch/2;
+        int col=(int)(grp*2u+(k>>1)),cx=x0+col*CV_CELL+CV_CELL/2,cy=v->ky+(k&1u ? 0 : ch)+ch/2-3;   /* 3 px down: the value clear of the frame */
         char t[16];
         int32_t val=0,of=1;
         if(what==E_START || what==E_MOVE || what==E_END) {
@@ -1166,10 +1179,9 @@ B2 void clip_view_paint(void *surface,const struct tl_geo *g,struct clip_view *v
         val=val<0 ? 0 : val>of ? of : val;
         cv_knob(surface,cx,cy,of>0 ? (float)val/(float)of : 0.f);
         int n=0;
-        while(t[n])n++;
-        text(surface,cx-(n*4-1)/2,cy-15,t,1,15u);
-        for(n=0;names[what][n];)n++;
-        text(surface,cx-(n*4-1)/2,cy+21,names[what],1,22u);
+        (void)n;
+        stock_text(surface,cx,cy-16,names[what]);   /* the name under it, as stock's knob label */
+        stock_text(surface,cx,cy+19,t);             /* the value over it */
     }
 }
 

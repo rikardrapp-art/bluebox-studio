@@ -21,7 +21,8 @@
  * already played the laps recorded at once and again a lap later (reported
  * on the box). Here the position decides, when recording comes on:
  * - before PUNCH IN: the take starts at PUNCH IN (inside the block);
- * - inside the window: it waits for the next lap;
+ * - inside the window: recording goes off at once and on again as the
+ *   next lap starts (stock's REC command both times, so the screen shows it);
  * then it records one lap and ends at the jump, exactly the lap played (the
  * lap is whole blocks), and recording goes off as the REC key does (step
  * 56: the screen shows it); playback goes on. The gate uses both points even if only one enable is on.
@@ -50,7 +51,7 @@
 #define LOOP_CATCH 16
 /* The take of a loop with punch on: none (not recording), from PUNCH IN
  * this lap, waiting for the next lap, this lap, recorded. */
-enum {LAP_NONE,LAP_ARMED,LAP_WAIT,LAP_REC,LAP_DONE};
+enum {LAP_NONE,LAP_ARMED,LAP_WAIT,LAP_REC,LAP_DONE};   /* LAP_WAIT: recording off until the next lap */
 /* M7 only: the free word after the clock state (clock_m7.h, 0xe8..0xfb),
  * in its cache line. Set to LAP_NONE every block that does not record, so
  * what it held at boot does not matter. */
@@ -97,17 +98,22 @@ void loop_step(uint8_t *T,int frames) {
     int64_t before=I64(T_TICK);
     TR_STEP(T,frames);
     if(marker_jump(T,before))return;
-    int act=loop_active(T),punch=act && T[T_PUNCH_ON] && (T[T_RECORD_A] || T[T_RECORD_B]);
-    if(!punch)lap_take=LAP_NONE;
+    int act=loop_active(T),rec=T[T_RECORD_A] || T[T_RECORD_B],punch=act && T[T_PUNCH_ON] && rec;
+    if(lap_take==LAP_WAIT && act && T[T_PUNCH_ON]) {
+        if(rec){TR_RECORD(T,1u);lap_take=LAP_NONE;rec=punch=0;}   /* REC pressed again while waiting: it stays off */
+    } else if(!punch)lap_take=LAP_NONE;
     if(!act)return;
     int64_t start=I64(T_PUNCH_IN),end=I64(T_PUNCH_OUT);
     int64_t tick=I64(T_TICK);
-    if(punch && lap_take==LAP_NONE)lap_take=tick<start ? LAP_ARMED : LAP_WAIT;   /* recording came on */
+    if(punch && lap_take==LAP_NONE) {               /* recording came on */
+        if(tick<start)lap_take=LAP_ARMED;
+        else{TR_RECORD(T,1u);lap_take=LAP_WAIT;}    /* inside the lap: off now, on at the next lap (the screen shows it) */
+    }
     if(tick<end || tick-end>=LOOP_CATCH)return;
     int64_t to=start+(tick-end);
     I64(T_LAST_SEEK)=INT64_MIN;
     TR_SEEK(T,&to);
-    if(lap_take==LAP_WAIT)lap_take=LAP_REC;                       /* the waiting take starts */
+    if(lap_take==LAP_WAIT){TR_RECORD(T,1u);lap_take=LAP_REC;}     /* the waiting take starts: recording on, as REC pressed */
     else if(lap_take==LAP_ARMED || lap_take==LAP_REC) {
         lap_take=LAP_DONE;                        /* ends at the jump: the lap played */
         TR_RECORD(T,1u);                          /* and recording goes off, as REC pressed: the screen shows it */

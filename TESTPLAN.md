@@ -414,4 +414,9 @@ steg 29 även i det övre och täckte det som ritas ovanpå tagningarna.
 2. UNDO: originalet är tillbaka.
 3. Reverse på ett loopat klipp och på ett klipp som bara använder en del av filen: rätt del
    spelas baklänges.
+4. Klippvyn: ramen och texten ska se ut som på TRACK-sidan (stockens ram i färg 4, 2 px, och
+   stockens 8 px typsnitt).
+5. Loop + punch: tryck REC mitt i ett varv. REC slocknar direkt på skärmen och uppspelningen
+   fortsätter. Vid loopstarten tänds REC, ett varv spelas in, sedan släcks REC. Trycker du
+   REC igen medan den väntar, blir det ingen inspelning.
 
