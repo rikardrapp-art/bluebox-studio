@@ -250,6 +250,7 @@ add('B page list built again keeps the selected take',0x08129d74,branch(0x08129d
 add('B page knobs: laps, move and end of the selected take',0x0814b544,struct.pack('<I',0x08129a09),struct.pack('<I',clp['b_notify']|1))
 add('B page File menu gets Sort',0x08129c66,branch(0x08129c66,0x0813dd90),branch(0x08129c66,clp['b_menu']))
 add('B page Sort pick (other events as stock)',0x0814b540,struct.pack('<I',0x08129791),struct.pack('<I',clp['b_event']|1))
+add('B page File Add puts the file at the cursor',0x081264b2,branch(0x081264b2,0x08120264),branch(0x081264b2,clp['clip_added']))
 add('B page Delete keeps a recorded take clips still play',0x081299da,branch(0x081299da,0x08126378),branch(0x081299da,clp['clip_del']))
 add('B page Del keeps a file a clip still plays',0x081263c8,branch(0x081263c8,0x0810a5d8),branch(0x081263c8,clp['clip_delete_shim']))
 add('take defaults add the clip fields (start in file, loop)',0x081209d4,stock[0x081209d4-0x08040000:0x081209d8-0x08040000],branch_w(0x081209d4,clp['clip_take_defaults_shim']))

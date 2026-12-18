@@ -62,6 +62,20 @@ static int wav_head(uint8_t *f,uint8_t *buf,struct wav_src *w) {
  * to the start of the buffer. Louder than full scale: the file is written
  * once more, turned down to fit (level says how much). */
 #define FADE 256
+/* File -> Add: how long the file at name plays, in ticks at bpm; 0: not a
+ * WAV file it can read. work: MIX_FIL + 512 bytes. */
+int32_t wav_ticks(const char *name,int32_t bpm,uint8_t *work) {
+    struct wav_src w;
+    uint8_t *f=work;
+    for(unsigned n=0;n<MIX_FIL;n++)f[n]=0;
+    if(bpm<=0 || F_OPEN(f,name,FA_READ))return 0;
+    int ok=wav_head(f,work+MIX_FIL,&w);
+    F_CLOSE(f);
+    if(!ok)return 0;
+    uint32_t n=w.size/w.block,k=(uint32_t)bpm*16u;  /* 16 * bpm ticks a second */
+    uint32_t t=(n/w.rate)*k+(n%w.rate)*k/w.rate;
+    return t>0x3f000000u ? 0 : (int32_t)t;
+}
 float mix_gain(int32_t level) {
     if(level<=-60000)return 0.f;
     float x=(float)level*.000166096405f;          /* 10^(dB/20) = 2^x */

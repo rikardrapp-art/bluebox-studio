@@ -1570,6 +1570,23 @@ B2 static void drop_marked(struct clip_store *s,int del) {
     SESSION[0x73a1]=1;
     ASSETS_SAVE(SESSION);
 }
+/* File -> Add (stock 0x0812642c, its Play put at 0x081264b2): the new take
+ * starts at the cursor and lasts as long as its file, one UNDO. Stock left
+ * it at 0 with no length. */
+B3 void clip_added(uint8_t *set,unsigned id,int v) {
+    PUT(set,id,v);
+    struct clip_store *s=store();
+    if(!s || (!s->add_buf && !(s->add_buf=(uint32_t)ALLOC(MIX_FIL+512u,1))))return;
+    int32_t len=wav_ticks(*(const char *const *)(set+16),GET(SESSION+0xe68u,0x85u),(uint8_t *)s->add_buf);
+    if(len<=0)return;
+    int64_t c=*(const int64_t *)(SESSION+0x73e0u);
+    int32_t at=c<0 ? 0 : c>0x3f000000 ? 0x3f000000 : (int32_t)c;
+    unsigned i=(unsigned)(set-ASSET(0))/20u;
+    rec_flush(s);
+    s->group++;
+    if(i<ASSETS)remember(s,i,1);                  /* UNDO takes it away (the file stays) */
+    PUT(set,A_START,at);PUT(set,A_END,at+len);
+}
 /* Delete's answer (the call at 0x081299da): the file with all its takes, on
  * every track, if none of them plays; or the marked files, or Clean's. */
 void clip_del(uint8_t *session,const uint32_t *asset) {

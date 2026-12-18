@@ -631,6 +631,8 @@ view.
   project with all its takes and keeps it on the card, with UNDO; Delete
   also deletes it from the card. Both work only on files nothing plays (the
   File button says *In use*): cut the clips on the timeline first.
+  **File → Add** puts the file on the selected row's track at the cursor,
+  as long as the file (UNDO takes it away).
   **File → Clean** deletes every file nothing plays, with its takes, after
   a question.
   **File → Bounce sel** (take list) makes one file of what is heard between IN and

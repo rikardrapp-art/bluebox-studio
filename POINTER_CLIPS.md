@@ -483,3 +483,11 @@ den andra CUT inte tog förrän OUT flyttats. Orsaken är inte hittad.
 - **Bounce** heter `<spår>-<namn>-BNC<n>.wav`: den första filens namn fram till
   andra bindestrecket, så att en bounce av en bounce inte växer.
 
+## Steg 49: Add vid markören
+
+- **File → Add** (stock 0x0812642c): Play sätts genom `clip_added` (anropet vid
+  0x081264b2), som lägger tagningen vid markören och ger den filens längd
+  (`wav_ticks` i wav4 läser WAV-huvudet: frames × 16 × bpm / takt). Stock lämnade
+  den på 0 utan längd. En UNDO tar bort tagningen (filen ligger kvar). En fil som
+  inte går att läsa: som stock.
+

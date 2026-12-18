@@ -32,4 +32,5 @@ struct wav_mix {
 int mix_step(struct wav_mix *m);                  /* 1: more to do, 0: the file is there, -1: failed */
 void mix_stop(struct wav_mix *m);                 /* closes what is open */
 float mix_gain(int32_t level);                    /* 0.001 dB */
+int32_t wav_ticks(const char *name,int32_t bpm,uint8_t *work);   /* File -> Add: the file's length */
 #endif

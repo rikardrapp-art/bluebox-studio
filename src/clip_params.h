@@ -47,7 +47,8 @@ struct clip_store {uint32_t magic;char project[64];
      * 1 recording, 2 just stopped (rec_time), 0 noted; active: the takes with
      * Play on before it, seen 10 times a second (rec_last) */
     uint32_t redo_n;struct clip_undo redo[CLIP_UNDO];
-    uint32_t rec,rec_time,rec_last,active[32];};
+    uint32_t rec,rec_time,rec_last,active[32];
+    uint32_t add_buf;};                               /* File -> Add: room to read a WAV header, 0: not made */
 /* Unused since the pointer clips (kept so the EDIT page layout stays). */
 struct clip_copy {uint32_t valid,track;int64_t in,out;};
 /* Clip fields of a take (asset set, type 6), saved in assets.xml:

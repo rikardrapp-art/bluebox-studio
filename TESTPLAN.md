@@ -54,6 +54,7 @@ Rapportera som "steg 23, B-sidan punkt 3".
 | 46-ripl | RIPL; LOOP med PUNCH enklare ritat; klippvyn: tryck väljer klipp, varven som på tidslinjen | nedan |
 | 47-bounce | Bounce i stället för Merge; tydligare streck mellan klippen; <CLP> | nedan |
 | 48-filer | Listan visar filer med riktiga namn, Clean, To WAV borta; repeat-klipp mitt i varv blir ett klipp | nedan |
+| 49-add | File → Add lägger filen vid markören | nedan |
 
 ## Titta extra på
 
@@ -308,4 +309,10 @@ steg 29 även i det övre och täckte det som ritas ovanpå tagningarna.
    Samma med CUT och SPLIT mitt i ett varv. Låter det likadant?
 5. Klippvyn på ett repeat-klipp: START går efter SNAP och varven ligger kvar.
 6. Bounce: filen heter till exempel `01-1-BNC1.wav` på kortet.
+
+## Steg 49
+
+1. Markören på takt 9, listan, spårets rad, File → Add, välj en wav: klippet ligger
+   från takt 9, lika långt som filen, och spelar.
+2. UNDO: klippet är borta (filen ligger kvar i listan som UNUSED).
 
