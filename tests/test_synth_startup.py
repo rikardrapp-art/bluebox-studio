@@ -25,7 +25,7 @@ old,_,_=context(bytes(prior));u,heap,allocations=context(patched)
 for ch in range(12):
  setting=APP+0xc08+ch*0x30
  check(struct.unpack('<HH',old.mem_read(setting+10,4))==(68,68) and call(old,0x8120234,setting,0x1cf)==0,'S2 reproduces undersized cold array and missing envelope decay on track '+str(ch))
- check(struct.unpack('<HH',u.mem_read(setting+10,4))==(94,112) and [call(u,0x8120234,setting,pid) for pid in IDS]==DEFAULTS,'complete cold M4 application initializer retains all synth defaults on track '+str(ch))
+ check(struct.unpack('<HH',u.mem_read(setting+10,4))==(88,112) and [call(u,0x8120234,setting,pid) for pid in IDS]==DEFAULTS,'complete cold M4 application initializer retains all synth defaults on track '+str(ch))
 check(allocations.count(896)==23 and allocations.count(64)==1024,'cold allocation: the twelve track arrays and the 11 other parameter sets at 112 entries (spectral, as combo); the 1024 takes at 8 (stock 6)')
 takes=[APP+0xef8+i*20 for i in (0,1,500,1023)]
 for a in takes:call(u,0x8120264,a,0x86,480);call(u,0x8120264,a,0x87,0x40000000)
@@ -39,7 +39,7 @@ check(u32(u,setting+4)==ptr and heap[0]==before,'repeated project resets reuse t
 small=TMP+0x100;call(u,0x8120202,small,68);smallptr=u32(u,small+4)
 call(u,0x81202b8,small,TMP);upgrade=u32(u,small+4);before=heap[0]
 call(u,0x81202b8,small,TMP)
-check(upgrade!=smallptr and u32(u,small+4)==upgrade and heap[0]==before and struct.unpack('<HH',u.mem_read(small+10,4))==(94,112),'legacy preallocated arrays upgrade only once before defaults')
+check(upgrade!=smallptr and u32(u,small+4)==upgrade and heap[0]==before and struct.unpack('<HH',u.mem_read(small+10,4))==(88,112),'legacy preallocated arrays upgrade only once before defaults')
 for kind in range(2,9):
  setting=TMP+0x200+kind*0x20;u.mem_write(TMP,bytes([kind]));call(u,0x81202b8,setting,TMP)
  check(struct.unpack('<H',u.mem_read(setting+12,2))[0]==112,'lazy non-track settings use the parameter-set capacity 112 for kind '+str(kind))

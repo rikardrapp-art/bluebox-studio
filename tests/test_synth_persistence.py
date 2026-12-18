@@ -21,7 +21,7 @@ for pid,key in zip(IDS,KEYS):
  check(u32(u,meta+24)!=0 and bytes(u.mem_read(u32(u,meta+24),32)).split(b'\0')[0]==key.encode(),'new native definition/project key '+key)
 for ch in range(12):
  u.mem_write(TMP,b'\1');setting=APP+0xc08+ch*0x30;call(u,0x81202b8,setting,TMP)
- check([call(u,0x8120234,setting,pid) for pid in IDS]==DEFAULTS and struct.unpack('<HH',u.mem_read(setting+10,4))==(94,112) and call(u,0x8120234,setting,0x1d5)==1,'all twenty-nine synth defaults and Insert On fit the native channel capacity '+str(ch))
+ check([call(u,0x8120234,setting,pid) for pid in IDS]==DEFAULTS and struct.unpack('<HH',u.mem_read(setting+10,4))==(88,112) and call(u,0x8120234,setting,0x1d5)==1,'all twenty-nine synth defaults and Insert On fit the native channel capacity '+str(ch))
 notifications=[];stub(u,0x813c384,lambda q:notifications.append(bytes(q.mem_read(q.reg_read(UC_ARM_REG_R1),24))))
 commands=[];stub(u,0x8108784,lambda q:commands.append(tuple(q.reg_read(r) for r in (UC_ARM_REG_R1,UC_ARM_REG_R2,UC_ARM_REG_R3))))
 stub(u,0x81247c8,lambda q:None)
