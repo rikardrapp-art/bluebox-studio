@@ -23,12 +23,15 @@ struct wav_mix {
     uint32_t state,pass,rate,chans,frames,pos;
     float peak,scale;
     int32_t level;                                /* what the file was turned down to fit, in 0.001 dB */
+    uint32_t err;                                 /* why it failed: MIX_ERR_* */
     uint8_t out[MIX_FIL],in[CLIP_TRACKS][MIX_FIL];
     char name[CLIP_NAME];                         /* the new file */
     float mix[MIX_FRAMES*2u];
     uint32_t raw[MIX_FRAMES*2u+256u];             /* what is read, from a sector start */
     uint8_t pcm[MIX_FRAMES*6u];
 };
+enum {MIX_ERR_NONE,MIX_ERR_OPEN,MIX_ERR_WAV,MIX_ERR_FORMAT,MIX_ERR_READ,MIX_ERR_LONG,MIX_ERR_WRITE};
+const char *mix_why(const struct wav_mix *m);       /* what a failed bounce says */
 int mix_step(struct wav_mix *m);                  /* 1: more to do, 0: the file is there, -1: failed */
 void mix_stop(struct wav_mix *m);                 /* closes what is open */
 float mix_gain(int32_t level);                    /* 0.001 dB */

@@ -357,7 +357,6 @@ TL_SEC void edit_timeline_draw(uint8_t *tl,uint8_t *ctx) {
     tl_follow(tl);
     struct edit_state *st=state();
     if(!st){TL_DRAW(tl,ctx);return;}
-    if(st->cv.glow && (int32_t)(TL_NOW-st->cv.glow)>(int32_t)CV_GLOW_MS){st->cv.glow=0;tl_redraw(tl);}
     if(st->label && (int32_t)(TL_NOW-st->label)>=0){st->label=0;tl_redraw(tl);}
     /* stopped: the cursor position is written out, drawn again when it moves */
     int32_t at=MK_SESSION[0x7408] ? -1 : tl_clamp(markers_position());

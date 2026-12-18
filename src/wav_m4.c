@@ -93,15 +93,19 @@ static int mix_open(struct wav_mix *m,unsigned t,unsigned name) {
     if(k->open)F_CLOSE(f);
     k->open=0;
     for(unsigned n=0;n<MIX_FIL;n++)f[n]=0;
+    m->err=MIX_ERR_OPEN;
     if(F_OPEN(f,m->names[name],FA_READ))return 0;
     k->open=(uint16_t)(name+1u);
     struct wav_src w;
+    m->err=MIX_ERR_WAV;
     if(!wav_head(f,(uint8_t *)m->raw,&w))return 0;
     k->data=w.data;k->size=w.size;k->block=w.block;
     k->chans=(uint16_t)(w.fmt[2]|w.fmt[3]<<8);k->bits=(uint16_t)(w.fmt[14]|w.fmt[15]<<8);k->real=w.fmt[0]==3u;
     if(!m->rate)m->rate=w.rate;
-    return w.rate==m->rate && (k->chans==1u || k->chans==2u) && k->block==(uint32_t)k->chans*k->bits/8u &&
+    int ok=w.rate==m->rate && (k->chans==1u || k->chans==2u) && k->block==(uint32_t)k->chans*k->bits/8u &&
         (k->real ? k->bits==32u : w.fmt[0]==1u && (k->bits==16u || k->bits==24u || k->bits==32u));
+    m->err=ok ? MIX_ERR_NONE : MIX_ERR_FORMAT;
+    return ok;
 }
 static float sample(const uint8_t *p,const struct mix_track *k) {
     if(k->real){union {uint32_t u;float f;} e;e.u=u32le(p);return e.f;}
@@ -120,7 +124,7 @@ static int mix_lap(struct wav_mix *m,unsigned t,uint32_t a,uint32_t b,uint32_t s
     uint64_t byte=k->data+at*k->block;
     unsigned skip=(unsigned)byte&511u,n=(to-from)*k->block,got=0;
     uint8_t *f=m->in[t];
-    if(F_LSEEK(f,byte-skip) || F_READ(f,m->raw,skip+n,&got) || got!=skip+n)return 0;
+    if(F_LSEEK(f,byte-skip) || F_READ(f,m->raw,skip+n,&got) || got!=skip+n){m->err=MIX_ERR_READ;return 0;}
     const uint8_t *p=(const uint8_t *)m->raw+skip;
     for(uint32_t i=from;i<to;i++,p+=k->block) {
         float g=1.f;
@@ -144,9 +148,11 @@ static int mix_begin(struct wav_mix *m) {
             if(k->chans==2u)m->chans=2u;
         }
     }
+    m->err=MIX_ERR_LONG;
     if(first==CLIP_BOARD || m->total<=0 || m->bpm<=0)return 0;
     uint64_t frames_=frames((uint32_t)m->total,m->rate,(uint32_t)m->bpm*16u);
     if(!frames_ || frames_*m->chans*3u>0xfffff000u)return 0;
+    m->err=MIX_ERR_WRITE;
     m->frames=(uint32_t)frames_;
     const char *src=m->names[m->piece[first].name];
     unsigned k=0;
@@ -220,21 +226,30 @@ void mix_stop(struct wav_mix *m) {
     if(m->state>=2u)F_CLOSE(m->out);
     m->state=0;
 }
+/* What a failed bounce says. */
+const char *mix_why(const struct wav_mix *m) {
+    static const char *const w[]={"Failed","No file","Not WAV","Format","Read err","Too long","Card err"};
+    return w[m->err<sizeof w/sizeof *w ? m->err : 0u];
+}
 int mix_step(struct wav_mix *m) {
     if(m->state==1u) {
-        m->pass=0;m->rate=0;m->peak=0.f;m->scale=1.f;m->level=0;
+        m->pass=0;m->rate=0;m->peak=0.f;m->scale=1.f;m->level=0;m->err=0;
         mix_rewind(m);
         if(mix_begin(m))return 1;
     } else if(m->pos<m->frames) {
+        m->err=0;
         if(mix_block(m))return 1;
+        if(!m->err)m->err=MIX_ERR_WRITE;
     } else if(!m->pass && m->peak>1.f) {
         while(mix_gain(m->level)<m->peak && m->level<60000)m->level+=100;
         m->scale=1.f/mix_gain(m->level);
         m->pass=1;
         mix_rewind(m);
         if(!F_LSEEK(m->out,512u))return 1;
+        m->err=MIX_ERR_WRITE;
     } else {
         int bad=F_CLOSE(m->out);
+        m->err=bad ? MIX_ERR_WRITE : 0u;
         m->state=1;                                 /* the output is closed */
         mix_stop(m);
         return bad ? -1 : 0;

@@ -31,6 +31,7 @@ done
   -Wl,--defsym=mix_stop=0x$(awk '$3=="mix_stop"{print $1}' build/wav4.symbols) \
   -Wl,--defsym=wav_ticks=0x$(awk '$3=="wav_ticks"{print $1}' build/wav4.symbols) \
   -Wl,--defsym=mix_gain=0x$(awk '$3=="mix_gain"{print $1}' build/wav4.symbols) \
+  -Wl,--defsym=mix_why=0x$(awk '$3=="mix_why"{print $1}' build/wav4.symbols) \
   -T src/clip4.ld -o build/clip4.elf src/clip_m4.c
 "$OBJCOPY" -O binary -j .cave build/clip4.elf build/clip4.bin
 "$OBJCOPY" -O binary -j .cave2 build/clip4.elf build/clip4b.bin

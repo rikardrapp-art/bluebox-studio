@@ -48,7 +48,8 @@ struct clip_store {uint32_t magic;char project[64];
      * Play on before it, seen 10 times a second (rec_last) */
     uint32_t redo_n;struct clip_undo redo[CLIP_UNDO];
     uint32_t rec,rec_time,rec_last,active[32];
-    uint32_t add_buf;};                               /* File -> Add: room to read a WAV header, 0: not made */
+    uint32_t add_buf;                                 /* File -> Add: room to read a WAV header, 0: not made */
+    uint32_t info;};                                  /* B page: stock's Delete question shows a notice */
 /* Unused since the pointer clips (kept so the EDIT page layout stays). */
 struct clip_copy {uint32_t valid,track;int64_t in,out;};
 /* Clip fields of a take (asset set, type 6), saved in assets.xml:
@@ -76,9 +77,8 @@ enum {CLIP_B_COPY,CLIP_B_CUT,CLIP_B_PASTE,CLIP_B_UNDO,CLIP_B_SPLIT,CLIP_B_REDO,C
  * the area of the knobs on the screen. */
 struct clip_view {uint32_t clip;int32_t pos;uint32_t set,zoom;int32_t start,span;uint32_t end;
     uint32_t knob,time,group,save,back,tap;int32_t tap_x,tap_y,kx,ky,kw,kh;
-    /* changed since it was opened: it was at was_a..was_b then; glow: left at (ms), the take shines a moment */
-    uint32_t changed;int32_t was_a,was_b;uint32_t glow;};
-#define CV_GLOW_MS 3000u
+    /* changed since it was opened: it was at was_a..was_b then */
+    uint32_t changed;int32_t was_a,was_b;};
 enum {CV_OPEN,CV_NEXT,CV_FIT,CV_RANGE,CV_CLOSE,CV_PICK,CV_KNOB};          /* clip_view_op; CV_KNOB + the knob */
 typedef int (*clip_text)(void *surface,int x,int y,const char *t,int z,unsigned color);
 /* zoom: timeline level (0 = the whole song, as stock); turn_*: knob

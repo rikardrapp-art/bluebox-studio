@@ -274,8 +274,11 @@ kn(1,-1);check((12,16,0) in build(u,0) and cur()==(0,12,0,4),'shorter again: the
 at_set(1);kn(1,-2,3000);check(cur()==(0,12,0,2),'LAP: 2 bars');kn(2,1);check(cur()==(0,12,1,2),'SOUND: from bar 2 of the file')
 kn(2,20);check(cur()==(0,12,6,2),'SOUND: not past the end of the file')
 kn(0,3);check(cur()==(3,15,6,2),'MOVE');kn(0,-9);check(cur()==(0,12,6,2),'MOVE: not before bar 1');at_set(0)
-kn(0,1);check(cur()==(1,12,6,2) and build(u,0)[:2]==[(1,2,7),(2,4,6)],'START of a loop: by SNAP, the laps stay where they were (it starts half a lap in): '+str((cur(),build(u,0)[:2])))
-u.mem_write(APP+0x7408,b'\1');check(kn(0,1)==-1 and cur()==(1,12,6,2),'playing: says stop');u.mem_write(APP+0x7408,b'\0')
+kn(0,1);check(cur()==(1,7,7,1) and build(u,0)[:2]==[(1,2,7),(2,3,7)],'START of a loop: by SNAP, START..END is the lap that repeats, still 6 laps (reported on the box, step 49): '+str((cur(),build(u,0)[:2])))
+u.mem_write(APP+0x7408,b'\1');check(kn(0,1)==-1 and cur()==(1,7,7,1),'playing: says stop');u.mem_write(APP+0x7408,b'\0')
+kn(2,-1);check(cur()==(1,4,7,.5) and build(u,0)[:2]==[(1,1.5,7),(1.5,2,7)],'END of a loop: the first lap shorter (the grid halves to fit), the 6 laps repeat it: '+str((cur(),build(u,0)[:2])))
+kn(2,1);check(cur()==(1,7,7,1),'END back out: not past the end of the file')
+kn(1,1);check(cur()==(1,8,7,1),'REPEAT: one lap more of it')
 # a clip of one bar with SNAP on Bar: START and END take the halves
 for i in range(SLOTS):
  if name(u,i):call(u,0x81202b8,APP+0xef8+i*20,0x24010000);nb=HEAP[0];HEAP[0]+=256;u.mem_write(nb,bytes(256));w32(u,APP+0xef8+i*20+16,nb)
@@ -284,10 +287,10 @@ op(OPEN,40*BAR);check(kn(0,1,3000)==1 and cur()==(40.5,41,1.5,0) and kn(0,1)==1 
 kn(0,-9);check(cur()==(39,41,0,0) and kn(0,-1)==0,'START back: to the start of the recording, not before it: '+str(cur()))
 kn(0,1);check(kn(2,-1,3000)==1 and cur()==(40,40.5,1,0),'END the same: '+str(cur()))
 op(OPEN,5*BAR);z=[struct.unpack('<i',u.mem_read(V+20,4))[0]/960]
-while kn(3,1) and len(z)<40:z.append(struct.unpack('<i',u.mem_read(V+20,4))[0]/960)
-check(z[:6]==[256,192,128,96,64,48] and z[-1]==.25 and len(z)==21,'ZOOM of 32 bars: 21 levels, down to a sixteenth: '+str(z))
-while kn(3,-1):pass
-check(struct.unpack('<i',u.mem_read(V+20,4))[0]==64*BAR,'and all the way out again')
+while kn(3,-1) and len(z)<40:z.append(struct.unpack('<i',u.mem_read(V+20,4))[0]/960)
+check(z[:5]==[192,128,96,64,48] and z[-1]==.25 and len(z)==20,'ZOOM of 32 bars: opens at 48 bars (the closest it fits in), turned left down to a sixteenth: '+str(z))
+while kn(3,1):pass
+check(struct.unpack('<i',u.mem_read(V+20,4))[0]==256*BAR,'turned right out to 256 bars (reported on the box: 6 bars was not enough, and it turned the other way than the timeline)')
 # a take that lies on the one changed stays on it
 for i in range(SLOTS):
  if name(u,i):call(u,0x81202b8,APP+0xef8+i*20,0x24010000);nb=HEAP[0];HEAP[0]+=256;u.mem_write(nb,bytes(256));w32(u,APP+0xef8+i*20+16,nb)

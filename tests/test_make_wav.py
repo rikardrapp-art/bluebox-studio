@@ -91,7 +91,7 @@ def knob(q):
 stub(u,0x8124b44,knob)
 levels=lambda t:tuple(struct.unpack('<i',struct.pack('<I',G_(CH(t),k)&0xffffffff))[0] for k in (4,0x63))
 G_=lambda a,k:call(u,0x8120234,a,k)
-MS=0x3001eb3c;ALL=st+124;ON=66200;ST_B=lambda:u32(u,st+112784)   # clip_params.h, struct bounce
+MS=0x3001eb3c;ALL=st+124;ON=66204;ST_B=lambda:u32(u,st+112784)   # clip_params.h, struct bounce
 def menu(id_):u.mem_write(ev,struct.pack('<H10xH',2,id_)+bytes(8));return call(u,L['b_event'],view,ev)
 def tick():
  w32(u,MS,u32(u,MS)+50);call(u,L['clip_tick'],count=400000000)
@@ -157,8 +157,9 @@ def start(a,b):u.mem_write(APP+0x7398,b'\0\0');u.mem_write(APP+0x73f0,struct.pac
 start(0,4);u.mem_write(APP+0x7408,b'\1');tick();u.mem_write(APP+0x7408,b'\0');check(u32(u,ST_B()+ON)==0 and word[-1]=='Stopped' and rows()==before and not fil,'PLAY ends it: nothing changed, every file closed')
 start(0,4);menu(0x1b5);check(u32(u,ST_B()+ON)==0 and rows()==before and not fil,'Bounce again ends it')
 start(0,4);call(u,L['clip_button'],3,0);tick();check(u32(u,ST_B()+ON)==0 and not fil,'an edit ends it');call(u,L['clip_button'],5,0)
-card['.\\01-A.wav']=wavf(m1,rate=44100);card['.\\01-X.wav']=wavf(m1);put(6,0,2,3,'.\\01-X.wav',no=9);r=rows();check(bounce(0,0,4)==[] and word[-1]=='Failed' and rows()==r and not fil,'files of different rates: Failed, nothing written')
+card['.\\01-A.wav']=wavf(m1,rate=44100);card['.\\01-X.wav']=wavf(m1);put(6,0,2,3,'.\\01-X.wav',no=9);r=rows();check(bounce(0,0,4)==[] and word[-1]=='Format' and rows()==r and not fil,'files of different rates: says Format (the reason, not only Failed), nothing written')
 check(bounce(7,0,4)==[] and word[-1]=='Nothing','an empty track: Nothing')
+clear();put(0,0,0,4,'.\\01-GONE.wav',loop=1,no=1);r=rows();check(bounce(0,0,4)==[] and word[-1]=='No file' and rows()==r and not fil,'a file not on the card: says No file: '+str(word[-1:]))
 clear();put(0,0,0,1,SRC,no=1,ptr=0);put(1,0,1,2,'.\\01-A-BNC2.wav',no=2,ptr=0);new=bounce(0,0,2)
 check(new==['.\\01-DR-BNC1.wav'],'a recording\'s name (track-name-take) gives the track and name only: '+str(new))
 clear();put(0,0,0,1,'.\\01-A-BNC2.wav',no=1,ptr=0);new=bounce(0,0,1);check(len(new)==1 and new[0].startswith('.\\01-A-BNC') and new[0].count('BNC')==1,'a bounce of a bounce does not grow its name: '+str(new))

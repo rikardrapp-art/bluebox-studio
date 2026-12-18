@@ -363,7 +363,7 @@ den andra CUT inte tog förrän OUT flyttats. Orsaken är inte hittad.
 - **Rattarna** ritas där de sitter: 0 uppe till vänster, 1 nere till vänster,
   2 uppe till höger, 3 nere till höger. Grupp 1: START, REPEAT, END, ZOOM.
   Grupp 2 (SET): MOVE, LAP, SOUND (var i filen ljudet börjar), ZOOM.
-- **START** låter ljudet ligga kvar (på ett loopat klipp hela varv; från steg 48 efter SNAP, med fas). **END** går
+- **START** låter ljudet ligga kvar (på ett loopat klipp hela varv; från steg 48 efter SNAP, med fas; från steg 51 är START–END varvet som repeteras). **END** går
   högst till inspelningens slut utan loop. Filens längd tas från den
   oförändrade inspelningen (`file_len`), även när den är avslagen.
 - **Förlängning över en granne** (`lift`): klippet får högre tagningsnummer och
@@ -414,7 +414,7 @@ den andra CUT inte tog förrän OUT flyttats. Orsaken är inte hittad.
   inspelad tagning stängs bara av. Det som klippet låg på redan när det öppnades rörs inte.
 - Det hör till den sista vridningens UNDO. Efter UNDO i vyn tas inget bort
   förrän något ändrats igen.
-- Klippet man lämnat är cyan i 3 s (`glow`), och markören flyttas till det om
+- Klippet man lämnat är cyan i 3 s (`glow`; från steg 51 lyser i stället alltid klippet vid markören), och markören flyttas till det om
   den stod någon annanstans.
 
 ## Steg 45: REDO, och UNDO för inspelningar
@@ -460,7 +460,7 @@ den andra CUT inte tog förrän OUT flyttats. Orsaken är inte hittad.
   klipp när redigeringen hade återanvänt dess plats; rättat.
 - Filnamn: `<första filen>-B<n>.wav` (från steg 48 `<spår>-<namn>-BNC<n>.wav`). En avbruten bounce lämnar en ofärdig fil (Del unused WAVs).
 
-- Klippvyn: START och END halverar steget när ett helt SNAP-steg inte får plats (`within`); 24 zoomlägen i steg om 3/4 och 2/3.
+- Klippvyn: START och END halverar steget när ett helt SNAP-steg inte får plats (`within`); 24 zoomlägen i steg om 3/4 och 2/3 (från steg 51 fasta bredder från 256 takter).
 
 ## Steg 48: listan visar filer, repeat-klipp mitt i ett varv
 
@@ -504,3 +504,23 @@ den andra CUT inte tog förrän OUT flyttats. Orsaken är inte hittad.
   0x110, 0x1d0, 0xc40–0xcbf. Parameter-id 0x18d–0x19b är lediga.
 - Scener tar inte längre DJ-id:n. FLTR-insertens DJ-filter är kvar.
 
+## Steg 51: rapporter från steg 49
+
+- **In use** är en ruta i stället för text på File-knappen (`b_notice`): stockens
+  Delete-fråga med texten "Used by N clips" (en fil) eller "N files in use" (märkta).
+  Båda svaren stänger bara rutan: Ja skickas vidare som Nej (`info`). Clean utan
+  något att ta bort säger "No unused files" på samma sätt.
+- **START och END på ett repeat-klipp**: START–END är det första varvet, och det
+  är det som repeteras. Först flyttas fasen in i `trackofs` och varvet kortas till
+  det som syns. Sedan ändrar END varvets längd och START dess början (ljudet
+  ligger kvar), och antalet varv (REPEAT) är detsamma. Förut drog REPEAT ut det
+  första varvet till hela loopen igen. LAP (SET) behåller klippets slut.
+- **ZOOM i klippvyn**: 25 fasta bredder, från 256 takter ner till en sextondel i
+  steg om 3/4 och 2/3 (`cv_span`). Vyn öppnar på den smalaste där klippet får
+  plats. Ratten är vänd så att den går som tidslinjens. Klippet hålls i mitten när
+  det får plats, annars kanten som vreds sist (för END på ett repeat-klipp: varvets slut).
+- **Klippet vid markören** på det valda spåret lyser alltid (det B öppnar och
+  <CLP> menar). `glow` är borttaget. CUT och COPY tar fortfarande IN–OUT.
+- **REPEAT accelererar** som de andra rattarna i klippvyn; bara ZOOM går ett steg i taget.
+- **Bounce** säger varför det inte gick: No file, Not WAV, Format (olika
+  samplingstakt eller format), Read err, Too long, Card err (`mix_why`).

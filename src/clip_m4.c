@@ -688,20 +688,17 @@ B2 static void laps(void *surface,const struct tl_geo *g,int32_t st,int32_t e,in
         if(p>g->start)box(surface,xa,y,1,h,14u);
     }
 }
-static struct clip_view *the_view(void) {
-    uint32_t b=LOOP_LINE->ui_button;
-    return b ? &((struct edit_state *)(b+EDIT_BUTTONS*EDIT_BUTTON_BYTES))->cv : 0;
-}
 B2 void clip_paint(void *surface,const struct tl_geo *g,uint32_t muted) {
     struct clip_store *s=store();
     if(!s)return;
     unsigned n=boxes_of(s,g,-1);
-    struct clip_view *v=the_view();
+    int32_t u;                                   /* what B opens: the take at the cursor on the selected track */
+    int cur=SELECTED<CLIP_TRACKS ? heard_at(SELECTED,(int32_t)*(const int64_t *)(SESSION+0x73e0u),&u) : -1;
     for(unsigned k=0;k<n;k++) {
         const struct clip_box *b=&s->boxes[k];
         uint8_t *a=ASSET(b->i);
         int32_t st=GET(a,A_START),e=GET(a,A_END),len=loop_of(b->i);
-        int y=g->top-(b->t+1)*(g->row_h+2),w=b->b-b->a,mute=(int)(muted>>b->t&1u),me=v && v->glow && v->clip==b->i;
+        int y=g->top-(b->t+1)*(g->row_h+2),w=b->b-b->a,mute=(int)(muted>>b->t&1u),me=(int)b->i==cur;
         int l=st>=g->start,q=e<=g->start+g->span;    /* an end off the screen has no edge */
         box(surface,b->a,y,w<1 ? 1 : w,g->row_h,me ? 5u : mute ? 9u : 4u);
         box(surface,b->a+l,y+1,w-l-q,g->row_h-2,me ? 26u : mute ? 16u : 1u);
@@ -742,7 +739,12 @@ static char *put_number(char *p,unsigned v) {
  * (settle), in the last turn's UNDO. */
 #define CV_BAR 3840
 #define CV_BEAT 960
-#define CV_ZOOMS 24u                  /* steps of 3/4 and 2/3, down to 1/16 note */
+#define CV_ZOOMS 25u                  /* 256 bars, then steps of 3/4 and 2/3, down to 1/16 note */
+#define CV_FITS  0xffu                 /* zoom: the level the take fits in, found by cv_fit */
+static int32_t cv_span(unsigned z) {
+    int32_t span=(256*CV_BAR)>>(z/2u);
+    return z&1u ? span/4*3 : span;
+}
 #define CV_SAVE_MS 700u
 enum {E_START,E_REPEAT,E_END,E_ZOOM,E_MOVE,E_LAP,E_SOUND};
 static const uint8_t cv_map[2][4]={{E_START,E_REPEAT,E_END,E_ZOOM},{E_MOVE,E_LAP,E_SOUND,E_ZOOM}};
@@ -779,18 +781,26 @@ B2 static int32_t file_len(unsigned i) {
     return n;
 }
 /* What the timeline shows of it. */
+/* Where END of take i is: the end of its first lap when it repeats. */
+static int32_t first_end(unsigned i) {
+    int32_t st=GET(ASSET(i),A_START),e=GET(ASSET(i),A_END),len=loop_of(i);
+    if(len && st+len-phase_of(i)<e)e=st+len-phase_of(i);
+    return e;
+}
 B2 static void cv_fit(struct clip_view *v,int force) {
-    int32_t st=GET(ASSET(v->clip),A_START),e=GET(ASSET(v->clip),A_END),span=CV_BAR;
+    int32_t st=GET(ASSET(v->clip),A_START),e=GET(ASSET(v->clip),A_END),wide=e-st+(e-st)/4;
+    v->pos=st;
     if(st<0)st=0;
-    v->pos=GET(ASSET(v->clip),A_START);
-    if(!v->zoom && !force && st>=v->start && e<=v->start+v->span && e-st>=v->span/8)return;
-    while(span<0x20000000 && span<(e-st)+(e-st)/4)span*=2;
-    int32_t from=(st/2+e/2)-span/2;
-    if(v->zoom) {
-        span>>=v->zoom/2u;
-        if(v->zoom&1u)span=span/4*3;
-        from=(v->end ? e : st)-span/2;
+    if(v->zoom>=CV_ZOOMS) {                      /* opened: as close as it all fits */
+        unsigned z=0;
+        while(z+1u<CV_ZOOMS && cv_span(z+1u)>=wide)z++;
+        v->zoom=z;force=1;
     }
+    int32_t span=cv_span(v->zoom),from,a,b;
+    if(span>=wide){a=st;b=e;}                    /* all of it, in the middle */
+    else{a=b=v->end ? first_end(v->clip) : st;}   /* the end turned last */
+    if(!force && span==v->span && a>=v->start+span/16 && b<=v->start+span-span/16)return;
+    from=a/2+b/2-span/2;
     from=from<0 ? 0 : from/(span/16)*(span/16);
     v->start=from;v->span=span;
 }
@@ -839,8 +849,13 @@ B2 static int cv_edit(struct clip_view *v,unsigned what,int32_t d) {
     unsigned i=v->clip,t=SELECTED;
     uint8_t *a=ASSET(i);
     const int32_t st0=GET(a,A_START),e0=GET(a,A_END),ofs0=GET(a,CLIP_ID_OFS),len0=loop_of(i),ph0=phase_of(i),g=cv_grid(),file=file_len(i);
-    int32_t st=st0,e=e0,ofs=ofs0,len=len0,ph=ph0;
+    int32_t st=st0,e=e0,ofs=ofs0,len=len0,ph=ph0,laps=1,moved=0;
     int dir=d>0 ? 1 : -1;
+    if(len && (what==E_START || what==E_END)) {  /* START..END is the first lap, the one that repeats */
+        ofs+=ph;len-=ph;ph=0;
+        if(len>e-st)len=e-st;
+        laps=(e-st+len-1)/len;
+    }
     for(int32_t n=d>0 ? d : -d;n;n--) {
         if(what==E_REPEAT) {
             if(!len)len=e-st;
@@ -852,6 +867,11 @@ B2 static int cv_edit(struct clip_view *v,unsigned what,int32_t d) {
             if(to<0)to=0;
             if(dir<0 && to>st)break;
             e+=to-st;st=to;
+        } else if(what==E_END && len) {
+            int32_t to=dir<0 ? within(st+len,g,dir,st) : on_grid(st+len,g,dir);
+            if(file && ofs+(to-st)>file)to=st+file-ofs;
+            if(to<=st || (dir>0 && to<=st+len))break;
+            len=to-st;e=st+laps*len;
         } else if(what==E_END) {
             int32_t to=dir<0 ? within(e,g,dir,st) : on_grid(e,g,dir);
             if(!len && file && ofs+(to-st)>file)to=st+file-ofs;   /* to the end of the recording */
@@ -869,17 +889,18 @@ B2 static int cv_edit(struct clip_view *v,unsigned what,int32_t d) {
             if(to<=0 || (dir>0 && to<=l) || (!len && dir>0))break;   /* all of it once: nothing to lengthen */
             len=to;ph%=len;
         } else {                                 /* START: the sound stays where it is */
-            int32_t to=dir>0 ? within(st,g,dir,e) : on_grid(st,g,dir);
+            int32_t last=len ? st+len : e,to=dir>0 ? within(st,g,dir,last) : on_grid(st,g,dir);
             if(to<0)to=0;
-            if(!len && to<st-ofs)to=st-ofs;      /* to the start of the recording */
-            if(to>=e || (dir<0 ? to>=st : to<=st))break;
-            if(len){ph=(ph+to-st)%len;if(ph<0)ph+=len;}    /* a loop goes on before it too */
-            else ofs+=to-st;
+            if(to<st-ofs)to=st-ofs;              /* to the start of the recording */
+            if(to>=last || (dir<0 ? to>=st : to<=st))break;
+            ofs+=to-st;
+            if(len){len-=to-st;e=to+laps*len;}   /* the lap ends where it did */
             st=to;
         }
         if(e>0x3ff00000)return 0;
+        moved=1;
     }
-    if(st==st0 && e==e0 && ofs==ofs0 && len==len0 && ph==ph0)return 0;
+    if(!moved || (st==st0 && e==e0 && ofs==ofs0 && len==len0 && ph==ph0))return 0;
     uint32_t now=MS_NOW;
     s->touched=0;
     int fresh=v->knob!=what || now-v->time>1500u || v->group!=s->group || !s->undo_n;
@@ -980,7 +1001,7 @@ B2 int clip_view_op(struct clip_view *v,unsigned op,int32_t d) {
         if(i<0)return 0;
         if(op==CV_RANGE)return range_button((unsigned)i);
         v->clip=(uint32_t)i;
-        v->set=v->zoom=v->end=v->changed=v->glow=0;v->knob=99;
+        v->set=v->end=v->changed=0;v->zoom=CV_FITS;v->knob=99;
         cv_fit(v,1);
         return 1;
     }
@@ -998,7 +1019,6 @@ B2 int clip_view_op(struct clip_view *v,unsigned op,int32_t d) {
         a=GET(ASSET(v->clip),A_START);b=GET(ASSET(v->clip),A_END);
         const int64_t c=*(const int64_t *)(SESSION+0x73e0u);
         if(c<a || c>=b)cursor_to(a);
-        v->glow=MS_NOW|1u;
         return 1;
     }
     if(op==CV_NEXT) {
@@ -1012,14 +1032,14 @@ B2 int clip_view_op(struct clip_view *v,unsigned op,int32_t d) {
             if(best<0 || (d>0 ? a<bs : a>=bs)){best=(int)i;bs=a;}
         }
         if(best<0)return 0;
-        v->clip=(uint32_t)best;v->zoom=0;v->knob=99;
+        v->clip=(uint32_t)best;v->zoom=CV_FITS;v->knob=99;
         cursor_to(bs);                           /* B and <-> mean this one then */
     }
     if(op>=CV_KNOB) {
         unsigned what=cv_map[v->set&1u][(op-CV_KNOB)&3u];
         if(what!=E_ZOOM)return cv_edit(v,what,d);
-        int z=(int)v->zoom+(d>0 ? 1 : -1);
-        if(z<0 || z>(int)CV_ZOOMS || (d>0 && v->span<=CV_BEAT/4))return 0;
+        int z=(int)v->zoom+(d>0 ? -1 : 1);       /* tested on the box: this way turns as the timeline zoom does */
+        if(z<0 || z>=(int)CV_ZOOMS)return 0;
         v->zoom=(uint32_t)z;
     }
     cv_fit(v,1);
@@ -1082,15 +1102,14 @@ B2 void clip_view_paint(void *surface,const struct tl_geo *g,struct clip_view *v
         char t[16];
         int32_t val=0,of=1;
         if(what==E_START || what==E_MOVE || what==E_END) {
-            int32_t p=what==E_END ? e : st;
+            int32_t p=what==E_END ? first_end(v->clip) : st;
             cv_pos(t,p);val=p-g->start;of=g->span;
         } else if(what==E_REPEAT) {
             val=len && e>st ? (e-st+len-1)/len : 1;
             t[0]='X';put_number(t+1,(unsigned)val);val--;of=15;
         } else if(what==E_ZOOM) {
-            val=(int32_t)v->zoom;of=(int32_t)CV_ZOOMS;
-            if(val)cv_len(t,g->span);
-            else{t[0]='A';t[1]=t[2]='L';t[3]=0;}
+            val=(int32_t)(CV_ZOOMS-1u-v->zoom);of=(int32_t)CV_ZOOMS-1;
+            cv_len(t,g->span);
         } else if(what==E_LAP) {
             val=len ? len : e-st;of=file ? file : e-st;cv_len(t,val);
         } else {cv_pos(t,ofs);val=ofs;of=file ? file : ofs+(e-st);}
@@ -1257,12 +1276,12 @@ static unsigned mark_count(const struct clip_store *s) {
 }
 /* Every take of a marked file marked too, on any track; a file a take
  * plays is not marked any more. 1: there was one. */
-static int marks_files(struct clip_store *s) {
-    int busy=0;
+static unsigned marks_files(struct clip_store *s) {
+    unsigned busy=0;
     for(unsigned i=0;i<ASSETS;i++) {
         if(!marked(s,i) || !used(i))continue;
         int on=plays(i)!=0;
-        busy|=on;
+        busy+=(unsigned)on;
         for(unsigned j=0;j<ASSETS;j++) {
             if(!same_file(i,j))continue;
             if(on)s->marks[j/32u]&=~(1u<<(j%32u));else s->marks[j/32u]|=1u<<(j%32u);
@@ -1298,6 +1317,7 @@ int b_notify(uint8_t *view,const uint8_t *ev) {
 #define B_MENU_DELETE 0x128u
 #define B_MENU_MARK  0x12bu
 #define B_DELETE_YES 301u              /* the Delete question answered */
+#define B_DELETE_NO  302u
 #define B_ROW_EV     326u              /* a row selected: its take at +16 */
 #define DIALOG_TEXT  ((void (*)(uint8_t *,const char *))0x081386f9u)
 #define B_MENU_CLEAN 0x1b3u
@@ -1432,7 +1452,7 @@ B3 static void bounce_tick(struct clip_store *s) {
     uint32_t from=MS_NOW;
     int r=1;
     while(r>0 && MS_NOW-from<40u)r=mix_step(&x->m);   /* the screen and buttons go on */
-    if(r<0){bounce_end(s,x,"Failed");return;}
+    if(r<0){bounce_end(s,x,mix_why(&x->m));return;}
     if(r) {
         uint32_t pc=x->m.frames ? x->m.pos/(x->m.frames/100u+1u) : 0;
         if(x->m.state<2u)pc=0;
@@ -1453,6 +1473,30 @@ B3 static void bounce_tick(struct clip_store *s) {
     ASSETS_SAVE(SESSION);
     bounce_end(s,x,ok ? 0 : "Full");
 }
+/* A word in stock's Delete question, as a notice: either answer only
+ * closes it (s->info). Stock asks about the selected take, so one is. */
+B2 static void b_notice(uint8_t *view,struct clip_store *s,const char *t) {
+    MENU_SHOW(view+0x3acu,1);
+    PANEL_SHOW(view+0x16bcu,0);
+    if(b_selected(view)<0)
+        for(unsigned i=0;i<ASSETS;i++)if(used(i)){*(int32_t *)(view+B_SELECTED)=(int32_t)i;break;}
+    uint8_t q[24];
+    for(unsigned k=0;k<sizeof q;k++)q[k]=0;
+    q[0]=2;*(uint16_t *)(q+12)=B_MENU_DELETE;
+    B_STOCK_EVENT(view,q);
+    DIALOG_TEXT(view+0x1804u,t);
+    s->info=1;
+}
+/* "Used by 2 clips" (one file) or "3 files in use" (marked ones). */
+B2 static void in_use(uint8_t *view,struct clip_store *s,int one,unsigned n) {
+    char t[24],*p=t;
+    const char *w=one ? "Used by " : "";
+    while(*w)*p++=*w++;
+    p=put_number(p,n);
+    w=one ? (n>1u ? " clips" : " clip") : (n>1u ? " files in use" : " file in use");
+    while((*p++=*w++));
+    b_notice(view,s,t);
+}
 B2 int b_event(uint8_t *view,const uint8_t *ev) {
     unsigned id=*(const uint16_t *)(ev+12);
     if(*(const uint16_t *)ev==2u && id==B_MENU_FLAT) {
@@ -1467,21 +1511,30 @@ B2 int b_event(uint8_t *view,const uint8_t *ev) {
     }
     struct clip_store *s=store();
     unsigned type=*(const uint16_t *)ev;
+    if(s && s->info && (type==B_DELETE_YES || type==B_DELETE_NO)) {   /* a notice closed */
+        s->info=0;
+        uint8_t q[32];
+        for(unsigned k=0;k<sizeof q;k++)q[k]=ev[k];
+        *(uint16_t *)q=B_DELETE_NO;
+        return B_STOCK_EVENT(view,q);
+    }
     if(s && type==B_ROW_EV && s->mark_on && !s->mark_knob) {     /* a tap on a row */
         int r=B_STOCK_EVENT(view,ev);
         uint32_t i=*(const uint32_t *)(ev+16);
         if(i<ASSETS && used(i)){s->marks[i/32u]^=1u<<(i%32u);view[B_VIEW_STALE]=1;mark_show(view,s);}
         return r;
     }
-    int busy=0;
+    unsigned busy=0;int one=0;
     if(s && type==2u && id==B_MENU_MARK) {
         int on=!s->mark_on;
         marks_clear(s);
         s->mark_on=(uint32_t)on;
     } else if(s && type==2u && id==B_MENU_REMOVE) {   /* the file out of the project, kept on the card */
         int32_t i=b_selected(view);
-        if(!mark_count(s) && i>=0)s->marks[(unsigned)i/32u]|=1u<<((unsigned)i%32u);
+        one=!mark_count(s);
+        if(one && i>=0)s->marks[(unsigned)i/32u]|=1u<<((unsigned)i%32u);
         busy=marks_files(s);
+        if(one && busy)busy=plays((unsigned)i);
         if(mark_count(s) && !PLAYING && !RECORDING)drop_marked(s,0);
         else marks_clear(s);                     /* marking ends, as after a Remove */
     } else if(s && type==2u && id==B_MENU_CLEAN) {    /* every file no take plays, after a question */
@@ -1490,7 +1543,13 @@ B2 int b_event(uint8_t *view,const uint8_t *ev) {
         unsigned n=mark_count(s);
         MENU_SHOW(view+0x3acu,1);
         PANEL_SHOW(view+0x16bcu,0);
-        if(!n || PLAYING || RECORDING){marks_clear(s);BUTTON_TEXT(view+B_FILE,"Nothing");return 0;}
+        if(!n || PLAYING || RECORDING) {
+            marks_clear(s);
+            if(n)return 0;
+            mark_show(view,s);
+            b_notice(view,s,"No unused files");
+            return 0;
+        }
         for(unsigned i=0;i<ASSETS;i++)if(marked(s,i)){*(int32_t *)(view+B_SELECTED)=(int32_t)i;break;}
         uint8_t q[24];
         for(unsigned k=0;k<sizeof q;k++)q[k]=0;
@@ -1510,15 +1569,13 @@ B2 int b_event(uint8_t *view,const uint8_t *ev) {
         unsigned n=0;
         if(s && type==2u && id==B_MENU_DELETE) {
             int32_t i=b_selected(view);
-            int one=!mark_count(s);
-            if(one)busy=i>=0 && plays((unsigned)i);
+            one=!mark_count(s);
+            if(one)busy=i>=0 ? plays((unsigned)i) : 0u;
             else {busy=marks_files(s);n=mark_count(s);}
             if(busy && (one || !n)) {                /* only files no take plays */
                 marks_clear(s);
-                MENU_SHOW(view+0x3acu,1);
-                PANEL_SHOW(view+0x16bcu,0);
                 mark_show(view,s);
-                BUTTON_TEXT(view+B_FILE,"In use");
+                in_use(view,s,one,busy);
                 return 0;
             }
             for(unsigned k=0;n && k<ASSETS;k++)if(marked(s,k) && used(k)){*(int32_t *)(view+B_SELECTED)=(int32_t)k;break;}
@@ -1538,8 +1595,8 @@ B2 int b_event(uint8_t *view,const uint8_t *ev) {
     MENU_SHOW(view+0x3acu,1);                    /* closes the menu, as stock after a pick */
     PANEL_SHOW(view+0x16bcu,0);
     mark_show(view,s);
-    if(busy)BUTTON_TEXT(view+B_FILE,"In use");
     view[B_VIEW_STALE]=1;
+    if(busy)in_use(view,s,one,busy);
     return 0;
 }
 

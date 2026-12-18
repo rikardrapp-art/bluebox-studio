@@ -325,3 +325,18 @@ steg 29 även i det övre och täckte det som ritas ovanpå tagningarna.
 4. Scener: spara och ladda en scen.
 5. Ladda ett gammalt projekt: inga fel (DJ-värdena i filen ignoreras).
 
+## Steg 51
+
+1. Remove eller Delete på en fil som spelar: en ruta "Used by N clips". Ja och Nej
+   stänger den bara, inget försvinner. Välj en annan rad: inget ord ligger kvar på File.
+2. Clean när allt används: rutan "No unused files".
+3. Repeat-klipp i klippvyn: dra END åt vänster och sedan REPEAT: varje varv är
+   START–END, och första varvet blir inte långt igen. START åt höger: varven kortas lika mycket.
+4. ZOOM (nere till höger): samma vridriktning som zoomen på tidslinjen (ratt 0),
+   ända ut till 256 takter och in till en sextondel. Värdet visar bredden.
+   Går ratt 3 (hoppa mellan punkter) på tidslinjen åt rätt håll?
+5. Klippet under markören på det valda spåret lyser. Flytta markören eller byt
+   spår: ljuset följer med.
+6. REPEAT: snabb vridning tar flera varv åt gången.
+7. Bounce på repeat-klippet igen, och på ett vanligt klipp: vad står det på
+   File-knappen om det misslyckas (No file, Read err, Card err ...)?

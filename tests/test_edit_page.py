@@ -431,7 +431,7 @@ seen={};tops={};ground=None
 for lo in (0,1):
  for pu in (0,1):
   call(u,0x8120264,SET,0x17d,lo);u.mem_write(APP+0x7401,bytes([pu,pu]));f=points(4,9);seen[lo,pu]=ends(f);tops[lo,pu]=px(f,bx(7)+3,r[1]+r[3]-2);picture(f,'range%d%d'%(lo,pu))
-  ground=ground or inner(f);check(inner(f)==ground and not {0x046b7a,0xbb2222,0x444444}&ground,'nothing is filled between IN and OUT (LOOP %d, PUNCH %d)'%(lo,pu))
+  ground=ground or inner(f);check(inner(f)==ground and not {0xbb2222,0x444444}&ground,'nothing is filled between IN and OUT (LOOP %d, PUNCH %d)'%(lo,pu))
 cy,rd,gr=0x09d7f5,0xff0000,0xaaaaaa
 check(seen[1,0][0][0]==seen[1,0][1][1]==cy and seen[0,1][0][0]==seen[0,1][1][1]==rd and seen[0,0][0][0]==seen[0,0][1][1]==gr and seen[1,1]==seen[1,0] and tops=={(0,0):gr,(0,1):rd,(1,0):cy,(1,1):rd},'the IN and OUT lines: LOOP cyan, PUNCH red, neither grey; with both the lines are cyan and the band at the top red: '+str({k:[[hex(x) for x in q] for q in v] for k,v in seen.items()}))
 sel=u32(u,APP+0x7398)&0xffff;box=lambda f,i:{px(f,x,y) for x in range(r[0]+1,r[0]+9) for y in range(r[1]+r[3]-1-(i+1)*(u32(u,TL+0x30dc)+2)+1,r[1]+r[3]-1-(i+1)*(u32(u,TL+0x30dc)+2)+1+u32(u,TL+0x30dc))}
@@ -476,7 +476,7 @@ check([px(f,bx(b),rowy(1)+rh//2) for b in (8,12,16,20,24)]==[0]*5 and [px(f,bx(b
 stub(u,0x813a414,lambda q:None)
 def tap(x,y):clock[0]+=2000;w32(u,NOW,clock[0]);u.mem_write(PT,struct.pack('<ii',x,y));call(u,u32(u,u32(u,TL)+16),TL,PT);w32(u,TL+0x30d4,0)
 tap(bx(10),rowy(0)+2);f,up=layers();picture(f,'tapped')
-check(inout()==(0,0) and 0x09d7f5 not in row(f,bx(1),bx(27)),'one tap on a take: only the cursor (stock), no take is selected')
+check(inout()==(0,0) and 0x09d7f5 in row(f,bx(1),bx(27)),'one tap on a take: the cursor goes there (stock), IN and OUT stay; that take shines, as the one B opens')
 u.mem_write(SEL,b'\0\0')
 at(16*BAR);button(0x17b);call(u,0x8120264,SET,0x180,0);u.mem_write(APP+0x7400,b'\0');at(22*BAR);button(0x170);w32(u,ST+100,0);f,up=layers();picture(f,'start')
 col=lambda b:[px(f,bx(b),y) for y in range(r[1]+14,r[1]+r[3]-1)]
@@ -539,7 +539,10 @@ tick=lambda b:r[0]+10+int((b*BAR-vt[0])*(r[2]-15)/vt[1])+1
 u.mem_write(PT,struct.pack('<ii',tick(10.25),r[1]+40));call(u,L['edit_timeline_touch'],TL,PT);call(u,0x8120264,SET,0x180,1)
 call(u,L['edit_timeline_touch'],TL,PT);cur=struct.unpack('<q',u.mem_read(CUR,8))[0]
 check(cur==10*BAR+BEAT and struct.unpack('<H',u.mem_read(SEL,2))[0]==0,'a touch moves the cursor on the SNAP grid (1/4: 11:2) and keeps the track')
-knob(3,400);knob(3,400);check(u32(u,CV+12)==1 and struct.unpack('<i',u.mem_read(CV+20,4))[0]<vt[1],'the lower right knob zooms in')
+z0=u32(u,CV+12);knob(3,-400);knob(3,-400);z1,s1=u32(u,CV+12),struct.unpack('<i',u.mem_read(CV+20,4))[0]
+knob(3,400);knob(3,400);knob(3,400);knob(3,400);z2,s2=u32(u,CV+12),struct.unpack('<i',u.mem_read(CV+20,4))[0]
+check(z0<25 and s1<vt[1] and z1>z0 and z2<z1 and s2>s1,'the lower right knob zooms: left in, right out, from where the clip fits (%d, %d, %d)'%(z0,z1,z2))
+knob(3,-400);knob(3,-400);knob(3,-400);knob(3,-400)
 w32(u,ST+100,0);w32(u,ST+68,0);f,up=layers();picture(f,'clip-view-zoom')
 refresh=[];stub(u,0x81305cc,lambda q:refresh.append(1));nr=0
 v0=u32(u,CV+8);call(u,L['edit_page_flip'],0);check(page()==3 and u32(u,CV+8)==v0^1 and lit(five[4])==v0^1,'A in the clip view: the other four values, as SET');call(u,L['edit_page_flip'],0)
@@ -555,11 +558,12 @@ at(24*BAR+BEAT);check(b_key()==(3,3),'the cursor on another take: that one');b_k
 at(300*BAR);check(b_key()[0]==n0,'no take there: stays on the page')
 base=u32(u,LINE+12);check(page()==n0 and touches(u,sum(PAGE1,[]))==[],'the page works as before')
 w32(u,ST+68,3)
-def glow():return u32(u,CV+88)
 call(u,L['edit_page_flip'],0);at(10*BAR);b_key();was_=page();at(20*BAR);call(u,L['edit_page_flip'],1)
-check(was_==3 and page()==2 and struct.unpack('<q',u.mem_read(CUR,8))[0]==8*BAR and glow(),'out of the clip view from page 2: page 2 again, the cursor on the clip when it was elsewhere')
+check(was_==3 and page()==2 and struct.unpack('<q',u.mem_read(CUR,8))[0]==8*BAR,'out of the clip view from page 2: page 2 again, the cursor on the clip when it was elsewhere')
 u.mem_write(TL+0x30c0,struct.pack('<qq',0,28*BAR));w32(u,ST+100,0);w32(u,ST+68,0);call(u,L['edit_timeline_draw'],TL,CTX);u.mem_write(TL+0x30c0,struct.pack('<qq',0,28*BAR));f,up=layers();picture(f,'glow')
 lit_=sum(px(f,x,y)==0x046b7a for x in range(r[0]+10,r[0]+r[2]) for y in range(rowy(0),rowy(0)+rh));clock[0]+=3500;w32(u,NOW,clock[0]);u.mem_write(TL+0x30d0,b'\0\0');call(u,L['edit_timeline_draw'],TL,CTX);again=bytes(u.mem_read(TL+0x30d0,2))
-f,up=layers();check(lit_>100 and again==b'\1\1' and not glow() and not any(px(f,x,rowy(0)+rh//2)==0x046b7a for x in range(r[0]+10,r[0]+r[2])),'the clip shines for three seconds (%d px), then it is drawn as the others'%lit_)
+f,up=layers();still=sum(px(f,x,y)==0x046b7a for x in range(r[0]+10,r[0]+r[2]) for y in range(rowy(0),rowy(0)+rh))
+at(300*BAR);u.mem_write(TL+0x30d0,b'\1\1');f,up=layers()
+check(lit_>100 and still==lit_ and not any(px(f,x,rowy(0)+rh//2)==0x046b7a for x in range(r[0]+10,r[0]+r[2])),'the take at the cursor on the selected track shines (what B opens: %d px), as long as the cursor is on it; elsewhere it is drawn as the others'%lit_)
 call(u,L['edit_page_flip'],0);check(page()==1,'and A goes on from there')
 print(H.checks,'EDIT page checks passed; the 6 px titles are not drawn by this harness; hardware look and feel untested.')

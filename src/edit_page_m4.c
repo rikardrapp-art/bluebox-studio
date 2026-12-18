@@ -322,7 +322,7 @@ void *edit_page_build(uint8_t *view) {
     struct edit_state *s=(struct edit_state *)(b+B_COUNT*BUTTON_BYTES);
     struct clip_store *cs=(struct clip_store *)ALLOC(sizeof(struct clip_store),1);   /* SDRAM */
     if(cs) {
-        cs->magic=CLIP_MAGIC;cs->project[0]=0;cs->board_n=cs->group=cs->redo_n=cs->rec=cs->rec_last=cs->undo_n=cs->names_n=cs->touched=cs->b_view=cs->b_page=cs->b_last=cs->add_buf=0;cs->all=cs->ripl=cs->board_all=cs->hold=cs->bounce=cs->mark_on=cs->mark_knob=0;
+        cs->magic=CLIP_MAGIC;cs->project[0]=0;cs->board_n=cs->group=cs->redo_n=cs->rec=cs->rec_last=cs->undo_n=cs->names_n=cs->touched=cs->b_view=cs->b_page=cs->b_last=cs->add_buf=cs->info=0;cs->all=cs->ripl=cs->board_all=cs->hold=cs->bounce=cs->mark_on=cs->mark_knob=0;
         for(unsigned n=0;n<32u;n++)cs->marks[n]=cs->active[n]=0;
         for(unsigned t=0;t<CLIP_TRACKS;t++)cs->b_heard[t]=CLIP_NONE;
         s->store=cs;
@@ -553,8 +553,8 @@ static void knob(uint8_t *view,unsigned k,int delta) {
     if(!d)return;
     int dir=d>0 ? 1 : -1;
     struct edit_state *s=state();
-    if(s->page==3u) {                /* the clip view; REPEAT and ZOOM one at a time */
-        if(!(k==3u || (k==1u && !s->cv.set)))d*=turn_steps(turn_speed(s,delta));
+    if(s->page==3u) {                /* the clip view; ZOOM one level at a time */
+        if(k!=3u)d*=turn_steps(turn_speed(s,delta));
         int r=clip_view_op(&s->cv,CV_KNOB+k,d);
         if(r<=0)tl_say(r ? TL_MSG_STOP : TL_MSG_END);
         tl_redraw(view+TL_OFFSET);
