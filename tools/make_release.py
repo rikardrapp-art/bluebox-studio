@@ -1,9 +1,6 @@
 """Build the standalone patcher from compiled code; no stock firmware is shipped."""
 from html import escape
 import base64,hashlib,json,os,pathlib,struct,sys
-# Diagnostic only (CPU A/B on hardware): COMBO_DIAG_NO_DJ=1 leaves the DJ
-# audio step out (DJ UI stays, does nothing). Never used by the tests.
-NO_DJ=os.environ.get('COMBO_DIAG_NO_DJ')=='1'
 ROOT=pathlib.Path(__file__).resolve().parents[1]
 STOCK_HASH='38a7944c9eed15dac18e2dac89e7574c9112f60b20324d77a4c26ba522607126'
 def branch(at,target):
@@ -62,21 +59,11 @@ cue4code=(ROOT/'build'/'cue4.bin').read_bytes()
 if len(cue4code)>0x800:raise ValueError('cue icon code cave too large')
 cue4={f[2]:int(f[0],16) for line in (ROOT/'build'/'cue4.symbols').read_text().splitlines() if len(f:=line.split())==3}
 add('M4 cue icon code',0x0809c000,bytes(len(cue4code)),cue4code)
-# DJ EQ (M4, PR 2 via combo): parameters, defaults, the DJ view; chained in front of Cobalt's,
-# the insert and the synth hooks (DJ M4 cave 0x0808c000).
-dj4code=(ROOT/'build'/'dj4.bin').read_bytes()
-if len(dj4code)>0x2000:raise ValueError('DJ EQ UI code cave too large')
-dj4={f[2]:int(f[0],16) for line in (ROOT/'build'/'dj4.symbols').read_text().splitlines() if len(f:=line.split())==3}
-add('M4 DJ EQ code',0x0808c000,bytes(len(dj4code)),dj4code)
-add('settings redraw check call',0x0813408e,branch(0x0813408e,0x08139586),branch(0x0813408e,dj4['dj_ui_tick']))
-add('EQ full screen press opens the DJ view',0x08123b4e,branch(0x08123b4e,0x08122508),branch(0x08123b4e,dj4['dj_eq_from_full']))
-for at in (0x08122632,0x08122664):
- add('TRACK view LED is EQ in the DJ view '+hex(at),at,branch(at,0x08102a4c),branch(at,dj4['dj_led']))
-add('B on the DJ settings (view 9) returns to the DJ view',0x08123a06,branch(0x08123a06,0x08122508),branch(0x08123a06,dj4['dj_b_main_settings']))
-add('TRACK from another view ends DJ mode',0x08123af4,branch(0x08123af4,0x08122508),branch(0x08123af4,dj4['dj_track_other']))
-add('B in the DJ view opens the DJ settings, not the inputs',0x08123a12,branch(0x08123a12,0x08122508),branch(0x08123a12,dj4['dj_b_press']))
-add('TRACK press in the DJ view opens TRACK, not Side Chain',0x08123b00,branch(0x08123b00,0x08122508),branch(0x08123b00,dj4['dj_track_press']))
-add('EQ press from other views (DJ view back to EQ)',0x08123b36,branch(0x08123b36,0x08122508),branch(0x08123b36,dj4['dj_eq_other']))
+add('settings redraw check call',0x0813408e,branch(0x0813408e,0x08139586),branch(0x0813408e,cue4['cue_ui_tick']))
+C4=symbols(4)
+add('TRACK Synth after Sidechain 0x8123af4',0x08123af4,branch(0x08123af4,0x08122508),branch(0x08123af4,C4['synth_track_button_action']))
+add('TRACK Synth after Sidechain 0x8123b00',0x08123b00,branch(0x08123b00,0x08122508),branch(0x08123b00,C4['synth_track_button_action']))
+add('TRACK Synth B setup',0x08123a12,branch(0x08123a12,0x08122508),branch(0x08123a12,C4['synth_track_b_action']))
 # Theme .data is copied from flash 0x0814d230 to SRAM 0x30000000 at startup.
 # The stock palette getter 0x08101064 indexes it by r1. Slot 4 is observed in
 # the selected-row draw path; slot 32 is the second pink theme accent.
@@ -84,8 +71,8 @@ for slot in (4,32):
     add(f'purple UI palette slot {slot}',0x0814d230+4*slot,
         struct.pack('<I',0xffff6af3),struct.pack('<I',0xff9455fa))
 PC={f[2]:int(f[0],16) for line in (ROOT/'build'/'pcm4.symbols').read_text().splitlines() if len(f:=line.split())==3}
-add('parameter definitions final call',0x08135fec,branch(0x08135fec,0x08134c8c),branch(0x08135fec,dj4['dj_defs']))
-add('master defaults final add',0x08120848,branch(0x08120848,0x0812028e),branch(0x08120848,dj4['dj_master_default']))
+add('parameter definitions final call',0x08135fec,branch(0x08135fec,0x08134c8c),branch(0x08135fec,PC['pc_defs_hook']))
+add('master defaults final add',0x08120848,branch(0x08120848,0x0812028e),branch(0x08120848,C4['sat_default']))
 add('master settings saturation row',0x0814aea2,bytes(8),struct.pack('<4H',0x43,0x1b6,0x1b7,0x1b8))
 # Extended delay: independently mapped desktop 1.5.2 locations.
 dcode=(ROOT/'build'/'delay7.bin').read_bytes()
@@ -97,12 +84,7 @@ duckcode=(ROOT/'build'/'duck7.bin').read_bytes()
 if len(duckcode)>0x1f00:raise ValueError('FX duck code cave too large')
 dks={f[2]:int(f[0],16) for line in (ROOT/'build'/'duck7.symbols').read_text().splitlines() if len(f:=line.split())==3}
 add('M7 FX duck engine',0x0808a100,bytes(len(duckcode)),duckcode)
-# DJ EQ (M7): its SDRAM block is taken right after Cobalt's delay construction.
-djcode=(ROOT/'build'/'dj7.bin').read_bytes()
-if len(djcode)>0x4000:raise ValueError('DJ EQ code cave too large')
-djs={f[2]:int(f[0],16) for line in (ROOT/'build'/'dj7.symbols').read_text().splitlines() if len(f:=line.split())==3}
-add('M7 DJ EQ code',0x080b4000,bytes(len(djcode)),djcode)
-add('delay graph constructor call',0x08050f1a,branch(0x08050f1a,0x08052478),branch(0x08050f1a,ds['dly_construct'] if NO_DJ else djs['dj_construct']))
+add('delay graph constructor call',0x08050f1a,branch(0x08050f1a,0x08052478),branch(0x08050f1a,ds['dly_construct']))
 add('delay process pointer',0x0806b014,struct.pack('<I',0x08053179),struct.pack('<I',ds['dly_process']|1))
 add('reverb send process pointer',0x0806a33c,struct.pack('<I',0x080489a1),struct.pack('<I',ds['delay_reverb_process']|1))
 add('FX1 native input gate capture',0x08052c8c,branch(0x08052c8c,0x0804df54),branch(0x08052c8c,ds['dly_input_gate']))
@@ -149,7 +131,7 @@ ngcode=(ROOT/'build'/'gate7.bin').read_bytes()
 if len(ngcode)>0x8000:raise ValueError('gate code cave too large')
 ngs={f[2]:int(f[0],16) for line in (ROOT/'build'/'gate7.symbols').read_text().splitlines() if len(f:=line.split())==3}
 add('M7 adaptive gate code',0x080c0000,bytes(len(ngcode)),ngcode)
-add('channel EQ gate, inserts and DJ EQ process pointer',0x0806a2b4,struct.pack('<I',0x08043b91),struct.pack('<I',(ngs['gate_process'] if NO_DJ else djs['dj_process_node'])|1))
+add('channel EQ gate and inserts process pointer',0x0806a2b4,struct.pack('<I',0x08043b91),struct.pack('<I',ngs['gate_process']|1))
 # S9b: MIDI-mapped CCs for Gate, insert and synth parameters: their ranges in
 # the M7's own definition table, and delivery to the track's own event queue.
 add('M7 MIDI map definitions build',0x0804f41c,branch(0x0804f41c,0x0805342c),branch(0x0804f41c,ngs['learn_defs_build']))
@@ -172,9 +154,9 @@ for at in [0x0804304a,0x08050c96,0x08051062]:
 for at in [0x0804303e,0x08050c88,0x08051056]:
  add('EQ allocation with insert sidecar '+hex(at),at,bytes.fromhex('4ff4e670'),bytes.fromhex('40f24020')) # movw r0,#0x240
 add('EQ deleting destructor sized-delete hint',0x08042e4e,bytes.fromhex('4ff4e671'),bytes.fromhex('40f24021')) # movw r1,#0x240
-add('TRACK encoders: Gate fine steps, DJ view Low on the fourth',0x08133248,branch(0x08133248,0x08127d50),branch(0x08133248,dj4['dj_turn_shim']))
+add('TRACK Gate fine encoder',0x08133248,branch(0x08133248,0x08127d50),branch(0x08133248,C4['gate_turn']))
 add('Gate knob Off formatting',0x08127a08,branch(0x08127a08,0x081403c4),branch(0x08127a08,symbols(4)['gate_db_shim']))
-add('channel defaults append gate',0x08120534,branch(0x08120534,0x0812028e),branch(0x08120534,dj4['dj_channel_default']))
+add('channel defaults append gate',0x08120534,branch(0x08120534,0x0812028e),branch(0x08120534,C4['gate_default']))
 for at in (0x0812390e,0x0812391a):
  add('TRACK A insert-bank cycle '+hex(at),at,branch(at,0x08122508),branch(at,symbols(4)['insert_track_a_action']))
 add('TRACK construct insert group button',0x08134a2c,branch(0x08134a2c,0x081323b8),branch(0x08134a2c,symbols(4)['insert_track_construct']))
@@ -183,7 +165,7 @@ add('TRACK insert encoder dispatch',0x0814bb70,struct.pack('<I',0x08133195),stru
 add('MIXER construct sixth Gate button',0x081349dc,branch(0x081349dc,0x0812dadc),branch(0x081349dc,symbols(4)['gate_mix_construct']))
 add('MIXER ignore Main gate edits',0x0814b7d8,struct.pack('<I',0x0812e755),struct.pack('<I',symbols(4)['gate_mix_event']|1))
 add('MIXER shared Gate edit commit',0x0814b7d4,struct.pack('<I',0x0812e469),struct.pack('<I',symbols(4)['gate_mix_local']|1))
-add('TRACK shared Gate edit commit',0x0814bb6c,struct.pack('<I',0x08132e39),struct.pack('<I',dj4['dj_track_local']|1))
+add('TRACK shared Gate edit commit',0x0814bb6c,struct.pack('<I',0x08132e39),struct.pack('<I',C4['insert_track_local']|1))
 # Native input-picker header kept the previous track's name when the selected
 # track has no input (parameter 0x112 = 0): the populate's early return skipped
 # both the source-row highlight and the header write. Retarget the cbz so the
@@ -293,7 +275,7 @@ for at in [0x0812e4c0,0x0812e4d0]:
 for at in [0x0812e4d8,0x0812e6a4]:
  add('MIXER sends selection '+hex(at),at,branch(at,0x0812e2e0),branch(at,symbols(4)['gate_mix_select']))
 for at in [0x081331c0,0x081331dc,0x081331fe]:
- add('Track Gate knob binding '+hex(at),at,branch(at,0x081328f8),branch(at,dj4['dj_track_bind']))
+ add('Track Gate knob binding '+hex(at),at,branch(at,0x081328f8),branch(at,C4['insert_track_bind']))
 # Gate uses native default/Vol metering. The earlier detector-input report
 # overrides are not installed; the compiled Gate processing stays unchanged.
 for at in [0x0812e830,0x08134586]:
@@ -398,8 +380,8 @@ add('Scene page Select button',0x0814ca40,struct.pack('<I',0x0813cfb9),struct.pa
 add('PROJ Save assigns the chosen Bank #',0x0813e4a8,branch(0x0813e4a8,0x081224d4),branch(0x0813e4a8,PC['pc_project_save']))
 add('Cue icons and Scenes feedback before Cobalt flip',0x08137496,branch(0x08137496,0x0810134c),branch(0x08137496,cue4['cue_present']))
 add('Scenes page cell on page 0x19',0x081227f8,branch(0x081227f8,0x0813c384),branch(0x081227f8,PC['pc_projset_post']))
-add('Scenes edit page rows',0x0813d20a,branch(0x0813d20a,0x08121cf4),branch(0x0813d20a,dj4['dj_page_rows']))
-add('Scenes edit page edits',0x08125e04,branch(0x08125e04,0x08124b44),branch(0x08125e04,dj4['dj_knob']))
+add('Scenes edit page rows',0x0813d20a,branch(0x0813d20a,0x08121cf4),branch(0x0813d20a,PC['pc_page_rows']))
+add('Scenes edit page edits',0x08125e04,branch(0x08125e04,0x08124b44),branch(0x08125e04,PC['pc_knob']))
 add('Tools MIDI row has no value',0x0814ba3c,struct.pack('<I',0x08131211),struct.pack('<I',PC['pc_tools_event']|1))
 add('Row list tap on the MIDI row opens the MIDI page',0x0814cac4,struct.pack('<I',0x0813d89d),struct.pack('<I',PC['pc_list_event']|1))
 add('Scenes project reader',0x08121416,branch(0x08121416,0x081079c0),branch(0x08121416,PC['sc_read']))
@@ -417,9 +399,6 @@ for at,old in ((0x08050cd8,bytes.fromhex('4ff4b560')),(0x08056e22,bytes.fromhex(
 add('synth source destructor',0x0806b5ac,struct.pack('<I',0x08056d3d),struct.pack('<I',ss['synth_source_destroy']|1))
 add('synth source deleting destructor',0x0806b5b0,struct.pack('<I',0x08056d41),struct.pack('<I',ss['synth_source_delete']|1))
 add('MIDI notes to synth and native mappings',0x0804f5dc,branch(0x0804f5dc,0x0804f0c4),branch(0x0804f5dc,ss['synth_midi_dispatch']))
-# TRACK Synth after Sidechain (0x08123af4/0x08123b00) and Synth B setup (0x08123a12):
-# routed through dj_track_other / dj_track_press / dj_b_press, which call
-# synth_track_button_action / synth_track_b_action outside the DJ view.
 # Track settings preallocation (S7b's 88 at 0x08126cce / 0x0811e164 /
 # 0x0811e26e): replaced by the 112-entry parameter set capacity at all 13 sites.
 # S8: filter-mode value text (Cutoff Hz / DJ / signed Env) after the native
@@ -584,8 +563,6 @@ manifest['symbols']['disarm4']=dsy
 manifest['symbols']['wav4']=wsy
 manifest['symbols']['clip4']=clp
 manifest['symbols']['cue4']=cue4
-manifest['symbols']['dj7']=djs
-manifest['symbols']['dj4']=dj4
 manifest['meters_only_sha256']='76fb996aa76ecfa0d8234aca1210bf360e234a49653b8fe213c97f131deaa29f'
 manifest['cpu_only_sha256']='bc86a68620be4916c64220acb51bd04a6b2bb5c2d53517614588f58cc9b0fb9a'
 (ROOT/'patch_manifest.json').write_text(json.dumps(manifest,indent=2)+'\n')

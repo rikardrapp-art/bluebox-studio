@@ -1091,7 +1091,7 @@ void pc_delete(void *session,const char *name) {
  * allocated once per boot from the stock heap; its pointer lives in the
  * M4-only backup-SRAM line 0xfc0 (after Cobalt's 14-byte GR tick). */
 #define SC_SCENES 16u
-#define SC_MAX 768u /* spectral-dj: inserts (7/track) + DJ EQ (6/track, 4 Main) past 640 */
+#define SC_MAX 768u /* inserts (7/track) took it past 640 */
 #define SC_BATCH 24u /* knob-path replays per main-loop pass (engine queue: 256) */
 #define SC_CELL_MAX 64u
 struct sc_item {uint8_t cell,pad;uint16_t id;};
@@ -1170,10 +1170,9 @@ static int sc_allowed(unsigned cell,unsigned id) {
     int eq=id>=0x119u && id<=0x12fu;
     /* F6: and the insert (type, Drive/Tone/Mix/Output, On, chord 0x1de). */
     if(cell<12u)return eq || id==0x4u || id==0x3u || id==0x63u || id==0xdau || id==0xdbu ||
-        (id>=0x15du && id<=0x161u) || id==0x163u || id==0x1aeu || (id>=0x1bau && id<=0x1beu) || id==0x1d5u || id==0x1deu ||
-        (id>=0x18du && id<=0x192u); /* DJ EQ */
+        (id>=0x15du && id<=0x161u) || id==0x163u || id==0x1aeu || (id>=0x1bau && id<=0x1beu) || id==0x1d5u || id==0x1deu;
     if(cell==0x0cu)return eq || id==0x4u || id==0x160u || id==0xb5u || (id>=0x130u && id<=0x13bu) ||
-        id==0x43u || (id>=0x1b6u && id<=0x1b8u) || (id>=0x193u && id<=0x196u); /* DJ EQ settings */
+        id==0x43u || (id>=0x1b6u && id<=0x1b8u);
     if(cell<=0x12u)return id==0x4u || id==0x160u;
     if(cell==0x16u)return id==0x85u; /* project settings: BPM only */
     return 1;

@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <b>A synth on every track, insert effects, spectral FX, a DJ EQ, scenes and more for the 1010music bluebox desktop.</b>
+  <b>A synth on every track, insert effects, spectral FX, scenes and more for the 1010music bluebox desktop.</b>
 </p>
 
 <p align="center">
@@ -38,16 +38,15 @@ into the exact official one.
 | **Synth tracks** | Any track can play a built-in mono synth from MIDI, with no input needed. Two engines: **VA** (from Mutable Instruments Plaits) and **Cluster**, Cobalt's own four-oscillator engine. Resonant filter, two envelopes, two LFOs and Drone. [More](MANUAL.md#synth-tracks) |
 | **Track inserts** | One insert per track in three groups: **DRV** (CLIP, SAT, FOLD, WRAP), **FLTR** (LP, BP, HP, DJ, with resonance and an envelope follower) and **SPEC** (frequency shifter and a tuned resonator bank that rings chords). [More](MANUAL.md#track-inserts) |
 | **Spectral FX1** | A second page of FX1 sends: **Stasis** (spectral freeze, synced or held by hand), **Flux** (spectral blur that smears notes into a wash) and **Spiral** (a frequency-shift delay whose repeats climb or fall forever). The XY pad plays them. [More](MANUAL.md#stasis) |
-| **DJ EQ and filter** | A 4- or 3-band DJ EQ with kills and a low-/high-pass filter on every track, with crossovers modelled on known mixers. Free when centred. [More](MANUAL.md#dj-eq-and-filter) |
 | **Out 2 clock** | Out 2 left and right send analog clock pulses, 1–24 PPQ each, for modular gear. [More](MANUAL.md#out-2-clock) |
-| **And also** | Scenes now hold inserts and DJ EQ · MIDI Learn on every Cobalt control · a `DEFAULT` project becomes your new-project template · User Settings · the start-up screen shows the Cobalt version |
+| **And also** | Scenes now hold inserts · MIDI Learn on every Cobalt control · a `DEFAULT` project becomes your new-project template · User Settings · the start-up screen shows the Cobalt version |
 
 <p align="center">
   <img src="assets/readme/spiral.svg" alt="Spiral: each repeat is shifted by the same number of Hz again" width="49%">
   <img src="assets/readme/synth.svg" alt="Synth voice and modulation routing" width="49%">
 </p>
 
-Thanks to [Milan Wulf](https://github.com/milanwulf) for the DJ EQ and
+Thanks to [Milan Wulf](https://github.com/milanwulf) for Phones AUTO cue and
 [Alex Bonhomme](https://github.com/alexbonhomme) for the SAT saturation.
 
 ## Everything Cobalt adds
@@ -55,7 +54,7 @@ Thanks to [Milan Wulf](https://github.com/milanwulf) for the DJ EQ and
 | Area | Features |
 |---|---|
 | **Sound sources** | [Synth tracks](MANUAL.md#synth-tracks): VA and Cluster engines, MIDI or Drone |
-| **On every track** | [Track inserts](MANUAL.md#track-inserts) · [DJ EQ and filter](MANUAL.md#dj-eq-and-filter) · [Noise gate](MANUAL.md#noise-gate) |
+| **On every track** | [Track inserts](MANUAL.md#track-inserts) · [Noise gate](MANUAL.md#noise-gate) |
 | **FX1 sends** | [Delay modes](MANUAL.md#fx1-delay-modes): Warp, Granular, Tape, Ducked, Reverse · Spectral: [Stasis](MANUAL.md#stasis), [Flux](MANUAL.md#flux), [Spiral](MANUAL.md#spiral) |
 | **FX2 send** | [Gazer](MANUAL.md#fx2-gazer-reverb): a huge modulated shoegaze reverb with fuzz |
 | **Master** | [Saturation](MANUAL.md#master-saturation) (Soft and Tape) · [compressor and CPU meters](MANUAL.md#meters) |
@@ -113,8 +112,7 @@ Patch your original 1.5.2 `BLUEBOX.BIN` with the new page. If you no longer
 have it, **Restore the original** rebuilds it from your Cobalt file first.
 
 **How much CPU do the new features use?**
-Roughly 6 % per synth track, 1–3 % per insert and about 3 % per track using
-the DJ EQ (nothing when it's centred). The CPU bar next to the clock shows
+Roughly 6 % per synth track and 1–3 % per insert. The CPU bar next to the clock shows
 the load at all times.
 
 **Something doesn't work. Where do I report it?**
@@ -145,7 +143,7 @@ the compressor level and meter approach, the Soft master saturation and the
 delay pitch and send to reverb were adapted from it, with every desktop
 address and hook traced independently. The synth's VA engine is
 Mutable Instruments **Plaits** by Émilie Gillet (MIT licence, notices kept in
-`vendor/mutable/`). The DJ EQ is by [Milan Wulf](https://github.com/milanwulf),
-who also contributed Phones AUTO cue, and the SAT saturation by
+`vendor/mutable/`). Phones AUTO cue is by [Milan Wulf](https://github.com/milanwulf),
+and the SAT saturation by
 [Alex Bonhomme](https://github.com/alexbonhomme).
 [NOTICE.md](NOTICE.md) has the full attribution and disclaimer.

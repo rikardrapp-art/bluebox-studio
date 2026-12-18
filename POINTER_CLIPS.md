@@ -441,7 +441,7 @@ den andra CUT inte tog förrän OUT flyttats. Orsaken är inte hittad.
 - Med ALL flyttas markers och START också (`marks_shift`): i ett klippt område försvinner
   markers, START hamnar vid snittet, två markers på samma plats blir en.
   I UNDO är de en egen post (`CLIP_MARKS`).
-- Koden för UNDO och RIPL ligger i clip4:s tredje område 0x0808E000 (8 KB, efter DJ EQ).
+- Koden för UNDO och RIPL ligger i clip4:s tredje område 0x0808E000 (8 KB).
 - Klippvyn: det valda klippet ritas sist och helt, ett tryck på ett annat klipp
   väljer det (CV_PICK). Varven ritas av samma kod som på tidslinjen (`laps`).
 
@@ -490,4 +490,17 @@ den andra CUT inte tog förrän OUT flyttats. Orsaken är inte hittad.
   (`wav_ticks` i wav4 läser WAV-huvudet: frames × 16 × bpm / takt). Stock lämnade
   den på 0 utan längd. En UNDO tar bort tagningen (filen ligger kvar). En fil som
   inte går att läsa: som stock.
+
+## Steg 50: DJ EQ borttagen
+
+- `dj_m4.c`, `dj_m7.c`, `dj_eq.h`, `dj4.ld`, `dj7.ld` och deras tester är borta.
+  Krokarna går direkt till nästa led igen, som före DJ EQ: parameterdefinitioner
+  → `pc_defs_hook`, standardvärden → `sat_default` / `gate_default`, TRACK-knappar
+  → `synth_track_button_action` / `synth_track_b_action`, kodaren → `gate_turn`,
+  knappändringar → `insert_track_local` / `insert_track_bind`, scensidan →
+  `pc_page_rows` / `pc_knob`, ritkollen → `cue_ui_tick`, M7: `dly_construct` och
+  `gate_process`. EQ-knappens, LED:ens och B:s krokar är borta (stock).
+- Fria: M4 0x0808C000 (8 KB), M7 0x080B4000 (16 KB), SDRAM-blocket, backup-SRAM
+  0x110, 0x1d0, 0xc40–0xcbf. Parameter-id 0x18d–0x19b är lediga.
+- Scener tar inte längre DJ-id:n. FLTR-insertens DJ-filter är kvar.
 

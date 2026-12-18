@@ -128,8 +128,6 @@ void synth_track_button_action(uint8_t *app,unsigned requested,unsigned a,unsign
     else if(current!=5 && current!=6)ui->active=0;
     ((void (*)(void *,unsigned,unsigned,unsigned))0x08122509u)(app,requested,a,b);
 }
-/* Combo: the DJ view (dj_m4.c) leaves the insert/synth pages when it opens. */
-void insert_ui_leave(void) {struct insert_ui *ui=insert_ui();ui->active=0;ui->page=0;ui->group=0;}
 void synth_track_b_action(uint8_t *app,unsigned requested,unsigned a,unsigned b) {
     struct insert_ui *ui=insert_ui();
     if(SYN_UI(ui->active)) {
@@ -298,15 +296,9 @@ void insert_track_group(uint8_t *p,unsigned group) {
     ui->group=group!=0;
     ((void (*)(void *,unsigned))0x081327cdu)(p,group);
 }
-/* The DJ view (dj_m4.c: struct dj_ui at 0x38800c80, active at +16) uses the
- * TRACK page with its own knobs; A there only switches the native block. */
-static int ins_dj_view(void) {
-    volatile uint8_t *d=(volatile uint8_t *)0x38800c80u;
-    return *(volatile uint32_t *)d==0x444a5534u && d[16];
-}
 void insert_track_a_action(uint8_t *app,unsigned requested,unsigned a,unsigned b) {
-    if(ins_dj_view()){insert_ui_leave();((void (*)(void *,unsigned,unsigned,unsigned))0x08122509u)(app,requested,a,b);return;}
     struct insert_ui *ui=insert_ui();unsigned group=ui->group;
+    (void)requested;
     if(SYN_UI(ui->active)) {
         if(ui->active==3)return;
         unsigned ch=*(uint16_t *)(app+0x7398);

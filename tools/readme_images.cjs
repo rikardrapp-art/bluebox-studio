@@ -25,7 +25,6 @@ wrap(run('stasisPlot()'),'stasis');
 set({spec:2,sh:0,sp:0});wrap(run('spiralPlot()'),'spiral');
 set({type:4,grp:2,chord:0});wrap(run("insPlot('CHRD')"),'insert-chrd');
 set({eng:1,src:0});wrap(run('synthFlow()'),'synth');
-set({bands:0,p4:1,kill:[0,0,0,0]});wrap(run('djBands()'),'dj');
 set({l:3,r:1,play:1,mono:0});wrap(run('clockTimeline()'),'clock');
 // device screens in a theme
 function screenRow(theme,views,b=10,g=24){const t=JSON.parse(fs.readFileSync(path.join(root,'themes',theme+'.json'))).colors;run('applyTheme('+JSON.stringify(t)+')');

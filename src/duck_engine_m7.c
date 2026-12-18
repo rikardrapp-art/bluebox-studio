@@ -1,6 +1,6 @@
 /* FX return ducking, the audio-core part (duck_m7.h). Its own M7 payload
  * (src/duck7.ld, 0x0808A100), built before the delay, which calls it
- * (build.sh: --defsym, as the DJ EQ links to the gate and the delay). */
+ * (build.sh: --defsym). */
 #include "duck_m7.h"
 static inline void duck_keys(struct duck_bank *b) {
     uint32_t m=0;
@@ -132,8 +132,7 @@ void duck_fx1(uint8_t *obj,void *ctx) {
 }
 /* FX2 return: the reverb (stock styles and Gazer) ends by calling its next
  * node through obj+8; for that call obj+8 points at a proxy node that ducks
- * the reverb's bus and then calls the real next node (the DJ EQ's
- * technique). With the duck Off and settled, the proxy is not linked. */
+ * the reverb's bus and then calls the real next node. With the duck Off and settled, the proxy is not linked. */
 static unsigned duck_proxy_process(uint8_t *self,void *ctx) {
     struct duck_proxy *p=(struct duck_proxy *)self;
     struct duck_bank *b=duck_bank();

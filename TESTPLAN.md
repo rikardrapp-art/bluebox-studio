@@ -55,6 +55,7 @@ Rapportera som "steg 23, B-sidan punkt 3".
 | 47-bounce | Bounce i stället för Merge; tydligare streck mellan klippen; <CLP> | nedan |
 | 48-filer | Listan visar filer med riktiga namn, Clean, To WAV borta; repeat-klipp mitt i varv blir ett klipp | nedan |
 | 49-add | File → Add lägger filen vid markören | nedan |
+| 50-utan-dj | DJ EQ borttagen | nedan |
 
 ## Titta extra på
 
@@ -315,4 +316,12 @@ steg 29 även i det övre och täckte det som ritas ovanpå tagningarna.
 1. Markören på takt 9, listan, spårets rad, File → Add, välj en wav: klippet ligger
    från takt 9, lika långt som filen, och spelar.
 2. UNDO: klippet är borta (filen ligger kvar i listan som UNUSED).
+
+## Steg 50
+
+1. EQ, EQ igen (helskärm), EQ en tredje gång: tillbaka till EQ, ingen DJ-vy.
+2. TRACK: TRACK-knappen bläddrar Normal, Sidechain, Synth som förut; B och A gör som förut.
+3. Gate-ratten på TRACK: fina steg som förut. Inserts och synth fungerar.
+4. Scener: spara och ladda en scen.
+5. Ladda ett gammalt projekt: inga fel (DJ-värdena i filen ignoreras).
 

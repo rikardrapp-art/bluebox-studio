@@ -6,7 +6,7 @@
  *   payload at 0x0808A100), which owns the state, takes the FX1 / FX2 settings from their
  *   queues and ducks both returns. FX1 at the end of the delay node,
  *   before it calls the next node; FX2 through a proxy node that the reverb
- *   tail-calls instead of its real next node (as the DJ EQ does on tracks),
+ *   tail-calls instead of its real next node,
  *   so stock styles and Gazer are ducked alike, after their own processing.
  * - gate7 (gate_m7.c): measures the peak of a track that is a duck key
  *   (the scan it already does for the Gate), once per block.

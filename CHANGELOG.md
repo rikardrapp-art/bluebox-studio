@@ -7,6 +7,9 @@
   Depth, Attack, Hold, Release. Works on every delay mode and reverb style;
   saved in projects and scenes, MIDI-learnable. See the
   [manual](MANUAL.md#fx-return-ducking).
+- **DJ EQ removed** (with its DJ view, kills, DJ settings and parameters):
+  the box is used as a mixer for external gear. The FLTR insert keeps its
+  DJ filter type.
 
 ## v1.3.0
 

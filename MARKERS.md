@@ -31,7 +31,7 @@ markers per inställning: bit 0–14 och 15–29 = slag+1 (0 = tom), upp till
 
 Id:n är lediga i stock och Cobalt och hamnar i M7-transportnodens
 standardfall (hopptabellen 0x08057870), så ett värde som skickas dit
-ignoreras. (0x18d–0x198 är upptagna av DJ-EQ.) Definitioner och
+ignoreras. Definitioner och
 standardvärden läggs till i `loop_m4.h`.
 
 Uppspelningsposition: under uppspelning motorns (`*(0x3000a894)+0x78b0`,
