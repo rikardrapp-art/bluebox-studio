@@ -444,10 +444,16 @@ for arm in (0,1):
 check(got==[({0xffffff},{0x666666}),({0xffffff,0xff0000},{0xff0000})],'boxes: selected white, selected and armed white with a red core, only armed red: '+str(got))
 # reported on hardware (steps 29-34): markers work but never show. The screen is
 # two layers: the lower drawn with ctx {1,0}, then the upper, cleared, with {0,1}
+KN_AT=ST+0x104   # edit_state.knobs: after the preview fields at +0xf8
+def knobs_linked():
+ k=u32(u,KN_AT)
+ return [w for w in children(u,V) if k and k<=w<k+8*0x3d0 and not u.mem_read(w+0x30,1)[0]]
 def layers():
  out=[];u.mem_write(TL+0x30d0,b'\1\1')
  for flags in (b'\1\0',b'\0\1'):
-  u.mem_write(FB,bytes(320*240*4));u.mem_write(CTX,flags);call(u,L['edit_timeline_draw'],TL,CTX);out.append(bytes(u.mem_read(FB,320*240*4)))
+  u.mem_write(FB,bytes(320*240*4));u.mem_write(CTX,flags);call(u,L['edit_timeline_draw'],TL,CTX)
+  for w in knobs_linked():u.mem_write(CTX,flags);call(u,u32(u,u32(u,w)+4),w,CTX)   # the clip view's stock knobs (vtable +4 paints, its text too)
+  out.append(bytes(u.mem_read(FB,320*240*4)))
  low,up=out
  return b''.join(up[k:k+4] if up[k+3] else low[k:k+4] for k in range(0,len(low),4)),up
 call(u,0x8120264,SET,0x17d,0);u.mem_write(APP+0x7401,b'\0\0');u.mem_write(IN,struct.pack('<qq',5*BAR,0))
@@ -523,10 +529,15 @@ kp=children(u,V)
 check(not [b for b in kp if base<=b<ST] and not any(V+c in kp for c in COL),'step 54: no buttons in the clip view, only knobs')
 w32(u,ST+100,0);w32(u,ST+68,0);f,up=layers();picture(f,'clip-view')
 kx,ky,kw,kh=struct.unpack('<4i',u.mem_read(CV+60,16))
+KW=sorted(knobs_linked());klab=lambda w:bytes(u.mem_read(w+0xd1,16)).split(b'\0')[0]
+check([klab(w) for w in KW]==[b'START',b'REPEAT',b'END',b'ZOOM',b'MOVE',b'SOUND'] and all(u32(u,w)==0x814af64 for w in KW),'step 54: stock knob widgets (TRACK\'s) with stock captions')
+call(u,M['symbols']['clip4']['clip_view_knobs'],CV,u32(u,KN_AT),0);t0=klab(KW[0])
+call(u,M['symbols']['clip4']['clip_view_knobs'],CV,u32(u,KN_AT),0xff)
+check(t0 not in (b'',b'START') and klab(KW[0])==b'START' and all(u.mem_read(w+0x9c,2)==b'\1\1' for w in KW),'a turned knob shows its value, then its name again: '+str(t0))
 vt=struct.unpack('<ii',u.mem_read(CV+16,8));check(vt[0]<=8*BAR and vt[0]+vt[1]>=12*BAR and struct.unpack('<qq',u.mem_read(TL+0x30c0,16))==vt,'the timeline shows all of it: '+str((vt[0]/BAR,vt[1]/BAR)))
 cell=lambda i,j:sum(px(f,x,y)==0x09d7f5 for x in range(kx+i*kw//4,kx+(i+1)*kw//4) for y in range(ky+j*kh//2,ky+(j+1)*kh//2))
 cells=[[cell(i,j) for i in range(4)] for j in (0,1)]
-check(all(cells[j][i]>=200 for i in (0,1) for j in (0,1)) and cells[1][2]>=150 and cells[1][3]>=150 and cells[0][2]<20 and cells[0][3]<20,'stock knobs: START, REPEAT, END, ZOOM on the left, MOVE and SOUND on top to the right: '+str(cells))
+check(all(cells[j][i]>=200 for i in (0,1) for j in (0,1)) and cells[1][2]>=100 and cells[1][3]>=100 and cells[0][2]<20 and cells[0][3]<20,'stock knobs: START, REPEAT, END, ZOOM on the left, MOVE and SOUND on top to the right: '+str(cells))
 check(ky==bottom and kh==116,'the knobs take all of it under the timeline: '+str((ky,kh)))
 f0=layers()[0];v0=u32(u,CV+8);call(u,L['edit_page_flip'],0);f1,up=layers();picture(f1,'clip-view-2')
 check(page()==3 and u32(u,CV+8)==v0^1 and f1!=f0,'A: the frame to the other group, the screen changes')

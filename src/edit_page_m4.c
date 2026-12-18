@@ -67,6 +67,12 @@ int clip_button(unsigned which,struct clip_copy *cb);   /* clip4, --defsym */
 int clip_view_op(struct clip_view *v,unsigned op,int32_t d);
 int32_t clip_edge(int32_t p,int dir);
 void clip_preview_stop(struct edit_state *es);   /* clip4: the clip view's listening stops */
+void clip_view_knobs(struct clip_view *v,uint8_t *knobs,unsigned shown);   /* clip4: values into the stock knobs */
+#define E3 __attribute__((section(".cave3"),noinline))   /* edit4's third area (edit4.ld) */
+#define KNOB_CTOR ((void (*)(uint8_t *))0x08127199u)    /* stock knob widget (TRACK's) */
+#define KNOB_RECT ((void (*)(uint8_t *,const int *))0x08127f89u)   /* places it and its text */
+#define KNOB_ID   0xfffeu                                /* ours: a touch on one posts this id, and is dropped */
+#define KNOB_SHOW_MS 1000u                               /* a turned knob shows its value this long, as stock */
 #define CV_PREVIEW_WAIT 400u   /* ms a START or SOUND turn rests before the clip view plays it */
 #define SESSION ((uint8_t *)0x300173d0u)
 #define DIRTY (SESSION[0x73a1])
@@ -184,8 +190,18 @@ static void read_t(struct transport *t) {
     T_READ(SESSION,t);
 }
 
+E3 static uint8_t *knob_w(unsigned q) {
+    struct edit_state *s=state();
+    return s && s->knobs ? (uint8_t *)s->knobs+q*CLIP_KNOB_BYTES : 0;
+}
+E3 static void knobs_show(void) {
+    struct edit_state *s=state();
+    if(!s || !s->knobs || s->page!=3u)return;
+    clip_view_knobs(&s->cv,(uint8_t *)s->knobs,s->knob_due ? s->knob_shown : 0xffu);
+}
 static void edit_show(void) {
     if(!button(0))return;
+    knobs_show();
     static const char *const names[SNAP_COUNT]={"BAR","1/4","1/8","1/16","OFF"};
     tl_redraw(EDIT_VIEW+TL_OFFSET);
     BUTTON_STATE(button(B_LOOP),loop_is_on());
@@ -202,7 +218,7 @@ static void edit_show(void) {
 }
 
 /* Show page 1, 2 or 3 (the clip view): link its controls, unlink the others. */
-static void set_page(uint8_t *view,unsigned page) {
+E3 static void set_page(uint8_t *view,unsigned page) {
 #define BOTH (1u<<B_RANGE|1u<<B_SNAP|1u<<B_UNDO|1u<<B_REDO)
     static const uint16_t shown[4]={0,BOTH|1u<<B_LOOP|1u<<B_PUNCH|1u<<B_PREV|1u<<B_MARK|1u<<B_NEXT,
         BOTH|1u<<B_ALL|1u<<B_RIPL|1u<<B_COPY|1u<<B_CUT|1u<<B_PASTE|1u<<B_SPLIT,
@@ -212,6 +228,7 @@ static void set_page(uint8_t *view,unsigned page) {
     if(!s)return;
     for(unsigned i=0;i<3u;i++)(page==3u || (!i && page==2u) ? unlink : link)(view,view+cols[i]);
     for(unsigned i=0;i<B_COUNT;i++)(shown[page]>>i&1u ? link : unlink)(view,button(i));
+    for(unsigned q=0;s->knobs && q<CLIP_KNOBS;q++)(page==3u ? link : unlink)(view,knob_w(q));
     s->page=page;
 }
 static void go_page(uint8_t *view,unsigned page) {
@@ -298,7 +315,7 @@ int edit_timeline_press(uint8_t *tl,const int *point) {
     return r;
 }
 
-void *edit_page_build(uint8_t *view) {
+E3 void *edit_page_build(uint8_t *view) {
     static const char *const text[B_COUNT]={"LOOP","PUNCH","<","M",">","<CLP>","BAR","COPY","CUT","PASTE","UNDO","SPLIT","ALL","REDO","RIPL"};
     LOOP_LINE->ui_button=0;
     LOOP_LINE->spare[0]=0;
@@ -321,6 +338,16 @@ void *edit_page_build(uint8_t *view) {
         unlink(view+cols[i],view+cols[i]+0x8cu);     /* the title's ground */
     }
     struct edit_state *s=(struct edit_state *)(b+B_COUNT*BUTTON_BYTES);
+    uint8_t *k=ALLOC(CLIP_KNOBS*CLIP_KNOB_BYTES,1);   /* the clip view's knobs: stock's own widget */
+    if(k) {
+        for(unsigned i=0;i<CLIP_KNOBS*CLIP_KNOB_BYTES;i++)k[i]=0;
+        for(unsigned q=0;q<CLIP_KNOBS;q++) {
+            uint8_t *w=k+q*CLIP_KNOB_BYTES;
+            KNOB_CTOR(w);
+            *(uint16_t *)(w+0x94)=(uint16_t)KNOB_ID;*(uint16_t *)(w+0x32)=0xffffu;
+        }
+        s->knobs=(uint32_t)k;s->knob_shown=0xffu;
+    }
     struct clip_store *cs=(struct clip_store *)ALLOC(sizeof(struct clip_store),1);   /* SDRAM */
     if(cs) {
         cs->magic=CLIP_MAGIC;cs->project[0]=0;cs->board_n=cs->group=cs->redo_n=cs->rec=cs->rec_last=cs->undo_n=cs->names_n=cs->touched=cs->b_view=cs->b_page=cs->b_last=cs->add_buf=cs->info=0;cs->all=cs->ripl=cs->board_all=cs->hold=cs->bounce=cs->mark_on=cs->mark_knob=0;
@@ -352,7 +379,7 @@ static void place(uint8_t *b,int x,int y,int w,int h) {
     int r[4]={x,y,w,h};
     BUTTON_RECT(b,r);
 }
-void edit_page_layout(uint8_t *view) {
+E3 void edit_page_layout(uint8_t *view) {
     STOCK_LAYOUT(view);
     struct edit_state *s=state();
     if(!s)return;
@@ -375,10 +402,17 @@ void edit_page_layout(uint8_t *view) {
         place(b,x+c->x,y,c->w,h);
     }
     s->cv.kx=x;s->cv.ky=bottom;s->cv.kw=ROW_W;s->cv.kh=ROWS_H;   /* the clip view's knobs: all of it under the timeline */
+    /* four columns of two, 48 x 44 as on TRACK, in the middle of each place */
+    for(unsigned q=0;s->knobs && q<CLIP_KNOBS;q++) {
+        int col=(int)((q>>2)*2u+((q&3u)>>1)),row=(int)(q&1u);  /* encoder 0 upper left, 1 lower left, 2 upper right, 3 lower right */
+        int cw=ROW_W/4,ch=ROWS_H/2;
+        int kr[4]={x+col*cw+(cw-48)/2,bottom+(row ? 0 : ch)+(ch-44)/2,48,44};
+        KNOB_RECT(knob_w(q),kr);
+    }
 }
 
 /* The next marker or START (while it is on) from a position; -1: none. */
-static int64_t point_next(const struct transport *t,int64_t from,int dir) {
+E3 static int64_t point_next(const struct transport *t,int64_t from,int dir) {
     int64_t best=markers_next(from,dir),p=t->play_from;
     if(t->play_on && (dir>0 ? p>from && (best<0 || p<best) : p<from && p>best))best=p;
     return best;
@@ -387,7 +421,7 @@ static int64_t point_next(const struct transport *t,int64_t from,int dir) {
  * position leaves its bar, keeping its place in the bar (loop_params.h), so
  * gear on MIDI clock stays in time. < goes to the marker before the current
  * bar (or the start), > to the next marker. */
-static void jump(int dir) {
+E3 static void jump(int dir) {
     struct transport t;
     read_t(&t);
     if(!SESSION[0x7408]) {
@@ -416,6 +450,7 @@ static void jump(int dir) {
 /* Vtable slot 12 (0x0814b9fc): button events. */
 int edit_page_event(uint8_t *view,const uint8_t *ev) {
     unsigned id=*(const uint16_t *)(ev+12);
+    if(id==KNOB_ID)return 0;                     /* a touch on a clip view knob: the encoders turn them */
     int ours=id>=EV_FIRST && id<EV_FIRST+B_COUNT,value=id>=EV_PLAY_VALUE && id<=EV_OUT_VALUE;
     if(!button(0) || *(const uint16_t *)ev!=EV_BUTTON || !(ours || value))
         return STOCK_EVENT(view,ev);
@@ -489,7 +524,7 @@ int edit_page_event(uint8_t *view,const uint8_t *ev) {
 /* MIDI Controls (pc_m4.c): the EDIT buttons and a cursor move by bars, from
  * any page. 0 LOOP, 1 MARK, 2 <, 3 >, 4 the cursor by `bars` (from where it
  * plays while playing). */
-void edit_action(unsigned which,int bars) {
+E3 void edit_action(unsigned which,int bars) {
     if(which==0u) {
         void *set=loop_transport_set();
         if(set){MK_PUT(set,LOOP_ID_ON,!MK_GET(set,LOOP_ID_ON));DIRTY=1;}
@@ -559,6 +594,7 @@ static void knob(uint8_t *view,unsigned k,int delta) {
     if(s->page==3u) {                /* the clip view; only points in time (START, END, MOVE, SOUND) speed up */
         if(k==0u || k==2u)d*=turn_steps(turn_speed(s,delta));
         int r=clip_view_op(&s->cv,CV_KNOB+k,d);
+        if(r>0){s->knob_shown=(s->cv.set&1u)*4u+k;s->knob_due=(TL_NOW+KNOB_SHOW_MS)|1u;knobs_show();}
         /* START (left, upper left) or SOUND (right, upper right): listen when it rests */
         if(r>0 && ((!(s->cv.set&1u) && k==0u) || ((s->cv.set&1u) && k==2u)))s->preview_due=(TL_NOW+CV_PREVIEW_WAIT)|1u;
         if(r<=0)tl_say(r ? TL_MSG_STOP : TL_MSG_END);
@@ -598,6 +634,7 @@ static void knob(uint8_t *view,unsigned k,int delta) {
 /* Vtable slot 13 (0x0814ba00): knobs and refreshes. */
 int edit_page_notify(uint8_t *view,const uint8_t *ev) {
     unsigned type=*(const uint16_t *)ev;
+    if(*(const uint16_t *)(ev+12)==KNOB_ID)return 0;
     if(type==EV_KNOB && button(0) && !view[V_BUSY]) {
         unsigned k=*(const uint16_t *)(ev+12);
         if(k<4u){knob(view,k,*(const int16_t *)(ev+16));return 0;}

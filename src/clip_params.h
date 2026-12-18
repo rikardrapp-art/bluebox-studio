@@ -93,5 +93,10 @@ struct edit_state {uint32_t page;char play_title[32];struct clip_copy copy;struc
     int32_t all;uint32_t touch;                    /* ticks the whole song view shows; the last touch on the timeline (ms) */
     /* step 54: the clip view plays its start after START or SOUND rests
      * (clip_tick): when (ms), until when, then the cursor back (1). */
-    uint32_t preview_due,preview_end,preview_back;};
+    uint32_t preview_due,preview_end,preview_back;
+    /* the clip view's stock knob widgets (CLIP_KNOBS of CLIP_KNOB_BYTES), the
+     * slot showing its value and until when (ms) */
+    uint32_t knobs,knob_shown,knob_due;};
+#define CLIP_KNOBS 8u
+#define CLIP_KNOB_BYTES 0x3d0u
 #endif

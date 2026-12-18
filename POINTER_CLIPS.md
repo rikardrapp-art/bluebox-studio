@@ -561,6 +561,19 @@ den andra CUT inte tog förrän OUT flyttats. Orsaken är inte hittad.
 - Parameterutrymmet 112 är kvar eftersom Main har 68 (stockgränsen). Spåren har nu 59.
 - Med i bygget: REPEAT i klippvyn går ett varv per steg (ingen acceleration).
 
+## Steg 55: stockens rattobjekt i klippvyn
+
+- Klippvyns rattar är nu stockens egna rattobjekt, samma som TRACK-sidan använder
+  (konstruktor 0x08127198, 0x3d0 byte, placeras med 0x08127f88). De ritas med samma
+  bildstorlek och samma typsnitt som stock. Steg 54 ritade en egen kopia i den stora
+  storleken med eget typsnitt.
+- EDIT-sidan bygger 8 rattar och länkar dem bara på sida 3. `clip_view_knobs` (clip4)
+  skriver in värdet som en ring på 0..1000 och texten: namnet, eller värdet i 1 s
+  efter en vridning, som stock gör. Tidslinjen ritar bara ramen runt gruppen.
+- Ett tryck på en ratt skickar id 0xfffe och kastas. Rattarna styrs bara med vreden.
+- EDIT-koden fick ett tredje område i tomt flash på 0x080C8000 (synthens fram till
+  steg 53).
+
 ## Steg 54: klippvyn som stock, lyssning, snabbare bounce
 
 - **Klippvyn** ser ut som stockens TRACK-sida. Alla rattar syns i ett fönster i fyra

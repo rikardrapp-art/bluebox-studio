@@ -376,3 +376,12 @@ steg 29 även i det övre och täckte det som ritas ovanpå tagningarna.
    spelar: det stannar.
 4. SOUND: den gula linjen visar var filen börjar och följer med när du vrider.
 5. Bounce på ett klipp på 3 s: hur lång tid tar det nu?
+
+## Steg 55
+
+1. B på ett klipp: rattarna är samma som på TRACK-sidan, i samma storlek och med
+   stockens typsnitt under. Ramen sitter runt vänster grupp, och A flyttar den.
+2. Vrid en ratt: texten visar värdet (tid, X2, längd) i ungefär 1 s och sedan namnet igen.
+   Ringen följer med.
+3. Tryck på en ratt på skärmen: inget händer, och inget annat på sidan ändras.
+4. B tillbaka till tidslinjen: rattarna är borta, och knapparna och IN/OUT fungerar som förut.

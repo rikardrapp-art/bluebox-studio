@@ -1057,24 +1057,6 @@ B2 static void cv_len(char *p,int32_t t) {
     if(n!=1 && t%CV_BEAT==0)*p++='S';
     *p=0;
 }
-/* Stock's knob (TRACK page, 0x0812808c): its outline from the stock
- * bitmap (36 x 30, 0x0814af9c, a bit a pixel, first bit left), from 17 px
- * above the centre down, and the pointer from 6 to 16 px out at
- * (1-f)*3pi/2 - pi/4, in the knob colour (theme entry 34, knob_theme.h). */
-#define KNOB_BITS ((const uint8_t *)0x0814af9cu)
-#define KNOB_COS  ((float (*)(float))0x081426f1u)
-#define KNOB_SIN  ((float (*)(float))0x08142c45u)
-void theme_knob_pixel(uint8_t *surface,unsigned x,unsigned y,unsigned index);   /* cm4 (knob_theme.h), --defsym: stock's knob pixel in the theme's knob colour */
-B3 static void cv_knob(void *surface,int cx,int cy,float f) {
-    for(int r=0;r<30;r++)
-        for(int b=0;b<36;b++)
-            if(KNOB_BITS[r*5+(b>>3)]&(0x80>>(b&7)))theme_knob_pixel(surface,(unsigned)(cx-18+b),(unsigned)(cy+17-r),15u);
-    float a=(1.f-f)*4.712389f-.7853982f,c=KNOB_COS(a),sn=KNOB_SIN(a);
-    for(int i=0;i<=20;i++) {
-        float d=6.f+(float)i*.5f;
-        theme_knob_pixel(surface,(unsigned)(cx+(int)(d*c)),(unsigned)(cy+(int)(d*sn)),15u);
-    }
-}
 /* The take and its neighbours in the timeline, then the knobs under it. */
 B2 void clip_view_paint(void *surface,const struct tl_geo *g,struct clip_view *v,clip_text text) {
     struct clip_store *s=store();
@@ -1115,38 +1097,53 @@ B2 void clip_view_paint(void *surface,const struct tl_geo *g,struct clip_view *v
             box(surface,xa,y+h-4,5,4,20u);
         }
     }
+    /* step 55: the knobs are stock's own (clip_view_knobs); here the frame
+     * round the group the encoders turn, A moves it. The other is wiped. */
+    int gw=v->kw/2;
+    for(int k=0;k<2;k++) {
+        unsigned c=(unsigned)k==(v->set&1u) ? 5u : 14u;
+        int x=v->kx+k*gw;
+        box(surface,x,v->ky,gw,1,c);box(surface,x,v->ky+v->kh-1,gw,1,c);
+        box(surface,x,v->ky,1,v->kh,c);box(surface,x+gw-1,v->ky,1,v->kh,c);
+    }
+    (void)text;
+}
+/* Stock's knob widgets (TRACK's, constructor 0x08127198, 0x3d0 bytes each,
+ * EDIT page builds 8) show the clip view's values: the ring by type 7
+ * ((value - +0x2e0) / (+0x2e4 - +0x2e0), 0..1000), one text line in stock's
+ * font (label +0xa0): the name, or the value of slot `shown` while it turns
+ * (as stock shows a turned knob's value). Slot q: group q/4, encoder q%4. */
+#define KNOB_LABEL ((void (*)(uint8_t *,const char *))0x0813fe4bu)
+B3 void clip_view_knobs(struct clip_view *v,uint8_t *knobs,unsigned shown) {
     static const char names[7][7]={"START","REPEAT","END","ZOOM","MOVE","","SOUND"};
-    int32_t file=file_len(v->clip);
-    /* step 54: as stock's TRACK page, the eight knobs in one window, four
-     * columns of two; A moves the frame between the left and the right
-     * group, whose knobs the encoders turn (0 upper left, 1 lower left,
-     * 2 upper right, 3 lower right). */
-    int cw=v->kw/4,ch=v->kh/2;
-    box(surface,v->kx+(int)(v->set&1u)*2*cw,v->ky,2*cw,v->kh,5u);
-    box(surface,v->kx+(int)(v->set&1u)*2*cw+1,v->ky+1,2*cw-2,v->kh-2,14u);
-    for(unsigned q=0;q<8u;q++) {
-        unsigned grp=q>>2,k=q&3u,what=cv_map[grp][k];
-        if(what==E_NONE)continue;
-        int col=(int)(grp*2u+(k>>1)),x=v->kx+col*cw,cx=x+cw/2,cy=v->ky+(k&1u ? 0 : ch)+ch/2-3;
+    if(!knobs)return;
+    int ok=store() && cv_find(v);
+    uint8_t *a=ok ? ASSET(v->clip) : 0;
+    int32_t st=ok ? GET(a,A_START) : 0,e=ok ? GET(a,A_END) : 0,len=ok ? loop_of(v->clip) : 0,ofs=ok ? GET(a,CLIP_ID_OFS) : 0;
+    int32_t file=ok ? file_len(v->clip) : 0;
+    for(unsigned q=0;q<CLIP_KNOBS;q++) {
+        uint8_t *w=knobs+q*CLIP_KNOB_BYTES;
+        unsigned what=q<8u ? cv_map[q>>2][q&3u] : (unsigned)E_NONE;
+        w[0x30]=(uint8_t)(!ok || what==E_NONE);
+        if(w[0x30])continue;
         char t[16];
         int32_t val=0,of=1;
         if(what==E_START || what==E_MOVE || what==E_END) {
             int32_t p=what==E_END ? first_end(v->clip) : st;
-            cv_pos(t,p);val=p-g->start;of=g->span;
+            cv_pos(t,p);val=p-v->start;of=v->span;
         } else if(what==E_REPEAT) {
             val=len && e>st ? (e-st+len-1)/len : 1;
             t[0]='X';put_number(t+1,(unsigned)val);val--;of=15;
         } else if(what==E_ZOOM) {
             val=(int32_t)(CV_ZOOMS-1u-v->zoom);of=(int32_t)CV_ZOOMS-1;
-            cv_len(t,g->span);
+            cv_len(t,v->span);
         } else {cv_pos(t,ofs);val=ofs;of=file ? file : ofs+(e-st);}
         val=val<0 ? 0 : val>of ? of : val;
-        cv_knob(surface,cx,cy,of>0 ? (float)val/(float)of : 0.f);
-        int n=0;
-        while(t[n])n++;
-        text(surface,cx-(n*8-2)/2,cy+20,t,2,15u);
-        for(n=0;names[what][n];)n++;
-        text(surface,cx-(n*8-2)/2,cy-24,names[what],2,22u);
+        w[0x96]=7;
+        *(int32_t *)(w+0x2e0)=0;*(int32_t *)(w+0x2e4)=1000;
+        *(int32_t *)(w+0x98)=of>0 ? (int32_t)((float)val/(float)of*1000.0f+0.5f) : 0;
+        KNOB_LABEL(w+0xa0,q==shown ? t : names[what]);
+        w[0x9c]=w[0x9d]=1;                          /* drawn again, both layers (as its setter, 0x08127178) */
     }
 }
 
@@ -1245,6 +1242,7 @@ void b_color(uint8_t *table,int row,int height) {
     }
 }
 B3 static void bounce_tick(struct clip_store *s);
+B3 void clip_view_knobs(struct clip_view *v,uint8_t *knobs,unsigned shown);
 /* Step 54, listening in the clip view: START or SOUND turned and left for
  * CV_PREVIEW_WAIT ms, stopped: play from the clip's start for
  * CV_PREVIEW_MS (the PLAY key's engine command), then stop (the STOP key's)
@@ -1291,6 +1289,10 @@ void clip_tick(void) {
         ASSETS_SAVE(SESSION);
     }
     if(s && s->magic==CLIP_MAGIC)preview_tick(es);
+    if(es->knob_due && (int32_t)(MS_NOW-es->knob_due)>=0) {   /* a turned knob shows its name again */
+        es->knob_due=0;es->knob_shown=0xffu;
+        if(es->page==3u)clip_view_knobs(&es->cv,(uint8_t *)es->knobs,0xffu);
+    }
     if(!s || s->magic!=CLIP_MAGIC || !s->b_view || SESSION[0x739a]!=s->b_page)return;
     uint32_t now=MS_NOW;
     if(now-s->b_last<100u)return;
