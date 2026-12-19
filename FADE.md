@@ -25,7 +25,9 @@ Bara när transporten står still.
 - COPY och PASTE (steg 60): en kopierad bit tar med fade in om den börjar där klippet börjar, och
   fade out om den slutar där klippet slutar, högst bitens längd (`struct clip_piece.fade`). CUT +
   PASTE flyttar alltså ett klipp med sina fades.
-- Inte med än: Bounce och To WAV räknar inte med fades.
+- Bounce (steg 65): fadesen renderas in i filen som de hörs, raka linjer över alla varv, även när
+  IN eller OUT ligger mitt i en fade (`struct clip_piece.lead`: var biten ligger i klippets fades).
+  Den nya tagningen får inga egna fades. PASTE ger som förut bara fades som börjar/slutar med biten.
 
 ## M4: till ljudkärnan
 

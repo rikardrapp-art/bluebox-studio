@@ -96,7 +96,7 @@ def knob(q):
 stub(u,0x8124b44,knob)
 levels=lambda t:tuple(struct.unpack('<i',struct.pack('<I',G_(CH(t),k)&0xffffffff))[0] for k in (4,0x63))
 G_=lambda a,k:call(u,0x8120234,a,k)
-MS=0x3001eb3c;ALL=st+124;ON=67488;ST_B=lambda:u32(u,st+117904)   # clip_params.h, struct bounce (step 60: clip_piece + 4 bytes, the fade, 256 of them)
+MS=0x3001eb3c;ALL=st+124;ON=68512;ST_B=lambda:u32(u,st+118928)   # clip_params.h, struct bounce (step 65: clip_piece + 8 bytes, fade and lead, 256 of them)
 def menu(id_):u.mem_write(ev,struct.pack('<H10xH',2,id_)+bytes(8));return call(u,L['b_event'],view,ev)
 def tick():
  w32(u,MS,u32(u,MS)+50);call(u,L['clip_tick'],count=400000000)
@@ -196,6 +196,23 @@ check(got==want,'its takes play the new file mirrored, where they were: '+str(go
 check(not any(G(i,0x16d) and cstr(u,u32(u,APP+0xef8+i*20+16))=='.\\05-R.wav' for i in range(32)),'the old takes are off')
 call(u,L['clip_button'],3,0)
 check(sum(1 for i in range(32) if G(i,0x16d) and cstr(u,u32(u,APP+0xef8+i*20+16))=='.\\05-R.wav')==3,'UNDO: the old takes back')
+# step 65: the clip fades are rendered, as heard: fade in half a bar, fade out a beat
+def fades(i,fin,fout):
+ v=(int(fin*BAR)//15)|((int(fout*BAR)//15)<<15);call(u,0x8120264,APP+0xef8+i*20,0x89,v)
+ if G(i,0x89)!=v:call(u,0x812028e,APP+0xef8+i*20,0x89,v)
+mixer(0,level=0,pan=0)
+def faded(a0,a1):                                  # the take 0..2 bars, IN..OUT a0..a1 (frames)
+ want=[0.]*(a1-a0);lap(want,0,m1,a0,a1-a0,[1])
+ return [x*max(0,min((a0+k)/(A/2),1))*max(0,min((2*A-a0-k)/(A/4),1)) for k,x in enumerate(want)]
+card['.\\01-A.wav']=wavf(m1);clear();put(0,0,0,2,'.\\01-A.wav',no=1,ptr=0);fades(0,.5,.25);before=rows()
+new=bounce(0,0,2);o=sound(new[0])
+check(far(o,faded(0,2*A))<2.5e-7,'Bounce of a clip with FADE IN and FADE OUT: the fades are in the file: '+str(far(o,faded(0,2*A))))
+check(G([i for i in range(32) if G(i,0x16d) and u32(u,APP+0xef8+i*20+16)][0],0x89)==0,'the new take has no fades of its own (they are in the sound)')
+call(u,L['clip_button'],3,0)
+new=bounce(0,.25,1.875);o=sound(new[0])
+check(far(o,faded(A//4,15*A//8))<2.5e-7,'IN and OUT inside the fades: the part of the curve that is heard there: '+str(far(o,faded(A//4,15*A//8))))
+call(u,L['clip_button'],3,0);check(rows()==before,'UNDO')
+clear()
 # step 58: the clip view's REV, this clip alone
 CVV=blk+17*160+116   # the EDIT page's own clip view (edit_state.cv): REV moves it to the new take (step 60)
 def cvop(clip,k,d):

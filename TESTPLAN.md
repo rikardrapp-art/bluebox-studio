@@ -494,3 +494,11 @@ Klippvyn, grupp 3: FADE IN (övre högra) och FADE OUT (nedre högra).
    tidslinjen (tidigare grön).
 6. Fades och armat spår: arma ett spår med ett klipp som har fade in. Medhörningen av ingången
    och inspelningen ska inte tonas (fadesen skalar bara uppspelningen av klippfilerna).
+
+## Steg 65: Bounce med fades
+
+1. Ett klipp med FADE IN och FADE OUT, Bounce över hela: den nya filen tonar in och ut som
+   klippet gjorde, och den nya tagningen har inga egna fades (OFF på rattarna).
+2. IN och OUT mitt i fadesen, Bounce: ljudet börjar och slutar på den nivå det hade där.
+3. Ett loopat klipp med lång fade över flera varv, Bounce: samma jämna kurva som vid uppspelning.
+4. UNDO efter Bounce: originalklippet med sina fades tillbaka.

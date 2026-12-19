@@ -11,7 +11,11 @@
  * copied range. A piece from a looping clip that is longer than the rest of
  * its lap keeps the loop (loop > 0, starting phase ticks into a lap). */
 #define CLIP_BOARD 256u
-struct clip_piece {int32_t at,len,ofs,loop,phase;uint16_t name,track;int32_t fade;};   /* fade: FADE_PACK, what PASTE gives (step 60) */
+/* fade: FADE_PACK of its take's fades that reach it; lead: FADE_PACK of how
+ * far the piece starts after its take's start and ends before its take's end
+ * (inside the fades; step 65). PASTE gives a fade only where the lead is 0;
+ * Bounce renders the curve as heard. */
+struct clip_piece {int32_t at,len,ofs,loop,phase;uint16_t name,track;int32_t fade,lead;};
 /* UNDO: the takes an edit changed, as they were before it (group = the
  * edit). name CLIP_NONE: the take did not exist (the edit made it). */
 #define CLIP_UNDO  1024u

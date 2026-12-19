@@ -134,7 +134,17 @@ static float sample(const uint8_t *p,const struct mix_track *k) {
 }
 /* The lap a..b (frames of the output) of track t, which starts at frame src
  * of its file, into the block at m->pos. */
-static int mix_lap(struct wav_mix *m,unsigned t,uint32_t a,uint32_t b,uint32_t src,uint32_t count) {
+/* Step 65: the clip fades of a piece, in frames: gain rises over fi from
+ * li before the piece's start p0, and falls over fo to lo after its end p1
+ * (as fade_m7.c plays them: straight lines, over all its laps). */
+struct mix_fade {uint32_t p0,p1,fi,fo,li,lo;};
+static float mix_fade_gain(const struct mix_fade *c,uint32_t i) {
+    float g=1.f;
+    if(c->fi){float v=((float)c->li+(float)i-(float)c->p0)/(float)c->fi;g=v<0.f ? 0.f : v<1.f ? v : 1.f;}
+    if(c->fo){float v=((float)c->lo+(float)c->p1-(float)i)/(float)c->fo;g*=v<0.f ? 0.f : v<1.f ? v : 1.f;}
+    return g;
+}
+static int mix_lap(struct wav_mix *m,unsigned t,uint32_t a,uint32_t b,uint32_t src,uint32_t count,const struct mix_fade *c) {
     const struct mix_track *k=&m->track[t];
     uint32_t from=a>m->pos ? a : m->pos,to=b+FADE<m->pos+count ? b+FADE : m->pos+count;
     uint64_t have=k->size/k->block,at=(uint64_t)src+(from-a);
@@ -149,6 +159,7 @@ static int mix_lap(struct wav_mix *m,unsigned t,uint32_t a,uint32_t b,uint32_t s
         float g=1.f;
         if(i-a<FADE)g=(float)(i-a)*(1.f/FADE);
         if(i>=b)g*=(float)(b+FADE-i)*(1.f/FADE);
+        if(c->fi || c->fo)g*=mix_fade_gain(c,i);
         float l=sample(p,k)*g,r=k->chans==2u ? sample(p+k->bits/8u,k)*g : l;
         float *o=&m->mix[(i-m->pos)*m->chans];
         if(m->chans==1u)o[0]+=l*k->left;
@@ -218,10 +229,13 @@ static int mix_block(struct wav_mix *m) {
         int32_t lap=k->lap;
         while(at<k->count) {
             const struct clip_piece *x=&m->piece[k->first+at];
+            const struct mix_fade c={(uint32_t)frames((uint32_t)x->at,m->rate,div),(uint32_t)frames((uint32_t)(x->at+x->len),m->rate,div),
+                (uint32_t)frames((uint32_t)FADE_IN(x->fade),m->rate,div),(uint32_t)frames((uint32_t)FADE_OUT(x->fade),m->rate,div),
+                (uint32_t)frames((uint32_t)FADE_IN(x->lead),m->rate,div),(uint32_t)frames((uint32_t)FADE_OUT(x->lead),m->rate,div)};
             int32_t in=lap ? 0 : x->phase,len=x->loop>0 ? x->loop-in : x->len,e=lap+len<x->len ? lap+len : x->len;
             uint32_t a=(uint32_t)frames((uint32_t)(x->at+lap),m->rate,div),b=(uint32_t)frames((uint32_t)(x->at+e),m->rate,div);
             if(a>=m->pos+count)break;
-            if(b+FADE>m->pos && (!mix_open(m,t,x->name) || !mix_lap(m,t,a,b,(uint32_t)frames((uint32_t)(x->ofs+in),m->rate,div),count)))return 0;
+            if(b+FADE>m->pos && (!mix_open(m,t,x->name) || !mix_lap(m,t,a,b,(uint32_t)frames((uint32_t)(x->ofs+in),m->rate,div),count,&c)))return 0;
             int over=b+FADE<=m->pos+count && at==k->at && lap==k->lap;
             lap=e;
             if(lap>=x->len){lap=0;at++;}

@@ -415,14 +415,17 @@ static int copy_add(struct clip_store *s,unsigned t,int32_t a,int32_t b) {
         if(name==CLIP_NONE || s->board_n>=CLIP_BOARD)return 0;
         struct clip_piece *x=s->board_n ? &s->board[s->board_n-1u] : 0;
         struct part y=part_of((unsigned)i,p,u);
-        int32_t f=GET(ASSET(i),CLIP_ID_FADE),fi=FADE_IN(f),fo=FADE_OUT(f),st,e;   /* step 60: its fades, where it starts / ends */
+        int32_t f=GET(ASSET(i),CLIP_ID_FADE),fi=FADE_IN(f),fo=FADE_OUT(f),st,e;   /* step 65: its take's fades where they reach it */
         take((unsigned)i,t,&st,&e);
-        fi=p<=st ? fi : 0;fo=u>=e ? fo : 0;
-        if(fi>u-p)fi=u-p;
-        if(fo>u-p)fo=u-p;
+        int32_t li=p-st,lo=e-u;
+        if(li<0)li=0;
+        if(lo<0)lo=0;
+        if(li>=fi)fi=li=0;
+        if(lo>=fo)fo=lo=0;
         f=FADE_PACK(fi,fo);
+        int32_t lead=FADE_PACK(li,lo);
         if(x && x->track==t && !y.loop && !x->loop && x->name==name && x->at+x->len==p-a && x->ofs+x->len==y.ofs && !f && !x->fade)x->len+=u-p;
-        else s->board[s->board_n++]=(struct clip_piece){p-a,u-p,y.ofs,y.loop,y.phase,(uint16_t)name,(uint16_t)t,f};
+        else s->board[s->board_n++]=(struct clip_piece){p-a,u-p,y.ofs,y.loop,y.phase,(uint16_t)name,(uint16_t)t,f,lead};
         p=u;
     }
     return 1;
@@ -489,14 +492,17 @@ static int split(struct clip_store *s,unsigned t,int32_t p) {
 /* PASTE at p: one new take per piece, all with the next take number, so
  * they play on top: on track t, or what ALL copied on the tracks it came
  * from. 0: no room. */
-B3 static int paste(struct clip_store *s,unsigned t,int32_t p) {
+B2 static int paste(struct clip_store *s,unsigned t,int32_t p) {
     int32_t no=GET(TAKES,0x165);
     PUT(TAKES,0x165,no+1);
     for(unsigned k=0;k<s->board_n;k++) {
         const struct clip_piece *x=&s->board[k];
         unsigned j=make(s,s->names[x->name],s->board_all ? x->track : t,no,p+x->at,p+x->at+x->len,x->ofs,x->loop,x->phase);
         if(j==CLIP_NONE)return 0;
-        if(x->fade)PUT(ASSET(j),CLIP_ID_FADE,x->fade);   /* step 60: the fades it was copied with */
+        int32_t fi=FADE_IN(x->lead)!=0 ? 0 : FADE_IN(x->fade),fo=FADE_OUT(x->lead)!=0 ? 0 : FADE_OUT(x->fade);   /* step 60: the fades it starts / ends with */
+        if(fi>x->len)fi=x->len;
+        if(fo>x->len)fo=x->len;
+        if(fi || fo)PUT(ASSET(j),CLIP_ID_FADE,FADE_PACK(fi,fo));
     }
     return 1;
 }
