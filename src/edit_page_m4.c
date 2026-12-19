@@ -352,7 +352,8 @@ E3 void *edit_page_build(uint8_t *view) {
             KNOB_CTOR(w);
             *(uint16_t *)(w+0x94)=(uint16_t)(KNOB_ID+q);*(uint16_t *)(w+0x32)=0xffffu;
             *(uint32_t *)w=(uint32_t)vt;
-            *(int32_t *)(w+0x88)=1001;*(int32_t *)(w+0x98)=500;   /* a drag moves it from the middle (clip_tick puts it back) */
+            *(int32_t *)(w+0x88)=1001;*(int32_t *)(w+0x84)=*(int32_t *)(w+0x98)=500;   /* a drag moves it from the middle (+0x84: where stock's drag starts, 0x08127e00) */
+            w[0x96]=5u;   /* step 66: its kind, the position as it is (0x08127730; kind 0 posted 0 on every drag: only left), no text (0x081278b0) */
         }
         s->knobs=(uint32_t)k;
     }
@@ -421,9 +422,10 @@ E3 void edit_page_layout(uint8_t *view) {
     }
     if(s->page==3u) {                                /* step 64: the third field, buttons only: < >, REV SOLO, SNAP */
         int bx=x+(ROW_W-(int)CV_COLS*CV_CELL)/2+4*CV_CELL;
-        place(button(B_PREV),bx,bottom+2*(h+1),CV_CELL-1,h);place(button(B_NEXT),bx+CV_CELL,bottom+2*(h+1),CV_CELL-1,h);
-        place(button(B_REV),bx,bottom+h+1,CV_CELL-1,h);place(button(B_SOLO),bx+CV_CELL,bottom+h+1,CV_CELL-1,h);
-        place(button(B_SNAP),bx,bottom,2*CV_CELL-1,h);
+        int r1=(ROWS_H+2)/3,r2=2*r1;                 /* step 66: they cover the field whole (clip_view_paint leaves it to them) */
+        place(button(B_PREV),bx,bottom+r2,CV_CELL,ROWS_H-r2);place(button(B_NEXT),bx+CV_CELL,bottom+r2,CV_CELL,ROWS_H-r2);
+        place(button(B_REV),bx,bottom+r1,CV_CELL,r1);place(button(B_SOLO),bx+CV_CELL,bottom+r1,CV_CELL,r1);
+        place(button(B_SNAP),bx,bottom,2*CV_CELL,r1);
     }
 }
 
@@ -658,14 +660,14 @@ static void knob_touch(uint8_t *view,const uint8_t *ev) {
     struct edit_state *s=state();
     unsigned type=*(const uint16_t *)ev,q=(*(const uint16_t *)(ev+12)-KNOB_ID)&15u;
     if(!s || s->page!=3u || q>=CLIP_KNOBS)return;
+    uint8_t *w=knob_w(q);
+    if(type==0x16au && w)*(int32_t *)(w+0x84)=*(int32_t *)(w+0x98)=500;   /* touched: a drag from the middle, both ways free (step 66) */
     if(type==0x16au && s->cv.set%CV_GROUPS!=q>>2){s->cv.set=q>>2;edit_show();tl_redraw(view+TL_OFFSET);return;}
     if(type==0x16au)return;                          /* a tap in the group: nothing */
     if(type!=0x6eu)return;
-    uint8_t *w=knob_w(q);
-    int d=*(const int32_t *)(ev+16)-(w ? *(const int32_t *)(w+0x98) : 0);
+    int d=*(const int32_t *)(ev+16)-(w ? *(const int32_t *)(w+0x98) : 0);   /* against the drag's last value (stock keeps it) */
     if(!d)return;
     s->cv.set=q>>2;
-    s->knob_drag=1;
     knob(view,(q&3u)|0x100u,d>0 ? 1 : -1);
 }
 /* Vtable slot 13 (0x0814ba00): knobs and refreshes. */

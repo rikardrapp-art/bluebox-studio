@@ -538,7 +538,7 @@ static uint32_t *sc_field(unsigned which);
 static char *sc_name(void);
 static void sc_clear(void);
 enum {F_SEL_SCENE,F_SEL_SAVE,F_SEL_BANK,F_BANK_HASH,F_PAGE,F_ABTN,F_HELD,F_DONE,F_TOAST,F_TOAST_UNTIL,
-      F_AUTOSAVE,F_BAND,F_REDRAWN,F_SCROLL_KEY,F_SCROLL_AT,F_SCROLL_OFF};
+      F_AUTOSAVE,F_BAND,F_REDRAWN,F_SCROLL_KEY,F_SCROLL_AT,F_SCROLL_OFF,F_DUCK};
 #define PC_TOAST(kind,n) (((kind)<<8)|(n))
 enum {T_RECALL=1,T_EMPTY,T_SAVED,T_NOSLOTS,T_BANK,T_BANK_CLEAR,T_BANK_USED,T_MOUT,T_CLOCK};
 static void pc_toast(unsigned kind,unsigned n) {
@@ -745,9 +745,13 @@ void pc_button_fx(void *session) {
     int duck=pc_ram(app,0x150cb0u) && *(uint32_t *)(app+0x2b4u)==app+0x1e978u &&
         PC_IS_DUCK_CELL(*(uint16_t *)(app+0x1e978u+0xa3e0u)) && page-14u<4u;
     unsigned cell=0;
+    uint32_t *last=sc_field(F_DUCK);
     if(duck){go=page<16u ? 16u : 14u;cell=page<16u ? PC_CELL_DUCK2 : 0u;}
     else if(page==19u){go=14u;cell=PC_CELL_DUCK1;}
-    else go=page==14u ? 16u : page==16u ? 19u : st[5];
+    else if(page==14u || page==16u)go=page==14u ? 16u : 19u;
+    else if(last && PC_IS_DUCK_CELL(*last)){cell=*last;go=cell==PC_CELL_DUCK1 ? 14u : 16u;}   /* step 66: back to the Duck page it was on */
+    else go=st[5];
+    if(last)*last=cell;
     ((void (*)(void *,unsigned,unsigned,unsigned))0x08122509u)(session,go,0,0);
     if(cell)pc_post_ui(0xabu,cell);
     ((void (*)(void *,unsigned))0x08123819u)(session,0);
@@ -1099,7 +1103,7 @@ void pc_delete(void *session,const char *name) {
 struct sc_item {uint8_t cell,pad;uint16_t id;};
 struct sc_entry {uint16_t id,pad;int32_t value;}; /* native tag-table entry */
 struct sc_bank {
-    uint32_t magic,n,used,current,recall,cursor,want,spare;
+    uint32_t magic,n,used,current,recall,cursor,want,spare;   /* spare: F_DUCK, the Duck page the FX button left (step 66) */
     struct sc_item item[SC_MAX];
     int32_t value[SC_SCENES][SC_MAX];
     struct sc_entry scratch[SC_CELL_MAX]; /* project writer/reader only */
@@ -1243,7 +1247,7 @@ static uint32_t *sc_field(unsigned which) {
     struct sc_bank *b=sc_bank();
     if(!b)return 0;
     uint32_t *f[]={&b->sel_scene,&b->sel_save,&b->sel_bank,&b->bank_hash,&b->page,&b->abtn,&b->held_since,&b->hold_done,&b->toast,&b->toast_until,
-                   &b->autosave,&b->band,&b->redrawn,&b->scroll_key,&b->scroll_at,&b->scroll_off};
+                   &b->autosave,&b->band,&b->redrawn,&b->scroll_key,&b->scroll_at,&b->scroll_off,&b->spare};
     return f[which];
 }
 /* Save Scene n: snapshot the template values (a new template when no scene

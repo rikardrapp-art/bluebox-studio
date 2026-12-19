@@ -743,6 +743,7 @@ B2 static void laps(void *surface,const struct tl_geo *g,int32_t st,int32_t e,in
         if(p>g->start)box(surface,xa,y,1,h,14u);
     }
 }
+B3 static void fade_lines(void *surface,const struct tl_geo *g,int32_t st,int32_t e,int32_t f,int y,int h,int xl,int xr);
 B2 void clip_paint(void *surface,const struct tl_geo *g,uint32_t muted) {
     struct clip_store *s=store();
     if(!s)return;
@@ -758,6 +759,8 @@ B2 void clip_paint(void *surface,const struct tl_geo *g,uint32_t muted) {
         box(surface,b->a,y,w<1 ? 1 : w,g->row_h,me ? 5u : mute ? 9u : 4u);
         box(surface,b->a+l,y+1,w-l-q,g->row_h-2,me ? 26u : mute ? 16u : 1u);
         laps(surface,g,st-phase_of(b->i),e,len,y,g->row_h);
+        int32_t f=GET(a,CLIP_ID_FADE);
+        if(f)fade_lines(surface,g,st,e,f,y,g->row_h,b->a,b->b);   /* step 66: the fades on the timeline too, inside its box */
         if(l) {                                  /* where it starts: a gap, then a thick line */
             box(surface,b->a,y,1,g->row_h,14u);
             if(w>3)box(surface,b->a+1,y,w>6 ? 2 : 1,g->row_h,me ? 5u : mute ? 9u : 4u);
@@ -813,7 +816,6 @@ static struct edit_state *es_of(void) {
 }
 B3 static int cv_rev(struct clip_view *v,int want);
 B3 static int cv_fade(struct clip_view *v,unsigned what,int32_t d);
-B3 static void fade_lines(void *surface,const struct tl_geo *g,int32_t st,int32_t e,int32_t f,int y,int h);
 static int rev_name(const char *n);
 /* edit4's redraw of the EDIT page (it links after clip4). */
 static void edit_redraw(void) {
@@ -1183,7 +1185,12 @@ B3 static void stock_text(void *surface,int cx,int y,const char *t) {
 /* The take and its neighbours in the timeline, then the knobs under it. */
 B2 void clip_view_paint(void *surface,const struct tl_geo *g,struct clip_view *v,clip_text text) {
     struct clip_store *s=store();
-    box(surface,v->kx,v->ky,v->kw,v->kh,2u);     /* step 64: stock's panel colour (0x08138658), not black */
+    {   /* step 64: stock's panel colour (0x08138658), not black; step 66: not over the button field (stock
+         * buttons, drawn by the view, not again when only the timeline is) */
+        int bx=v->kx+(v->kw-(int)CV_COLS*CV_CELL)/2+4*CV_CELL,be=bx+2*CV_CELL;
+        box(surface,v->kx,v->ky,bx-v->kx,v->kh,2u);
+        box(surface,be,v->ky,v->kx+v->kw-be,v->kh,2u);
+    }
     if(!s || !cv_find(v)){text(surface,v->kx+100,v->ky+v->kh/2,"NO CLIP",2,9u);return;}
     float px=(float)g->width/(float)g->span;
     int y=g->bottom+17,h=g->top-y-12;
@@ -1210,7 +1217,7 @@ B2 void clip_view_paint(void *surface,const struct tl_geo *g,struct clip_view *v
             if(e<=last)box(surface,xb-2,y-3,2,h+6,15u);
         }
     }
-    fade_lines(surface,g,st,e,GET(a,CLIP_ID_FADE),y,h);
+    fade_lines(surface,g,st,e,GET(a,CLIP_ID_FADE),y,h,g->x0,g->x0+g->width);
     int32_t file=file_len(v->clip);
     /* step 56: its file as a strip along the bottom of the take: all of
      * the recording dim, the part that plays (the first lap) yellow. SOUND
@@ -1413,10 +1420,6 @@ void clip_tick(void) {
     }
     if(es->move_ms && MS_NOW-es->move_ms>=CV_LIT_MS){es->move_ms=0;edit_redraw();}   /* MOVE's arrow goes dark */
     if(es->page==3u && SESSION[0x739a]==29u)cv_buttons(es);
-    if(es->knob_drag && es->knobs) {             /* a drag on a knob: its widget back to the middle, both ways free */
-        es->knob_drag=0;
-        for(unsigned q=0;q<CLIP_KNOBS;q++)*(int32_t *)((uint8_t *)es->knobs+q*CLIP_KNOB_BYTES+0x98u)=500;
-    }
     if(!s || s->magic!=CLIP_MAGIC || !s->b_view || SESSION[0x739a]!=s->b_page)return;
     uint32_t now=MS_NOW;
     if(now-s->b_last<100u)return;
@@ -1676,6 +1679,7 @@ B3 static int cv_fade(struct clip_view *v,unsigned what,int32_t d) {
     if(PLAYING || RECORDING)return -1;
     struct clip_store *s=store();
     if(!s || !d)return 0;
+    if(what==E_FOUT)d=-d;                        /* step 66: right moves where the fade out starts to the right (shorter) */
     unsigned i=v->clip;
     int32_t f=GET(ASSET(i),CLIP_ID_FADE),in=FADE_IN(f),out=FADE_OUT(f),g=cv_grid();
     int32_t len=GET(ASSET(i),A_END)-GET(ASSET(i),A_START),most=len<FADE_MAX ? len : FADE_MAX;
@@ -1708,7 +1712,8 @@ B3 static int cv_fade(struct clip_view *v,unsigned what,int32_t d) {
 /* The fades over the take in the clip view: a line from the bottom at its
  * start up to the top where the fade in ends, and down to the bottom at its
  * end from where the fade out begins. */
-B3 static void fade_lines(void *surface,const struct tl_geo *g,int32_t st,int32_t e,int32_t f,int y,int h) {
+/* xl..xr: where they may be drawn (the screen; on the timeline the take's box, step 66) */
+B3 static void fade_lines(void *surface,const struct tl_geo *g,int32_t st,int32_t e,int32_t f,int y,int h,int xl,int xr) {
     float px=(float)g->width/(float)g->span;
     for(int side=0;side<2;side++) {
         int32_t n=side ? FADE_OUT(f) : FADE_IN(f);
@@ -1717,7 +1722,7 @@ B3 static void fade_lines(void *surface,const struct tl_geo *g,int32_t st,int32_
         int32_t a=side ? e-n : st,b=side ? e : st+n;
         int xa=g->x0+(int)((float)(a-g->start)*px),xb=g->x0+(int)((float)(b-g->start)*px),w=xb-xa;
         for(int x=xa;x<=xb;x++) {
-            if(x<g->x0 || x>=g->x0+g->width)continue;
+            if(x<xl || x>=xr || x<g->x0 || x>=g->x0+g->width)continue;
             int up=w>0 ? (side ? xb-x : x-xa)*(h-3)/w : h-3,nx=w>0 ? (side ? xb-x-1 : x+1-xa)*(h-3)/w : up;
             if(nx<0)nx=0;
             if(nx>h-3)nx=h-3;

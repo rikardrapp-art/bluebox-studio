@@ -502,3 +502,15 @@ Klippvyn, grupp 3: FADE IN (övre högra) och FADE OUT (nedre högra).
 2. IN och OUT mitt i fadesen, Bounce: ljudet börjar och slutar på den nivå det hade där.
 3. Ett loopat klipp med lång fade över flera varv, Bounce: samma jämna kurva som vid uppspelning.
 4. UNDO efter Bounce: originalklippet med sina fades tillbaka.
+
+## Steg 66: rättningar efter test av steg 64
+
+1. Klippvyns tredje fält: `<` `>` REV SOLO SNAP syns och fyller fältet (förut målade klippvyns
+   bakgrund över dem).
+2. Dra på rattarna i klippvyn med fingret: uppåt och nedåt ger steg åt båda hållen (förut bara
+   åt vänster).
+3. FADE OUT: vrid höger så flyttas fadens början åt höger (kortare fade), vänster gör den längre.
+4. Från en Duck-sida till en annan sida (till exempel MIXER) och tryck FX: tillbaka till samma
+   Duck-sida.
+5. Tidslinjen: klipp med fades visar linjen även där, inom klippets ruta. Titta särskilt med
+   tolv spår (låga rader).

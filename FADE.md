@@ -72,3 +72,6 @@ Koden ligger i `src/fade_m7.c` och länkas in i loop-området (`src/loop7.ld`, 0
 stockens spelare med en ström som läser 1,0: kurvan exakt (fel < 0,001), varv för varv,
 med fördröjning, stopp mitt i en fade (ingen uppgång under stockens avtoning), och identiskt med stock utan fades. Klippvyn: `test_clip.py` (rattar, UNDO,
 REDO, SPLIT) och `test_edit_page.py` (bilden).
+
+- Steg 66: FADE OUT-ratten vriden åt höger kortar faden (dess början flyttas åt höger).
+  Fadelinjerna ritas även på tidslinjen, inom klippets ruta (`clip_paint` → `fade_lines`).

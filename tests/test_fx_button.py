@@ -22,6 +22,9 @@ check(code[:2]==bytes.fromhex('2046') and bl_target(0x08123b56,code[2:6])==PC['p
       'the stock FX case calls pc_button_fx with the session and returns as stock')
 check(bytes(stock[0x08123b54-0x08040000:][:8])==bytes.fromhex('00f5e04393f89a33'),'over stock add.w/ldrb.w (the page read)')
 
+# a scene bank (pc_boot makes it on the box): step 66 keeps the Duck page the FX button left in its spare word
+BANK=0x24070000
+u.mem_write(BANK,struct.pack('<I',0x53434e31)+bytes(64));u.mem_write(0x38800fd0,struct.pack('<II',0x53434e31,BANK))
 shown=[];posted=[];tail=[]
 def show(q):
  p=q.reg_read(UC_ARM_REG_R1);shown.append(p);q.mem_write(SESSION+0x739a,bytes([p]));q.mem_write(APP+0x2b4,struct.pack('<I',0))
@@ -40,6 +43,10 @@ r=fx();check(r==(19,[19],[]),'FX again: XY (19), as stock: '+str(r))
 r=fx();check(r==(14,[14],[(0xab,0x1d)]),'FX again (step 62): FX1 Duck (FX1, the edit page cell 0x1d over it): '+str(r))
 r=fx();check(r==(16,[16],[(0xab,0x1e)]),'FX again: FX2 Duck (FX2, cell 0x1e over it): '+str(r))
 r=fx();check(r==(14,[14],[]),'FX again: FX1: '+str(r))
+r=fx();r=fx();r=fx();check(r==(14,[14],[(0xab,0x1d)]),'FX to FX1 Duck again')
+u.mem_write(SESSION+0x739a,bytes([3]));u.mem_write(APP+0x2b4,struct.pack('<I',0))
+r=fx();check(r==(14,[14],[(0xab,0x1d)]),'step 66: from another page FX goes back to the Duck page it left: '+str(r))
+r=fx();r=fx();check(r==(14,[14],[]),'FX2 Duck, then FX1')
 u.mem_write(SESSION+0x739f,bytes([16]));u.mem_write(SESSION+0x739a,bytes([3]))
 r=fx();check(r==(16,[16],[]),'FX from another page: the last FX page, as stock: '+str(r))
 u.mem_write(SESSION+0x739a,bytes([15]))

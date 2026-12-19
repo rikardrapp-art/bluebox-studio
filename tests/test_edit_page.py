@@ -565,6 +565,24 @@ check(s1==1 and s0==0,'a touch on MOVE: the frame on the right group; on REPEAT:
 # (SOUND itself: its edit makes a recorded take a clip, which this harness cannot: hardware)
 kev(0x16a,3);w3=u32(u,KN_AT)+3*0x3d0;z0=u32(u,CV+12);kev(0x6e,3,u32(u,w3+0x98)-5);z1=u32(u,CV+12);call(u,M['symbols']['clip4']['clip_tick']);kev(0x6e,3,u32(u,w3+0x98)+5);z2=u32(u,CV+12)
 check(u32(u,CV+8)==0 and z1==z0+1 and z2==z0,'a drag on ZOOM: one step each way, as the knob turns (%d, %d, %d)'%(z0,z1,z2))
+# step 66: a real drag, through stock's knob (0x08127e98: touch 0x169, drag 0x167 with how far): both ways
+def drag(q,*dys):
+ w=u32(u,KN_AT)+q*0x3d0;out=[]
+ stub(u,0x813a414,lambda qq:out.append(bytes(qq.mem_read(qq.reg_read(UC_ARM_REG_R1),24))))
+ u.mem_write(EV+0x40,struct.pack('<HHIIII8x',0x169,0,0,0,0,0));call(u,0x8127e99,w,EV+0x40)
+ for e in out:u.mem_write(EV,e);call(u,L['edit_page_event'],V,EV)
+ zs=[]
+ for dy in dys:
+  out.clear();was=u32(u,w+0x98);u.mem_write(EV+0x40,struct.pack('<HHIIiI',0x167,0,0,0,dy,0)+bytes(8));call(u,0x8127e99,w,EV+0x40)
+  now=u32(u,w+0x98);w32(u,w+0x98,was)     # on the box the post reaches the page before the knob keeps its new value (0x08127e80, 0x08127e84)
+  for e in out:u.mem_write(EV,e);call(u,L['edit_page_event'],V,EV)
+  w32(u,w+0x98,now)
+  zs.append(u32(u,CV+12))
+ stub(u,0x813a414,lambda qq:None);return zs
+z0=u32(u,CV+12);zs=drag(3,3,6,9)
+check(zs==[z0-1,z0-2,z0-3],'step 66, a real drag on ZOOM up (in, like a turn right): a step for each move (%d, %s)'%(z0,zs))
+zs=drag(3,-3,-6)
+check(zs==[z0-2,z0-1],'and down: back out (%d, %s)'%(z0,zs))
 kev(0x16a,0)
 # step 56: no listening in the clip view any more: a turn, then time, plays nothing
 cmds=[];stub(u,0x81087e8,lambda q:cmds.append(q.reg_read(UC_ARM_REG_R1)))
