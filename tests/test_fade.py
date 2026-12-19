@@ -159,4 +159,13 @@ check(err<2e-3 and max(o[:BAR//2*SPB])==0.,'a segment from half a bar, half way 
 u=player(patched);segments(u,[(0,BAR,0,BAR<<16,BAR<<16)]);segments(u,[(0,BAR,0,None,None)])
 o=play(u,BAR*SPB//N+20)
 check(min(o[256:BAR*SPB-32])>.999,'a segment set again without fades plays at full level (0x16b cleared the old ones)')
+# a stop half way through the fade in (stock: the voice ending, its ramp to 0 over 256 samples)
+u=player(patched);segments(u,[(0,2*BAR,0,BAR<<16,None)])
+o=play(u,BAR*SPB//2//N);last=o[-1]
+v=P+0x20;u.mem_write(v+1,b'\1');u.mem_write(v+0x28+8,struct.pack('<fi',0.,256))
+tail_=[]
+for _ in range(10):
+ u.mem_write(LBUF,bytes(4*N));u.mem_write(RBUF,bytes(4*N));call(u,0x8057098,P,v,BLK,TPP)
+ tail_+=struct.unpack('<%df'%N,u.mem_read(LBUF,4*N))
+check(abs(last-.5)<2e-3 and max(tail_)<=last+1e-4 and tail_[256]<1e-6 and all(b<=a+1e-6 for a,b in zip(tail_,tail_[1:])),'a stop half way through the fade in: from 0.5 straight down to 0 with stock\'s 256-sample ramp, never up')
 print(H.checks,'fade checks passed; how it sounds needs the box.')

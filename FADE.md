@@ -62,8 +62,8 @@ Koden ligger i `src/fade_m7.c` och länkas in i loop-området (`src/loop7.ld`, 0
 
 ## Test
 
-`tests/test_fade.py` (19 kontroller): fält, standardvärde, sparning, meddelandena per bit
+`tests/test_fade.py` (20 kontroller): fält, standardvärde, sparning, meddelandena per bit
 (varv, delade filer, en nyare tagning över fadens början). Stockens transport på 120 BPM och
 stockens spelare med en ström som läser 1,0: kurvan exakt (fel < 0,001), varv för varv,
-med fördröjning, och identiskt med stock utan fades. Klippvyn: `test_clip.py` (rattar, UNDO,
+med fördröjning, stopp mitt i en fade (ingen uppgång under stockens avtoning), och identiskt med stock utan fades. Klippvyn: `test_clip.py` (rattar, UNDO,
 REDO, SPLIT) och `test_edit_page.py` (bilden).

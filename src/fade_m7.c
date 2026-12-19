@@ -26,7 +26,8 @@
  * take's end and +0x16 the fade out, both in units of 16. After stock's
  * ramp (0x0805ce20, called once per voice and block) the block is scaled by
  * in(base - r) * out(tail + r), each a straight line from 0 to 1, linear
- * across the block. An ending voice keeps the gain of its segment's end. */
+ * across the block. An ending voice keeps its gain: stock sets r to 0 at the
+ * segment's end (the gain there) and leaves it on a stop (the gain then). */
 #include <stdint.h>
 #define PLAY_START ((void (*)(uint8_t *,void *,uint8_t *,uint8_t *const *))0x08056e35u)
 #define RAMP_APPLY ((void (*)(void *,float *,float *,int))0x0805ce21u)
@@ -94,8 +95,10 @@ void fade_ramp(uint8_t *ramp,float *l,float *r,int n) {
     uint8_t *v=ramp-0x28;
     unsigned fin=U16(v,V_FIN),fout=U16(v,V_FOUT);
     if((!fin && !fout) || n<=0)return;
+    /* an ending voice: stock set the samples left to 0 at the segment's end,
+     * or left them where they were (a stop): its gain stays */
     int32_t left=0,lo=I32(v,V_LEFT),hi=I32(v,V_LEFT+4u);
-    if(!v[1] && hi>=0)left=hi>0 || lo<0 ? 0x7fffffff : lo;   /* ending: the segment's end */
+    if(hi>=0)left=hi>0 || lo<0 ? 0x7fffffff : lo;
     float g0=gain_at(v,fin,fout,left),g1=v[1] ? g0 : gain_at(v,fin,fout,left-n);
     if(g0>=1.f && g1>=1.f)return;
     float d=(g1-g0)/(float)n,g=g0;
