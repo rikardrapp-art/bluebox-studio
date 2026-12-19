@@ -465,3 +465,9 @@ Klippvyn, grupp 3: FADE IN (övre högra) och FADE OUT (nedre högra).
 2. Från en annan sida (till exempel MIXER): FX går till senaste FX-sidan, som i stock.
 3. A på FX1 och FX2 byter bara rattgrupp (ramen), som i stock. Ingen Duck-sida öppnas.
 4. Ändra något på Duck-sidan, gå vidare med FX och tillbaka: värdet är kvar.
+
+## Steg 62: Duck-sidorna efter XY
+
+1. Tryck FX upprepade gånger: FX1 → FX2 → XY → FX1 Duck → FX2 Duck → FX1.
+2. Duck-sidan visar rätt FX (FX1 Duck: fx1-raderna, FX2 Duck: fx2-raderna).
+3. Resten som steg 61 (A stock, från andra sidor till senaste FX-sidan).

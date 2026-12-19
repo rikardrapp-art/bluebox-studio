@@ -62,6 +62,6 @@ the key itself), Cobalt while idle. Clock and MIDI sources not measured.
 ## To check on the official image / hardware
 
 1. `tests/run_checks.py`: duck ids free in stock (new check in `test_saturation.py`), defaults, cave sizes.
-2. FX (step 61): FX1 → FX1 Duck → FX2 → FX2 Duck → 19 → FX1. A on FX1 / FX2 only changes the knob group, as stock (before step 61 A also opened Duck and moved the group).
+2. FX (step 62): FX1 → FX2 → XY (19) → FX1 Duck → FX2 Duck → FX1. A on FX1 / FX2 only changes the knob group, as stock (before step 61 A also opened Duck and moved the group).
 3. Scenes capacity (`SC_MAX` 768) still holds all items with the twelve new ones.
 4. Sound: Track, Clock and MIDI sources on both FX; no clicks; CPU meter.

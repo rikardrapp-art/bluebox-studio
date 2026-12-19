@@ -1,5 +1,5 @@
-"""Step 61: the FX button goes through the Duck pages, as TRACK goes to
-Sidechain: FX1 -> FX1 Duck -> FX2 -> FX2 Duck -> 19 -> FX1 (pc_button_fx in
+"""Step 61/62: the FX button goes through the Duck pages after XY:
+FX1 -> FX2 -> XY -> FX1 Duck -> FX2 Duck -> FX1 (pc_button_fx in
 the stock FX case 0x08123b54). A on the FX pages is stock again (no Duck).
 """
 from firmware_harness import *
@@ -35,11 +35,11 @@ def page():return u.mem_read(SESSION+0x739a,1)[0]
 def fx():shown.clear();posted.clear();call(u,PC['pc_button_fx'],SESSION);return page(),list(shown),list(posted)
 
 u.mem_write(SESSION+0x739a,bytes([14]))
-r=fx();check(r==(14,[],[(0xab,0x1d)]) and tail==[0],'FX on FX1: its Duck page (the edit page cell 0x1d over FX1), then the stock tail with 0: '+str(r))
-r=fx();check(r==(16,[16],[]),'FX again: FX2: '+str(r))
-r=fx();check(r==(16,[],[(0xab,0x1e)]),'FX again: FX2 Duck (cell 0x1e): '+str(r))
-r=fx();check(r==(19,[19],[]),'FX again: page 19, as stock after FX2: '+str(r))
-r=fx();check(r==(14,[14],[]),'FX again: FX1, as stock')
+r=fx();check(r==(16,[16],[]) and tail==[0],'FX on FX1: FX2, as stock, then the stock tail with 0: '+str(r))
+r=fx();check(r==(19,[19],[]),'FX again: XY (19), as stock: '+str(r))
+r=fx();check(r==(14,[14],[(0xab,0x1d)]),'FX again (step 62): FX1 Duck (FX1, the edit page cell 0x1d over it): '+str(r))
+r=fx();check(r==(16,[16],[(0xab,0x1e)]),'FX again: FX2 Duck (FX2, cell 0x1e over it): '+str(r))
+r=fx();check(r==(14,[14],[]),'FX again: FX1: '+str(r))
 u.mem_write(SESSION+0x739f,bytes([16]));u.mem_write(SESSION+0x739a,bytes([3]))
 r=fx();check(r==(16,[16],[]),'FX from another page: the last FX page, as stock: '+str(r))
 u.mem_write(SESSION+0x739a,bytes([15]))
