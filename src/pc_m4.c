@@ -732,22 +732,23 @@ int pc_edit_event(void *view,struct pc_event *e) {
  * it), A switches the FX1 list between Delay and Spectral (delay_m4.h,
  * through the FX1 page record in backup SRAM 0x38800ca0). */
 struct fx1_a_hook {uint32_t magic;void *popup;uint32_t open,spectral,flipped;void (*a_flip)(void);};
-/* Duck pages: A on FX1 / FX2 (pages 14/15, 16/17, no list open) shows the
- * edit page with that FX's six duck rows; A there shows the FX page again
- * (the page under it is still current). Returns 1 when A was used. */
-static unsigned pc_duck_a(void *session) {
+/* The FX button (stock case 0x08123b54, step 61): stock goes FX1 (page 14)
+ * -> FX2 (16) -> 19 -> FX1, other pages to the last FX page (+0x739f). The
+ * Duck pages come in after their FX, as Sidechain after TRACK:
+ * FX1 -> FX1 Duck -> FX2 -> FX2 Duck -> 19. A Duck page is the edit page with
+ * that FX's six duck rows over the FX page (which stays current). Then the
+ * stock tail: 0x08123818 with 0. */
+void pc_button_fx(void *session) {
+    uint8_t *st=(uint8_t *)session+0x739au;
+    unsigned page=st[0],go;
     uint32_t app=PC_APP;
-    if(!pc_ram(app,0x150cb0u))return 0;
-    uint32_t shown=*(uint32_t *)(app+0x2b4u);
-    unsigned cell=*(uint16_t *)(app+0x1e978u+0xa3e0u);
-    unsigned page=PC_PAGE;
-    if(page<14u || page>17u)return 0;
-    if(shown==app+0x1e978u && PC_IS_DUCK_CELL(cell)) {
-        ((void (*)(void *,unsigned,unsigned,unsigned))0x08122509u)(session,page,0,0);
-        return 1;
-    }
-    pc_post_ui(0xabu,page<16u?PC_CELL_DUCK1:PC_CELL_DUCK2);
-    return 1;
+    int duck=pc_ram(app,0x150cb0u) && *(uint32_t *)(app+0x2b4u)==app+0x1e978u &&
+        PC_IS_DUCK_CELL(*(uint16_t *)(app+0x1e978u+0xa3e0u)) && page-14u<4u;
+    if(duck)go=page<16u ? 16u : 19u;
+    else if(page==14u || page==16u){pc_post_ui(0xabu,page==14u ? PC_CELL_DUCK1 : PC_CELL_DUCK2);go=0;}
+    else go=page==19u ? 14u : st[5];
+    if(go)((void (*)(void *,unsigned,unsigned,unsigned))0x08122509u)(session,go,0,0);
+    ((void (*)(void *,unsigned))0x08123819u)(session,0);
 }
 /* EDIT (page 29): A switches between its pages 1 and 2, B opens and leaves
  * the clip view (edit_page_m4.c
@@ -766,7 +767,6 @@ void pc_button_a(void *session,unsigned arg) {
     ((void (*)(void *,unsigned))0x08123819u)(session,arg);
     if(pc_edit_flip(0))return;
     const uint8_t *st=(const uint8_t *)session+0x739au;
-    if(st[0]!=18u && pc_duck_a(session))return;
     if(st[0]==18u && (unsigned)st[1]-14u<2u) {
         const struct fx1_a_hook *h=(const struct fx1_a_hook *)0x38800ca0u;
         uint32_t fn=(uint32_t)h->a_flip;

@@ -458,3 +458,10 @@ Klippvyn, grupp 3: FADE IN (övre högra) och FADE OUT (nedre högra).
 4. REV och SOLO ser ut som stockens knappar (som på FX-sidan och EDIT).
 5. COPY av ett helt klipp med fades, PASTE: kopian har samma fades. COPY av bara mitten: inga
    fades. CUT + PASTE flyttar klippet med fades.
+
+## Steg 61: FX-knappen går genom Duck-sidorna
+
+1. Tryck FX upprepade gånger: FX1 → FX1 Duck → FX2 → FX2 Duck → XY → FX1.
+2. Från en annan sida (till exempel MIXER): FX går till senaste FX-sidan, som i stock.
+3. A på FX1 och FX2 byter bara rattgrupp (ramen), som i stock. Ingen Duck-sida öppnas.
+4. Ändra något på Duck-sidan, gå vidare med FX och tillbaka: värdet är kvar.

@@ -24,7 +24,7 @@ All inside functions Cobalt already owns:
 - `duck_midi_dispatch` (duck7, hooked at 0x0804f5dc in front of the stock MIDI mappings): counts note-ons per channel.
 - `learn_m7.h`: MIDI learn ranges for the twelve ids.
 
-M4: `pc_m4.c` (definitions, Duck pages as edit-page cells 0x1d / 0x1e, A on FX pages 14..17), `sat_m4.h` (FX1 / FX2 defaults), `delay_m4.h` (duck ids kept off the FX knob panels).
+M4: `pc_m4.c` (definitions, Duck pages as edit-page cells 0x1d / 0x1e, the FX button through them, step 61: pc_button_fx), `sat_m4.h` (FX1 / FX2 defaults), `delay_m4.h` (duck ids kept off the FX knob panels).
 
 ## Idle cost
 
@@ -62,6 +62,6 @@ the key itself), Cobalt while idle. Clock and MIDI sources not measured.
 ## To check on the official image / hardware
 
 1. `tests/run_checks.py`: duck ids free in stock (new check in `test_saturation.py`), defaults, cave sizes.
-2. A on FX1 / FX2 opens the Duck page and A returns (stock may already use A there; then the page needs another way in).
+2. FX (step 61): FX1 → FX1 Duck → FX2 → FX2 Duck → 19 → FX1. A on FX1 / FX2 only changes the knob group, as stock (before step 61 A also opened Duck and moved the group).
 3. Scenes capacity (`SC_MAX` 768) still holds all items with the twelve new ones.
 4. Sound: Track, Clock and MIDI sources on both FX; no clicks; CPU meter.

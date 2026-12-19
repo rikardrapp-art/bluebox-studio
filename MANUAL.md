@@ -214,7 +214,9 @@ MIDI note arrives, then swells back. It works on every delay mode and every
 reverb style, Gazer included, and comes after the FX, so tails keep running
 underneath.
 
-Open FX1 or FX2 and press **A** for its **Duck** page; **A** again goes back.
+Press **FX** again on FX1 or FX2 for its **Duck** page, as **TRACK** again
+opens Sidechain: FX goes FX1 → FX1 Duck → FX2 → FX2 Duck → XY → FX1. **A** on
+the FX pages is stock (the knob groups).
 The settings are saved with the project, in scenes, and can be MIDI-learned.
 
 | Control | What it does |
