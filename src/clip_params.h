@@ -105,7 +105,7 @@ struct edit_state {uint32_t page;char play_title[32];struct clip_copy copy;struc
     uint32_t zoom,turn_last;int32_t turn_dir;float turn_rate;uint32_t tl_mute;
     int32_t rec[3];     /* timeline while recording: start, last x drawn, on */
     uint32_t label,message;  /* a word on the timeline until this time (ms, 0: none): TL_MSG_* or the zoom */
-    int32_t whole,shown;     /* ticks of the whole song view; the cursor position written out */
+    int32_t whole,shown;     /* ticks of the whole song view; the cursor position last drawn (stopped) */
     struct clip_view cv;
     uint32_t tap,tap_id,was_on;int64_t was[3];   /* a tap on START, IN or OUT: when (ms), which, and what they were */
     int32_t all;uint32_t touch;                    /* ticks the whole song view shows; the last touch on the timeline (ms) */

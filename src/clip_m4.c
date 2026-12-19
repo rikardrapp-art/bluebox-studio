@@ -1138,7 +1138,7 @@ B2 int clip_view_op(struct clip_view *v,unsigned op,int32_t d) {
 B2 static void cv_pos(char *p,int32_t t) {
     if(t<0)t=0;
     p=b_time(p,t);
-    if(t%CV_BEAT){*p++=':';*p++=(char)('1'+t%CV_BEAT/240);}
+    *p++=':';*p++=(char)('1'+t%CV_BEAT/240);   /* step 67: the sixteenth always */
     *p=0;
 }
 B2 static void cv_len(char *p,int32_t t) {

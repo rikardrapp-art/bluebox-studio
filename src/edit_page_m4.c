@@ -683,3 +683,13 @@ int edit_page_notify(uint8_t *view,const uint8_t *ev) {
     if(type==0x63u && button(0))tl_redraw(view+TL_OFFSET);   /* track selected */
     return r;
 }
+
+/* Stock's position text (0x081302a8: PLAY FROM, IN, OUT and the cursor on
+ * EDIT) rounded to the nearest beat, bar:beat. In its place (step 67):
+ * bar:beat:sixteenth, all three always, as the timeline writes them. */
+void edit_time_text(void *view,const int64_t *ticks,char *out) {
+    (void)view;
+    int64_t v=*ticks;
+    int32_t t=v<0 ? 0 : v>0x3fffffff ? 0x3fffffff : (int32_t)v;
+    tl_position(out,t);
+}

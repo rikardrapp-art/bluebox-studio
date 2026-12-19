@@ -90,11 +90,11 @@ TL_SEC static char *tl_number(char *p,int32_t v) {
     *p=0;
     return p;
 }
-/* bar:beat, and :sixteenth when it is not on a beat */
+/* bar:beat:sixteenth, all three always (step 67) */
 TL_SEC static void tl_position(char *p,int32_t t) {
     p=tl_number(p,t/MK_BAR+1);*p++=':';
-    p=tl_number(p,t%MK_BAR/MARKERS_BEAT+1);
-    if(t%MARKERS_BEAT){*p++=':';tl_number(p,t%MARKERS_BEAT/(MARKERS_BEAT/4)+1);}
+    p=tl_number(p,t%MK_BAR/MARKERS_BEAT+1);*p++=':';
+    tl_number(p,t%MARKERS_BEAT/(MARKERS_BEAT/4)+1);
 }
 static int tl_geo(const uint8_t *tl,struct tl_geo *g) {
     const int *r=(const int *)(tl+4);
@@ -281,9 +281,7 @@ TL_SEC void edit_timeline_under(uint8_t *tl,uint8_t *ctx) {
         float bar=(float)MK_BAR*(float)g.width/(float)g.span;
         int32_t step=1,first=g.start/MK_BAR,last=(g.start+g.span)/MK_BAR;
         if(bar<15.f)for(step=4;step<0x8000 && bar*(float)step<15.f;step*=2);
-        int right=g.x0+g.width+4;                /* not under the cursor position (edit_timeline_draw) */
-        struct edit_state *st=state();
-        if(st && st->shown>=0){char t[16];tl_position(t,st->shown);for(const char *c=t;*c;c++)right-=8;right-=6;}
+        int right=g.x0+g.width+4;
         int32_t word=step;                       /* the numbers: at least 30 px apart */
         while(word<0x8000 && bar*(float)word<30.f)word*=2;
         if(bar>=28.f)for(int32_t q=first*4;q<=last*4+3;q++) {
@@ -358,7 +356,7 @@ TL_SEC void edit_timeline_draw(uint8_t *tl,uint8_t *ctx) {
     struct edit_state *st=state();
     if(!st){TL_DRAW(tl,ctx);return;}
     if(st->label && (int32_t)(TL_NOW-st->label)>=0){st->label=0;tl_redraw(tl);}
-    /* stopped: the cursor position is written out, drawn again when it moves */
+    /* stopped: drawn again when the cursor moves (what B opens is lit) */
     int32_t at=MK_SESSION[0x7408] ? -1 : tl_clamp(markers_position());
     if(at!=st->shown){st->shown=at;tl_redraw(tl);}
     struct tl_geo g0;
@@ -393,15 +391,6 @@ TL_SEC void edit_timeline_draw(uint8_t *tl,uint8_t *ctx) {
             tl_rect(surface,foot,g.top-2,6,3,C_LIGHT);
             tl_rect(surface,foot,g.bottom,6,2,C_LIGHT);
         }
-    }
-    if(at>=0) {                                  /* bottom right, on the ruler: the cursor (stopped) */
-        char t[16];
-        int n=0;
-        tl_position(t,at);
-        while(t[n])n++;
-        int w=n*8+4,x=g.x0+g.width+4-w;
-        tl_rect(surface,x,g.bottom,w,TL_RULER-1,C_BLACK);
-        tl_text(surface,x+3,g.bottom+1,t,2,C_YELLOW);
     }
     /* the take being recorded */
     if(!clip && rec && rb>g.start && ra<g.start+g.span) {

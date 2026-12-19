@@ -565,6 +565,11 @@ check(s1==1 and s0==0,'a touch on MOVE: the frame on the right group; on REPEAT:
 # (SOUND itself: its edit makes a recorded take a clip, which this harness cannot: hardware)
 kev(0x16a,3);w3=u32(u,KN_AT)+3*0x3d0;z0=u32(u,CV+12);kev(0x6e,3,u32(u,w3+0x98)-5);z1=u32(u,CV+12);call(u,M['symbols']['clip4']['clip_tick']);kev(0x6e,3,u32(u,w3+0x98)+5);z2=u32(u,CV+12)
 check(u32(u,CV+8)==0 and z1==z0+1 and z2==z0,'a drag on ZOOM: one step each way, as the knob turns (%d, %d, %d)'%(z0,z1,z2))
+# step 67: stock's position text (PLAY FROM, IN, OUT, the cursor) is ours: bar:beat:sixteenth, all three always
+def ptext(t):
+ u.mem_write(EV+0x80,struct.pack('<q',t));u.mem_write(EV+0x90,bytes(16));call(u,0x081302a9,V,EV+0x80,EV+0x90);return bytes(u.mem_read(EV+0x90,16)).split(b'\0')[0].decode()
+pt=[ptext(t) for t in (0,240,3*240,BAR-240,BAR,BAR+240,5*BAR+2*960+480,-5)]
+check(pt==['1:1:1','1:1:2','1:1:4','1:4:4','2:1:1','2:1:2','6:3:3','1:1:1'],'step 67: EDIT positions with all three numbers, not rounded to a beat: '+str(pt))
 # step 66: a real drag, through stock's knob (0x08127e98: touch 0x169, drag 0x167 with how far): both ways
 def drag(q,*dys):
  w=u32(u,KN_AT)+q*0x3d0;out=[]

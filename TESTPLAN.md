@@ -514,3 +514,11 @@ Klippvyn, grupp 3: FADE IN (övre högra) och FADE OUT (nedre högra).
    Duck-sida.
 5. Tidslinjen: klipp med fades visar linjen även där, inom klippets ruta. Titta särskilt med
    tolv spår (låga rader).
+
+## Steg 67: alla räknare visar takt:slag:sextondel
+
+1. EDIT: räknaren uppe till höger och PLAY FROM, IN, OUT visar alltid tre siffror, till
+   exempel 2:1:1, 2:1:2 … 2:4:4, 3:1:1. Ingen avrundning till närmaste slag.
+2. Den gula räknaren nere till höger på tidslinjen är borta, och taktnumren på linjalen går
+   ända ut till höger.
+3. Klippvyn: START, END och SOUND visar också tre siffror.
