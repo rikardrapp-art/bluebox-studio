@@ -96,7 +96,7 @@ def knob(q):
 stub(u,0x8124b44,knob)
 levels=lambda t:tuple(struct.unpack('<i',struct.pack('<I',G_(CH(t),k)&0xffffffff))[0] for k in (4,0x63))
 G_=lambda a,k:call(u,0x8120234,a,k)
-MS=0x3001eb3c;ALL=st+124;ON=66464;ST_B=lambda:u32(u,st+112784)   # clip_params.h, struct bounce
+MS=0x3001eb3c;ALL=st+124;ON=66464;ST_B=lambda:u32(u,st+116880)   # clip_params.h, struct bounce (step 59: clip_undo + 4 bytes, 1024 of them)
 def menu(id_):u.mem_write(ev,struct.pack('<H10xH',2,id_)+bytes(8));return call(u,L['b_event'],view,ev)
 def tick():
  w32(u,MS,u32(u,MS)+50);call(u,L['clip_tick'],count=400000000)
