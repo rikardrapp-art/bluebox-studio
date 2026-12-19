@@ -425,14 +425,13 @@ steg 29 även i det övre och täckte det som ritas ovanpå tagningarna.
 A (eller en tryckning på en ratt) flyttar ramen: grupp 1 → 2 → 3 → 1.
 1. Grupp 1: START, END, REPEAT, ZOOM som förut.
 2. Grupp 2: MOVE är två pilar. Pilen åt det håll du vrider lyser en kort stund. SNAP-ratten
-   ställer stockens SNAP (BAR, 1/4, 1/8, 1/16, OFF): höger finare, vänster grövre. Låg SNAP
+   ställer stockens SNAP (steg 60: OFF, 1/16, 1/8, 1/4, BAR): höger grövre, vänster finare. Låg SNAP
    plus MOVE ger fina steg. SOUND som förut.
 3. Grupp 3: REV och SOLO är knappar. Vrid höger för på och vänster för av, eller tryck en gång
    (när ramen redan står där) för att växla.
    - REV: bara det här klippet spelas baklänges. Första gången skapas `…-REV1.wav`, och
      knappen visar procent under tiden. Sedan växlar REV direkt mellan filerna. UNDO fungerar.
-   - SOLO: spåret sololäggs så länge klippvyn är öppen, och solot släpps när du går ur med B.
-     Läget sparas, så nästa gång du öppnar klippvyn, även på ett annat spår, sololäggs det spåret.
+   - SOLO: spårets eget solo (steg 60, se nedan).
 
 ## Steg 59: FADE IN / FADE OUT (FADE.md)
 
@@ -447,3 +446,15 @@ Klippvyn, grupp 3: FADE IN (övre högra) och FADE OUT (nedre högra).
 5. Spara projektet, ladda om det: fadesen finns kvar.
 6. Klipp utan fade låter som förut. Titta på CPU-mätaren med fades på flera spår.
 
+
+## Steg 60: SNAP vänd, REV av, SOLO som stock, stockknappar, COPY/PASTE med fades
+
+1. SNAP-ratten i klippvyn: längst till vänster OFF, sedan 1/16, 1/8, 1/4, BAR till höger.
+   SNAP-knappen på EDIT: BAR → OFF → 1/16 → 1/8 → 1/4 → BAR. Ett nytt projekt börjar på BAR.
+2. REV på ett klipp: filen görs (procent på knappen), klippet spelar baklänges och knappen lyser.
+   REV igen (tryck, eller vrid vänster): tillbaka till originalfilen, knappen släcks.
+3. SOLO: samma som mixerns SOLO på spåret. Lyser när spåret är sololagt, även om det sololagts
+   på mixern. Solot ligger kvar när klippvyn stängs; tryck igen för att släppa det.
+4. REV och SOLO ser ut som stockens knappar (som på FX-sidan och EDIT).
+5. COPY av ett helt klipp med fades, PASTE: kopian har samma fades. COPY av bara mitten: inga
+   fades. CUT + PASTE flyttar klippet med fades.

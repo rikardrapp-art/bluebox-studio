@@ -69,7 +69,7 @@ Spårningen står i `EDIT_SPARNING.md`, markers i `MARKERS.md`, loopen i
   beslut: klipp ska kunna väljas exakt; SNAP = Bar ger hela takter ändå).
   LOOP och PUNCH avrundar inte. Markers-hoppen under uppspelning väntar
   fortfarande till taktgränsen.
-- **SNAP** (Bar, 1/4, 1/8, 1/16, Off; id 0x180) gäller båda sidorna:
+- **SNAP** (Off, 1/16, 1/8, 1/4, Bar; id 0x180; från steg 60 kortast till vänster) gäller båda sidorna:
   rattarna, tryck på tiderna och MARK. Ställs med tryck på SNAP (sida 2).
 - **Tryck på en tid** (PLAY FROM 0x170, IN 0x171, OUT 0x172): sätts till
   spelpositionen på SNAP-rutnätet. Stockens ruta för att skriva in tid

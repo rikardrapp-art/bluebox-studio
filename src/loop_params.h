@@ -7,8 +7,9 @@
  * the transport's own id range 0x17c..0x19b (the M7 node ignores it). */
 #include <stdint.h>
 #define LOOP_ID_ON   0x17du   /* Off / On */
-#define SNAP_ID      0x180u   /* EDIT page 2 snap: Bar, 1/4, 1/8, 1/16, Off */
+#define SNAP_ID      0x180u   /* EDIT snap: Off, 1/16, 1/8, 1/4, Bar (shortest left, step 60) */
 #define SNAP_COUNT   5u
+#define SNAP_BAR     4u       /* the default, and for a value out of range */
 #define SORT_ID      0x18au   /* B page list order: Take (by file), Time (by start) */
 /* M4 -> M7: the M4 main loop copies Loop On here when it changes; the M7
  * transport step reads it. Backup-SRAM line 0xee0 (free in stock and Cobalt:

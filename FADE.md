@@ -22,7 +22,10 @@ Bara när transporten står still.
 
 - SPLIT: fade in stannar på första delen, fade out följer med den andra.
 - UNDO och REDO sparar fältet (`struct clip_undo.fade`).
-- Inte med än: COPY och PASTE tar inte med fades, och Bounce och To WAV räknar inte med dem.
+- COPY och PASTE (steg 60): en kopierad bit tar med fade in om den börjar där klippet börjar, och
+  fade out om den slutar där klippet slutar, högst bitens längd (`struct clip_piece.fade`). CUT +
+  PASTE flyttar alltså ett klipp med sina fades.
+- Inte med än: Bounce och To WAV räknar inte med fades.
 
 ## M4: till ljudkärnan
 

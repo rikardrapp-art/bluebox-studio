@@ -339,7 +339,7 @@ Also in TOOLS > **MIDI Settings**:
 
 **MIDI Learn** (EDIT → B → Learn) works on every Cobalt control: the FX1
 delay modes and Gazer, master saturation, the Gate threshold, the insert
-knobs and INSRT, and the DJ knobs. Their CCs
+knobs and INSRT. Their CCs
 are also sent by Map CC Sync. A mapped CC on an FX1 or Gazer control shows
 its value with units (such as `-7 st` on Pitch) for three seconds, as a turn
 does.

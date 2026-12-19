@@ -568,8 +568,19 @@ den andra CUT inte tog förrän OUT flyttats. Orsaken är inte hittad.
 - MOVE ritas som pilar, där den som vreds lyser i 400 ms. SNAP ställer stockens SNAP_ID.
 - REV byter bara detta klipp mellan filen och `<namn>-REV<n>.wav`, speglat (rev_swap). En
   befintlig REV-fil används direkt, annars görs den först som File → Reverse, för klippet ensamt.
-- SOLO är ett läge (edit_state.solo_on). clip_tick sololägger det valda spåret medan
-  klippvyn visas (sida 29, page 3) och lägger tillbaka spårets solo när den stängs.
+- SOLO: steg 60 gör den till spårets eget solo (C_SOLO, som mixerns SOLO). Den stannar kvar
+  när klippvyn stängs.
+
+## Steg 60: SNAP, REV, SOLO, knappar, COPY/PASTE med fades
+
+- SNAP lagras nu Off, 1/16, 1/8, 1/4, Bar (kortast till vänster). Ratten i klippvyn: höger
+  grövre. SNAP-knappen på EDIT stegar Off → 1/16 → … → Bar → Off. Standard är Bar (SNAP_BAR 4).
+- REV och SOLO är stockens knappar (BUTTON_CTOR, som på EDIT och FX-sidan) i cellerna för ratt
+  8 och 9. Deras rattwidgetar länkas inte där. clip_tick (cv_buttons) tänder dem; REV visar
+  procent medan filen görs. EDIT_BUTTONS är 17 (EB_REV, EB_SOLO).
+- REV gick inte att slå av på lådan: när REV-filen gjorts pekade klippvyn kvar på den gamla,
+  nu tysta tagningen. reverse_put flyttar nu vyn till den nya tagningen.
+- COPY och PASTE tar med fades (FADE.md).
 
 ## Steg 57: Reverse i File-menyn
 

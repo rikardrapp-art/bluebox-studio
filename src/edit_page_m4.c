@@ -48,7 +48,7 @@
  * track, with ALL on every track (clip_m4.c, POINTER_CLIPS.md). With RIPL CUT
  * closes the gap and PASTE moves the rest later, with ALL markers and START too.
  *
- * SNAP (Bar, 1/4, 1/8, 1/16, Off; project setting 0x180) is the grid of
+ * SNAP (Off, 1/16, 1/8, 1/4, Bar; project setting 0x180) is the grid of
  * the knobs, taps and M; tap it to step it. Off: exact, knobs step 1/64
  * note. */
 /*
@@ -84,7 +84,8 @@ static void knob_touch(uint8_t *view,const uint8_t *ev);
 #define V_BUSY 0x4537u          /* stock: recording (from the transport block, 0x081300a2) */
 #define EV_BUTTON 2u
 #define EV_KNOB 50u
-enum {B_LOOP,B_PUNCH,B_PREV,B_MARK,B_NEXT,B_RANGE,B_SNAP,B_COPY,B_CUT,B_PASTE,B_UNDO,B_SPLIT,B_ALL,B_REDO,B_RIPL,B_COUNT};
+enum {B_LOOP,B_PUNCH,B_PREV,B_MARK,B_NEXT,B_RANGE,B_SNAP,B_COPY,B_CUT,B_PASTE,B_UNDO,B_SPLIT,B_ALL,B_REDO,B_RIPL,B_REV,B_SOLO,B_COUNT};
+_Static_assert(B_REV==EB_REV && B_SOLO==EB_SOLO,"clip4 sets REV and SOLO");
 #define EV_PLAY_VALUE 0x170u      /* stock value buttons: PLAY FROM, IN, OUT */
 #define EV_OUT_VALUE  0x172u
 /* struct edit_state (clip_params.h) follows the buttons in the same block */
@@ -177,8 +178,8 @@ static void link(uint8_t *group,uint8_t *child) {
 }
 static unsigned snap(void) {
     void *set=loop_transport_set();
-    unsigned v=set ? (unsigned)MK_GET(set,SNAP_ID) : 0u;
-    return v<SNAP_COUNT ? v : 0u;
+    unsigned v=set ? (unsigned)MK_GET(set,SNAP_ID) : SNAP_BAR;
+    return v<SNAP_COUNT ? v : SNAP_BAR;
 }
 static int loop_is_on(void) {
     void *set=loop_transport_set();
@@ -202,7 +203,7 @@ static void edit_redraw(void) {
 }
 static void edit_show(void) {
     if(!button(0))return;
-    static const char *const names[SNAP_COUNT]={"BAR","1/4","1/8","1/16","OFF"};
+    static const char *const names[SNAP_COUNT]={"OFF","1/16","1/8","1/4","BAR"};
     tl_redraw(EDIT_VIEW+TL_OFFSET);
     BUTTON_STATE(button(B_LOOP),loop_is_on());
     BUTTON_STATE(button(B_ALL),state()->store && state()->store->all);
@@ -220,15 +221,15 @@ static void edit_show(void) {
 /* Show page 1, 2 or 3 (the clip view): link its controls, unlink the others. */
 E3 static void set_page(uint8_t *view,unsigned page) {
 #define BOTH (1u<<B_RANGE|1u<<B_SNAP|1u<<B_UNDO|1u<<B_REDO)
-    static const uint16_t shown[4]={0,BOTH|1u<<B_LOOP|1u<<B_PUNCH|1u<<B_PREV|1u<<B_MARK|1u<<B_NEXT,
+    static const uint32_t shown[4]={0,BOTH|1u<<B_LOOP|1u<<B_PUNCH|1u<<B_PREV|1u<<B_MARK|1u<<B_NEXT,
         BOTH|1u<<B_ALL|1u<<B_RIPL|1u<<B_COPY|1u<<B_CUT|1u<<B_PASTE|1u<<B_SPLIT,
-        0};                                          /* the clip view: knobs only (step 54) */
+        1u<<B_REV|1u<<B_SOLO};                       /* the clip view: knobs, and REV and SOLO as stock buttons (step 60) */
     static const uint16_t cols[3]={COL_PLAY,COL_IN,COL_OUT};
     struct edit_state *s=state();
     if(!s)return;
     for(unsigned i=0;i<3u;i++)(page==3u || (!i && page==2u) ? unlink : link)(view,view+cols[i]);
     for(unsigned i=0;i<B_COUNT;i++)(shown[page]>>i&1u ? link : unlink)(view,button(i));
-    for(unsigned q=0;s->knobs && q<CLIP_KNOBS;q++)(page==3u ? link : unlink)(view,knob_w(q));
+    for(unsigned q=0;s->knobs && q<CLIP_KNOBS;q++)(page==3u && !(CV_BUTTONS>>q&1u) ? link : unlink)(view,knob_w(q));
     s->page=page;
 }
 static void go_page(uint8_t *view,unsigned page) {
@@ -316,7 +317,7 @@ int edit_timeline_press(uint8_t *tl,const int *point) {
 }
 
 E3 void *edit_page_build(uint8_t *view) {
-    static const char *const text[B_COUNT]={"LOOP","PUNCH","<","M",">","<CLP>","BAR","COPY","CUT","PASTE","UNDO","SPLIT","ALL","REDO","RIPL"};
+    static const char *const text[B_COUNT]={"LOOP","PUNCH","<","M",">","<CLP>","BAR","COPY","CUT","PASTE","UNDO","SPLIT","ALL","REDO","RIPL","REV","SOLO"};
     LOOP_LINE->ui_button=0;
     LOOP_LINE->spare[0]=0;
     STOCK_BUILD(view);
@@ -417,6 +418,7 @@ E3 void edit_page_layout(uint8_t *view) {
         int ch=ROWS_H/2;
         int kr[4]={x+(ROW_W-(int)(2u*CV_GROUPS)*CV_CELL)/2+col*CV_CELL,bottom+(row ? 0 : ch),CV_CELL,ch};
         KNOB_RECT(knob_w(q),kr);
+        if(CV_BUTTONS>>q&1u)place(button(q==8u ? B_REV : B_SOLO),kr[0]+4,kr[1]+(ch-20)/2,CV_CELL-8,20);   /* a stock button in the cell */
     }
 }
 
@@ -518,6 +520,13 @@ int edit_page_event(uint8_t *view,const uint8_t *ev) {
         break;
     }
     case B_MARK: markers_toggle(markers_position(),markers_grid(snap()));break;
+    case B_REV: case B_SOLO: {                       /* step 60: on/off, the frame to their group */
+        struct edit_state *s=state();
+        s->cv.set=2u;
+        clip_view_op(&s->cv,CV_KNOB+(id-EV_FIRST==B_REV ? 0u : 1u),0);
+        tl_redraw(view+TL_OFFSET);
+        break;
+    }
     case B_RANGE: if(!clip_view_op(&state()->cv,CV_RANGE,tl_clamp(markers_position())))tl_say(TL_MSG_NOTHING);break;
     case B_PREV: case B_NEXT: {
         int dir=id-EV_FIRST==B_NEXT ? 1 : -1;

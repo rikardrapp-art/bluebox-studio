@@ -24,8 +24,8 @@ def take(i,track,start,end,num,name,ofs=0,loop=0,play=1):
  for k,v in ((0x164,track),(0x166,start),(0x167,end),(0x169,num),(0x16d,play),(OFS,ofs),(LOOP,loop)):call(u,0x8120264,a,k,v)
 G=lambda i,k:call(u,0x8120234,APP+0xef8+i*20,k)
 # the store, as the EDIT page makes it
-LINE=0x38800ee0;blk=HEAP[0];HEAP[0]+=15*160+512;w32(u,LINE+12,blk)
-st=HEAP[0];HEAP[0]+=262144;u.mem_write(st,struct.pack('<I',0x50494c43)+bytes(262140));w32(u,blk+15*160+64,st)
+LINE=0x38800ee0;blk=HEAP[0];HEAP[0]+=17*160+512;w32(u,LINE+12,blk)
+st=HEAP[0];HEAP[0]+=262144;u.mem_write(st,struct.pack('<I',0x50494c43)+bytes(262140));w32(u,blk+17*160+64,st)
 stub(u,0x8122458,lambda q:q.mem_write(q.reg_read(UC_ARM_REG_R1),b'P\0'))
 for a in (0x813dc66,0x8138220,0x8123454):stub(u,a,lambda q:None)
 built=[];stub(u,0x8124030,lambda q:built.append(1))
@@ -96,7 +96,7 @@ def knob(q):
 stub(u,0x8124b44,knob)
 levels=lambda t:tuple(struct.unpack('<i',struct.pack('<I',G_(CH(t),k)&0xffffffff))[0] for k in (4,0x63))
 G_=lambda a,k:call(u,0x8120234,a,k)
-MS=0x3001eb3c;ALL=st+124;ON=66464;ST_B=lambda:u32(u,st+116880)   # clip_params.h, struct bounce (step 59: clip_undo + 4 bytes, 1024 of them)
+MS=0x3001eb3c;ALL=st+124;ON=67488;ST_B=lambda:u32(u,st+117904)   # clip_params.h, struct bounce (step 60: clip_piece + 4 bytes, the fade, 256 of them)
 def menu(id_):u.mem_write(ev,struct.pack('<H10xH',2,id_)+bytes(8));return call(u,L['b_event'],view,ev)
 def tick():
  w32(u,MS,u32(u,MS)+50);call(u,L['clip_tick'],count=400000000)
@@ -197,9 +197,10 @@ check(not any(G(i,0x16d) and cstr(u,u32(u,APP+0xef8+i*20+16))=='.\\05-R.wav' for
 call(u,L['clip_button'],3,0)
 check(sum(1 for i in range(32) if G(i,0x16d) and cstr(u,u32(u,APP+0xef8+i*20+16))=='.\\05-R.wav')==3,'UNDO: the old takes back')
 # step 58: the clip view's REV, this clip alone
-CVV=HEAP[0];HEAP[0]+=256;u.mem_write(CVV,bytes(256))
+CVV=blk+17*160+116   # the EDIT page's own clip view (edit_state.cv): REV moves it to the new take (step 60)
 def cvop(clip,k,d):
- w32(u,CVV,clip);w32(u,CVV+4,G(clip,0x166));w32(u,CVV+8,2);return call(u,L['clip_view_op'],CVV,6+k,d&0xffffffff)
+ if clip is not None:w32(u,CVV,clip)
+ clip=u32(u,CVV);w32(u,CVV+4,G(clip,0x166));w32(u,CVV+8,2);return call(u,L['clip_view_op'],CVV,6+k,d&0xffffffff)
 clear();card['.\\06-S.wav']=wavf(m1)
 put(0,0,0,1,'.\\06-S.wav',no=1,ofs=.5);put(1,1,2,3,'.\\06-S.wav',no=2);u.mem_write(APP+0x7398,b'\0\0')
 old=set(card);r_=cvop(0,0,1)
@@ -209,7 +210,8 @@ names=lambda:sorted((G(i,0x164),cstr(u,u32(u,APP+0xef8+i*20+16)),G(i,OFS)/BAR) f
 F6=len(m1)/24000*960/BAR
 check(r_==1 and new==['.\\06-S-REV1.wav'] and names()==[(0,'.\\06-S-REV1.wav',F6-1.5),(1,'.\\06-S.wav',0)],'REV on: the reversed file is made, this clip plays it mirrored, the other clip of the file stays: '+str((new,names())))
 i0=[i for i in range(32) if G(i,0x16d) and G(i,0x164)==0 and u32(u,APP+0xef8+i*20+16)][0]
-old=set(card);check(cvop(i0,0,-1)==1 and set(card)==old and names()==[(0,'.\\06-S.wav',.5),(1,'.\\06-S.wav',0)],'REV off: back to the file it came from, where it was: '+str(names()))
+check(cl==i0,'the clip view follows to the reversed take, so REV turns off on it: '+str((cl,i0)))
+old=set(card);check(cvop(None,0,-1)==1 and set(card)==old and names()==[(0,'.\\06-S.wav',.5),(1,'.\\06-S.wav',0)],'REV off: back to the file it came from, where it was: '+str(names()))
 i0=[i for i in range(32) if G(i,0x16d) and G(i,0x164)==0 and u32(u,APP+0xef8+i*20+16)][0]
-check(cvop(i0,0,0)==1 and set(card)==old and names()[0]==(0,'.\\06-S-REV1.wav',F6-1.5),'a tap: REV on again, with the file already there (none made)')
+check(cvop(None,0,0)==1 and set(card)==old and names()[0]==(0,'.\\06-S-REV1.wav',F6-1.5),'a tap: REV on again, with the file already there (none made)')
 print(H.checks,'Bounce and Add checks passed; the SD card itself, speed and the stock file work alongside need hardware.')

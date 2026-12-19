@@ -415,8 +415,14 @@ static int copy_add(struct clip_store *s,unsigned t,int32_t a,int32_t b) {
         if(name==CLIP_NONE || s->board_n>=CLIP_BOARD)return 0;
         struct clip_piece *x=s->board_n ? &s->board[s->board_n-1u] : 0;
         struct part y=part_of((unsigned)i,p,u);
-        if(x && x->track==t && !y.loop && !x->loop && x->name==name && x->at+x->len==p-a && x->ofs+x->len==y.ofs)x->len+=u-p;
-        else s->board[s->board_n++]=(struct clip_piece){p-a,u-p,y.ofs,y.loop,y.phase,(uint16_t)name,(uint16_t)t};
+        int32_t f=GET(ASSET(i),CLIP_ID_FADE),fi=FADE_IN(f),fo=FADE_OUT(f),st,e;   /* step 60: its fades, where it starts / ends */
+        take((unsigned)i,t,&st,&e);
+        fi=p<=st ? fi : 0;fo=u>=e ? fo : 0;
+        if(fi>u-p)fi=u-p;
+        if(fo>u-p)fo=u-p;
+        f=FADE_PACK(fi,fo);
+        if(x && x->track==t && !y.loop && !x->loop && x->name==name && x->at+x->len==p-a && x->ofs+x->len==y.ofs && !f && !x->fade)x->len+=u-p;
+        else s->board[s->board_n++]=(struct clip_piece){p-a,u-p,y.ofs,y.loop,y.phase,(uint16_t)name,(uint16_t)t,f};
         p=u;
     }
     return 1;
@@ -483,12 +489,14 @@ static int split(struct clip_store *s,unsigned t,int32_t p) {
 /* PASTE at p: one new take per piece, all with the next take number, so
  * they play on top: on track t, or what ALL copied on the tracks it came
  * from. 0: no room. */
-static int paste(struct clip_store *s,unsigned t,int32_t p) {
+B3 static int paste(struct clip_store *s,unsigned t,int32_t p) {
     int32_t no=GET(TAKES,0x165);
     PUT(TAKES,0x165,no+1);
     for(unsigned k=0;k<s->board_n;k++) {
         const struct clip_piece *x=&s->board[k];
-        if(make(s,s->names[x->name],s->board_all ? x->track : t,no,p+x->at,p+x->at+x->len,x->ofs,x->loop,x->phase)==CLIP_NONE)return 0;
+        unsigned j=make(s,s->names[x->name],s->board_all ? x->track : t,no,p+x->at,p+x->at+x->len,x->ofs,x->loop,x->phase);
+        if(j==CLIP_NONE)return 0;
+        if(x->fade)PUT(ASSET(j),CLIP_ID_FADE,x->fade);   /* step 60: the fades it was copied with */
     }
     return 1;
 }
@@ -808,10 +816,10 @@ static void edit_redraw(void) {
     if(es && es->redraw)((void (*)(void))es->redraw)();
 }
 static int32_t cv_grid(void) {
-    static const int16_t grid[SNAP_COUNT]={3840,960,480,240,15};   /* Off: 1/64 */
+    static const int16_t grid[SNAP_COUNT]={15,240,480,960,3840};   /* Off: 1/64 */
     void *set=loop_transport_set();
-    unsigned v=set ? (unsigned)GET(set,SNAP_ID) : 0u;
-    return grid[v<SNAP_COUNT ? v : 0u];
+    unsigned v=set ? (unsigned)GET(set,SNAP_ID) : SNAP_BAR;
+    return grid[v<SNAP_COUNT ? v : SNAP_BAR];
 }
 /* The next grid line before or after t (t may be before 0: a count-in). */
 static int32_t on_grid(int32_t t,int32_t g,int dir) {
@@ -1104,13 +1112,16 @@ B2 int clip_view_op(struct clip_view *v,unsigned op,int32_t d) {
         if(what==E_NONE)return 1;                 /* a knob with nothing on it */
         if(!d && !CV_TOGGLE(what))return 1;      /* a tap: only on/off */
         if(what==E_MOVE && es){es->move_ms=MS_NOW|1u;es->move_dir=d>0 ? 1 : -1;}
-        if(what==E_SOLO) {
-            if(es)es->solo_on=d ? d>0 : !es->solo_on;  /* clip_tick solos the track */
+        if(what==E_SOLO) {                       /* step 60: the track's own solo, as the mixer's SOLO */
+            if(SELECTED>=CLIP_TRACKS)return 0;
+            uint16_t tr=SELECTED;
+            int on=GET(CHANNEL(tr),C_SOLO)!=0,want=d ? d>0 : !on;
+            if(want!=on){KNOB(SESSION,&tr,C_SOLO,want,0);SESSION[0x73a1]=1;}
             return 1;
         }
         if(what==E_REV)return cv_rev(v,d ? d>0 : 2);
         if(what==E_FIN || what==E_FOUT)return cv_fade(v,what,d);
-        if(what==E_SNAP) {                       /* stock's SNAP (EDIT page 2): right finer */
+        if(what==E_SNAP) {                       /* SNAP (step 60): right coarser, the shortest at the left */
             uint8_t *set=loop_transport_set();
             if(!set)return 0;
             int n=(int)GET(set,SNAP_ID)+(d>0 ? 1 : -1);
@@ -1246,22 +1257,7 @@ B2 void clip_view_paint(void *surface,const struct tl_geo *g,struct clip_view *v
         char t[16];
         t[0]=0;
         int32_t val=0,of=1;
-        if(CV_TOGGLE(what)) {
-            int on=what==E_SOLO ? es && es->solo_on : rev_name(file_of(v->clip));
-            struct bounce *x=(struct bounce *)s->bounce;
-            if(what==E_REV && x && x->on && x->only) {   /* the reversed file being made */
-                char *p=put_number(t,x->shown<=100u ? x->shown : 0u);
-                *p++='%';*p=0;
-            }
-            int r[4]={cx-17,cy-4,34,16};
-            if(on)box(surface,r[0],r[1],r[2],r[3],4u);
-            STOCK_FRAME(r,4u,surface);
-            r[0]++;r[1]++;r[2]-=2;r[3]-=2;
-            STOCK_FRAME(r,4u,surface);
-            stock_text(surface,cx,cy,names[what]);
-            if(t[0])stock_text(surface,cx,cy+19,t);
-            continue;
-        }
+        if(CV_TOGGLE(what))continue;             /* step 60: stock buttons (edit4), clip_tick sets them */
         if(what==E_START || what==E_MOVE || what==E_END) {
             int32_t p=what==E_END ? first_end(v->clip) : st;
             cv_pos(t,p);val=p-g->start;of=g->span;
@@ -1272,10 +1268,10 @@ B2 void clip_view_paint(void *surface,const struct tl_geo *g,struct clip_view *v
             val=(int32_t)(CV_ZOOMS-1u-v->zoom);of=(int32_t)CV_ZOOMS-1;
             cv_len(t,g->span);
         } else if(what==E_SNAP) {
-            static const char snap[SNAP_COUNT][5]={"BAR","1/4","1/8","1/16","OFF"};
+            static const char snap[SNAP_COUNT][5]={"OFF","1/16","1/8","1/4","BAR"};
             uint8_t *set=loop_transport_set();
             val=set ? GET(set,SNAP_ID) : 0;
-            if(val<0 || val>=(int32_t)SNAP_COUNT)val=0;
+            if(val<0 || val>=(int32_t)SNAP_COUNT)val=SNAP_BAR;
             for(unsigned n=0;n<5u;n++)t[n]=snap[val][n];
             of=(int32_t)SNAP_COUNT-1;
         } else if(what==E_FIN || what==E_FOUT) {
@@ -1397,6 +1393,27 @@ B3 static void bounce_tick(struct clip_store *s);
 /* From the M4 main loop (pc_m4.c): while the B page shows, 10 times a second
  * the take heard on each track; when one changes, the list is built again
  * (stock rebuild flag), which colours it. */
+/* Step 60: the clip view's REV and SOLO are stock buttons (edit4 makes
+ * and places them): on when the clip plays its reversed file / the track is
+ * soloed; REV shows how far while that file is made. Stock's state call only
+ * redraws a change. */
+#define BUTTON_TEXT  ((void (*)(uint8_t *,const char *))0x0813820du)
+#define BUTTON_STATE ((void (*)(uint8_t *,unsigned))0x08138221u)
+B3 static void cv_buttons(struct edit_state *es) {
+    uint8_t *base=(uint8_t *)es-EDIT_BUTTONS*EDIT_BUTTON_BYTES;
+    struct clip_store *s=store();
+    int rev=s && cv_find(&es->cv) && rev_name(file_of(es->cv.clip));
+    BUTTON_STATE(base+EB_REV*EDIT_BUTTON_BYTES,(unsigned)rev);
+    BUTTON_STATE(base+EB_SOLO*EDIT_BUTTON_BYTES,SELECTED<CLIP_TRACKS && GET(CHANNEL(SELECTED),C_SOLO));
+    struct bounce *x=s ? (struct bounce *)s->bounce : 0;
+    uint32_t want=x && x->on && x->only ? 1u+(x->shown<=100u ? x->shown : 0u) : 0u;
+    if(want==es->rev_shown)return;
+    es->rev_shown=want;
+    char t[8];
+    if(want){char *p=put_number(t,want-1u);*p++='%';*p=0;}
+    else{t[0]='R';t[1]='E';t[2]='V';t[3]=0;}
+    BUTTON_TEXT(base+EB_REV*EDIT_BUTTON_BYTES,t);
+}
 void clip_tick(void) {
     uint32_t b=LOOP_LINE->ui_button;
     if(!b)return;
@@ -1407,17 +1424,8 @@ void clip_tick(void) {
         es->cv.save=0;                           /* the clip view: its knob rests */
         ASSETS_SAVE(SESSION);
     }
-    {   /* step 58: the clip view's SOLO: the selected track soloed while the view shows, as it was after */
-        unsigned want=es->solo_on && es->page==3u && SESSION[0x739a]==29u && SELECTED<CLIP_TRACKS ? SELECTED+1u : 0u;
-        if(want!=es->solo_t) {
-            uint16_t tr;
-            if(es->solo_t){tr=(uint16_t)(es->solo_t-1u);KNOB(SESSION,&tr,C_SOLO,(int)es->solo_was,0);}
-            es->solo_t=want;
-            if(want){tr=(uint16_t)(want-1u);es->solo_was=(uint32_t)GET(CHANNEL(tr),C_SOLO);KNOB(SESSION,&tr,C_SOLO,1,0);}
-            edit_redraw();
-        }
-        if(es->move_ms && MS_NOW-es->move_ms>=CV_LIT_MS){es->move_ms=0;edit_redraw();}   /* MOVE's arrow goes dark */
-    }
+    if(es->move_ms && MS_NOW-es->move_ms>=CV_LIT_MS){es->move_ms=0;edit_redraw();}   /* MOVE's arrow goes dark */
+    if(es->page==3u && SESSION[0x739a]==29u)cv_buttons(es);
     if(es->knob_drag && es->knobs) {             /* a drag on a knob: its widget back to the middle, both ways free */
         es->knob_drag=0;
         for(unsigned q=0;q<CLIP_KNOBS;q++)*(int32_t *)((uint8_t *)es->knobs+q*CLIP_KNOB_BYTES+0x98u)=500;
@@ -1660,7 +1668,13 @@ B3 static int reverse_put(struct clip_store *s,struct bounce *x) {
     if(f<=0)return 0;
     unsigned src=x->src;
     int any=0;
-    if(x->only)return used(src) && GET(ASSET(src),A_PLAY) && rev_swap(s,src,x->m.name,f)!=CLIP_NONE;
+    if(x->only) {                                /* the clip view's REV: the view follows to the new take (step 60) */
+        if(!used(src) || !GET(ASSET(src),A_PLAY))return 0;
+        unsigned j=rev_swap(s,src,x->m.name,f);
+        struct edit_state *es=es_of();
+        if(j!=CLIP_NONE && es && es->cv.clip==src){es->cv.clip=j;es->cv.knob=99;}
+        return j!=CLIP_NONE;
+    }
     for(unsigned j=0;j<ASSETS;j++) {
         if(!used(j) || !GET(ASSET(j),A_PLAY) || !same_file(j,src))continue;
         if(rev_swap(s,j,x->m.name,f)==CLIP_NONE)return 0;

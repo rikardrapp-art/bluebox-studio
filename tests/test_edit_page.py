@@ -38,7 +38,7 @@ check([bl_target(stock,a) for a in (0x8134a98,0x8130f20)]==[0x8130bbc,0x8130e24]
 check(struct.unpack('<II',stock[0x814b9fc-0x8040000:0x814ba04-0x8040000])==(0x813041d,0x8130ed9) and struct.unpack('<II',patched[0x814b9fc-0x8040000:0x814ba04-0x8040000])==(L['edit_page_event']|1,L['edit_page_notify']|1),'EDIT view vtable: button, knob and refresh methods go through the page')
 s=view(stock,0x8130bbc);u=view(patched,L['edit_page_build'])
 base=u32(u,LINE+12);B=[base+i*160 for i in range(5)]  # LOOP PUNCH < MARK >
-RNG=base+5*160;ALL=base+12*160;ST=base+15*160            # |-|; ALL; struct edit_state
+RNG=base+5*160;ALL=base+12*160;ST=base+17*160            # |-|; ALL; struct edit_state
 kids=[];c=u32(u,V+28)
 while c:kids.append(c);c=u32(u,c+36)
 check(base and all(b in kids for b in B) and [txt(u,b+0x34) for b in B]==['LOOP','PUNCH','<','M','>'] and [u32(u,b+0x14) for b in B]==[0x178,0x179,0x17a,0x17b,0x17c],'five buttons: children of the EDIT view, events 0x178..0x17c')
@@ -247,13 +247,13 @@ check(u32(u,LINE+24)==L['edit_page_flip']|1,'A and B hook left for pc_m4 (LOOP_L
 def page():return u32(u,ST)
 names=[]
 for i in range(5):names.append(txt(u,SN+0x34));button(0x17e)
-check(names==['BAR','1/4','1/8','1/16','OFF'] and get(0x180)==0,'SNAP steps Bar, 1/4, 1/8, 1/16, Off (project setting 0x180): '+str(names))
+check(names==['BAR','OFF','1/16','1/8','1/4'] and get(0x180)==4,'SNAP (step 60: Off, 1/16, 1/8, 1/4, Bar, shortest first) steps from Bar round to Off, then coarser (project setting 0x180): '+str(names))
 def turn(k,d):knob(k,d)
-call(u,0x8120264,SET,0x180,3);at(3*BAR)
+call(u,0x8120264,SET,0x180,1);at(3*BAR)
 for d in DELTAS[:6]:turn(1,d)
 v=M_()
 check(v!=3*BAR and (v-3*BAR)%240==0 and abs(v-3*BAR)<BAR,'SNAP 1/16: the cursor steps sixteenths (%d ticks moved)'%(v-3*BAR))
-call(u,0x8120264,SET,0x180,4);at(3*BAR+7);turn(1,800)
+call(u,0x8120264,SET,0x180,0);at(3*BAR+7);turn(1,800)
 v=M_()
 check(v>3*BAR+7 and (v-3*BAR-7)%15==0,'SNAP Off: fine steps of 1/64 note, off the grid')
 call(u,0x8120264,SET,0x180,2)
@@ -271,7 +271,7 @@ button(0x179);button(0x178)
 check(u.mem_read(APP+0x7401,2)==b'\1\1' and get(0x17d)==1 and struct.unpack('<qq',u.mem_read(IN,16))==(3*BAR+BEAT,3*BAR+2*BEAT),'PUNCH and LOOP on: IN / OUT untouched')
 button(0x179);button(0x178)
 # taps on the values: the play position on the SNAP grid (stock opened a time entry box)
-call(u,0x8120264,SET,0x180,1);at(6*BAR+BEAT+300);button(0x171)
+call(u,0x8120264,SET,0x180,3);at(6*BAR+BEAT+300);button(0x171)
 at(9*BAR+2*BEAT+500);button(0x172);at(2*BAR+100);button(0x170)
 check(struct.unpack('<qq',u.mem_read(IN,16))==(6*BAR+BEAT,9*BAR+3*BEAT) and struct.unpack('<q',u.mem_read(APP+0x73e8,8))[0]==2*BAR,'tap IN / OUT / START: set to the cursor on the 1/4 grid (7:2, 10:4, 3:1)')
 check([txt(u,b+0x34) for b in (STARTB,INB,OUTB)]==['S','IN','OUT'] and u32(u,ST+104)==0x80000000|2*BAR,'the buttons keep their words, the timeline says S 3:1')
@@ -281,7 +281,7 @@ check(seen==[(1,1),(0,0),(1,1),(1,1)],'S: on at the cursor; again there: off; el
 button(0x170)
 u.mem_write(APP+0x7408,b'\1');u.mem_write(ENG+0x78b0,struct.pack('<q',12*BAR+10));button(0x171)
 check(pin()==12*BAR,'playing: tap IN takes where it plays')
-u.mem_write(APP+0x7408,b'\0');call(u,0x8120264,SET,0x180,0)
+u.mem_write(APP+0x7408,b'\0');call(u,0x8120264,SET,0x180,4)
 # SEL: the edges of the take heard at the cursor on the selected track
 def asset(i,track,start,end,take,play=1):
  a=APP+0xef8+i*20;call(u,0x8120202,a,patched[0x811e1aa-0x8040000])
@@ -366,7 +366,7 @@ u.mem_write(APP+0x73d7,b'\0');u.mem_write(CTX,b'\0');u.mem_write(TL+0x30d0,b'\0\
 check(u.mem_read(TL+0x30d0,2)==b'\1\1','record stopped: drawn again (stock adds the take)')
 # after a zoom the cursor stands at its bar on the new scale (stock left it
 # where it had been until it moved)
-u=view(patched,L['edit_page_build']);ST=u32(u,LINE+12)+15*160;w32(u,TL+0x30d8,6)
+u=view(patched,L['edit_page_build']);ST=u32(u,LINE+12)+17*160;w32(u,TL+0x30d8,6)
 stub(u,0x8122458,lambda q:q.mem_write(q.reg_read(UC_ARM_REG_R1),b'\0'))
 asset(0,0,0,29*BAR,1);u.mem_write(0x24015000,struct.pack('<qq',0,30*BAR));at(9*BAR);u.mem_write(0x24015020,struct.pack('<q',9*BAR));call(u,0x812fe0c,TL,0x24015020)
 def cursor_x():return struct.unpack('<i',u.mem_read(TL+0x3078+4,4))[0]
@@ -486,7 +486,7 @@ def tap(x,y):clock[0]+=2000;w32(u,NOW,clock[0]);u.mem_write(PT,struct.pack('<ii'
 tap(bx(10),rowy(0)+2);f,up=layers();picture(f,'tapped')
 check(inout()==(0,0) and 0x09d7f5 in row(f,bx(1),bx(27)),'one tap on a take: the cursor goes there (stock), IN and OUT stay; that take shines, as the one B opens')
 u.mem_write(SEL,b'\0\0')
-at(16*BAR);button(0x17b);call(u,0x8120264,SET,0x180,0);u.mem_write(APP+0x7400,b'\0');at(22*BAR);button(0x170);w32(u,ST+100,0);f,up=layers();picture(f,'start')
+at(16*BAR);button(0x17b);call(u,0x8120264,SET,0x180,4);u.mem_write(APP+0x7400,b'\0');at(22*BAR);button(0x170);w32(u,ST+100,0);f,up=layers();picture(f,'start')
 col=lambda b:[px(f,bx(b),y) for y in range(r[1]+14,r[1]+r[3]-1)]
 check(0<col(16).count(0xffff00)<=12 and 0xffff00 not in col(16)[:-12],'a marker: only a flag at the top')
 check(0<col(22).count(0x22bb22)<=12 and 0x22bb22 not in col(22)[:-12],'START: only a green flag at the top')
@@ -526,11 +526,11 @@ press(bx(20),rowy(0)+2,200);check(page()==n0,'two taps far apart: still the time
 press(bx(10),rowy(0)+2,2000);press(bx(10)+3,rowy(0)+4,200)
 check(page()==3 and u32(u,CV)==1 and shown[-1:]==[0xce],'a double tap on the upper take at bar 11: the clip view on it, the screen is drawn again')
 kp=children(u,V)
-check(not [b for b in kp if base<=b<ST] and not any(V+c in kp for c in COL),'step 54: no buttons in the clip view, only knobs')
+check(sorted(b for b in kp if base<=b<ST)==[base+15*160,base+16*160] and not any(V+c in kp for c in COL),'step 54: knobs in the clip view; step 60: and REV and SOLO, stock buttons')
 w32(u,ST+100,0);w32(u,ST+68,0);f,up=layers();picture(f,'clip-view')
 kx,ky,kw,kh=struct.unpack('<4i',u.mem_read(CV+60,16))
 KW=sorted(w for w in children(u,V) if u32(u,KN_AT)<=w<u32(u,KN_AT)+12*0x3d0)
-check(len(KW)==12 and all(u32(u,u32(u,w)+4)!=0x812808d and u32(u,u32(u,w)+8)==u32(u,0x814af64+8) for w in KW),'step 56: stock knob widgets on the knobs for touch and drag; their copy of the vtable draws nothing')
+check(len(KW)==10 and all(u32(u,u32(u,w)+4)!=0x812808d and u32(u,u32(u,w)+8)==u32(u,0x814af64+8) for w in KW),'step 56: stock knob widgets on the knobs for touch and drag (not under REV and SOLO); their copy of the vtable draws nothing')
 vt=struct.unpack('<ii',u.mem_read(CV+16,8));check(vt[0]<=8*BAR and vt[0]+vt[1]>=12*BAR and struct.unpack('<qq',u.mem_read(TL+0x30c0,16))==vt,'the timeline shows all of it: '+str((vt[0]/BAR,vt[1]/BAR)))
 X0=kx+(kw-6*48)//2
 cell=lambda i,j:sum(px(f,x,y)==0x09d7f5 for x in range(X0+i*48,X0+(i+1)*48) for y in range(ky+j*kh//2,ky+(j+1)*kh//2))
@@ -549,7 +549,7 @@ w32(u,ST+100,0);f,up=layers();picture(f,'clip-view-under');check(all(px(f,x,r[1]
 t_=struct.unpack('<ii',u.mem_read(CV+16,8));sx_=lambda b:r[0]+10+int((b*BAR-t_[0])*(r[2]-15)/t_[1])
 layers();press(sx_(12.6),r[1]+50,2000);check(page()==3 and u32(u,CV)==0,'a tap on another clip there: that one');press(sx_(10),r[1]+50,2000);check(u32(u,CV)==1,'and back')
 tick=lambda b:r[0]+10+int((b*BAR-vt[0])*(r[2]-15)/vt[1])+1
-u.mem_write(PT,struct.pack('<ii',tick(10.25),r[1]+40));call(u,L['edit_timeline_touch'],TL,PT);call(u,0x8120264,SET,0x180,1)
+u.mem_write(PT,struct.pack('<ii',tick(10.25),r[1]+40));call(u,L['edit_timeline_touch'],TL,PT);call(u,0x8120264,SET,0x180,3)
 call(u,L['edit_timeline_touch'],TL,PT);cur=struct.unpack('<q',u.mem_read(CUR,8))[0]
 check(cur==10*BAR+BEAT and struct.unpack('<H',u.mem_read(SEL,2))[0]==0,'a touch moves the cursor on the SNAP grid (1/4: 11:2) and keeps the track')
 z0=u32(u,CV+12);knob(3,-400);knob(3,-400);z1,s1=u32(u,CV+12),struct.unpack('<i',u.mem_read(CV+20,4))[0]
@@ -571,25 +571,29 @@ CT=M['symbols']['clip4']['clip_tick'];knob(3,-400)
 for _ in range(5):clock[0]+=500;w32(u,NOW,clock[0]);call(u,CT)
 check(cmds==[],'a turn in the clip view starts no playback')
 knob(3,400)
-# step 58: SNAP on a knob of the middle group; SOLO (third group) solos the track while the view shows
+# step 58: SNAP on a knob of the middle group; SOLO (third group): step 60, the track's own solo
 gs=lambda:call(u,0x8120234,SET,0x180)
 call(u,0x8120264,SET,0x180,0);kev(0x16a,5);w5=u32(u,KN_AT)+5*0x3d0;kev(0x6e,5,u32(u,w5+0x98)+5);s1=gs();call(u,CT);kev(0x6e,5,u32(u,w5+0x98)+5);s2=gs();call(u,CT);kev(0x6e,5,u32(u,w5+0x98)-5);s3=gs()
-check(u32(u,CV+8)==1 and (s1,s2,s3)==(1,2,1),'SNAP: a touch moves the frame to the middle group; right finer (1/4, 1/8), left coarser: '+str((s1,s2,s3)))
+check(u32(u,CV+8)==1 and (s1,s2,s3)==(1,2,1),'SNAP (step 60: Off, 1/16, 1/8, 1/4, Bar): a touch moves the frame to the middle group; right coarser (1/16, 1/8), left finer: '+str((s1,s2,s3)))
 solo=[]
 def kn_(q):
- t=struct.unpack('<H',q.mem_read(q.reg_read(UC_ARM_REG_R1),2))[0];k=q.reg_read(UC_ARM_REG_R2);v=q.reg_read(UC_ARM_REG_R3);solo.append((t,k,v));c=APP+0xc08+t*0x30;a=u32(q,c+4);n=struct.unpack('<H',q.mem_read(c+10,2))[0]   # (no call inside a hook)
- for j in range(n):
-  if struct.unpack('<H',q.mem_read(a+8*j,2))[0]==k:q.mem_write(a+8*j+4,struct.pack('<i',v))
+ t=struct.unpack('<H',q.mem_read(q.reg_read(UC_ARM_REG_R1),2))[0];solo.append((t,q.reg_read(UC_ARM_REG_R2),q.reg_read(UC_ARM_REG_R3)))   # (no call inside a hook: sync() puts it)
+def sync():
+ if solo:t,k,v=solo[-1];call(u,0x8120264,APP+0xc08+t*0x30,k,v)
 stub(u,0x8124b44,kn_)
 SOLO_=lambda:call(u,0x8120234,APP+0xc08,0x161)
+CH0=EV+0x800;u.mem_write(CH0,bytes(64));w32(u,APP+0xc08+4,CH0);u.mem_write(APP+0xc08+10,struct.pack('<HH',0,8))   # track 1's values (the harness has none): room for its solo
 u.mem_write(APP+0x739a,bytes([29]));call(u,0x812028e,APP+0xc08,0x161,0)
-kev(0x16a,9);g2=u32(u,CV+8);call(u,CT);a_=list(solo);kev(0x16a,9);call(u,CT);b_=list(solo)
-check(g2==2 and a_==[] and b_==[(0,0x161,1)] and u32(u,ST+0x100)==1,'SOLO: the first touch moves the frame to the third group, a second turns it on: the track solos '+str(b_))
+kev(0x16a,9);g2=u32(u,CV+8);call(u,CT);a_=list(solo);kev(0x16a,9);sync();call(u,CT);b_=list(solo)
+check(g2==2 and a_==[] and b_==[(0,0x161,1)] and SOLO_()==1,'SOLO: the first touch moves the frame to the third group, a second turns the track\'s own solo on (as the mixer\'s SOLO) '+str(b_))
 refresh=[];stub(u,0x81305cc,lambda q:refresh.append(1));nr=0
 hit[0]=1;button(0x182);check(page()==3 and msg()[0]==9,'UNDO there: it stays open')
 u.mem_write(APP+0x739a,bytes([29]));call(u,L['edit_page_flip'],1);kp=children(u,V)
-call(u,CT);check(solo[-1]==(0,0x161,0) and u32(u,ST+0x100)==1,'SOLO: out of the clip view the track is as before (not soloed), the mode stays: '+str(solo))
-call(u,L['edit_page_flip'],1);call(u,CT);check(solo[-1]==(0,0x161,1),'and back in: soloed again');call(u,L['edit_page_flip'],1);call(u,CT)
+n_=len(solo);call(u,CT);check(len(solo)==n_ and SOLO_()==1,'SOLO: out of the clip view the track stays soloed, as stock\'s solo: '+str(solo))
+call(u,L['edit_page_flip'],1);call(u,CT);u.mem_write(CV+8,struct.pack('<I',2));kev(0x16a,9);sync();call(u,CT);check(solo[-1]==(0,0x161,0) and SOLO_()==0,'and back in, a tap: off again: '+str(solo))
+SB=u32(u,LINE+12)+16*160;button(0x188);sync();call(u,CT)
+check(solo[-1]==(0,0x161,1) and SOLO_()==1 and u.mem_read(SB+0x96,1)==b'\1','step 60: the SOLO button (stock\'s button) solos the track and is lit')
+button(0x188);sync();call(u,CT);check(SOLO_()==0 and u.mem_read(SB+0x96,1)==b'\0','and off again, dark');call(u,L['edit_page_flip'],1);call(u,CT)
 check(page()==n0 and all(V+c in kp for c in COL),'B: back to the timeline, with its buttons')
 check(len(refresh)>nr,'and the timeline gets the range of the song again (stock refresh)')
 u.mem_write(IN,struct.pack('<qq',BAR,2*BAR))

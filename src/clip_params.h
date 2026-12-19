@@ -11,7 +11,7 @@
  * copied range. A piece from a looping clip that is longer than the rest of
  * its lap keeps the loop (loop > 0, starting phase ticks into a lap). */
 #define CLIP_BOARD 256u
-struct clip_piece {int32_t at,len,ofs,loop,phase;uint16_t name,track;};
+struct clip_piece {int32_t at,len,ofs,loop,phase;uint16_t name,track;int32_t fade;};   /* fade: FADE_PACK, what PASTE gives (step 60) */
 /* UNDO: the takes an edit changed, as they were before it (group = the
  * edit). name CLIP_NONE: the take did not exist (the edit made it). */
 #define CLIP_UNDO  1024u
@@ -76,7 +76,12 @@ struct clip_copy {uint32_t valid,track;int64_t in,out;};
 enum {CLIP_B_COPY,CLIP_B_CUT,CLIP_B_PASTE,CLIP_B_UNDO,CLIP_B_SPLIT,CLIP_B_REDO,CLIP_B_COUNT};
 /* The EDIT page's state follows its buttons in one arena block, whose
  * address is LOOP_LINE->ui_button (loop_params.h). */
-#define EDIT_BUTTONS 15u
+#define EDIT_BUTTONS 17u
+/* step 60: the clip view's REV and SOLO are stock buttons (the last two),
+ * on the cells of knobs 8 and 9 (third group, left column) */
+#define EB_REV  15u
+#define EB_SOLO 16u
+#define CV_BUTTONS ((1u<<8)|(1u<<9))
 #define EDIT_BUTTON_BYTES 160u
 /* The clip view (EDIT page 3): the take shown and where it was, the knob
  * group, what the timeline shows (zoom 0: all of it, then halves around the
@@ -103,11 +108,10 @@ struct edit_state {uint32_t page;char play_title[32];struct clip_copy copy;struc
      * their vtable that draws nothing): touch and drag only; knob_drag: one
      * moved, clip_tick puts them back to the middle */
     uint32_t knobs,knob_drag;
-    /* step 58: SOLO in the clip view (on: the selected track soloed while the
-     * view shows; solo_t: the track it soloed + 1, solo_was: its solo
-     * before), when MOVE was turned (ms, direction: its arrow lights), and
-     * edit4's redraw (clip4 cannot link to it) */
-    uint32_t solo_on,solo_t,solo_was,move_ms;int32_t move_dir;uint32_t redraw;};
+    /* when MOVE was turned (ms, direction: its arrow lights), and edit4's
+     * redraw (clip4 cannot link to it) */
+    uint32_t move_ms;int32_t move_dir;uint32_t redraw;
+    uint32_t rev_shown;};                         /* REV's text: 0 "REV", else 1 + the percent shown */
 #define CLIP_KNOBS 12u       /* three groups of four */
 #define CV_GROUPS 3u
 #define CLIP_KNOB_BYTES 0x3d0u

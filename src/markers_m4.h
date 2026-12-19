@@ -79,9 +79,9 @@ static int64_t markers_next(int64_t from,int dir) {
     return best;
 }
 
-/* Snap grid in ticks for SNAP's value (Bar, 1/4, 1/8, 1/16); 0 = Off. */
+/* Snap grid in ticks for SNAP's value (Off, 1/16, 1/8, 1/4, Bar); 0 = Off. */
 static int32_t markers_grid(unsigned snap) {
-    static const int32_t grid[SNAP_COUNT]={MK_BAR,MARKERS_BEAT,MARKERS_BEAT/2,MARKERS_BEAT/4,0};
+    static const int32_t grid[SNAP_COUNT]={0,MARKERS_BEAT/4,MARKERS_BEAT/2,MARKERS_BEAT,MK_BAR};
     return snap<SNAP_COUNT ? grid[snap] : MK_BAR;
 }
 /* Off moves 1/64 note (15 ticks) per knob step, without a grid. */
