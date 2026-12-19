@@ -492,3 +492,5 @@ Klippvyn, grupp 3: FADE IN (övre högra) och FADE OUT (nedre högra).
 4. Bakgrunden bakom rattarna är samma mörkgrå som på stocksidorna, inte helt svart.
 5. B-sidans lista: klippet som hörs nu är cyan, samma färg som det markerade klippet på
    tidslinjen (tidigare grön).
+6. Fades och armat spår: arma ett spår med ett klipp som har fade in. Medhörningen av ingången
+   och inspelningen ska inte tonas (fadesen skalar bara uppspelningen av klippfilerna).
