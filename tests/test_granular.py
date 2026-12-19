@@ -64,12 +64,15 @@ check(same,'stock delay ignores all seven newly registered parameter ids')
 # Granular source and output are stereo; both send channels capture the new wet.
 u,nodes,_=dsetup();dblock(u,ZERO,evs=INITIAL+[(0x39,0),(0x3d,500)])
 for n in range(3200):dblock(u,signal(.3,n,440),signal(.15,n,700))
-check(u32(u,GS+GVALID)==96000,'Normal captures exactly two seconds and wraps without borrowing native rings')
+check(u32(u,GS+GVALID)==0,'step 63: Normal (Warp) leaves Granular\'s history empty (no priming)')
+dblock(u,ZERO,evs=[(GMODE,1)])
+for n in range(3200):dblock(u,signal(.3,n,440),signal(.15,n,700))
+check(u32(u,GS+GVALID)==96000,'Granular captures exactly two seconds and wraps without borrowing native rings')
 outputs=[]
 for n in range(750):
  out,ret=dblock(u,signal(.3,n,440),signal(.15,n,700),[(GMODE,1),(GFREEZE,1),(GSIZE,80),(GDENS,4)] if n==0 else [])
  outputs.append(struct.unpack('<64f',out))
-check(ret==7 and len(nodes)==3951,'granular branch invokes the downstream node exactly once per block')
+check(ret==7 and len(nodes)==7152,'granular branch invokes the downstream node exactly once per block')
 check(u32(u,GS+GPEAK)==4 and u32(u,GS+GSPAWN)>8,'compiled ARM engine uses at most four slots and reaches four overlapping grains')
 check(all(math.isfinite(v) and abs(v)<.31*G_MAKEUP for frame in outputs for v in frame),'stereo granular output remains finite and within the source peak (plus the exp.6 +3 dB wet makeup) at zero feedback')
 print('INFO granular stereo peak amplitudes',max(abs(v) for frame in outputs[100:] for v in frame[:32]),max(abs(v) for frame in outputs[100:] for v in frame[32:]));check(max(abs(v) for frame in outputs[100:] for v in frame[:32])>.01 and max(abs(v) for frame in outputs[100:] for v in frame[32:])>.01,'both stereo channels remain audible')
@@ -127,7 +130,7 @@ def custom_bus(frames=32,silent=0,stereo=1,ev=(),cap=32):
  call(u,u32(u,u32(u,DOBJ)+12),DOBJ,CTX)
  return before,bytes(u.mem_read(BUF,128))+bytes(u.mem_read(BUF+0x100,128))
 for n in range(400):custom_bus(stereo=0,ev=INITIAL+[(0x39,0)] if n==0 else [])
-for n in range(300):before,out=custom_bus(stereo=0,ev=[(GMODE,1),(GSIZE,20),(GFREEZE,1)] if n==0 else [])
+for n in range(300):before,out=custom_bus(stereo=0,ev=[(GMODE,1),(GSIZE,20)] if n==0 else [(GFREEZE,1)] if n==150 else [])   # step 63: Granular fills its history first, then Freeze
 v=struct.unpack('<64f',out)
 check(v[:32]==v[32:] and max(abs(x) for x in v)>.001,'mono input is captured into identical stereo granular channels')
 wr=u32(u,GS+GWR);before,out=custom_bus(silent=1)

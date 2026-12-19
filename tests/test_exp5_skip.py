@@ -30,7 +30,10 @@ def ready(img=None,evs=INITIAL):
  """Apply the delay time first, then seed settled read heads (as test_delay.py)."""
  u=dsetup(img)[0] if img is not None else dsetup()[0]
  dblock(u,ZERO,evs=evs);steady(u);return u
-def pair():return ready(ref),ready()
+def cold(u):
+ for k in (48,52,84):w32(u,GS+k,0)   # step 63: Warp no longer primes Granular's history: the reference starts it empty too (wr, valid, fb_gain)
+ return u
+def pair():return cold(ready(ref)),ready()
 GRAN=[(GMODE,1),(GDENS,4),(GSIZE,80),(0x39,700)]
 
 # 1. Delay Normal never skips: PCM, returns and native object exactly as exp.4.
@@ -163,6 +166,7 @@ for label,evs,blocks in (('Granular density 4, feedback 70%, after clearing',GRA
  res=[]
  for img in (ref,patched):
   q=ready(img)
+  if img is ref:cold(q)
   for n in range(blocks):dblock(q,signal(.3,n),evs=evs if n==0 else [])
   res.append(work(q,lambda:dblock(q,signal(.3,blocks+1))))
  profiles.append(dict(case=label,exp4_instructions=res[0][0],exp5_instructions=res[1][0],exp4_vdiv=res[0][1],exp5_vdiv=res[1][1],instruction_reduction_percent=100*(1-res[1][0]/res[0][0])))

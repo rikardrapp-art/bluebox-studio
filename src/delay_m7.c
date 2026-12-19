@@ -472,14 +472,14 @@ unsigned dly_process(uint8_t *obj, void *ctx)
     float input[2][D_MAXN];
     int gran=GS->magic==G_MAGIC && GS->owner==obj && GS->buffer;
     struct bus *ib=(struct bus *)bus;
-    /* G14: Freeze and Blur never read Granular's history, so stop priming it
-     * (and copying its input) once Granular and Reverse have faded out:
-     * about 2.7k instructions a block. Emptied, so a later Granular builds up
-     * from fresh input and never plays audio from before. Its grains are
-     * already idle here. The mode is tested first: other modes pay one
-     * compare (Delay Normal's budget). G32: Spiral too (the plain delay
-     * lines, no grains). */
-    if(__builtin_expect(FX1_SPEC_PAGE(XS->mode),0) && gran && !GS->mode && !(GS->fade>0.f) && XS->rev_mix==0.f){GS->valid=0;gran=0;}
+    /* G14: only Granular (1) and Reverse (4) read Granular's history; step 63:
+     * every other mode (Warp, Tape, Ducked, the Spectral page) stops priming
+     * it (and copying its input) once Granular and Reverse have faded out:
+     * about 2.7k instructions a block. Emptied, so a later Granular or
+     * Reverse builds up from fresh input and never plays audio from before.
+     * Its grains are already idle here. (Plain Delay, mode 5, never gets
+     * here.) */
+    if(XS->mode!=1 && XS->mode!=4 && gran && !GS->mode && !(GS->fade>0.f) && XS->rev_mix==0.f){GS->valid=0;gran=0;}
     if(gran || XS->mode==3 || XS->duck_mix>0.f)for(unsigned i=0;i<n;i++) {
         input[0][i]=ib->silent?0.f:ib->l[i];
         input[1][i]=ib->silent?0.f:(ib->stereo?ib->r[i]:ib->l[i]);

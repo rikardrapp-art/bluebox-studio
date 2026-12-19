@@ -471,3 +471,11 @@ Klippvyn, grupp 3: FADE IN (övre högra) och FADE OUT (nedre högra).
 1. Tryck FX upprepade gånger: FX1 → FX2 → XY → FX1 Duck → FX2 Duck → FX1.
 2. Duck-sidan visar rätt FX (FX1 Duck: fx1-raderna, FX2 Duck: fx2-raderna).
 3. Resten som steg 61 (A stock, från andra sidor till senaste FX-sidan).
+
+## Steg 63: Granulr-bufferten fylls bara i Granulr och Reverse
+
+1. FX1 på Warp, Tape eller Ducked: CPU-mätaren något lägre än förut (ingen påfyllning).
+2. Byt till Granulr medan ljud skickas till FX1: kornen kommer in efter en kort stund (tom
+   buffert från start), utan gammalt ljud eller knaster. Samma med Reverse.
+3. En scen som byter FX1 till Granulr: samma korta start, resten av scenen byts direkt.
+4. Plain Delay, Stasis, Flux och Spiral som förut.

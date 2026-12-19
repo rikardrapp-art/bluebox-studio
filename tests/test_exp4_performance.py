@@ -83,7 +83,9 @@ out=[]
 for n in range(1500):
  x=signal(.4,n,480);ev=INITIAL if n==0 else []
  out.append((dblock(pair[0],x,evs=ev)[0],dblock(pair[1],x,evs=ev)[0]))
-records.append(compare('Delay Normal with Granular priming',out,0,0,exact_expected=True))
+records.append(compare('Delay Normal (Warp, no Granular priming since step 63)',out,0,0,exact_expected=True))
+# step 63: Warp no longer primes Granular's history, so both start Granular from an empty one
+for k in (48,52,84):w32(pair[0],0x38800000+k,0)   # GS wr, valid, fb_gain (test_granular.py)
 out=[]
 for n in range(2400):
  ev=[(GMODE,1),(0x39,[700,950,300][n//800]),(0x4a,[0,7,-12][n//800]),(GREV,n//800==1),(GSIZE,[80,20,250][n//800]),(GDENS,[4,2,4][n//800]),(GJIT,[0,500,1000][n//800])] if n%800==0 else []

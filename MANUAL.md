@@ -57,6 +57,11 @@ Records the last 2 seconds into a buffer and replays it as up to four
 overlapping grains. When fully wet, the stock delay engine is paused to save
 CPU.
 
+The buffer only records while Granulr or Reverse is the FX1 mode, so the other
+modes cost no CPU for it. Switching to Granulr or Reverse (also by a scene)
+starts with an empty buffer: the grains come in as new audio arrives, within
+a fraction of a second at the default Position.
+
 | Control | What it does |
 |---|---|
 | Position | How far back in the 2-second buffer grains start: 0 % is the most recent audio, 100 % the oldest |
