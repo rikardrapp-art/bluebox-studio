@@ -71,7 +71,7 @@ exact=True;state=True;normal=True;scaled=0;prev=0.
 for n in range(2400):
  mode=0 if n<300 or 1500<=n<1800 else 1
  ev=[(0x1a0,1),(0x1a3,4),(0x1a2,80),(0x39,700),(0x1a4,0),(0x4a,0)] if n==300 else [(0x1a0,mode)] if n in (1500,1800) else []
- oa,_=D.dblock(a,signal(.3,n,480),signal(.2,n,733),ev);ob,_=D.dblock(b,signal(.3,n,480),signal(.2,n,733),ev)
+ oa,_=D.dblock(a,signal(.3,n,480),signal(.2,n,733),ev);ob,_=D.dblock(b,signal(.3,n,480),signal(.2,n,733),ev);D.cold_sync(a,b)
  state&=a.mem_read(0x38800000,168)==b.mem_read(0x38800000,168)
  fade=struct.unpack('<f',bytes(b.mem_read(0x38800000+72,4)))[0]
  if fade==0. and n<300:normal&=oa==ob

@@ -128,10 +128,11 @@ report['tape_locut_800hz_db']={'80Hz':drop_low,'4kHz':drop_high}
 # ---- 5. Reverse: optimized renderer within float rounding of exp.7, less work.
 a,b=pair()
 for q in (a,b):dblock(q,ZERO,evs=INITIAL);steady(q)
+cold_sync(a,b)
 worst=0.
 for n in range(1500):
  ev=[(0x1a0,4),(0x39,600),(0x4a,(0,7,-5)[n//500])] if n%500==0 else []
- oa,_=dblock(a,signal(.3,n,480),signal(.2,n,733),ev);ob,_=dblock(b,signal(.3,n,480),signal(.2,n,733),ev)
+ oa,_=dblock(a,signal(.3,n,480),signal(.2,n,733),ev);ob,_=dblock(b,signal(.3,n,480),signal(.2,n,733),ev);cold_sync(a,b)
  worst=max(worst,max(abs(x-y) for x,y in zip(struct.unpack('<64f',oa),struct.unpack('<64f',ob))))
 print('INFO Reverse largest difference from exp.7:',worst)
 check(worst<2e-5,'Reverse audio within float rounding of exp.7 (%.3g)'%worst)

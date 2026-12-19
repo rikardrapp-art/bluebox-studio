@@ -93,12 +93,13 @@ for at in (0x804f8be,0x804f9c6,0x804f9e0):
 def granular_pair():
  a=D.dsetup(ref)[0];b=D.dsetup()[0]
  for q in (a,b):D.dblock(q,D.ZERO,evs=D.INITIAL);D.steady(q)
+ D.cold_sync(a,b)
  return a,b
 def run(a,b,blocks,evs0,amp=.3):
  ea=eb=0.;same_pcm=True;same_state=True
  for n in range(blocks):
   ev=evs0 if n==0 else []
-  oa,_=D.dblock(a,signal(amp,n,480),signal(amp*.7,n,733),ev);ob,_=D.dblock(b,signal(amp,n,480),signal(amp*.7,n,733),ev)
+  oa,_=D.dblock(a,signal(amp,n,480),signal(amp*.7,n,733),ev);ob,_=D.dblock(b,signal(amp,n,480),signal(amp*.7,n,733),ev);D.cold_sync(a,b)
   same_pcm&=oa==ob;same_state&=a.mem_read(0x38800000,168)==b.mem_read(0x38800000,168)
   if n>=blocks//2:
    ea+=sum(x*x for x in struct.unpack('<64f',oa));eb+=sum(x*x for x in struct.unpack('<64f',ob))

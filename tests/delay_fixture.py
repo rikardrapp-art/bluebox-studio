@@ -95,3 +95,12 @@ def makeup_ref(b,oa):
  if before==1. and after==1.:
   return struct.pack('<64f',*[struct.unpack('<f',struct.pack('<f',x*G_MAKEUP))[0] for x in struct.unpack('<64f',oa)]),G_MAKEUP
  return None,None
+
+def cold_sync(ref,new):
+    """Step 63: only Granular and Reverse fill Granular's history. While the new
+    image has it empty (valid 0), give the reference image (which still filled
+    it in the other modes) the same empty history: wr, valid, fb_gain. Its
+    buffer content is not read while valid is 0."""
+    gs=0x38800000
+    if struct.unpack('<I',bytes(new.mem_read(gs+52,4)))[0]==0:
+        for k in (48,52,84):ref.mem_write(gs+k,bytes(new.mem_read(gs+k,4)))

@@ -12,7 +12,7 @@ for n in range(2400):
  # five other modes stay bit-exact against v0.9.4 in this one sequence.
  mode=[2,0,3,4,5,1][n//400]
  ev=INITIAL+[(0x1a0,mode),(0x1a7,1000),(0x39,650),(0x3d,1000)] if n==0 else [(0x1a0,mode),(0x1ac,9000),(0x4a,-7),(0x3a,300)] if n%400==0 else []
- oa,ra=dblock(a,signal(.23,n,733),signal(.11,n,421),ev);ob,rb=dblock(b,signal(.23,n,733),signal(.11,n,421),ev)
+ oa,ra=dblock(a,signal(.23,n,733),signal(.11,n,421),ev);ob,rb=dblock(b,signal(.23,n,733),signal(.11,n,421),ev);cold_sync(a,b)
  if n==0:steady(a);steady(b)
  # exp.8's Reverse renderer uses a shared reciprocal: compare it, and what
  # follows, within float rounding like Granular.
