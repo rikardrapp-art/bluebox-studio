@@ -17,7 +17,7 @@ struct clip_piece {int32_t at,len,ofs,loop,phase;uint16_t name,track;};
 #define CLIP_UNDO  1024u
 #define CLIP_NONE  0xffffu
 #define CLIP_MARKS 0xfffeu           /* asset: the markers (start, end, take, play) and START (ofs) */
-struct clip_undo {uint16_t asset,name;uint32_t group;int32_t track,start,end,take,play,ofs,loop,phase;};
+struct clip_undo {uint16_t asset,name;uint32_t group;int32_t track,start,end,take,play,ofs,loop,phase,fade;};
 /* File names the clipboard and UNDO need (a cut take loses its own). */
 #define CLIP_LEVEL 0xfffdu           /* asset: volume (start) and pan (end) of a track */
 #define CLIP_NAMES 512u
@@ -58,10 +58,18 @@ struct clip_copy {uint32_t valid,track;int64_t in,out;};
  * CLIP_ID_LOOP, "trackloop": bits 0..29 the loop length in ticks (0: plays
  * through), bit 30 set for a clip that points into a file it shares (drawn
  * in its own colour). Takes with the same file name share the file.
- * CLIP_ID_PHASE, "trackphase": how far into a lap a looping take starts. */
+ * CLIP_ID_PHASE, "trackphase": how far into a lap a looping take starts.
+ * CLIP_ID_FADE, "trackfade": the take's fade in (bits 0..14) and fade out
+ * (bits 15..29) in units of 15 ticks, at most 16 bars each (FADE.md). */
 #define CLIP_ID_OFS   0x86u
 #define CLIP_ID_LOOP  0x87u
 #define CLIP_ID_PHASE 0x88u
+#define CLIP_ID_FADE  0x89u
+#define FADE_UNIT     15                 /* ticks */
+#define FADE_MAX      (16*3840)          /* ticks: 16 bars; the audio core takes 16 bits */
+#define FADE_IN(f)    ((int32_t)((uint32_t)(f)&0x7fffu)*FADE_UNIT)
+#define FADE_OUT(f)   ((int32_t)((uint32_t)(f)>>15&0x7fffu)*FADE_UNIT)
+#define FADE_PACK(i,o) ((int32_t)((uint32_t)((i)/FADE_UNIT)|(uint32_t)((o)/FADE_UNIT)<<15))
 #define CLIP_LOOP_LEN 0x3fffffffu
 #define CLIP_POINTER  0x40000000u
 /* What the EDIT page buttons ask (clip_button). */

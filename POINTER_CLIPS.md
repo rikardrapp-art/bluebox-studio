@@ -184,7 +184,7 @@ Test: `tests/test_bpage.py` (28).
 ## Strukna eller vilande
 
 - **DUP**: byggd i steg 11 (File → Dup), efter Rikards önskan 2026-12-13.
-- **FADE**: stryks. Stocks övertoning vid skarvar har fast längd (256 steg,
+- **FADE**: byggd i steg 59 i ljudkärnan (FADE.md). Tidigare stryks: Stocks övertoning vid skarvar har fast längd (256 steg,
   cirka 5 ms, rampen i `0x0805cfb0`/`0x0805cfd0` i spelaren `0x08056e34`).
   Längre fades per klipp skulle kräva en egen volymramp i M7-uppspelningen,
   vilket bedömdes som för riskabelt för nyttan.

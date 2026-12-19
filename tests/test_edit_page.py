@@ -284,7 +284,7 @@ check(pin()==12*BAR,'playing: tap IN takes where it plays')
 u.mem_write(APP+0x7408,b'\0');call(u,0x8120264,SET,0x180,0)
 # SEL: the edges of the take heard at the cursor on the selected track
 def asset(i,track,start,end,take,play=1):
- a=APP+0xef8+i*20;call(u,0x8120202,a,8)
+ a=APP+0xef8+i*20;call(u,0x8120202,a,patched[0x811e1aa-0x8040000])
  for k,v in ((0x164,track),(0x166,start),(0x167,end),(0x169,take),(0x16d,play),(0x16e,i)):call(u,0x812028e,a,k,v)
  nb=0x24016000+i*16;u.mem_write(nb,b'T%d.WAV\0'%i);w32(u,a+16,nb)   # its file name (a free take has none)
 asset(0,0,4*BAR,9*BAR,1);asset(1,0,5*BAR+BEAT,7*BAR,2);asset(2,1,0,20*BAR,3);asset(3,0,6*BAR,8*BAR,4,play=0)
@@ -535,11 +535,14 @@ vt=struct.unpack('<ii',u.mem_read(CV+16,8));check(vt[0]<=8*BAR and vt[0]+vt[1]>=
 X0=kx+(kw-6*48)//2
 cell=lambda i,j:sum(px(f,x,y)==0x09d7f5 for x in range(X0+i*48,X0+(i+1)*48) for y in range(ky+j*kh//2,ky+(j+1)*kh//2))
 cells=[[cell(i,j) for i in range(6)] for j in (0,1)]
-check(all(cells[j][i]>=80 for i in (0,1) for j in (0,1)) and cells[0][2]>=80 and cells[1][3]>=80 and cells[1][2]<20 and cells[0][3]<20 and all(cells[j][i]<20 for i in (4,5) for j in (0,1)),'step 58, three groups: START, REPEAT, END, ZOOM; MOVE (arrows, no knob), SNAP, SOUND; REV and SOLO (buttons): '+str(cells))
+check(all(cells[j][i]>=80 for i in (0,1) for j in (0,1)) and cells[0][2]>=80 and cells[1][3]>=80 and cells[1][2]<20 and cells[0][3]<20 and all(cells[j][4]<20 and cells[j][5]>=80 for j in (0,1)),'step 58, three groups: START, REPEAT, END, ZOOM; MOVE (arrows, no knob), SNAP, SOUND; REV and SOLO (buttons), step 59: FADE IN and FADE OUT (knobs): '+str(cells))
 check(ky==bottom and kh==116,'the knobs take all of it under the timeline: '+str((ky,kh)))
 f0=layers()[0];v0=u32(u,CV+8);call(u,L['edit_page_flip'],0);f1,up=layers();picture(f1,'clip-view-2')
 check(page()==3 and u32(u,CV+8)==(v0+1)%3 and f1!=f0,'A: the frame to the next group, the screen changes')
-call(u,L['edit_page_flip'],0);picture(layers()[0],'clip-view-3');check(u32(u,CV+8)==(v0+2)%3,'A again: the third group');call(u,L['edit_page_flip'],0)
+call(u,L['edit_page_flip'],0);f3=layers()[0];picture(f3,'clip-view-3');check(u32(u,CV+8)==(v0+2)%3,'A again: the third group')
+ci=u32(u,CV);call(u,0x812028e,APP+0xef8+ci*20,0x89,BAR//15|(BAR//2//15)<<15);w32(u,ST+100,0);w32(u,ST+68,0);fz=layers()[0];picture(fz,'clip-view-fade')
+call(u,0x812028e,APP+0xef8+ci*20,0x89,0)
+check(sum(a!=b for a,b in zip(fz,f3))>200,'step 59: a fade in of a bar and a fade out of half a bar are drawn over the clip, and show on the knobs');call(u,L['edit_page_flip'],0)
 button(0x17c);check(u32(u,CV)==3 and struct.unpack('<q',u.mem_read(CUR,8))[0]==24*BAR,'>: the next take on the track (bar 25), and the cursor');button(0x17a);check(u32(u,CV)==1,'<: back')
 button(0x17a);button(0x17a);check(u32(u,CV)==0 and msg()[0]==12,'<: the take under it; nothing before that')
 w32(u,ST+100,0);f,up=layers();picture(f,'clip-view-under');check(all(px(f,x,r[1]+50)==0x046b7a for x in range(r[0]+14,r[0]+r[2]//2,7) if px(f,x,r[1]+50)!=0x9455fa),'the one shown is cyan all over, also where another lies on it');button(0x17c)

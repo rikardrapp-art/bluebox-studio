@@ -187,6 +187,16 @@ add('transport step goes through the loop',0x08051ec4,branch(0x08051ec4,0x080582
 # lap a take (loop_m7.c); the punch gate uses both points.
 for at in (0x0804fa24,0x0804fb7e,0x08055902,0x0805762e):
     add('recorder punch gate goes through the loop',at,branch(at,0x08058868),branch(at,lps['loop_gate']))
+# Clip fades (FADE.md, fade_m7.c in the loop payload): the track player's
+# messages 0x169 / 0x16a (nothing in stock) keep a segment's fades, 0x16b
+# clears them; a voice starting a segment turns them into samples, and its
+# block is scaled after stock's ramp.
+for idx,old,fn in ((0x169,0x08057251,'fade_msg_in'),(0x16a,0x08057251,'fade_msg_out'),(0x16b,0x080576a5,'fade_msg_index')):
+    at=0x0805749c+4*(idx-0x162)
+    add('track player message %#x: %s'%(idx,fn),at,struct.pack('<I',old),struct.pack('<I',lps[fn]|1))
+for at in (0x08057052,0x0805706c,0x0805708a,0x080571c8):
+    add('track player segment start keeps the fades '+hex(at),at,branch(at,0x08056e34),branch(at,lps['fade_start']))
+add('track player voice block gets its fade',0x0805713e,branch(0x0805713e,0x0805ce20),branch(0x0805713e,lps['fade_ramp']))
 # EDIT page 1 (EDIT_PAGE.md, MARKERS.md): IN / OUT, PUNCH, LOOP, markers
 # (M4 payload edit4 after the M7 loop code).
 editui=(ROOT/'build'/'edit4.bin').read_bytes()
@@ -236,6 +246,7 @@ add('B page Delete keeps a recorded take clips still play',0x081299da,branch(0x0
 add('B page Del keeps a file a clip still plays',0x081263c8,branch(0x081263c8,0x0810a5d8),branch(0x081263c8,clp['clip_delete_shim']))
 add('take defaults add the clip fields (start in file, loop)',0x081209d4,stock[0x081209d4-0x08040000:0x081209d8-0x08040000],branch_w(0x081209d4,clp['clip_take_defaults_shim']))
 add('track play list resolver goes through the edits',0x081241e4,branch(0x081241e4,0x0811fe7e),branch(0x081241e4,clp['clip_resolve_shim']))
+add('track segments also send their fades',0x0812428c,branch(0x0812428c,0x08108784),branch(0x0812428c,clp['clip_fade_send_shim']))
 # Auto Disarm (DISARM.md): after the record stop on a transport stop, armed
 # tracks are disarmed when the User Settings row is On.
 disarm=(ROOT/'build'/'disarm4.bin').read_bytes()
@@ -335,9 +346,10 @@ for at,reg in ((0x0811e164,0x26),(0x0811e174,0x24),(0x0811e186,0x24),(0x0811e198
                (0x08126cce,0x27),(0x08126ce2,0x27),(0x08126cf6,0x25),(0x08126d0a,0x21)):
  add('parameter set capacity 68 to 112 '+hex(at),at,bytes([0x44,reg]),bytes([0x70,reg]))
 # The takes get room for 6 fields at these boot sites: the stock five and one
-# more, so the second clip field (0x87) was dropped without a word.
-for at,old,new in ((0x0811e1aa,'0626','0826'),(0x0811e2b4,'0626','0826'),(0x08126d20,'4ff00609','4ff00809')):
- add('take field capacity 6 to 8 '+hex(at),at,bytes.fromhex(old),bytes.fromhex(new))
+# more, so the second clip field (0x87) was dropped without a word. 9: the
+# five, start in file, loop, phase, fades (FADE.md); 8 bytes a field, M4 heap.
+for at,old,new in ((0x0811e1aa,'0626','0926'),(0x0811e2b4,'0626','0926'),(0x08126d20,'4ff00609','4ff00909')):
+ add('take field capacity 6 to 9 '+hex(at),at,bytes.fromhex(old),bytes.fromhex(new))
 add('PC map settings capacity 68 to 200',0x08120a56,bytes.fromhex('4421'),bytes.fromhex('c821'))  # S27: 144 was full with User Settings; 200 since MIDI Controls (158 used)
 for at,old,new in ((0x08134cce,'43f63410','44f6b810'),(0x08134ce0,'43f63412','44f6ba12')):  # 0x2a2 records (Bank # slots + scene/MIDI tags + DIN Out/Sync + Clock Src + MIDI Controls 0x295..0x2a0 + USB Clock 0x2a1)
  add('PC map name table size '+hex(at),at,bytes.fromhex(old),bytes.fromhex(new))

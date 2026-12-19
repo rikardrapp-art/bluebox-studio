@@ -434,3 +434,16 @@ A (eller en tryckning på en ratt) flyttar ramen: grupp 1 → 2 → 3 → 1.
    - SOLO: spåret sololäggs så länge klippvyn är öppen, och solot släpps när du går ur med B.
      Läget sparas, så nästa gång du öppnar klippvyn, även på ett annat spår, sololäggs det spåret.
 
+## Steg 59: FADE IN / FADE OUT (FADE.md)
+
+Klippvyn, grupp 3: FADE IN (övre högra) och FADE OUT (nedre högra).
+1. Vrid FADE IN åt höger. Värdet går i SNAP-steg och en linje ritas från klippets början.
+   Spela: klippet tonar in. Samma med FADE OUT i slutet.
+2. Kort SNAP (1/16 eller OFF) ger korta fades. Lyssna efter klick vid klippets början och slut.
+3. Ett loopat klipp (REPEAT) med lång fade in över flera varv: en jämn kurva, utan hopp vid
+   varvskarvarna.
+4. UNDO och REDO efter en vridning. SPLIT mitt i: fade in stannar på första delen, fade out på
+   den andra.
+5. Spara projektet, ladda om det: fadesen finns kvar.
+6. Klipp utan fade låter som förut. Titta på CPU-mätaren med fades på flera spår.
+
