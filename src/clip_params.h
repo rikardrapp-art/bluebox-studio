@@ -77,11 +77,10 @@ enum {CLIP_B_COPY,CLIP_B_CUT,CLIP_B_PASTE,CLIP_B_UNDO,CLIP_B_SPLIT,CLIP_B_REDO,C
 /* The EDIT page's state follows its buttons in one arena block, whose
  * address is LOOP_LINE->ui_button (loop_params.h). */
 #define EDIT_BUTTONS 17u
-/* step 60: the clip view's REV and SOLO are stock buttons (the last two),
- * on the cells of knobs 8 and 9 (third group, left column) */
+/* step 60: the clip view's REV and SOLO are stock buttons (the last two);
+ * step 64: with < > and SNAP in the third field, which has no knobs */
 #define EB_REV  15u
 #define EB_SOLO 16u
-#define CV_BUTTONS ((1u<<8)|(1u<<9))
 #define EDIT_BUTTON_BYTES 160u
 /* The clip view (EDIT page 3): the take shown and where it was, the knob
  * group, what the timeline shows (zoom 0: all of it, then halves around the
@@ -93,6 +92,8 @@ struct clip_view {uint32_t clip;int32_t pos;uint32_t set,zoom;int32_t start,span
     /* changed since it was opened: it was at was_a..was_b then */
     uint32_t changed;int32_t was_a,was_b;};
 enum {CV_OPEN,CV_NEXT,CV_FIT,CV_RANGE,CV_CLOSE,CV_PICK,CV_KNOB};          /* clip_view_op; CV_KNOB + the knob */
+#define CV_REV  (CV_KNOB+4u)   /* step 64: the REV and SOLO buttons (d: 1 on, -1 off, 0 flip) */
+#define CV_SOLO (CV_KNOB+5u)
 typedef int (*clip_text)(void *surface,int x,int y,const char *t,int z,unsigned color);
 /* zoom: timeline level (0 = the whole song, as stock); turn_*: knob
  * acceleration (last event in ms, direction, speed in raw units per ms). */
@@ -112,8 +113,9 @@ struct edit_state {uint32_t page;char play_title[32];struct clip_copy copy;struc
      * redraw (clip4 cannot link to it) */
     uint32_t move_ms;int32_t move_dir;uint32_t redraw;
     uint32_t rev_shown;};                         /* REV's text: 0 "REV", else 1 + the percent shown */
-#define CLIP_KNOBS 12u       /* three groups of four */
-#define CV_GROUPS 3u
+#define CLIP_KNOBS 8u        /* step 64: two groups of four (A switches them) */
+#define CV_GROUPS 2u
+#define CV_COLS 6u           /* columns of CV_CELL: the knobs' four, then the buttons' two */
 #define CLIP_KNOB_BYTES 0x3d0u
 #define CV_CELL 48           /* a clip view knob's column, as TRACK's */
 #endif

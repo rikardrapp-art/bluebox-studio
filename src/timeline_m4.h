@@ -299,7 +299,7 @@ TL_SEC void edit_timeline_under(uint8_t *tl,uint8_t *ctx) {
             int w=(int)(tl_number(t,n+1)-t)*8;
             if(n%word==0 && x+3+w<=right)tl_text(surface,x+3,g.bottom+1,t,2,C_LIGHT);
         }
-        for(int i=0;!v && i<g.rows && i<12;i++) {
+        for(int i=0;i<g.rows && i<12;i++) {      /* step 64: also in the clip view (which track) */
             int y=tl_row_y(&g,i);
             if(i==sel) {                         /* white; armed: a red core in it */
                 tl_rect(surface,g.x0-10,y-1,9,g.row_h+2,C_WHITE);

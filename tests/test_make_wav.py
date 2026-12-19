@@ -200,7 +200,7 @@ check(sum(1 for i in range(32) if G(i,0x16d) and cstr(u,u32(u,APP+0xef8+i*20+16)
 CVV=blk+17*160+116   # the EDIT page's own clip view (edit_state.cv): REV moves it to the new take (step 60)
 def cvop(clip,k,d):
  if clip is not None:w32(u,CVV,clip)
- clip=u32(u,CVV);w32(u,CVV+4,G(clip,0x166));w32(u,CVV+8,2);return call(u,L['clip_view_op'],CVV,6+k,d&0xffffffff)
+ clip=u32(u,CVV);w32(u,CVV+4,G(clip,0x166));return call(u,L['clip_view_op'],CVV,10+k,d&0xffffffff)   # step 64: CV_REV (CV_KNOB+4)
 clear();card['.\\06-S.wav']=wavf(m1)
 put(0,0,0,1,'.\\06-S.wav',no=1,ofs=.5);put(1,1,2,3,'.\\06-S.wav',no=2);u.mem_write(APP+0x7398,b'\0\0')
 old=set(card);r_=cvop(0,0,1)

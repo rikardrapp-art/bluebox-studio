@@ -479,3 +479,16 @@ Klippvyn, grupp 3: FADE IN (övre högra) och FADE OUT (nedre högra).
    buffert från start), utan gammalt ljud eller knaster. Samma med Reverse.
 3. En scen som byter FX1 till Granulr: samma korta start, resten av scenen byts direkt.
 4. Plain Delay, Stasis, Flux och Spiral som förut.
+
+## Steg 64: klippvyn i två grupper, knappfält, spårpluppar, ny bakgrund
+
+1. A i klippvyn växlar bara mellan två grupper: START REPEAT END ZOOM, och MOVE SOUND FADE IN
+   FADE OUT. FADE IN är övre högra och FADE OUT nedre högra i grupp 2.
+2. Tredje fältet har bara knappar: `<` `>` (förra/nästa klipp på spåret; markören följer med),
+   REV och SOLO, och SNAP längst ner (stegar som på EDIT). Inga rattar där och ingen A-ram.
+3. Spårpluppar till vänster syns även i klippvyn: valt spår vitt (röd kärna om armat).
+   Byt spår (även via MIDI): klippvyn tar klippet på samma ställe på det nya spåret, eller
+   visar NO CLIP.
+4. Bakgrunden bakom rattarna är samma mörkgrå som på stocksidorna, inte helt svart.
+5. B-sidans lista: klippet som hörs nu är cyan, samma färg som det markerade klippet på
+   tidslinjen (tidigare grön).

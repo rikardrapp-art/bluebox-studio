@@ -90,15 +90,15 @@ eng=HEAP[0];HEAP[0]+=0x8000;w32(u,0x3000a894,eng);u.mem_write(eng+0x78b0,struct.
 w32(u,0x3001eb3c,1000);u.mem_write(u.view+0x1a30,b'\0');call(u,L['clip_tick'])
 check(u.mem_read(u.view+0x1a30,1)==b'\1','playing: a change of what is heard asks the view to build its list again')
 rebuild(u)
-check([x[2] for x in rows(u)]==[3,3,11,3],'at bar 22 the looping T3 clip on track 1 is heard (green); track 2 plays nothing there: '+str(rows(u)))
+check([x[2] for x in rows(u)]==[3,3,5,3],'at bar 22 the looping T3 clip on track 1 is heard (step 64: cyan, as the highlighted clip); track 2 plays nothing there: '+str(rows(u)))
 u.mem_write(u.view+0x1a30,b'\0');w32(u,0x3001eb3c,1050);u.mem_write(eng+0x78b0,struct.pack('<q',2*BAR));call(u,L['clip_tick'])
 check(u.mem_read(u.view+0x1a30,1)==b'\0','checked 10 times a second, not more')
 w32(u,0x3001eb3c,1100);call(u,L['clip_tick']);rebuild(u)
-check([x[2] for x in rows(u)]==[11,3,3,11],'at bar 3: T1 on track 1 and T3 on track 2 are heard: '+str(rows(u)))
+check([x[2] for x in rows(u)]==[5,3,3,5],'at bar 3: T1 on track 1 and T3 on track 2 are heard: '+str(rows(u)))
 # stopped: what is at the cursor
 u.mem_write(APP+0x7408,b'\0');u.mem_write(APP+0x7398,b'\0\0');w32(u,0x3001eb3c,2000);call(u,L['clip_tick']);u.mem_write(u.view+0x1a30,b'\0')
 u.mem_write(APP+0x73e0,struct.pack('<q',8*BAR));w32(u,0x3001eb3c,2500);call(u,L['clip_tick']);asked=u.mem_read(u.view+0x1a30,1)[0];rebuild(u)
-check(asked==1 and [x[2] for x in rows(u)]==[3,11,3,3],'stopped: the take at the cursor (T5 at bar 9) green, the list is built again by itself: '+str(rows(u)))
+check(asked==1 and [x[2] for x in rows(u)]==[3,5,3,3],'stopped: the take at the cursor (T5 at bar 9) cyan, the list is built again by itself: '+str(rows(u)))
 u.mem_write(u.view+0x1a30,b'\0');w32(u,0x3001eb3c,2650);call(u,L['clip_tick']);check(u.mem_read(u.view+0x1a30,1)==b'\0','and only once')
 u.mem_write(APP+0x73e0,bytes(8));w32(u,0x3001eb3c,2800);call(u,L['clip_tick'])
 # the recording off, its clip playing: still its row, in use

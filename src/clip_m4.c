@@ -796,12 +796,11 @@ static int32_t cv_span(unsigned z) {
 }
 #define CV_SAVE_MS 700u
 #define CV_LIT_MS 400u                 /* MOVE's arrow lights this long after a turn */
-enum {E_START,E_REPEAT,E_END,E_ZOOM,E_MOVE,E_NONE,E_SOUND,E_SNAP,E_REV,E_SOLO,E_FIN,E_FOUT};
-/* Step 58: three groups (A, or a touch, picks one), knobs 0 upper left,
- * 1 lower left, 2 upper right, 3 lower right. REV and SOLO are on/off:
- * right on, left off, a tap flips. Step 59: FADE IN, FADE OUT (FADE.md). */
-static const uint8_t cv_map[CV_GROUPS][4]={{E_START,E_REPEAT,E_END,E_ZOOM},{E_MOVE,E_SNAP,E_SOUND,E_NONE},{E_REV,E_SOLO,E_FIN,E_FOUT}};
-#define CV_TOGGLE(w) ((w)==E_REV || (w)==E_SOLO)
+enum {E_START,E_REPEAT,E_END,E_ZOOM,E_MOVE,E_SOUND,E_FIN,E_FOUT,E_NONE};
+/* Step 64: two groups (A, or a touch, picks one), knobs 0 upper left,
+ * 1 lower left, 2 upper right, 3 lower right. FADE IN, FADE OUT: FADE.md.
+ * The third field is buttons only (edit4): < >, REV, SOLO, SNAP. */
+static const uint8_t cv_map[CV_GROUPS][4]={{E_START,E_REPEAT,E_END,E_ZOOM},{E_MOVE,E_SOUND,E_FIN,E_FOUT}};
 static struct edit_state *es_of(void) {
     uint32_t b=LOOP_LINE->ui_button;
     return b ? (struct edit_state *)(b+EDIT_BUTTONS*EDIT_BUTTON_BYTES) : 0;
@@ -1106,30 +1105,20 @@ B2 int clip_view_op(struct clip_view *v,unsigned op,int32_t d) {
         v->clip=(uint32_t)best;v->zoom=CV_FITS;v->knob=99;
         cursor_to(bs);                           /* B and <-> mean this one then */
     }
+    if(op==CV_SOLO) {                            /* step 60: the track's own solo, as the mixer's SOLO */
+        if(SELECTED>=CLIP_TRACKS)return 0;
+        uint16_t tr=SELECTED;
+        int on=GET(CHANNEL(tr),C_SOLO)!=0,want=d ? d>0 : !on;
+        if(want!=on){KNOB(SESSION,&tr,C_SOLO,want,0);SESSION[0x73a1]=1;}
+        return 1;
+    }
+    if(op==CV_REV)return cv_rev(v,d ? d>0 : 2);
     if(op>=CV_KNOB) {
         unsigned what=cv_map[v->set%CV_GROUPS][(op-CV_KNOB)&3u];
         struct edit_state *es=es_of();
-        if(what==E_NONE)return 1;                 /* a knob with nothing on it */
-        if(!d && !CV_TOGGLE(what))return 1;      /* a tap: only on/off */
+        if(what==E_NONE || !d)return 1;          /* a knob with nothing on it; a tap */
         if(what==E_MOVE && es){es->move_ms=MS_NOW|1u;es->move_dir=d>0 ? 1 : -1;}
-        if(what==E_SOLO) {                       /* step 60: the track's own solo, as the mixer's SOLO */
-            if(SELECTED>=CLIP_TRACKS)return 0;
-            uint16_t tr=SELECTED;
-            int on=GET(CHANNEL(tr),C_SOLO)!=0,want=d ? d>0 : !on;
-            if(want!=on){KNOB(SESSION,&tr,C_SOLO,want,0);SESSION[0x73a1]=1;}
-            return 1;
-        }
-        if(what==E_REV)return cv_rev(v,d ? d>0 : 2);
         if(what==E_FIN || what==E_FOUT)return cv_fade(v,what,d);
-        if(what==E_SNAP) {                       /* SNAP (step 60): right coarser, the shortest at the left */
-            uint8_t *set=loop_transport_set();
-            if(!set)return 0;
-            int n=(int)GET(set,SNAP_ID)+(d>0 ? 1 : -1);
-            if(n<0 || n>=(int)SNAP_COUNT)return 0;
-            PUT(set,SNAP_ID,n);
-            SESSION[0x73a1]=1;
-            return 1;
-        }
         if(what!=E_ZOOM)return cv_edit(v,what,d);
         int z=(int)v->zoom+(d>0 ? -1 : 1);       /* tested on the box: this way turns as the timeline zoom does */
         if(z<0 || z>=(int)CV_ZOOMS)return 0;
@@ -1188,7 +1177,7 @@ B3 static void stock_text(void *surface,int cx,int y,const char *t) {
 /* The take and its neighbours in the timeline, then the knobs under it. */
 B2 void clip_view_paint(void *surface,const struct tl_geo *g,struct clip_view *v,clip_text text) {
     struct clip_store *s=store();
-    box(surface,v->kx,v->ky,v->kw,v->kh,14u);
+    box(surface,v->kx,v->ky,v->kw,v->kh,2u);     /* step 64: stock's panel colour (0x08138658), not black */
     if(!s || !cv_find(v)){text(surface,v->kx+100,v->ky+v->kh/2,"NO CLIP",2,9u);return;}
     float px=(float)g->width/(float)g->span;
     int y=g->bottom+17,h=g->top-y-12;
@@ -1234,16 +1223,16 @@ B2 void clip_view_paint(void *surface,const struct tl_geo *g,struct clip_view *v
             box(surface,xa,y+2,xb-xa<1 ? 1 : xb-xa,4,20u);
         }
     }
-    static const char names[12][9]={"START","REPEAT","END","ZOOM","MOVE","","SOUND","SNAP","REV","SOLO","FADE IN","FADE OUT"};
+    static const char names[E_NONE][9]={"START","REPEAT","END","ZOOM","MOVE","SOUND","FADE IN","FADE OUT"};
     /* as stock's TRACK page: columns of two knobs, 48 px apart (CV_CELL),
-     * in the middle under the timeline, three groups of two columns; stock's
-     * frame round the group the encoders turn (A, or a touch, moves it).
-     * Each knob shows its value over it and its name under it. The touch and
-     * drag come from stock knob widgets on the same cells that draw nothing
-     * (edit_page_m4.c). MOVE: two arrows, the one turned lit; REV, SOLO: a
-     * button, filled when on. */
+     * in the middle under the timeline, two groups of two columns, then
+     * the buttons' two columns (stock buttons, edit4); stock's frame round
+     * the group the encoders turn (A, or a touch, moves it). Each knob shows
+     * its value over it and its name under it. The touch and drag come from
+     * stock knob widgets on the same cells that draw nothing
+     * (edit_page_m4.c). MOVE: two arrows, the one turned lit. */
     struct edit_state *es=es_of();
-    int x0=v->kx+(v->kw-(int)(2u*CV_GROUPS)*CV_CELL)/2,ch=v->kh/2;
+    int x0=v->kx+(v->kw-(int)CV_COLS*CV_CELL)/2,ch=v->kh/2;
     {                                            /* stock's frame (0x0813f4c2): colour 4, 2 px, inwards */
         int r[4]={x0+(int)(v->set%CV_GROUPS)*2*CV_CELL,v->ky+1,2*CV_CELL,v->kh-2};
         STOCK_FRAME(r,4u,surface);
@@ -1257,7 +1246,6 @@ B2 void clip_view_paint(void *surface,const struct tl_geo *g,struct clip_view *v
         char t[16];
         t[0]=0;
         int32_t val=0,of=1;
-        if(CV_TOGGLE(what))continue;             /* step 60: stock buttons (edit4), clip_tick sets them */
         if(what==E_START || what==E_MOVE || what==E_END) {
             int32_t p=what==E_END ? first_end(v->clip) : st;
             cv_pos(t,p);val=p-g->start;of=g->span;
@@ -1267,13 +1255,6 @@ B2 void clip_view_paint(void *surface,const struct tl_geo *g,struct clip_view *v
         } else if(what==E_ZOOM) {
             val=(int32_t)(CV_ZOOMS-1u-v->zoom);of=(int32_t)CV_ZOOMS-1;
             cv_len(t,g->span);
-        } else if(what==E_SNAP) {
-            static const char snap[SNAP_COUNT][5]={"OFF","1/16","1/8","1/4","BAR"};
-            uint8_t *set=loop_transport_set();
-            val=set ? GET(set,SNAP_ID) : 0;
-            if(val<0 || val>=(int32_t)SNAP_COUNT)val=SNAP_BAR;
-            for(unsigned n=0;n<5u;n++)t[n]=snap[val][n];
-            of=(int32_t)SNAP_COUNT-1;
         } else if(what==E_FIN || what==E_FOUT) {
             int32_t f=GET(a,CLIP_ID_FADE);
             val=what==E_FIN ? FADE_IN(f) : FADE_OUT(f);of=e-st<FADE_MAX ? e-st : FADE_MAX;
@@ -1348,7 +1329,7 @@ int b_name(uint8_t *session,const uint32_t *asset,char *buf) {
  * 2-36 took for the colour, sets the row's height. */
 #define B_OFF      9                   /* grey: does not play */
 #define B_MARKED   20                  /* yellow: marked */
-#define B_HEARD    11                  /* green: heard now */
+#define B_HEARD    5                   /* step 64: cyan, as the highlighted clip on the timeline: heard now */
 #define B_VIEW_TABLE 0x1a38u           /* the list in the B view */
 #define B_VIEW_STALE 0x1a30u           /* set: the view builds its list again */
 /* At the row height call of the list build. Cells: table+0x11c, 272 bytes

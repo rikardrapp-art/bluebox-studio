@@ -641,3 +641,12 @@ den andra CUT inte tog förrän OUT flyttats. Orsaken är inte hittad.
   När ljudet flyttas i klippet flyttas linjen.
 - **Bounce**: varje varv får 250 ms i stället för 40, så det går snabbare och skärmen
   blir trögare så länge det pågår.
+
+## Steg 64: två grupper, knappfält
+
+- CV_GROUPS 2, CLIP_KNOBS 8: grupp 1 START REPEAT END ZOOM, grupp 2 MOVE SOUND FADE IN FADE OUT.
+- Tredje fältet (kolumn 5–6 av CV_COLS 6) har bara stockknappar: B_PREV, B_NEXT (CV_NEXT),
+  B_REV, B_SOLO (CV_REV, CV_SOLO = CV_KNOB+4/+5) och B_SNAP. SNAP-ratten är borta.
+- Tidslinjens spårpluppar ritas också i klippvyn. Rattfältets bakgrund är palettplats 2
+  (stockens panel, 0x08138658) i stället för 14 (svart).
+- B-sidan: hörd nu (B_HEARD) är palettplats 5, cyan, som det markerade klippet.

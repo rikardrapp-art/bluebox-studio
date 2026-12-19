@@ -223,13 +223,13 @@ E3 static void set_page(uint8_t *view,unsigned page) {
 #define BOTH (1u<<B_RANGE|1u<<B_SNAP|1u<<B_UNDO|1u<<B_REDO)
     static const uint32_t shown[4]={0,BOTH|1u<<B_LOOP|1u<<B_PUNCH|1u<<B_PREV|1u<<B_MARK|1u<<B_NEXT,
         BOTH|1u<<B_ALL|1u<<B_RIPL|1u<<B_COPY|1u<<B_CUT|1u<<B_PASTE|1u<<B_SPLIT,
-        1u<<B_REV|1u<<B_SOLO};                       /* the clip view: knobs, and REV and SOLO as stock buttons (step 60) */
+        1u<<B_PREV|1u<<B_NEXT|1u<<B_REV|1u<<B_SOLO|1u<<B_SNAP};   /* the clip view: knobs, and stock buttons in the third field (step 64) */
     static const uint16_t cols[3]={COL_PLAY,COL_IN,COL_OUT};
     struct edit_state *s=state();
     if(!s)return;
     for(unsigned i=0;i<3u;i++)(page==3u || (!i && page==2u) ? unlink : link)(view,view+cols[i]);
     for(unsigned i=0;i<B_COUNT;i++)(shown[page]>>i&1u ? link : unlink)(view,button(i));
-    for(unsigned q=0;s->knobs && q<CLIP_KNOBS;q++)(page==3u && !(CV_BUTTONS>>q&1u) ? link : unlink)(view,knob_w(q));
+    for(unsigned q=0;s->knobs && q<CLIP_KNOBS;q++)(page==3u ? link : unlink)(view,knob_w(q));
     s->page=page;
 }
 static void go_page(uint8_t *view,unsigned page) {
@@ -259,7 +259,7 @@ void edit_page_flip(unsigned b) {
     uint8_t *view=EDIT_VIEW;
     if(!s || !view)return;
     unsigned page=s->page;
-    if(!b && page==3u){s->cv.set=(s->cv.set+1u)%CV_GROUPS;edit_show();return;}   /* step 58: three groups */
+    if(!b && page==3u){s->cv.set=(s->cv.set+1u)%CV_GROUPS;edit_show();return;}   /* step 64: two groups */
     if(b && page!=3u) {
         if(!clip_view_op(&s->cv,CV_OPEN,tl_clamp(markers_position()))){tl_say(TL_MSG_NOTHING);return;}
         s->cv.back=page;page=3u;
@@ -416,9 +416,14 @@ E3 void edit_page_layout(uint8_t *view) {
     for(unsigned q=0;s->knobs && q<CLIP_KNOBS;q++) {
         int col=(int)((q>>2)*2u+((q&3u)>>1)),row=(int)(q&1u);  /* encoder 0 upper left, 1 lower left, 2 upper right, 3 lower right */
         int ch=ROWS_H/2;
-        int kr[4]={x+(ROW_W-(int)(2u*CV_GROUPS)*CV_CELL)/2+col*CV_CELL,bottom+(row ? 0 : ch),CV_CELL,ch};
+        int kr[4]={x+(ROW_W-(int)CV_COLS*CV_CELL)/2+col*CV_CELL,bottom+(row ? 0 : ch),CV_CELL,ch};
         KNOB_RECT(knob_w(q),kr);
-        if(CV_BUTTONS>>q&1u)place(button(q==8u ? B_REV : B_SOLO),kr[0]+4,kr[1]+(ch-20)/2,CV_CELL-8,20);   /* a stock button in the cell */
+    }
+    if(s->page==3u) {                                /* step 64: the third field, buttons only: < >, REV SOLO, SNAP */
+        int bx=x+(ROW_W-(int)CV_COLS*CV_CELL)/2+4*CV_CELL;
+        place(button(B_PREV),bx,bottom+2*(h+1),CV_CELL-1,h);place(button(B_NEXT),bx+CV_CELL,bottom+2*(h+1),CV_CELL-1,h);
+        place(button(B_REV),bx,bottom+h+1,CV_CELL-1,h);place(button(B_SOLO),bx+CV_CELL,bottom+h+1,CV_CELL-1,h);
+        place(button(B_SNAP),bx,bottom,2*CV_CELL-1,h);
     }
 }
 
@@ -520,13 +525,10 @@ int edit_page_event(uint8_t *view,const uint8_t *ev) {
         break;
     }
     case B_MARK: markers_toggle(markers_position(),markers_grid(snap()));break;
-    case B_REV: case B_SOLO: {                       /* step 60: on/off, the frame to their group */
-        struct edit_state *s=state();
-        s->cv.set=2u;
-        clip_view_op(&s->cv,CV_KNOB+(id-EV_FIRST==B_REV ? 0u : 1u),0);
+    case B_REV: case B_SOLO:                         /* step 60: on/off (step 64: no group of their own) */
+        clip_view_op(&state()->cv,id-EV_FIRST==B_REV ? CV_REV : CV_SOLO,0);
         tl_redraw(view+TL_OFFSET);
         break;
-    }
     case B_RANGE: if(!clip_view_op(&state()->cv,CV_RANGE,tl_clamp(markers_position())))tl_say(TL_MSG_NOTHING);break;
     case B_PREV: case B_NEXT: {
         int dir=id-EV_FIRST==B_NEXT ? 1 : -1;
@@ -657,7 +659,7 @@ static void knob_touch(uint8_t *view,const uint8_t *ev) {
     unsigned type=*(const uint16_t *)ev,q=(*(const uint16_t *)(ev+12)-KNOB_ID)&15u;
     if(!s || s->page!=3u || q>=CLIP_KNOBS)return;
     if(type==0x16au && s->cv.set%CV_GROUPS!=q>>2){s->cv.set=q>>2;edit_show();tl_redraw(view+TL_OFFSET);return;}
-    if(type==0x16au){clip_view_op(&s->cv,CV_KNOB+(q&3u),0);edit_show();return;}   /* a tap in the group: REV, SOLO on/off */
+    if(type==0x16au)return;                          /* a tap in the group: nothing */
     if(type!=0x6eu)return;
     uint8_t *w=knob_w(q);
     int d=*(const int32_t *)(ev+16)-(w ? *(const int32_t *)(w+0x98) : 0);
