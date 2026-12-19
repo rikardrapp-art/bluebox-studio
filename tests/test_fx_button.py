@@ -25,6 +25,7 @@ check(bytes(stock[0x08123b54-0x08040000:][:8])==bytes.fromhex('00f5e04393f89a33'
 # a scene bank (pc_boot makes it on the box): step 66 keeps the Duck page the FX button left in its spare word
 BANK=0x24070000
 u.mem_write(BANK,struct.pack('<I',0x53434e31)+bytes(64));u.mem_write(0x38800fd0,struct.pack('<II',0x53434e31,BANK))
+check(b'FX1 Duck Src:' in bytes(patched) and b'FX2 Duck Src:' in bytes(patched) and b'\0Duck Src:' not in bytes(patched),'step 68: the first row of each Duck page names its FX')
 shown=[];posted=[];tail=[]
 def show(q):
  p=q.reg_read(UC_ARM_REG_R1);shown.append(p);q.mem_write(SESSION+0x739a,bytes([p]));q.mem_write(APP+0x2b4,struct.pack('<I',0))

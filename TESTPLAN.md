@@ -522,3 +522,8 @@ Klippvyn, grupp 3: FADE IN (övre högra) och FADE OUT (nedre högra).
 2. Den gula räknaren nere till höger på tidslinjen är borta, och taktnumren på linjalen går
    ända ut till höger.
 3. Klippvyn: START, END och SOUND visar också tre siffror.
+
+## Steg 68: Duck-sidorna säger vilken FX
+
+1. FX1 Duck: första raden heter "FX1 Duck Src:". FX2 Duck: "FX2 Duck Src:". Raden får plats
+   och värdet syns bredvid.

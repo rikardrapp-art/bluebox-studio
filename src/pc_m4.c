@@ -221,7 +221,7 @@ void pc_defs_hook(void *table,unsigned id,unsigned type,const char *label,int mi
         {"fx1ducksrc","fx1duckthr","fx1duckdepth","fx1duckatk","fx1duckhold","fx1duckrel"},
         {"fx2ducksrc","fx2duckthr","fx2duckdepth","fx2duckatk","fx2duckhold","fx2duckrel"}};
     for(unsigned fx=0;fx<2u;fx++) {
-        def_enum(table,DUCK_ID(fx,0),"Duck Src:",duck_src,DUCK_SRC_COUNT,duck_keys[fx][0]);
+        def_enum(table,DUCK_ID(fx,0),fx ? "FX2 Duck Src:" : "FX1 Duck Src:",duck_src,DUCK_SRC_COUNT,duck_keys[fx][0]);   /* step 68: the page says which FX */
         STOCK_DEF(table,DUCK_ID(fx,1),7,"Thresh:",DUCK_THR_MIN,DUCK_THR_MAX,duck_keys[fx][1]);
         STOCK_DEF(table,DUCK_ID(fx,2),8,"Depth:",0,1000,duck_keys[fx][2]);
         STOCK_DEF(table,DUCK_ID(fx,3),1,"Attack ms:",DUCK_ATTACK_MIN,DUCK_ATTACK_MAX,duck_keys[fx][3]);
