@@ -1,6 +1,6 @@
 # Att göra (Rikards lista, 2026-12-20)
 
-Senast byggt: steg 80 (`~/bluebox/steg/80-midi-och-raknare/BLUEBOX.BIN`, innehåller 78 och 79).
+Senast byggt: steg 81 (`~/bluebox/steg/81-midi-raknare-klippvy/BLUEBOX.BIN`, innehåller 78–80).
 
 ## Från test av steg 77 på lådan (2026-12-20)
 - [x] (steg 78, testa på lådan) **Bounce kraschar maskinen.** (allvarligast)
@@ -9,8 +9,8 @@ Senast byggt: steg 80 (`~/bluebox/steg/80-midi-och-raknare/BLUEBOX.BIN`, innehå
 - [ ] Minuter/sekunder: ta bort timmarna, bara minuter och sekunder.
 - [x] (steg 80, testa på lådan: rubrik överst) Duck-sidorna: namnet (FX1/FX2 Duck Src) syns inte på lådan.
 - [x] (steg 80, testa på lådan) Spårpluppar: den vita ringen runt valt spår är ful. Bara färgen, och valt spår större.
-- [ ] Klippvyn, dra på skärmen: ingen acceleration märks, går väldigt fort hela tiden.
-- [ ] Klippvyn START/END: inte bundna till takt. START-ratten står på 0 längst till vänster och ökar åt
+- [x] (steg 81, testa på lådan: ett steg per 12 pixlar, fortare vid snabb dragning) Klippvyn, dra på skärmen: ingen acceleration märks, går väldigt fort hela tiden.
+- [ ] (steg 81 delvis: rattarnas lägen; kvar att besluta: ska stegen vara finare än SNAP?) Klippvyn START/END: inte bundna till takt. START-ratten står på 0 längst till vänster och ökar åt
       höger (bara plus), längst till höger = klippets slut. END tvärtom. Behåll takt/slag som värde.
 - [x] (steg 78, testa på lådan: Play skickade fel kommando, Rec skickade aldrig "släppt") **MIDI Controls:** Learn tar emot rätt CC, men kontrollen gör inget sedan (provat med Play). Stockens
       inbyggda learn (arm) fungerar, och lamporna lyser rätt.

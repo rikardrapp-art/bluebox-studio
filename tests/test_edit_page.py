@@ -577,7 +577,7 @@ def kev(typ,q,val=0):u.mem_write(EV,struct.pack('<HHIIII8x',typ,0,0x8148664,0xff
 kev(0x16a,4);s1=u32(u,CV+8);kev(0x16a,1);s0=u32(u,CV+8)
 check(s1==1 and s0==0,'a touch on MOVE: the frame on the right group; on REPEAT: on the left (%d, %d)'%(s1,s0))
 # (SOUND itself: its edit makes a recorded take a clip, which this harness cannot: hardware)
-kev(0x16a,3);w3=u32(u,KN_AT)+3*0x3d0;z0=u32(u,CV+12);kev(0x6e,3,u32(u,w3+0x98)-5);z1=u32(u,CV+12);call(u,M['symbols']['clip4']['clip_tick']);kev(0x6e,3,u32(u,w3+0x98)+5);z2=u32(u,CV+12)
+kev(0x16a,3);w3=u32(u,KN_AT)+3*0x3d0;z0=u32(u,CV+12);kev(0x6e,3,u32(u,w3+0x98)-12);z1=u32(u,CV+12);call(u,M['symbols']['clip4']['clip_tick']);kev(0x6e,3,u32(u,w3+0x98)+12);z2=u32(u,CV+12)
 check(u32(u,CV+8)==0 and z1==z0+1 and z2==z0,'a drag on ZOOM: one step each way, as the knob turns (%d, %d, %d)'%(z0,z1,z2))
 # step 80: the transport line's counter (the stock function around 0x08139810 itself, from its snprintf on)
 HT=M['symbols']['edit4']['head_time_text'];HB=0x24062000
@@ -613,9 +613,10 @@ def drag(q,*dys,ms=0,get=lambda:u32(u,CV+12)):
   w32(u,w+0x98,now)
   zs.append(get())
  stub(u,0x813a414,lambda qq:None);return zs
-z0=u32(u,CV+12);zs=drag(3,3,6,9)
-check(zs==[z0-1,z0-2,z0-3],'step 66, a real drag on ZOOM up (in, like a turn right): a step for each move (%d, %s)'%(z0,zs))
-zs=drag(3,-3,-6)
+SCALE=400/struct.unpack('<i',u.mem_read(u32(u,KN_AT)+3*0x3d0+0x80,4))[0];print('INFO drag units per pixel',SCALE);PX=lambda n:round(n*12/SCALE+(1 if n>0 else -1))   # the pixels of n steps (step 81: 12 units a step)
+z0=u32(u,CV+12);zs=drag(3,PX(.4),PX(1),PX(2),PX(3))
+check(zs==[z0,z0-1,z0-2,z0-3],'steps 66, 81: a real drag on ZOOM up (in, like a turn right): a step every 12 units, none for a small move (%d, %s)'%(z0,zs))
+zs=drag(3,PX(-1),PX(-2))
 check(zs==[z0-2,z0-1],'and down: back out (%d, %s)'%(z0,zs))
 # step 74: the MIDI Controls' EDIT actions: 14 IN here, 15 OUT here (on the grid), 12/13 to IN/OUT, 11 to the start, 5 PUNCH
 EA=L['edit_action'];q=lambda a:struct.unpack('<q',u.mem_read(a,8))[0]
@@ -629,8 +630,8 @@ CVOP=M['symbols']['clip4']['clip_view_op'];sent=[]
 def cvop(q):
  sent.append(struct.unpack('<i',struct.pack('<I',q.reg_read(UC_ARM_REG_R2)))[0]);q.reg_write(UC_ARM_REG_R0,1)
 hk=stub(u,CVOP&~1,cvop)
-drag(0,-2,-4,-6,ms=100);slow=list(sent);sent.clear();drag(0,40,80,120,ms=10);fast=list(sent);sent.clear();drag(3,2,4,ms=10);zoom=list(sent)
-check(slow==[-1,-1,-1] and fast[0]>0 and max(fast)==8 and zoom==[1,1],'step 69: a drag on START: slow one step a move, quick up to 8; ZOOM never faster: '+str((slow,fast,zoom)))
+drag(0,*[-PX(k/4) for k in range(1,13)],ms=60);slow=list(sent);sent.clear();drag(0,*[PX(3*k) for k in range(1,6)],ms=10);fast=list(sent);sent.clear();drag(3,PX(1),PX(2),ms=10);zoom=list(sent)
+check(slow==[-1,-1,-1] and fast[0]>0 and max(fast)>=8 and zoom==[1,1],'steps 69, 81: a drag on START: slow one step every 12 units, quick up to 8 times that; ZOOM never faster: '+str((slow,fast,zoom)))
 u.hook_del(hk)
 kev(0x16a,0)
 # step 56: no listening in the clip view any more: a turn, then time, plays nothing

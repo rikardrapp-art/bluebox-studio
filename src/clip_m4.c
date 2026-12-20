@@ -1261,7 +1261,10 @@ B2 void clip_view_paint(void *surface,const struct tl_geo *g,struct clip_view *v
         int32_t val=0,of=1;
         if(what==E_START || what==E_MOVE || what==E_END) {
             int32_t p=what==E_END ? first_end(v->clip) : st;
-            cv_pos(t,p);val=p-g->start;of=g->span;
+            cv_pos(t,p);
+            /* step 81: where in the recording: its start left, its end right */
+            val=ofs+phase_of(v->clip)+(what==E_END ? p-st : 0);
+            of=file ? file : ofs+phase_of(v->clip)+first_end(v->clip)-st;
         } else if(what==E_REPEAT) {
             val=len && e>st ? (e-st+len-1)/len : 1;
             t[0]='X';put_number(t+1,(unsigned)val);val--;of=15;

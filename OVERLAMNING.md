@@ -18,8 +18,8 @@ Officiell firmware: `~/bluebox/BLUEBOX.BIN` (committas aldrig). Värdtestet för
 
 - **Branch `duck`**, cirka 70 commits före `origin/duck`, inte pushad (pusha bara om Rikard ber om det).
   Commit direkt på `duck`. Commit-raden slutar med `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
-- **Senaste steg: 77** (`~/bluebox/steg/77-insert-pa-ingangen/BLUEBOX.BIN`). **Lådan har steg 77** (flashad 2026-12-20).
-  Steg 67–77 är inte testade på lådan än, bara i emulatorn: testplan i `TESTPLAN.md` (steg 67–77).
+- **Senaste steg: 81** (`~/bluebox/steg/81-midi-raknare-klippvy/BLUEBOX.BIN`). **Lådan har steg 77** (flashad 2026-12-20).
+  Steg 78–81 är inte testade på lådan än: testplan i `TESTPLAN.md`.
 - **Att göra:** `TODO.md` (Rikards lista, hålls aktuell; bocka av när något committas).
 - **Arbetssätt:**
   - Ett steg i taget.
@@ -47,6 +47,7 @@ Officiell firmware: `~/bluebox/BLUEBOX.BIN` (committas aldrig). Värdtestet för
   | 78 | Bounce, Reverse och REV läser och skriver kortet på PcmThread (`sd_m4.c`). MIDI Play skickar rätt kommando, Rec släpps. PROJ B utan våra rader |
   | 79 | MIDI Controls: Select 1-12 (en rad) och lampor för valt spår, Play, Rec, Loop m.fl. (`MIDI_CONTROLS.md`) |
   | 80 | takträknaren i transportraden med tre siffror (0x08139810), spårpluppar utan vit ring, rubrik på Duck-sidorna |
+  | 81 | klippvyn: dragning räknar sträcka (12 px per steg), START/END-rattarna visar platsen i inspelningen |
 
 - **Minne och adresser:**
   - Clip4-områdena är nästan fulla (cirka 7,9 kB av 8 kB vardera).

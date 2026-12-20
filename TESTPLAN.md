@@ -656,3 +656,8 @@ Först: MIDI Settings, CC Echo = On, Map CC Sync = USB. nanoKONTROL2 i LED Mode 
 2. Nedräkning före takt 1 (om den används): som i originalet.
 3. Spårplupparna på EDIT: ingen vit ring. Valt spår är större i sin egen färg (armad röd, solo turkos, annars vit).
 4. A på FX1 och FX2: överst står FX1 DUCK respektive FX2 DUCK, utan rester när man byter mellan dem eller lämnar sidan.
+
+## Steg 81: klippvyn, dragning och START/END
+1. Dra sakta på START, END, MOVE och ZOOM: ett steg i taget (12 pixlar). Dra fort på START och END: flera steg åt gången.
+2. Ett helt, oklippt klipp: START-ratten står längst till vänster, END längst till höger.
+3. Korta klippet i båda ändar: START vrids åt höger, END åt vänster. Värdena visas fortfarande i takt och slag.
