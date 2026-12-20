@@ -8,8 +8,11 @@
   saved in projects and scenes, MIDI-learnable. See the
   [manual](MANUAL.md#fx-return-ducking).
 - **External insert on Out 2:** one track (OUT2 Mode Stereo) or two (Mono)
-  through hardware effects and back on any input. See the
+  through hardware effects and back on any input, on the track's input (the
+  effect is recorded) or on the whole track. See the
   [manual](MANUAL.md#external-insert-on-out-2).
+- **Rec Source Post Fader on a mono track** records both sides as (L+R)/2; it
+  recorded the left side only.
 - **Clk Out in OUT2 Mode Mono:** Clk Out R now comes out on Out 2 right; it
   was mixed into the left output.
 - **DJ EQ removed** (with its DJ view, kills, DJ settings and parameters):

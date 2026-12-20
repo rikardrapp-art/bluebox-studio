@@ -21,6 +21,8 @@ Senast byggt: steg 75 (`~/bluebox/steg/75-mono-ingang/BLUEBOX.BIN`, innehåller 
     min/max. Ska vara enkelt.
 - [x] (steg 76, testa på lådan) **Extern insert på Out 2** (`EXT_INSERT.md`): OUT2 Insert/Return och i Mono
       även OUT3 Insert/Return, under OUT2 Mode på huvudkanalens sida. 1 stereo eller 2 mono, fri retur.
+- [x] (steg 77, testa på lådan) **Inserten inspelad**: Ins Pos Input/Track, retur L+R, stereotagning vid
+      stereoretur, Post Fader på monospår = (L+R)/2.
 - [ ] (kanske senare) Extern insert även på Out 1 + In5: totalt 2 stereo eller 4 mono. Mixen hörs då
       bara i hörlurarna.
 - [ ] (kanske, inte efterfrågat) Inbyggda SPRD och resonatorerna i stereo på monospår: prövat

@@ -292,12 +292,21 @@ page, under **OUT2 Mode**:
 
 | OUT2 Mode | Rows |
 |---|---|
-| Stereo | **OUT2 Insert** (Off, Track 1–12) and **OUT2 Return** (any input: In1, In1L, In1R … In6R): one stereo insert |
-| Mono | also **OUT3 Insert** and **OUT3 Return**: two mono inserts, OUT2 on Out 2 left and OUT3 on Out 2 right |
+| Stereo | **OUT2 Insert** (Off, Track 1–12), **OUT2 Ins Pos** (Input, Track) and **OUT2 Return** (any input: In1, In1L, In1R, In1 L+R … In6 L+R): one stereo insert |
+| Mono | also **OUT3 Insert**, **OUT3 Ins Pos** and **OUT3 Return**: two mono inserts, OUT2 on Out 2 left and OUT3 on Out 2 right |
 
 - One input pair is enough for two mono inserts: return them on In6L and In6R.
-- The insert comes after the track's gate, built-in insert and EQ, and before
-  its sidechain, pan, sends and level.
+- **Ins Pos Input** (the default): the effect is on the track's input. You
+  hear it while monitoring and it is recorded; takes play back without going
+  through it again, also with PUNCH. The dry sound is not kept.
+- **Ins Pos Track:** the effect is on the whole track, takes included, after
+  its gate, built-in insert and EQ and before its sidechain, pan, sends and
+  level. With Rec Source Pre Fader it is not recorded.
+- With Ins Pos Input the return decides what a mono track records: a pair
+  (In6) makes a stereo take, In6L, In6R and In6 L+R a mono one. L+R is
+  (L+R)/2. A stereo track always records in stereo.
+- While recording, the insert's settings can't be changed, nor OUT2 Mode if an
+  insert is on.
 - A mono track on a stereo insert goes to both sides and comes back in stereo.
   A stereo track on a mono insert is sent as (L+R)/2; return it on a pair to
   keep the effect's stereo image.

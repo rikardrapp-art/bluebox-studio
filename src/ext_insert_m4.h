@@ -1,27 +1,35 @@
 /* External insert on Out 2, the settings (EXT_INSERT.md, ext_insert_m7.c):
- * rows on the main channel's settings page, under OUT2 Mode. Stereo shows
+ * rows on the main channel's settings page, under OUT2 Mode, and the channel
+ * count of a take recorded through an insert (Ins Pos Input). Stereo shows
  * one insert, Mono two. Values live in the main set, saved by the project
  * and sent to the audio core as every main setting. */
 #include "ext_insert_params.h"
 #define EI_MAIN_SET ((uint8_t *)0x300173d0u+0xe78)
 #define EI_OUT2_MODE 0x18cu     /* 0 Mono, 1 Stereo */
 #define EI_EDIT_VT 0x0814ca10u
-#define EI_STOCK_SOURCES 0x0814bfd8u   /* None, In1, In1L, In1R .. In6R */
+#define EI_SES ((uint8_t *)0x300173d0u)
+#define EI_RECORDING (EI_SES[0x73d6] || EI_SES[0x73d7])
+#define EI_SOURCE 0x112u        /* a track's Source: 0 None, then In1, In1L, In1R .. */
+static const uint16_t ei_ids[2][3]={{EI_TRACK2,EI_POS2,EI_RET2},{EI_TRACK3,EI_POS3,EI_RET3}};
 static void ext_defs(void *table) {
     typedef void (*enum_fn)(void *,unsigned,const char *,const char *const *,unsigned,const char *);
     enum_fn def_enum=(enum_fn)0x08134c39u;
     static const char *const tracks[EI_TRACKS]={"Off","Track 1","Track 2","Track 3","Track 4","Track 5","Track 6",
         "Track 7","Track 8","Track 9","Track 10","Track 11","Track 12"};
-    /* The names of a track's Source list (stock), without its first, None. */
-    const char *const *inputs=(const char *const *)EI_STOCK_SOURCES+1;
+    static const char *const inputs[EI_RETS]={"In1","In1L","In1R","In1 L+R","In2","In2L","In2R","In2 L+R","In3","In3L","In3R","In3 L+R",
+        "In4","In4L","In4R","In4 L+R","In5","In5L","In5R","In5 L+R","In6","In6L","In6R","In6 L+R"};
+    static const char *const places[2]={"Input","Track"};
     def_enum(table,EI_TRACK2,"OUT2 Insert:",tracks,EI_TRACKS,"o2instrk");
     def_enum(table,EI_RET2,"OUT2 Return:",inputs,EI_RETS,"o2insret");
     def_enum(table,EI_TRACK3,"OUT3 Insert:",tracks,EI_TRACKS,"o3instrk");
     def_enum(table,EI_RET3,"OUT3 Return:",inputs,EI_RETS,"o3insret");
+    def_enum(table,EI_POS2,"OUT2 Ins Pos:",places,2,"o2inspos");
+    def_enum(table,EI_POS3,"OUT3 Ins Pos:",places,2,"o3inspos");
 }
 static void ext_defaults(void *set) {
     STOCK_ADD(set,EI_TRACK2,0);STOCK_ADD(set,EI_RET2,EI_RET2_DEFAULT);
     STOCK_ADD(set,EI_TRACK3,0);STOCK_ADD(set,EI_RET3,EI_RET3_DEFAULT);
+    STOCK_ADD(set,EI_POS2,EI_POS_INPUT);STOCK_ADD(set,EI_POS3,EI_POS_INPUT);
 }
 /* Edit page rows (from pc_page_rows): the stock list, ours after OUT2 Mode. */
 struct ei_row {uint32_t id,info,value;};
@@ -29,24 +37,67 @@ struct ei_rows {uint32_t n;struct ei_row row[47];};
 int ext_rows(void *session,uint16_t *cell,struct ei_rows *list) {
     int r=((int (*)(void *,uint16_t *,void *))0x08121cf5u)(session,cell,list);
     if(*cell!=12u)return r;
-    static const uint16_t ids[4]={EI_TRACK2,EI_RET2,EI_TRACK3,EI_RET3};
-    unsigned at=0,n=list->n,add=fw_get(EI_MAIN_SET,EI_OUT2_MODE) ? 2u : 4u;
+    unsigned at=0,n=list->n,add=fw_get(EI_MAIN_SET,EI_OUT2_MODE) ? 3u : 6u;
     while(at<n && (uint16_t)list->row[at].id!=EI_OUT2_MODE)at++;
     if(at>=n || n+add>47u)return r;
     at++;
     for(unsigned i=n;i-->at;)list->row[i+add]=list->row[i];
     for(unsigned i=0;i<add;i++) {
-        list->row[at+i].id=ids[i];list->row[at+i].info=0;
-        list->row[at+i].value=(uint32_t)fw_get(EI_MAIN_SET,ids[i]);
+        unsigned id=ei_ids[i/3u][i%3u];
+        list->row[at+i].id=id;list->row[at+i].info=0;
+        list->row[at+i].value=(uint32_t)fw_get(EI_MAIN_SET,id);
     }
     list->n=n+add;
     return r;
 }
+/* The insert on Out 2 side i (0 OUT2, 1 OUT3) records track ch+1. */
+static int ei_records(unsigned i,unsigned ch) {
+    return !(i && fw_get(EI_MAIN_SET,EI_OUT2_MODE)) && fw_get(EI_MAIN_SET,ei_ids[i][0])==(int)ch+1 &&
+           fw_get(EI_MAIN_SET,ei_ids[i][1])==EI_POS_INPUT;
+}
+/* Channels of a new take (from the stock arm code 0x08124912, which makes the
+ * file): stereo for a stereo Source, as stock, and for a stereo return. */
+unsigned ext_channels(unsigned ch,int source) {
+    if((source-1)%3==0)return 2;
+    for(unsigned i=0;i<2u;i++)
+        if(ei_records(i,ch) && EI_RET_PART((unsigned)fw_get(EI_MAIN_SET,ei_ids[i][2]))==0)return 2;
+    return 1;
+}
+static unsigned ei_take_channels(void) {   /* a bit per track whose takes are stereo */
+    unsigned m=0;
+    for(unsigned ch=0;ch<12u;ch++) {
+        int source=fw_get(EI_SES+0xc08u+ch*48u,EI_SOURCE);
+        if(source>0 && ext_channels(ch,source)==2u)m|=1u<<ch;
+    }
+    return m;
+}
+/* An armed track has its file already. When its channel count changes, close
+ * the file and let the arm code make a new one: as stock does when a Source
+ * moves to another track (0x081231ae). */
+static void ei_remake(unsigned changed) {
+    unsigned any=0;
+    for(unsigned ch=0;ch<12u;ch++) {
+        uint8_t *slot=EI_SES+0x5f00u+ch*276u;
+        if(!(changed>>ch&1u) || !slot[0])continue;
+        uint32_t take=*(uint32_t *)(slot+4);
+        ((void (*)(void *,uint32_t))0x0810a73du)((void *)0x3000ab38u,take);
+        EI_SES[0x7618u+(uint16_t)take]=0;
+        *(uint32_t *)(slot+4)=0xffffu;slot[0]=0;slot[18]=0;*(uint16_t *)(slot+8)=0xffffu;
+        any=1;
+    }
+    if(any)((void (*)(void *,int))0x081247c9u)(EI_SES,0);
+}
 /* The knob path for stock cells (from pc_knob): a new OUT2 Mode shows or
- * hides the OUT3 rows, through the edit page's own rebuild flag. */
+ * hides the OUT3 rows, through the edit page's own rebuild flag. While
+ * recording the insert stays as it is, as a Source does. */
 void ext_knob(void *session,uint16_t *cell,unsigned id,int value,int extra) {
-    int mode=*cell==12u && id==EI_OUT2_MODE,was=mode ? fw_get(EI_MAIN_SET,id) : 0;
+    int mode=*cell==12u && id==EI_OUT2_MODE,ours=mode,was=mode ? fw_get(EI_MAIN_SET,id) : 0;
+    if(*cell==12u)for(unsigned i=0;i<6u;i++)ours|=ei_ids[i/3u][i%3u]==id;
+    if(ours && EI_RECORDING && (!mode || fw_get(EI_MAIN_SET,EI_TRACK2) || fw_get(EI_MAIN_SET,EI_TRACK3)))return;
+    ours|=*cell<12u && id==EI_SOURCE && (ei_records(0,*cell) || ei_records(1,*cell)) && !EI_RECORDING;
+    unsigned before=ours ? ei_take_channels() : 0;
     ((void (*)(void *,uint16_t *,unsigned,int,int))0x08124b45u)(session,cell,id,value,extra);
+    if(ours)ei_remake(before^ei_take_channels());
     if(!mode || was==value)return;
     uint32_t app=APP_POINTER;
     if(app<0xc0000000u || app>0xc4000000u-0x30000u)return;

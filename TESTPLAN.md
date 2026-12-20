@@ -601,7 +601,7 @@ Sync = USB.
 Kablar: Out 2 till effektens ingång, effektens utgång till In 6. Börja med låg volym.
 1. Huvudkanalens inställningar: under OUT2 Mode (Stereo) finns OUT2 Insert (Off) och OUT2 Return (In6).
    Allt låter som förut.
-2. OUT2 Insert = ett spår som spelar: spåret hörs genom effekten, i stereo. Övriga spår är oförändrade.
+2. OUT2 Ins Pos = Track, OUT2 Insert = ett spår som spelar: spåret hörs genom effekten, i stereo. Övriga spår är oförändrade.
    Inget klick när du slår på, av eller byter spår.
 3. Mixerns OUT2-sends är grå och hörs inte på Out 2. OUT2:s volym ändrar nivån in i effekten.
 4. Dra ur returen: spåret blir tyst. OUT2 Insert = Off: spåret låter som vanligt.
@@ -611,5 +611,20 @@ Kablar: Out 2 till effektens ingång, effektens utgång till In 6. Börja med l�
 7. Spara, byt projekt och ladda igen: inställningarna finns kvar. Ett gammalt projekt har Off.
 8. Latens: kabel direkt från Out 2 till In 6, spela ett klick på två spår, ett med insert. Spela in och mät avståndet.
 9. Titta på CPU-mätaren med inserten av och på.
+
+## Steg 77: inserten på spårets ingång, inspelad
+
+Samma kablar som steg 76. OUT2 Mode = Stereo, Rec Source = Pre Fader.
+1. Under OUT2 Insert finns OUT2 Ins Pos (Input som förval) och OUT2 Return, nu även med In6 L+R.
+2. Ett spår med Source In1L, OUT2 Insert = spåret, Return = In6. Armera: effekten hörs i stereo.
+3. Spela in och spela upp: tagningen är i stereo med effekten, och effekten hörs en gång, inte dubbelt.
+   Ta flera tagningar i rad utan att röra inserten.
+4. PUNCH in och ut mitt i: det gamla låter som förut, det nya har effekten. Inget hopp i tid mellan dem utöver insertens latens.
+5. Return = In6L, sedan In6 L+R: tagningarna blir mono. Byt Return mellan In6 och In6L medan spåret är armat och spela in direkt efteråt:
+   rätt längd, tonhöjd och kanalantal.
+6. Under inspelning: OUT2 Insert, Ins Pos, Return och OUT2 Mode går inte att vrida.
+7. Ins Pos = Track: tagningen är torr, effekten hörs på hela spåret.
+8. Rec Source = Post Fader, monospår utan insert, pan åt höger: tagningen har ljud. Förut blev den tyst eller svag.
+9. Öppna en stereotagning från punkt 3 på datorn: två kanaler, rätt längd.
 10. Klockan i Mono: Clk Out R ger pulser på höger utgång (förut på vänster), Clk Out L på vänster. Med
     Clk Out R på och OUT2 Insert på fungerar båda. Clk Out L på: OUT2-inserten stängs av och spåret hörs som vanligt.

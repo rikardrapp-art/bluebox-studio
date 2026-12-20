@@ -1,4 +1,4 @@
-# Extern insert på Out 2 (steg 76)
+# Extern insert på Out 2 (steg 76, 77)
 
 Ett spår går ut på Out 2, genom en hårdvarueffekt och tillbaka in på en ingång, i spårets ställe.
 
@@ -8,10 +8,10 @@ Huvudkanalens inställningssida, direkt under **OUT2 Mode**:
 
 | OUT2 Mode | Rader |
 |---|---|
-| Stereo | OUT2 Insert (Off, Track 1–12), OUT2 Return (In1, In1L, In1R … In6R) |
-| Mono | dessutom OUT3 Insert och OUT3 Return. OUT2 = Out 2 vänster, OUT3 = Out 2 höger |
+| Stereo | OUT2 Insert (Off, Track 1–12), OUT2 Ins Pos (Input, Track), OUT2 Return (In1, In1L, In1R, In1 L+R … In6 L+R) |
+| Mono | dessutom OUT3 Insert, OUT3 Ins Pos och OUT3 Return. OUT2 = Out 2 vänster, OUT3 = Out 2 höger |
 
-- Sparas i projektet (`o2instrk`, `o2insret`, `o3instrk`, `o3insret`). Gamla projekt får Off, retur In6 och In6R.
+- Sparas i projektet (`o2instrk`, `o2inspos`, `o2insret`, `o3instrk`, `o3inspos`, `o3insret`). Gamla projekt får Off, Input, retur In6 och In6R.
 - Ingår inte i scener.
 - Returen är fri per insert. En stereoingång räcker till två mono-inserts (In6L och In6R).
 
@@ -22,8 +22,30 @@ Huvudkanalens inställningssida, direkt under **OUT2 Mode**:
 | stereo | stereo | L och R var för sig | stereo |
 | stereo | mono | (L+R)/2 | L- eller R-ingång: samma på båda sidor. Stereoingång: effektens stereobild |
 
-- Plats: efter spårets gate, inbyggda insert och EQ, före duck, pan, sends och volym.
-- Inspelning före fadern ligger före inserten: effekten kommer inte med på tagningen.
+L+R är (L+R)/2 av ingången, samma på båda sidor. Ett monospår förblir mono.
+
+## Plats (Ins Pos)
+
+- **Input** (förval): på spårets ingång, efter ingångens gain men före inspelningen. Effekten hörs i medhörningen
+  och spelas in. Det inspelade går inte genom effekten igen, inte heller vid PUNCH. Det torra ljudet sparas inte.
+  Spåret måste ha en Source.
+- **Track**: hela spåret, även det inspelade: efter spårets gate, inbyggda insert och EQ, före duck, pan, sends och volym.
+  Med Rec Source Pre Fader kommer effekten inte med på tagningen.
+
+Tagningen i läget Input:
+
+| Source | Retur | Tagning |
+|---|---|---|
+| mono | In6 (par) | stereo |
+| mono | In6L, In6R eller In6 L+R | mono |
+| stereo | vilken som helst | stereo (samma på båda sidor vid monoretur) |
+
+- Ändras kanalantalet på ett armat spår stängs den tomma filen och en ny görs.
+- Under inspelning går insertens inställningar inte att ändra, och inte OUT2 Mode om en insert är på.
+- Rec Source Post Fader på ett monospår spelar in (L+R)/2. Originalet tog bara vänster sida. Gäller även utan insert.
+
+## Övrigt
+
 - Samma spår på båda (Mono): två effekter i serie.
 - OUT2/OUT3-sends gråas och hörs inte på den utgång som inserten använder. OUT2:s (OUT3:s) volym är effektens sändnivå.
 - Clk Out vinner sin sida: inserten stängs av och spåret låter som vanligt. I Stereo räcker det att en klocka är på.
@@ -35,14 +57,18 @@ Huvudkanalens inställningssida, direkt under **OUT2 Mode**:
 
 | Fil | Vad |
 |---|---|
-| `src/ext_insert_params.h` | id 0x1d1, 0x1d2, 0x1d3, 0x1bf |
+| `src/ext_insert_params.h` | id 0x1d1, 0x1d2, 0x1da, 0x1d3, 0x1bf, 0x1db |
 | `src/ext_insert_m7.c` | ljudet, i duck7-området |
-| `src/ext_insert_m4.h` | rader, namn, förval, sidans ombyggnad när OUT2 Mode ändras (cm4) |
+| `src/ext_insert_m4.h` | rader, namn, förval, sidans ombyggnad när OUT2 Mode ändras, tagningens kanalantal (cm4) |
 | `src/cue_m4.c`, `src/gate_m4.h` | gråning, rattarna på TRACK |
 | `tests/test_ext_insert.py` | testet |
 
 - `ext_duck_process` ersätter sidechain-nodens processpekare (0x0806a998). Noden är den första efter EQ och
   analysator, så `gate_process` (som har en snäv instruktionsgräns) är orörd. Ett spår utan insert kostar 17 instruktioner per block.
+- `ext_input_process` ersätter ingångsnodens processpekare (0x0806a924): stockens nod, sedan inserten på spårets buss,
+  sedan inspelningsnoden. Med stereoretur sätts typen 3 (stereo) i inspelningsnoden (+0x22) och i mixerns spår (+0x26).
+- `ext_channels` (från 0x08124912) ger filens kanalantal vid armning. M4 och M7 räknar ut det ur samma inställningar.
+- `ext_post_mono` (från 0x0804fb8a): Post Fader på ett monospår.
 - `ext_output` skriver sändningen över buss 16 (och 17 i Mono) i utgångsnodens omslag, före klockan och stockens nivå.
 - Värdena kommer på kö 12, som alla huvudkanalens inställningar. OUT2 Mode läses där stockens utgångskod läser det (ctx+0x16552).
 - Minne: inställningar i backup-SRAM 0x38800648–0x3880065f, 544 byte i SDRAM-arenan vid start. Utan plats: alltid Off.
