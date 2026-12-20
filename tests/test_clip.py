@@ -272,8 +272,8 @@ check(takes(u,0)[0][6]>2 and [x[:3] for x in takes(u,0)]==[('R1.WAV',0,16),('R2.
 check(build(u,0)==[(0,4,0),(4,8,0),(8,12,0),(12,16,0)],'and covers it in the sound: '+str(build(u,0)))
 kn(1,-1);check((12,16,0) in build(u,0) and cur()==(0,12,0,4),'shorter again: the other is back')
 kn(2,-2,3000);check(cur()==(0,6,0,2),'END of a loop: the lap 2 bars, still 3 laps (reported on the box, step 49: REPEAT made the first lap whole again): '+str(cur()))
-at_set(1);kn(1,1);check(cur()==(0,6,1,2),'SOUND (step 64: lower left of the second group): from bar 2 of the file')
-kn(1,20);check(cur()==(0,6,6,2),'SOUND: not past the end of the file')
+at_set(1);kn(1,1);check(cur()==(0,6,1,2),'SLIP (step 64: lower left of the second group): from bar 2 of the file')
+kn(1,20);check(cur()==(0,6,6,2),'SLIP: not past the end of the file')
 kn(0,3);check(cur()==(3,9,6,2),'MOVE');kn(0,-9);check(cur()==(0,6,6,2),'MOVE: not before bar 1');at_set(0)
 kn(0,1);check(cur()==(1,4,7,1) and build(u,0)[:2]==[(1,2,7),(2,3,7)],'START of a loop: by SNAP, START..END is the lap that repeats, still 3 laps: '+str((cur(),build(u,0)[:2])))
 u.mem_write(APP+0x7408,b'\1');check(kn(0,1)==-1 and cur()==(1,4,7,1),'playing: says stop');u.mem_write(APP+0x7408,b'\0')
@@ -292,6 +292,18 @@ while kn(3,-1) and len(z)<40:z.append(struct.unpack('<i',u.mem_read(V+20,4))[0]/
 check(z[:5]==[192,128,96,64,48] and z[-1]==.25 and len(z)==20,'ZOOM of 32 bars: opens at 48 bars (the closest it fits in), turned left down to a sixteenth: '+str(z))
 while kn(3,1):pass
 check(struct.unpack('<i',u.mem_read(V+20,4))[0]==256*BAR,'turned right out to 256 bars (reported on the box: 6 bars was not enough, and it turned the other way than the timeline)')
+# step 82: SLIP stops where the sound was recorded, also off the grid (the recorded take starts 100 ticks in)
+for rec in (1,0):
+ for i in range(SLOTS):
+  if name(u,i):call(u,0x81202b8,APP+0xef8+i*20,0x24010000);nb=HEAP[0];HEAP[0]+=256;u.mem_write(nb,bytes(256));w32(u,APP+0xef8+i*20+16,nb)
+ take(u,0,0,100,32*BAR,1,'R1.WAV' if rec else 'R2.WAV');call(u,0x8120264,APP+0xef8,0x16d,0)
+ take(u,1,0,8*BAR,10*BAR,2,'R1.WAV',ofs=9*BAR,loop=PTR)
+ op(OPEN,9*BAR);at_set(1);seen=[]
+ for d in (-1,-1,-1,1,1):kn(1,d,3000);seen.append(get(u,u32(u,V),OFS))
+ want=[8*BAR,8*BAR-100,7*BAR,8*BAR-100,8*BAR] if rec else [8*BAR,7*BAR,6*BAR,7*BAR,8*BAR]
+ check(seen==want,('SLIP stops where it was recorded, both ways: ' if rec else 'without the recorded take: the grid only: ')+str(seen))
+ kn(1,3);r=kn(1,0x4000,3000);v=get(u,u32(u,V),OFS);check((v==8*BAR-100 and kn(1,0x4000)==0) if rec else r==0,'SLIP back home in one go (a double tap), and nothing more there' if rec else 'no home without it')
+at_set(0)
 # a take that lies on the one changed stays on it
 for i in range(SLOTS):
  if name(u,i):call(u,0x81202b8,APP+0xef8+i*20,0x24010000);nb=HEAP[0];HEAP[0]+=256;u.mem_write(nb,bytes(256));w32(u,APP+0xef8+i*20+16,nb)

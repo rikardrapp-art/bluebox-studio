@@ -661,3 +661,11 @@ Först: MIDI Settings, CC Echo = On, Map CC Sync = USB. nanoKONTROL2 i LED Mode 
 1. Dra sakta på START, END, MOVE och ZOOM: ett steg i taget (12 pixlar). Dra fort på START och END: flera steg åt gången.
 2. Ett helt, oklippt klipp: START-ratten står längst till vänster, END längst till höger.
 3. Korta klippet i båda ändar: START vrids åt höger, END åt vänster. Värdena visas fortfarande i takt och slag.
+
+## Steg 82: dubbeltryck på rattarna, SLIP
+1. Mixern, TRACK, EQ, FX, OUT-sidorna: dubbeltryck på en ratt på skärmen ger originalvärdet (Level, Gain och Pan 0, Drive 35 %, Mix 100 % och så vidare). Ljudet följer med.
+2. Ett tryck: som förut. Två långsamma tryck, eller ett tryck och ett drag: inget återställs.
+3. BPM ändras inte av dubbeltryck. Mute, Solo och Arm fungerar som förut, även vid snabba tryck.
+4. Klippvyn: dubbeltryck på REPEAT ger X1, FADE IN och FADE OUT ger OFF, ZOOM visar hela klippet. START, END och MOVE gör inget. UNDO tar tillbaka.
+5. SLIP (hette SOUND): det gula strecket på ratten visar var ljudet spelades in. Vridningen stannar där, och dubbeltryck går dit. Inget streck om originalinspelningen är borttagen.
+6. Klippvyn: dra flera gånger i rad åt samma håll på samma ratt. Den ska aldrig ta slut och sluta svara.

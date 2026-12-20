@@ -228,6 +228,7 @@ add('EDIT layout in three rows',0x08130f20,branch(0x08130f20,0x08130e24),branch(
 add('EDIT button events pass the page buttons',0x0814b9fc,struct.pack('<I',0x0813041d),struct.pack('<I',lpu['edit_page_event']|1))
 add('EDIT knobs and refresh pass the page',0x0814ba00,struct.pack('<I',0x08130ed9),struct.pack('<I',lpu['edit_page_notify']|1))
 add('EDIT positions as bar:beat:sixteenth, all three always',0x081302a8,stock[0x081302a8-0x08040000:0x081302ac-0x08040000],branch_w(0x081302a8,lpu['edit_time_text']))
+add('double tap on a knob sets it to 0',0x08127ede,branch(0x08127ede,0x0813a414),branch(0x08127ede,lpu['knob_tap']))
 add('transport line counter as bar:beat:sixteenth',0x08139810,branch(0x08139810,0x08143776),branch(0x08139810,lpu['head_time_text']))
 add('EDIT timeline draws markers, range and selected track',0x0814b950,struct.pack('<I',0x0812f721),struct.pack('<I',lpu['edit_timeline_draw']|1))
 add('EDIT timeline: range, grid and selected track under the takes',0x0812f914,branch(0x0812f914,0x0813a1f8),branch(0x0812f914,lpu['edit_timeline_under']))

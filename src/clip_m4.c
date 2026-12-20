@@ -923,6 +923,13 @@ B2 static void lift(struct clip_store *s,unsigned t,unsigned i,int32_t ost,int32
     }
     PUT(TAKES,0x165,next);
 }
+/* Where in its file a clip starts when its sound lies where it was recorded
+ * (the recorded take of the same file), -1 without that take. */
+B2 static int32_t cv_home(unsigned i) {
+    for(unsigned j=0;j<ASSETS;j++)
+        if(same_file(i,j) && !pointer(j))return GET(ASSET(i),A_START)-GET(ASSET(j),A_START)+GET(ASSET(j),CLIP_ID_OFS);
+    return -1;
+}
 /* d steps of one value. 1: changed, 0: not, -1: the transport runs. */
 B2 static int cv_edit(struct clip_view *v,unsigned what,int32_t d) {
     if(PLAYING || RECORDING)return -1;
@@ -962,6 +969,9 @@ B2 static int cv_edit(struct clip_view *v,unsigned what,int32_t d) {
         } else if(what==E_SOUND) {
             /* the take stays in its file: one using all of it has nowhere to go */
             int32_t to=on_grid(ofs,g,dir),most=file ? file-(len ? len : e-st) : 0x3fffffff;
+            int32_t home=cv_home(i);             /* step 82: stops where it was recorded */
+            if(d==CV_HOME){if(home<0)break;to=home;dir=home>ofs ? 1 : -1;}
+            else if(dir>0 ? ofs<home && to>home : ofs>home && to<home)to=home;
             if(to>most)to=most;
             if(to<0)to=0;
             if(dir>0 ? to<=ofs : to>=ofs)break;
@@ -1160,7 +1170,7 @@ B2 static void cv_len(char *p,int32_t t) {
 #define KNOB_COS  ((float (*)(float))0x081426f1u)
 #define KNOB_SIN  ((float (*)(float))0x08142c45u)
 void theme_knob_pixel(uint8_t *surface,unsigned x,unsigned y,unsigned index);   /* cm4 (knob_theme.h), --defsym */
-B3 static void cv_knob(void *surface,int cx,int cy,float f) {
+B3 static void cv_knob(void *surface,int cx,int cy,float f,float mark) {
     for(int r=0;r<24;r++)
         for(int b=0;b<28;b++)
             if(KNOB_BITS[r*4+(b>>3)]&(0x80>>(b&7)))theme_knob_pixel(surface,(unsigned)(cx-14+b),(unsigned)(cy+18-r),15u);
@@ -1169,6 +1179,9 @@ B3 static void cv_knob(void *surface,int cx,int cy,float f) {
     int dx=x1-x0,dy=y1-y0,n=dx<0 ? -dx : dx,m=dy<0 ? -dy : dy;
     if(m>n)n=m;
     for(int i=0;i<=n;i++)theme_knob_pixel(surface,(unsigned)(x0+(n ? (dx*i+(dx<0 ? -n : n)/2)/n : 0)),(unsigned)(y0+(n ? (dy*i+(dy<0 ? -n : n)/2)/n : 0)),15u);
+    if(mark<0.f)return;                          /* step 82: SLIP's own place, a yellow line at the edge */
+    a=(1.f-mark)*4.712389f-.7853982f;c=KNOB_COS(a);sn=KNOB_SIN(a);
+    for(int i=10;i<16;i++)box(surface,cx+(int)((float)i*c),cy+4+(int)((float)i*sn),2,2,20u);
 }
 /* Stock's frame and 8 px text, as its TRACK page draws them: the outline
  * of a rectangle (0x081363f0), and a knob label (0x0813fe9e, centred: the
@@ -1236,7 +1249,7 @@ B2 void clip_view_paint(void *surface,const struct tl_geo *g,struct clip_view *v
             box(surface,xa,y+2,xb-xa<1 ? 1 : xb-xa,4,20u);
         }
     }
-    static const char names[E_NONE][9]={"START","REPEAT","END","ZOOM","MOVE","SOUND","FADE IN","FADE OUT"};
+    static const char names[E_NONE][9]={"START","REPEAT","END","ZOOM","MOVE","SLIP","FADE IN","FADE OUT"};
     /* as stock's TRACK page: columns of two knobs, 48 px apart (CV_CELL),
      * in the middle under the timeline, two groups of two columns, then
      * the buttons' two columns (stock buttons, edit4); stock's frame round
@@ -1286,7 +1299,8 @@ B2 void clip_view_paint(void *surface,const struct tl_geo *g,struct clip_view *v
         } else {
             val=val<0 ? 0 : val>of ? of : val;
             float f=of>0 ? (float)val/(float)of : 0.f;
-            cv_knob(surface,cx,cy,what==E_FOUT ? 1.f-f : f);   /* step 69: FADE OUT turns as the knob does (OFF right, longer to the left) */
+            int32_t home=what==E_SOUND ? cv_home(v->clip) : -1;
+            cv_knob(surface,cx,cy,what==E_FOUT ? 1.f-f : f,home>=0 && home<=of && of>0 ? (float)home/(float)of : -1.f);   /* step 69: FADE OUT turns as the knob does (OFF right, longer to the left) */
         }
         stock_text(surface,cx,cy-16,names[what]);   /* the name under it, as stock's knob label */
         stock_text(surface,cx,cy+19,t);             /* the value over it */

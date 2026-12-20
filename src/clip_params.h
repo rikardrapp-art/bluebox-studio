@@ -96,6 +96,7 @@ struct clip_view {uint32_t clip;int32_t pos;uint32_t set,zoom;int32_t start,span
     /* changed since it was opened: it was at was_a..was_b then */
     uint32_t changed;int32_t was_a,was_b;};
 enum {CV_OPEN,CV_NEXT,CV_FIT,CV_RANGE,CV_CLOSE,CV_PICK,CV_KNOB};          /* clip_view_op; CV_KNOB + the knob */
+#define CV_HOME 0x4000         /* SLIP, steps: back to where it was recorded (step 82) */
 #define CV_REV  (CV_KNOB+4u)   /* step 64: the REV and SOLO buttons (d: 1 on, -1 off, 0 flip) */
 #define CV_SOLO (CV_KNOB+5u)
 typedef int (*clip_text)(void *surface,int x,int y,const char *t,int z,unsigned color);

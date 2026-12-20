@@ -600,24 +600,38 @@ def ptext(t):
 pt=[ptext(t) for t in (0,240,3*240,BAR-240,BAR,BAR+240,5*BAR+2*960+480,-5)]
 check(pt==['1:1:1','1:1:2','1:1:4','1:4:4','2:1:1','2:1:2','6:3:3','1:1:1'],'step 67: EDIT positions with all three numbers, not rounded to a beat: '+str(pt))
 # step 66: a real drag, through stock's knob (0x08127e98: touch 0x169, drag 0x167 with how far): both ways
-def drag(q,*dys,ms=0,get=lambda:u32(u,CV+12)):
- w=u32(u,KN_AT)+q*0x3d0;out=[]
+def drag(q,*dys,ms=0,get=lambda:u32(u,CV+12)):   # step 82: as the gesture code (0x0812e8a0) sends it: 0x168 begin, 0x167 the way so far, 0x168 end; 0x169 only for a tap
+ w=u32(u,KN_AT)+q*0x3d0;out=[];kn_ev=lambda t,a:(u.mem_write(EV+0x40,struct.pack('<HHIIiI8x',t,0,0,0,a,0)),call(u,u32(u,u32(u,w)+48),w,EV+0x40))
  stub(u,0x813a414,lambda qq:out.append(bytes(qq.mem_read(qq.reg_read(UC_ARM_REG_R1),24))))
- u.mem_write(EV+0x40,struct.pack('<HHIIII8x',0x169,0,0,0,0,0));call(u,0x8127e99,w,EV+0x40)
- for e in out:u.mem_write(EV,e);call(u,L['edit_page_event'],V,EV)
- zs=[]
+ kn_ev(0x168,1);zs=[]
  for dy in dys:
-  clock[0]+=ms;w32(u,NOW,clock[0]);out.clear();was=u32(u,w+0x98);u.mem_write(EV+0x40,struct.pack('<HHIIiI',0x167,0,0,0,dy,0)+bytes(8));call(u,0x8127e99,w,EV+0x40)
+  clock[0]+=ms;w32(u,NOW,clock[0]);out.clear();was=u32(u,w+0x98);kn_ev(0x167,dy)
   now=u32(u,w+0x98);w32(u,w+0x98,was)     # on the box the post reaches the page before the knob keeps its new value (0x08127e80, 0x08127e84)
   for e in out:u.mem_write(EV,e);call(u,L['edit_page_event'],V,EV)
   w32(u,w+0x98,now)
   zs.append(get())
- stub(u,0x813a414,lambda qq:None);return zs
+ kn_ev(0x168,0);stub(u,0x813a414,lambda qq:None);return zs
 SCALE=400/struct.unpack('<i',u.mem_read(u32(u,KN_AT)+3*0x3d0+0x80,4))[0];print('INFO drag units per pixel',SCALE);PX=lambda n:round(n*12/SCALE+(1 if n>0 else -1))   # the pixels of n steps (step 81: 12 units a step)
 z0=u32(u,CV+12);zs=drag(3,PX(.4),PX(1),PX(2),PX(3))
 check(zs==[z0,z0-1,z0-2,z0-3],'steps 66, 81: a real drag on ZOOM up (in, like a turn right): a step every 12 units, none for a small move (%d, %s)'%(z0,zs))
 zs=drag(3,PX(-1),PX(-2))
 check(zs==[z0-2,z0-1],'and down: back out (%d, %s)'%(z0,zs))
+# step 82: a double tap on a clip view knob, through the stock widget's own tap; its posts reach the page
+def dtap(q):
+ w=u32(u,KN_AT)+q*0x3d0;out=[]
+ stub(u,0x813a414,lambda qq:out.append(bytes(qq.mem_read(qq.reg_read(UC_ARM_REG_R1),24))))
+ for ms in (2000,200):
+  clock[0]+=ms;w32(u,NOW,clock[0]);u.mem_write(EV+0x40,struct.pack('<HHIIII8x',0x169,0,0,0,0,0));call(u,0x8127e99,w,EV+0x40)
+ stub(u,0x813a414,lambda qq:None)
+ for e in out:u.mem_write(EV,e);call(u,L['edit_page_event'],V,EV)
+ return [struct.unpack('<i',e[16:20])[0] for e in out]
+t0=dtap(3);zf=u32(u,CV+12);drag(3,PX(-1),PX(-2));zo=u32(u,CV+12);dtap(3)
+check(t0==[0,1] and u32(u,CV+12)==zf!=zo and u32(u,CV+8)==0,'step 82: a double tap on ZOOM: the whole clip again (%d, %d)'%(zo,zf))
+c0=u32(u,CV);f0=bytes(u.mem_read(CV+16,8));dtap(0);dtap(2);dtap(4);check(u32(u,CV)==c0 and bytes(u.mem_read(CV+16,8))==f0 and u32(u,CV+8)==1,'on START, END, MOVE: only the frame moves')
+w32(u,ST+100,0);f,up=layers();picture(f,'clip-view-slip');dtap(3)
+# step 82: long drags the same way one after the other never run out of knob (500 units from its middle to its end)
+z0=u32(u,CV+12);far=[drag(3,400)[-1] for i in range(4)];near=[drag(3,-400)[-1] for i in range(4)]
+check(far==[z0-1-i for i in range(4)] and near==[z0-3+i for i in range(4)],'four long drags up, four down: each turns the knob (%s, %s)'%(far,near))
 # step 74: the MIDI Controls' EDIT actions: 14 IN here, 15 OUT here (on the grid), 12/13 to IN/OUT, 11 to the start, 5 PUNCH
 EA=L['edit_action'];q=lambda a:struct.unpack('<q',u.mem_read(a,8))[0]
 i0,o0,c0=q(IN),q(OUT),q(CUR);pu=bytes(u.mem_read(APP+0x7401,2))

@@ -67,6 +67,7 @@ int clip_button(unsigned which,struct clip_copy *cb);   /* clip4, --defsym */
 int clip_view_op(struct clip_view *v,unsigned op,int32_t d);
 int32_t clip_edge(int32_t p,int dir);
 static void knob_touch(uint8_t *view,const uint8_t *ev);
+static int knob_event(uint8_t *w,const uint8_t *ev);
 #define E3 __attribute__((section(".cave3"),noinline))   /* edit4's third area (edit4.ld) */
 #define KNOB_CTOR ((void (*)(uint8_t *))0x08127199u)    /* stock knob widget (TRACK's) */
 #define KNOB_RECT ((void (*)(uint8_t *,const int *))0x08127f89u)   /* places it and its text */
@@ -347,7 +348,7 @@ E3 void *edit_page_build(uint8_t *view) {
         for(unsigned i=0;i<CLIP_KNOBS*CLIP_KNOB_BYTES;i++)k[i]=0;
         uint32_t *vt=(uint32_t *)(k+CLIP_KNOBS*CLIP_KNOB_BYTES);
         for(unsigned i=0;i<KNOB_VT_WORDS;i++)vt[i]=((const uint32_t *)KNOB_VT)[i];
-        vt[1]=(uint32_t)knob_quiet;
+        vt[1]=(uint32_t)knob_quiet;vt[12]=(uint32_t)knob_event;
         for(unsigned q=0;q<CLIP_KNOBS;q++) {
             uint8_t *w=k+q*CLIP_KNOB_BYTES;
             KNOB_CTOR(w);
@@ -686,13 +687,36 @@ static void knob(uint8_t *view,unsigned k,int delta) {
  * direction. Then the knobs show the values again (the knob keeps the
  * value the drag gave until then). */
 static void knob(uint8_t *view,unsigned k,int delta);
-static void knob_touch(uint8_t *view,const uint8_t *ev) {
+/* Step 82: a double tap on knob q of the clip view: one lap, all of the clip
+ * in view, the sound as recorded, no fade. START, END and MOVE: nothing. */
+E3 static void knob_back(uint8_t *view,struct edit_state *s,unsigned q) {
+    static const int16_t back[CLIP_KNOBS]={0,-1000,0,0,0,CV_HOME,-9999,9999};
+    s->cv.set=q>>2;
+    if(q==3u){uint32_t c=s->cv.changed;s->cv.zoom=255u;clip_view_op(&s->cv,CV_FIT,0);s->cv.changed=c;}
+    else if(back[q] && clip_view_op(&s->cv,CV_KNOB+(q&3u),back[q])<0)tl_say(TL_MSG_STOP);
+    edit_show();tl_redraw(view+TL_OFFSET);
+}
+/* The clip view knobs' events (vtable slot 12, else stock's 0x08127e98).
+ * Step 82: a drag begins with 0x168 (+12: 1), without a touch before it (0x169
+ * comes only when the finger is lifted without a drag), so the start from the
+ * middle and the cleared distance belong here: several drags the same way ran
+ * to the end of the knob and it stopped. */
+E3 static int knob_event(uint8_t *w,const uint8_t *ev) {
+    struct edit_state *s=state();
+    if(*(const uint16_t *)ev==0x168u && *(const uint32_t *)(ev+12)) {
+        *(int32_t *)(w+0x84)=*(int32_t *)(w+0x98)=500;
+        if(s){s->knob_spare=0;s->turn_dir=0;}
+    }
+    return ((int (*)(uint8_t *,const uint8_t *))0x08127e99u)(w,ev);
+}
+E3 static void knob_touch(uint8_t *view,const uint8_t *ev) {
     struct edit_state *s=state();
     unsigned type=*(const uint16_t *)ev,q=(*(const uint16_t *)(ev+12)-KNOB_ID)&15u;
     if(!s || s->page!=3u || q>=CLIP_KNOBS)return;
     uint8_t *w=knob_w(q);
     if(type==0x16au){s->knob_spare=0;s->turn_dir=0;}   /* a new drag: no distance, no speed from the last one */
     if(type==0x16au && w)*(int32_t *)(w+0x84)=*(int32_t *)(w+0x98)=500;   /* touched: a drag from the middle, both ways free (step 66) */
+    if(type==0x16au && *(const int32_t *)(ev+16)==1){knob_back(view,s,q);return;}   /* step 82: a double tap */
     if(type==0x16au && s->cv.set%CV_GROUPS!=q>>2){s->cv.set=q>>2;edit_show();tl_redraw(view+TL_OFFSET);return;}
     if(type==0x16au)return;                          /* a tap in the group: nothing */
     if(type!=0x6eu)return;
@@ -737,4 +761,37 @@ E3 int head_time_text(char *out,unsigned n,const char *fmt,int bar,int beat) {
     if(p<0)return ((int (*)(char *,unsigned,const char *,...))0x08143777u)(out,n,fmt,bar,beat);
     tl_position(out,p>0x3fffffff ? 0x3fffffff : (int32_t)p);
     return 0;
+}
+
+/* Step 82: a double tap on a stock knob (0x08127e98: its tap posts 0x16a at
+ * 0x08127ede, never at the end of a drag) gives it its factory value
+ * (knob_defaults.h). As a drag does: the value (0x6e) to the page, then in
+ * the knob. The time of the last tap is kept in the knob, in the two padding
+ * bytes after +0x2dc. The tap itself goes last, as the page may change its
+ * knobs on it. A knob of the clip view: its tap says 1 (knob_touch). */
+#include "knob_defaults.h"
+#define KNOB_SET ((void (*)(uint8_t *,unsigned,int32_t,int))0x08127b85u)
+#define KNOB_POST ((int (*)(uint8_t *,const void *))0x0813a415u)
+#define TAP_MS 400u
+E3 static int factory(unsigned id,int32_t *v) {
+    for(unsigned i=0;i<sizeof knob_value/sizeof *knob_value;i++)
+        if(knob_value[i].id==id){*v=IS_EQ_Q(id) && TL_SELECTED>=CLIP_TRACKS ? EQ_Q_MAIN : knob_value[i].v;return 1;}
+    *v=0;
+    for(unsigned i=0;i<sizeof knob_zero/sizeof *knob_zero;i++)if(knob_zero[i]==id)return 1;
+    return 0;
+}
+E3 int knob_tap(uint8_t *w,uint32_t *ev) {
+    volatile uint16_t *last=(volatile uint16_t *)(w+0x2de);
+    uint16_t now=(uint16_t)(*(volatile uint32_t *)0x3001eb3cu|1u);
+    unsigned id=*(const uint16_t *)(w+0x94);
+    int32_t v;
+    int twice=*last && (uint16_t)(now-*last)<=TAP_MS;
+    *last=twice ? 0 : now;
+    if(twice && IS_KNOB(id))ev[4]=1;
+    else if(twice && factory(id,&v) && *(const int32_t *)(w+0x98)!=v) {
+        uint32_t e[6]={0x6eu,ev[1],ev[2],id,(uint32_t)v,0};
+        KNOB_POST(w,e);
+        KNOB_SET(w,id,v,1);
+    }
+    return KNOB_POST(w,ev);
 }
