@@ -12,7 +12,7 @@ projekt, så en kontroller lärs in en gång.
 | Ctrl Ch | kanal för alla kontroller: All, None (av), 1–16 |
 | Play / Stop / Rec | som maskinens knappar |
 | Track − / Track + | valt spår (mixern, EDIT, det som redigeras) |
-| Select 1-12 | väljer spår direkt. Raden lär in knappen för **spår 1**; de elva följande numren är spår 2–12 |
+| Select 1-12 | väljer spår direkt, en egen knapp per spår (lärs in i följd, se nedan) |
 | Loop | LOOP av/på (som EDIT-knappen) |
 | Marker − / Marker + | hoppa till föregående / nästa marker (som < och >) |
 | Set Marker | MARK vid markören |
@@ -43,16 +43,22 @@ anslag 0) avslutar spolningen; kommer inget släpp (kabeln drogs ut) slutar den
 efter 10 s, eller när raden ändras. Meddelandet går vidare till stock som förut
 (stockens MIDI-karta påverkas inte).
 
-**Select 1-12 (steg 79):** på nanoKONTROL2 lär du in S på första kanalen (CC 32);
-S på kanal 2–8 blir då spår 2–8. Ett nummer som har en egen rad (Play på CC 41)
-gör bara det. En rad i stället för tolv: stockens lista rymmer 47 rader.
+**Select 1-12 (steg 83):** välj raden och tryck **Learn**. Bandet säger PRESS TRACK 1:
+tryck knappen för spår 1, sedan den för spår 2 och så vidare. Vilka CC eller noter
+som helst, de behöver inte ligga i följd. Tryck Learn igen när du är klar (eller lämna
+sidan; efter den tolfte slutar det av sig självt). Första trycket glömmer de gamla
+knapparna. En knapp som redan är tagen hoppas över. Raden visar knappen för spår 1.
+Ett nummer som har en egen rad (Play på CC 41) gör bara det. En rad i stället för
+tolv: stockens lista rymmer 47 rader. Spår 2–12 lagras tre per inställning
+(0x2a3–0x2a6, mcselb–mcsele, 9 bitar var).
 
 **Lampor (steg 79):** med **CC Echo** On och Map CC Sync på USB (MIDI Settings)
 skickas 127 / 0 på Ctrl Ch (All: kanal 1) till de inlärda knapparna: valt spår
 (övriga S släcks), Play, Rec (begärd eller pågående inspelning), Loop, Punch,
 Metronome och Mute / Solo / Arm Sel. Bara det som ändras skickas; allt skickas
 när kontrollern kopplas in eller ett projekt laddas. nanoKONTROL2 måste ha LED
-Mode External (Korg Kontrol Editor). Övriga kontroller har inget läge att visa.
+Mode External (Korg Kontrol Editor). Övriga kontroller (Track, Marker, Set, Rewind, Forward, Stop och så vidare) lyser
+medan de hålls in (steg 84), om knappen har en lampa.
 
 ## Kod
 
@@ -75,7 +81,7 @@ Mode External (Korg Kontrol Editor). Övriga kontroller har inget läge att visa
 Test: `tests/test_midi_out.py` (MIDI Controls-delen), `tests/test_scenes.py`.
 
 - Steg 79: `mc_select` (nummer till spår), `mc_lights` (lamporna, efter `mo_live`).
-  Id 0x2a2 ligger efter stockens tabell (0x2a3 poster). 0x176 ser ledigt ut men
+  Id 0x2a2 ligger efter stockens tabell (0x2a7 poster sedan steg 83). 0x176 ser ledigt ut men
   stocken läser och skriver 0x175 i dess ställe. MIDI Controls ligger nu i pcm4:s
   andra område (0x080CA000, 6 kB).
 

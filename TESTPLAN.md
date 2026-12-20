@@ -669,3 +669,12 @@ Först: MIDI Settings, CC Echo = On, Map CC Sync = USB. nanoKONTROL2 i LED Mode 
 4. Klippvyn: dubbeltryck på REPEAT ger X1, FADE IN och FADE OUT ger OFF, ZOOM visar hela klippet. START, END och MOVE gör inget. UNDO tar tillbaka.
 5. SLIP (hette SOUND): det gula strecket på ratten visar var ljudet spelades in. Vridningen stannar där, och dubbeltryck går dit. Inget streck om originalinspelningen är borttagen.
 6. Klippvyn: dra flera gånger i rad åt samma håll på samma ratt. Den ska aldrig ta slut och sluta svara.
+
+## Steg 83: Select 1-12, en egen knapp per spår
+1. MIDI Controls, raden Select 1-12, Learn. Bandet frågar efter spår 1. Tryck S 1–8 i tur och ordning, sedan Learn: LEARNT: 8 TRACKS.
+2. Lämna sidan: varje S väljer sitt spår och lyser.
+3. Samma med knappar vars CC inte ligger i följd.
+4. Finns kvar efter omstart.
+
+## Steg 84: lampor på knappar som hålls in
+1. Rewind, Forward, Stop, Marker < > Set och Track < >: lyser medan de hålls in, släcks när de släpps (om knappen har en lampa).

@@ -44,7 +44,7 @@ static void sc_boot(void);
 #define MC_CH 0x295u
 #define MC_FIRST 0x296u
 #define MC_COUNT 37u   /* step 74: 11 + 25, step 79: Select 1-12; their ids: mc_id() */
-#define MC_SEL 36u     /* Select 1-12: the value is track 1's, the next eleven numbers are tracks 2..12 */
+#define MC_SEL 36u     /* Select 1-12: the value is track 1's button; step 83: tracks 2..12 have their own in MC_SEL_REST */
 #define MC_SEL_ID 0x2a2u   /* past stock's ids: 0x176 looks free, but stock reads and sets 0x175 for it */
 #define PC2 __attribute__((section(".cave2"),noinline))   /* pcm4's second area (pcm4.ld) */
 #define MC_OLD 11u     /* the first 11 at MC_FIRST.., the rest at free ids 0x18d..0x19a, 0x1c1..0x1cb */
@@ -63,7 +63,11 @@ static void sc_boot(void);
 static unsigned mc_id(unsigned k) {return k==MC_SEL ? MC_SEL_ID : k<MC_OLD ? MC_FIRST+k : k<MC_OLD+14u ? 0x18du+(k-MC_OLD) : 0x1c1u+(k-MC_OLD-14u);}
 static int mc_index(unsigned id) {for(unsigned k=0;k<MC_COUNT;k++)if(mc_id(k)==id)return (int)k;return -1;}
 #define PC_USB_CLK 0x2a1u /* MIDI page "USB Clock" (key usbclk): 0 Off (stock), 1 Port 1, 2 Port 2 (USB cable 0 / 1) */
-#define PC_LAST_TAG 0x2a2u
+/* Step 83: the buttons of tracks 2..12 for Select 1-12, learnt one after the
+ * other: three to a setting, 9 bits each (as the rows' values), not shown. */
+#define MC_SEL_REST 0x2a3u
+#define MC_SEL_RESTS 4u
+#define PC_LAST_TAG 0x2a6u
 #define PC_USER_ROW 0x1e9u /* S25 Tools row "User Settings" (key usermenu): a tap, or B with the row
                             selected, opens the User Settings page (Dim No Input, Track Knob 8) */
 #define PC_CELL_USER 0x1cu /* S25: User Settings page cell, like PC_CELL_MIDI */
@@ -230,6 +234,8 @@ void pc_defs_hook(void *table,unsigned id,unsigned type,const char *label,int mi
         "mczoomdn","mczoomup","mcscndn","mcscnup","mcscnsave","mcpgmain","mcpgtrack","mcpgfx","mcpgedit","mcclip","mcmetro","mcselect"};
     def_enum(table,MC_CH,"Ctrl Ch:",channels,18,"mcch");
     for(unsigned i=0;i<MC_COUNT;i++)def_enum(table,mc_id(i),mc_label[i],mc_names,MC_VALUES,mc_key[i]);
+    static const char *const sel_key[MC_SEL_RESTS]={"mcselb","mcselc","mcseld","mcsele"};
+    for(unsigned i=0;i<MC_SEL_RESTS;i++)STOCK_DEF(table,MC_SEL_REST+i,1,"Select:",0,0x7ffffff,sel_key[i]);
     def_enum(table,PC_MCTRL_ROW,"MIDI Controls",midi_open,1,"mctrlmenu");   /* step 73: one value, opens the page */
     def_enum(table,MC_HEAD_TRANSPORT,"-- TRANSPORT --",midi_open,1,"mchead1");   /* headings: never stored */
     def_enum(table,MC_HEAD_TRACK,"-- TRACK --",midi_open,1,"mchead2");
@@ -283,6 +289,7 @@ void pc_settings_defaults(void *set,unsigned id,int value) {
     STOCK_ADD(set,PC_MCTRL_ROW,0);   /* MIDI page row; a tap opens the MIDI Controls page */
     STOCK_ADD(set,MC_CH,0);          /* MIDI Controls page: Ctrl Ch All */
     for(unsigned i=0;i<MC_COUNT;i++)STOCK_ADD(set,mc_id(i),0); /* controls Off */
+    for(unsigned i=0;i<MC_SEL_RESTS;i++)STOCK_ADD(set,MC_SEL_REST+i,0);   /* step 83 */
     STOCK_ADD(set,PC_USB_CLK,0);     /* MIDI page: no clock on USB-A, as stock */
 }
 
@@ -565,6 +572,7 @@ void pc_tools_append(void *list,unsigned id,int value) {
  *   saved. */
 struct sc_bank;
 static struct sc_bank *sc_bank(void);
+static int mc_sel_done(void);
 static void mc_learn_set(unsigned id);   /* step 73: the control waiting for Learn's press (0 none) */
 static unsigned sc_current(void);
 static int sc_next_free(void);
@@ -577,7 +585,7 @@ static void sc_clear(void);
 enum {F_SEL_SCENE,F_SEL_SAVE,F_SEL_BANK,F_BANK_HASH,F_PAGE,F_ABTN,F_HELD,F_DONE,F_TOAST,F_TOAST_UNTIL,
       F_AUTOSAVE,F_BAND,F_REDRAWN,F_SCROLL_KEY,F_SCROLL_AT,F_SCROLL_OFF,F_DUCK};
 #define PC_TOAST(kind,n) (((kind)<<8)|(n))
-enum {T_RECALL=1,T_EMPTY,T_SAVED,T_NOSLOTS,T_BANK,T_BANK_CLEAR,T_BANK_USED,T_MOUT,T_CLOCK,T_LEARN,T_LEARNT};
+enum {T_RECALL=1,T_EMPTY,T_SAVED,T_NOSLOTS,T_BANK,T_BANK_CLEAR,T_BANK_USED,T_MOUT,T_CLOCK,T_LEARN,T_LEARNT,T_SEL,T_SELS};
 static void pc_toast(unsigned kind,unsigned n) {
     uint32_t *t=sc_field(F_TOAST),*u=sc_field(F_TOAST_UNTIL);
     if(t && u){*t=PC_TOAST(kind,n);*u=PC_UI_NOW+1500u;}
@@ -633,7 +641,7 @@ static unsigned pc_menu_row(unsigned id) {return id==PC_MIDI_ROW || id==PC_USER_
  * +0x14) that stock leaves empty, full width. The scene page labels it
  * "Select" at the right, where the browser's Load button sits; a tap posts
  * event 2 with the id (caught in pc_edit_event). */
-#define PC_SELECT_ID 0x2b0u  /* a button id, past the definition table (0x2a3 records) */
+#define PC_SELECT_ID 0x2b0u  /* a button id, past the definition table (0x2a7 records) */
 static void pc_select_button(const char *on) {   /* step 73: "Select" (scenes), "Learn" (MIDI Controls) or none */
     uint8_t *edit=pc_app_view(0x1e978u,PC_EDIT_VT);
     if(!edit)return;
@@ -779,7 +787,8 @@ int pc_edit_event(void *view,struct pc_event *e) {
         uint8_t *list=(uint8_t *)view+0x9c8u;
         uint32_t sel=*(uint32_t *)(list+0x99ecu);
         unsigned id=sel<*(uint32_t *)(list+0x99e8u) ? *(uint16_t *)(list+0xe8u+sel*0x330u+0x32cu) : 0u;
-        if(mc_index(id)>=0){mc_learn_set(id);pc_toast(T_LEARN,0);}
+        if(mc_sel_done() && id==MC_SEL_ID)return 0;   /* step 83: Learn again ends the row of Select presses */
+        if(mc_index(id)>=0){mc_learn_set(id);pc_toast(id==MC_SEL_ID ? T_SEL : T_LEARN,id==MC_SEL_ID ? 1u : 0u);}
         return 0;
     }
     if(e->id==2u && e->a==PC_SELECT_ID){
@@ -1064,6 +1073,8 @@ static int pc_message(char *out,unsigned *fill) {
     case T_CLOCK: d=pc_cat(d,n ? "CLOCK SRC: USB-B > USB-A > MIDI IN" : "CLOCK SRC: MIDI IN > USB-B > USB-A"); break;
     case T_LEARN: d=pc_cat(d,"LEARN: PRESS A CONTROL"); break;
     case T_LEARNT: d=pc_cat(d,"LEARNT"); break;
+    case T_SEL: d=pc_cat(pc_num(pc_cat(d,"PRESS TRACK "),n),n>1u ? " (LEARN: DONE)" : ""); break;
+    case T_SELS: d=pc_cat(pc_num(pc_cat(d,"LEARNT: "),n),n>1u ? " TRACKS" : " TRACK"); break;
     default: return 0;
     }
     return 1;
@@ -1233,6 +1244,7 @@ struct sc_bank {
     /* new fields after sd: nothing before it may grow without SD_BOX_AT */
     volatile uint32_t mc_pick;   /* step 79: the track (1..12) a Select press chose, set in the IRQ; 0 none */
     uint64_t light_known,light_on;   /* step 79: the lights last sent (mc_lights), if any */
+    uint32_t mc_sel[12],mc_sel_n;    /* step 83: the Select buttons (0 none), and how many Learn has taken so far (not saved yet) */
 };
 static void mc_learn_set(unsigned id) {struct sc_bank *b=sc_bank();if(b)b->mc_learn=id;}
 struct sc_ptr {uint32_t magic;struct sc_bank *bank;};
@@ -1292,7 +1304,8 @@ static void sc_boot(void) {
     struct sc_bank *b=SC_ALLOC(sizeof(struct sc_bank),1);
     if(!pc_ram((uint32_t)b,sizeof *b))return;
     b->n=0;b->used=0;b->current=0;b->recall=0;b->cursor=0;b->want=0;b->spare=0;
-    b->sd.state=SD_IDLE;b->sd.mix=0;b->mc_pick=0;b->light_known=0;b->light_on=0;
+    b->sd.state=SD_IDLE;b->sd.mix=0;b->mc_pick=0;b->light_known=0;b->light_on=0;b->mc_sel_n=0;
+    for(unsigned i=0;i<12u;i++)b->mc_sel[i]=0;
     b->sel_scene=1;b->sel_save=1;b->sel_bank=0;b->bank_hash=0;b->page=0;
     b->abtn=0;b->held_since=0;b->hold_done=0;b->toast=0;b->toast_until=0;
     b->autosave=0;b->band=0;b->redrawn=0;b->name[0]=0;
@@ -1676,11 +1689,6 @@ static int mo_clock_ok(struct sc_bank *b,unsigned from) {
  * velocity, off = Note Off or velocity 0) on Ctrl Ch sets the press / held
  * bits of the controls bound to it. Every press is kept for learning. The
  * message goes on to stock as before. */
-/* Select 1-12 (step 79): the track (1..12) value v picks when track 1 is on
- * first; 0 none. CC and Note numbers do not run into each other. */
-static unsigned mc_select(uint32_t first,uint32_t v) {
-    return first && v>=first && v<first+12u && (first>128u || v<=128u) ? v-first+1u : 0u;
-}
 static void mc_irq(struct sc_bank *b,const uint8_t *msg) {
     unsigned st=msg[0]&0xf0u,ch=msg[0]&0x0fu,v,on;
     if(msg[4]!=3u)return;
@@ -1696,8 +1704,7 @@ static void mc_irq(struct sc_bank *b,const uint8_t *msg) {
             if(on){b->mc_press|=(uint64_t)1<<k;b->mc_held|=(uint64_t)1<<k;}
             else b->mc_held&=~((uint64_t)1<<k);
         }
-    unsigned t=mc_select(b->mc_code[MC_SEL],v);
-    if(on && t && !own)b->mc_pick=t;             /* a number with its own row does only that */
+    for(unsigned t=0;on && !own && t<12u;t++)if(b->mc_sel[t]==v)b->mc_pick=t+1u;             /* a number with its own row does only that */
 }
 int mo_next(uint8_t *port,uint8_t *msg,uint8_t *src) {
     struct sc_bank *b=mo_irq_bank();
@@ -1787,6 +1794,41 @@ PC2 static void mc_release(struct sc_bank *b,uint64_t bits) {
     b->mc_held&=~bits;
     __asm volatile("msr primask,%0"::"r"(primask):"memory");
 }
+/* Step 83: Select 1-12 learns one button per track, whatever their numbers:
+ * Learn, then the button for track 1, for track 2 .. ; Learn again (or the
+ * twelfth, or leaving the page) ends it and saves. The first press forgets
+ * the old ones; a button already taken is passed over. */
+PC2 static uint32_t mc_sel_get(unsigned t) {
+    return t ? (uint32_t)fw_get(PC_SETTINGS,MC_SEL_REST+(t-1u)/3u)>>((t-1u)%3u*9u)&0x1ffu : (uint32_t)fw_get(PC_SETTINGS,MC_SEL_ID);
+}
+PC2 static void mc_sel_put(unsigned t,uint32_t v) {
+    if(!t){uint16_t cell=0x18;SC_KNOB(PC_SESSION,&cell,MC_SEL_ID,(int)v,0);return;}
+    unsigned id=MC_SEL_REST+(t-1u)/3u,sh=(t-1u)%3u*9u;
+    PC_TAG_SET(PC_SETTINGS,id,(int)(((uint32_t)fw_get(PC_SETTINGS,id)&~(0x1ffu<<sh))|v<<sh));
+}
+/* Ends a started row: 1 if there was one (also one without a press). */
+PC2 static int mc_sel_done(void) {
+    struct sc_bank *b=sc_bank();
+    if(!b || (b->mc_learn!=MC_SEL_ID && !b->mc_sel_n))return 0;
+    unsigned n=b->mc_sel_n;
+    b->mc_learn=0;b->mc_sel_n=0;
+    if(n){pc_save();b->mc_sync=PC_UI_NOW-250u;}
+    pc_toast(n ? T_SELS : T_SEL,n);
+    if(!n)pc_toast(0,0);
+    return 1;
+}
+PC2 static void mc_sel_learn(struct sc_bank *b,uint32_t last) {
+    unsigned n=b->mc_sel_n;
+    uint32_t v=last&0x1ffu,ch=((last>>16)&0xfu)+2u;
+    for(unsigned t=0;t<n;t++)if(mc_sel_get(t)==v)return;
+    if(!n)for(unsigned i=0;i<MC_SEL_RESTS;i++)PC_TAG_SET(PC_SETTINGS,MC_SEL_REST+i,0);
+    if(n && (uint32_t)fw_get(PC_SETTINGS,MC_CH)!=ch)ch=0;   /* buttons on several channels: All */
+    uint16_t cell=0x18;
+    mc_sel_put(n,v);
+    SC_KNOB(PC_SESSION,&cell,MC_CH,(int)ch,0);
+    b->mc_sel_n=n+1u;
+    if(n==11u)mc_sel_done();
+}
 PC2 static void mc_main(uint32_t now) {
     struct sc_bank *b=sc_bank();
     if(!b)return;
@@ -1797,6 +1839,10 @@ PC2 static void mc_main(uint32_t now) {
             uint32_t v=(uint32_t)fw_get(PC_SETTINGS,mc_id(k));
             if(v!=b->mc_code[k] || ch!=b->mc_ch){drop|=(uint64_t)1<<k;b->light_known=0;}   /* the lights are sent anew */
             b->mc_code[k]=v;
+        }
+        for(unsigned t=0;t<12u;t++) {
+            uint32_t v=mc_sel_get(t);
+            if(v!=b->mc_sel[t]){b->mc_sel[t]=v;b->light_known=0;}
         }
         b->mc_ch=ch;
         mc_release(b,drop);                      /* bound anew or Off: its release never comes */
@@ -1809,6 +1855,11 @@ PC2 static void mc_main(uint32_t now) {
     if(pc_ram(app,0x150cb0u) && *(uint32_t *)(app+0x2b4u)==app+0x1e978u && *(uint16_t *)(app+0x1e978u+0xa3e0u)==PC_CELL_MCTRL) {
         /* step 73: only after Learn; the page's controls do nothing else meanwhile */
         unsigned id=b->mc_learn;
+        if(id==MC_SEL_ID) {                      /* step 83: the band asks until it is done */
+            if(last)mc_sel_learn(b,last);
+            if(b->mc_learn==MC_SEL_ID)pc_toast(T_SEL,b->mc_sel_n+1u);
+            return;
+        }
         if(last && mc_index(id)>=0) {
             uint16_t cell=0x18;
             b->mc_learn=0;
@@ -1820,6 +1871,7 @@ PC2 static void mc_main(uint32_t now) {
         }
         return;
     }
+    if(b->mc_sel_n || b->mc_learn==MC_SEL_ID)mc_sel_done();   /* the page was left */
     if(pc_loading())return;
     if(p&MC_BIT(MC_PLAY))mc_key(0xf7u);
     if(p&MC_BIT(MC_STOP))mc_key(0xf6u);
@@ -1928,37 +1980,37 @@ PC2 static void mo_live(struct sc_bank *b,uint32_t now,uint32_t att) {
 /* Step 79: the controls' lights, sent as mo_live sends, on Ctrl Ch (All:
  * channel 1): 127 while on, 0 while off. Select 1-12: the selected track's
  * button; Play, Rec (asked for or recording), Loop, Punch, Metronome and
- * Mute / Solo / Arm Sel as the box is. The other controls have no state.
+ * Mute / Solo / Arm Sel as the box is. The other controls have no state:
+ * step 84: lit while held (with LED Mode External the controller itself lights nothing).
  * Only what changed; everything after a dump (plug-in, project load) or a
  * new binding. Bits: the controls, then tracks 1..12 from LIGHT_SEL. */
 #define LIGHT_SEL 40u
 _Static_assert(MC_COUNT<=LIGHT_SEL,"lights: controls below the tracks");
 PC2 static void mc_lights(struct sc_bank *b,uint32_t att) {
     const uint8_t *ses=PC_SESSION;
-    uint32_t sel=*(const volatile uint16_t *)(ses+0x7398u),first=b->mc_code[MC_SEL];
+    uint32_t sel=*(const volatile uint16_t *)(ses+0x7398u);
     unsigned sync=(unsigned)fw_get(PC_SETTINGS,PC_CC_SYNC),ch=b->mc_ch>=2u ? b->mc_ch-2u : 0u;
     int usb=att && (sync==1u || sync==2u) && mo_out_ep(),din=sync==2u || sync==3u;
     if(b->mc_ch==1u || sel>11u || !(usb || din))return;
     if((usb && !mo_idle()) || (din && !mo_din_idle()))return;   /* the next look sends it */
     uint8_t *track=sc_table(sel),*project=sc_table(0x16u);
     void *trans=loop_transport_set();
-    static const uint8_t lit[]={MC_PLAY,MC_REC,MC_LOOP,MC_PUNCH,MC_METRO,MC_MUTE,MC_SOLO,MC_ARM};
     struct mo_batch q;q.n=0;
-    for(unsigned i=0;i<sizeof lit+12u && q.n<MO_DIN_BATCH;i++) {
+    for(unsigned i=0;i<MC_SEL+12u && q.n<MO_DIN_BATCH;i++) {
         uint32_t v,bit;int on=0;
-        if(i<sizeof lit) {
-            unsigned k=lit[i];
+        if(i<MC_SEL) {
+            unsigned k=i;
             v=b->mc_code[k];bit=k;
             if(k==MC_PLAY)on=ses[0x7408]!=0;
             else if(k==MC_REC)on=PC_RECORDING;
             else if(k==MC_LOOP)on=trans && fw_get(trans,LOOP_ID_ON);
             else if(k==MC_PUNCH)on=ses[0x7401] || ses[0x7402];
             else if(k==MC_METRO)on=project && fw_get(project,0xceu);
-            else on=track && fw_get(track,0x160u+(k-MC_MUTE));
+            else if(k>=MC_MUTE && k<=MC_ARM)on=track && fw_get(track,0x160u+(k-MC_MUTE));
+            else on=(b->mc_held>>k&1u)!=0;
         } else {
-            unsigned t=i-sizeof lit;
-            v=first+t;bit=LIGHT_SEL+t;on=t==sel;
-            if(!mc_select(first,v))v=0;
+            unsigned t=i-MC_SEL;
+            v=b->mc_sel[t];bit=LIGHT_SEL+t;on=t==sel;
             for(unsigned k=0;k<MC_SEL;k++)if(b->mc_code[k]==v)v=0;   /* that button is another control's */
         }
         uint64_t m=(uint64_t)1<<bit,now=on ? m : 0u;

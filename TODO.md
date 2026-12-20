@@ -1,6 +1,6 @@
 # Att göra (Rikards lista, 2026-12-20)
 
-Senast byggt: steg 82 (`~/bluebox/steg/82-dubbeltryck-slip/BLUEBOX.BIN`, innehåller 78–81).
+Senast byggt: steg 84 (`~/bluebox/steg/84-select-och-lampor/BLUEBOX.BIN`, innehåller 78–83).
 
 ## Från test av steg 77 på lådan (2026-12-20)
 - [x] (steg 78, testa på lådan) **Bounce kraschar maskinen.** (allvarligast)
@@ -20,7 +20,7 @@ Senast byggt: steg 82 (`~/bluebox/steg/82-dubbeltryck-slip/BLUEBOX.BIN`, innehå
 - [ ] **Dist på ingångarna** med Jomox T-Resonator II på Out 2 + en ingång: bara djup bas, följer (nästan säkert)
       med i inspelningen, olika stark beroende på om bara ingången, bara utgången eller båda är inkopplade. Orsak oklar.
 - [x] (steg 82, testa på lådan: heter SLIP, gult streck) **Klippvyn, SOUND:** svårt att hitta tillbaka till ursprungsläget (märk ut det), och ett tydligare namn.
-- [x] (steg 79, testa på lådan: en rad, "Select 1-12") **MIDI Controls: Select Track 1-12** (nanoKONTROL2:s S-knappar), vald lyser och övriga släckta.
+- [x] (steg 79, testa på lådan: en rad, "Select 1-12") **MIDI Controls: Select Track 1-12** (nanoKONTROL2:s S-knappar), vald lyser och övriga släckta. Steg 83: varje knapp lärs in för sig, CC behöver inte ligga i följd.
 - [x] (steg 79, testa på lådan) **MIDI Controls: Cycle (Loop), Rec och Play ska lysa** på nanoKONTROL2 när de är på.
 - [x] (steg 82, testa på lådan) **Dubbeltryck på en ratt** ger originalvärdet, överallt utom BPM och START/END/MOVE.
 - **Anteckningar:**

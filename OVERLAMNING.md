@@ -18,8 +18,8 @@ Officiell firmware: `~/bluebox/BLUEBOX.BIN` (committas aldrig). Värdtestet för
 
 - **Branch `duck`**, cirka 70 commits före `origin/duck`, inte pushad (pusha bara om Rikard ber om det).
   Commit direkt på `duck`. Commit-raden slutar med `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
-- **Senaste steg: 82** (`~/bluebox/steg/82-dubbeltryck-slip/BLUEBOX.BIN`). **Lådan har steg 82** (flashad 2026-12-20).
-  Steg 78–82 är inte testade på lådan än: testplan i `TESTPLAN.md`.
+- **Senaste steg: 84** (`~/bluebox/steg/84-select-och-lampor/BLUEBOX.BIN`). **Lådan har steg 82** (flashad 2026-12-20).
+  Steg 78–84 är inte färdigtestade på lådan än: testplan i `TESTPLAN.md`.
 - **Att göra:** `TODO.md` (Rikards lista, hålls aktuell; bocka av när något committas).
 - **Arbetssätt:**
   - Ett steg i taget.
@@ -52,7 +52,7 @@ Officiell firmware: `~/bluebox/BLUEBOX.BIN` (committas aldrig). Värdtestet för
 - **Minne och adresser:**
   - Clip4-områdena är nästan fulla (cirka 7,9 kB av 8 kB vardera).
   - Lediga parameter-id: `tools/duck_free_ids.py`. 0x18d–0x19a, 0x1c1–0x1cf, 0x1d7–0x1dd är nu använda av MIDI Controls och CC Echo, 0x1bf, 0x1d1–0x1d3, 0x1da och 0x1db av den externa inserten.
-  - Inställningsminnet använder 187 av 200 platser.
+  - Inställningsminnet använder 191 av 200 platser.
 
 ## Läge (gammalt, 2026-12-06)
 
