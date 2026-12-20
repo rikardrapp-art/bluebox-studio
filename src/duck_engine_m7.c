@@ -51,22 +51,29 @@ static __attribute__((noinline,unused)) void duck_fill(struct duck_bank *b,int k
     duck_keys(b);
     duck_publish(b);
 }
+/* A block from the SDRAM arena itself. Not through the stock allocator
+ * 0x080412a4: it puts requests up to 17 KB in DTCM (0x20000000) while there
+ * is room, and the users of these blocks accept SDRAM addresses only, so the
+ * ducks and the external insert never ran on the box. 0 without room. */
+void *sdram_take(unsigned bytes) {
+    volatile uint32_t *at=(volatile uint32_t *)0x24000004u;
+    uint32_t cursor=(*at+31u)&~31u,limit=*(volatile uint32_t *)0x24000000u;
+    bytes=(bytes+31u)&~31u;
+    if(*at<0xc0000000u || cursor>limit || limit>0xc3400000u || bytes>limit-cursor)return 0;
+    *at=cursor+bytes;
+    return (void *)cursor;
+}
 void ext_allocate(void);   /* ext_insert_m7.c, same payload */
 void duck_allocate(void) {
     ext_allocate();
     volatile struct duck_link *k=DUCK_LINK;
     int kept=k->magic==DUCK_LINK_MAGIC;
     k->magic=0;k->bank=0;k->flags=0;
-    uint32_t cursor=*(volatile uint32_t *)0x24000004u;
-    uint32_t limit=*(volatile uint32_t *)0x24000000u;
-    if(cursor>=0xc0000000u && cursor<=limit && limit<=0xc3400000u && DUCK_ALLOC<=limit-cursor) {
-        struct duck_bank *b=((struct duck_bank *(*)(unsigned))0x080412a5u)(DUCK_ALLOC);
-        if(b) {
-            duck_fill(b,kept);
-            if(!kept)for(unsigned f=0;f<2;f++)for(unsigned i=0;i<DUCK_IDS;i++)duck_keep(f,i,b->fx[f].p[i]);
-            k->bank=b;k->magic=DUCK_LINK_MAGIC;
-        }
-    }
+    struct duck_bank *b=sdram_take(sizeof *b);
+    if(!b)return;
+    duck_fill(b,kept);
+    if(!kept)for(unsigned f=0;f<2;f++)for(unsigned i=0;i<DUCK_IDS;i++)duck_keep(f,i,b->fx[f].p[i]);
+    k->bank=b;k->magic=DUCK_LINK_MAGIC;
 }
 /* A block found cleared after boot (the Freeze state's G8 case): set it up
  * again from the kept settings. Cheap check, once per delay block. */

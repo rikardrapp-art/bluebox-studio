@@ -310,7 +310,9 @@ page, under **OUT2 Mode**:
 - A mono track on a stereo insert goes to both sides and comes back in stereo.
   A stereo track on a mono insert is sent as (L+R)/2; return it on a pair to
   keep the effect's stereo image.
-- While an insert is on, the OUT2 or OUT3 sends it replaces are greyed. The
+- While an insert is on, the OUT2 or OUT3 sends it replaces are
+  greyed and say **INS**, in colour on the inserted track (**CLK**: Clk Out has
+  the output). You don't need to turn them up. The
   OUT2 / OUT3 level sets the level into the effect.
 - Clk Out on the same side wins: the insert is off and the track plays as usual.
 - With nothing on the return the track is silent.

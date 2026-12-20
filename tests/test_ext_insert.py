@@ -18,8 +18,7 @@ class Box:
   u=s.u=machine(patched,double=True);s.out=None;s.duck=[]
   stub(u,0x804dc80,lambda u:(s.duck.append(u.reg_read(UC_ARM_REG_R0)),u.reg_write(UC_ARM_REG_R0,1)))
   stub(u,0x804e21c,lambda u:u.reg_write(UC_ARM_REG_R0,1))
-  def alloc(u):a=u32(u,0x24000004);w32(u,0x24000004,a+u.reg_read(UC_ARM_REG_R0));u.reg_write(UC_ARM_REG_R0,a)
-  stub(u,0x80412a4,alloc)
+  w32(u,0x240006c0,0)   # the stock allocator's DTCM pool has room, as on the box; the allocator itself is not stubbed
   w32(u,0x24000004,BANK);w32(u,0x24000000,BANK+limit)
   u.mem_write(BANK,b'\xa5'*4096);u.mem_write(LINK,b'\x5a'*24)
   u.mem_write(0x38800400,b'\x77'*0x248);u.mem_write(0x38800680,b'\x77'*64)
@@ -198,6 +197,13 @@ check(u32(b.u,0x24000004)==BANK and close(t[0][0],A) and close(o[0],DC[0]),'no r
 b=Box(1);b.settle({0:(A,B)},src,evs=[(TR2,1)]);size=u32(b.u,0x24000004)-BANK
 b.u.mem_write(BANK,bytes(size));t,_,_=b.settle({0:(A,B)},src)
 check(size<=640 and close(t[0][0],X),'a cleared block (%d bytes) starts again from the settings'%size)
+
+# The stock allocator gives small blocks DTCM while it has room; the insert and
+# the FX ducks need SDRAM ones (they never ran on the box before step 85).
+for used in (0,0x8000,0x1f700):
+ u=machine(patched,double=True);w32(u,0x240006c0,used);w32(u,0x24000004,0xc0010010);w32(u,0x24000000,0xc3400000);call(u,D7['duck_allocate'])
+ e,d,end=u32(u,LINK+4),u32(u,0x38800e64),u32(u,0x24000004)
+ check(u32(u,LINK)==0x45494e31 and u32(u,0x38800e60)==0x4455434b and 0xc0010010<=e<d<end<0xc0011000 and e%32==0 and d%32==0 and u32(u,0x240006c0)==used,'boot with %d bytes of DTCM taken: insert and FX duck blocks in SDRAM'%used)
 
 # Cost of an unused insert, per track: a test in front of the stock node.
 b=Box(1);b.block({0:(A,)});n=[0];h=b.u.hook_add(UC_HOOK_CODE,lambda *a:n.__setitem__(0,n[0]+1),begin=D7['ext_duck_process']&~1,end=(D7['ext_duck_process']&~1)+200)

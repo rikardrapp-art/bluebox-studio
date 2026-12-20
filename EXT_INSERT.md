@@ -47,7 +47,7 @@ Tagningen i läget Input:
 ## Övrigt
 
 - Samma spår på båda (Mono): två effekter i serie.
-- OUT2/OUT3-sends gråas och hörs inte på den utgång som inserten använder. OUT2:s (OUT3:s) volym är effektens sändnivå.
+- OUT2/OUT3-sends gråas, visar INS (insertens spår i färg, CLK om klockan tagit utgången) och hörs inte på den utgång som inserten använder. OUT2:s (OUT3:s) volym är effektens sändnivå.
 - Clk Out vinner sin sida: inserten stängs av och spåret låter som vanligt. I Stereo räcker det att en klocka är på.
 - Inget inkopplat på returen: spåret blir tyst.
 - Ändringar tonas (5 ms ut, 5 ms in).

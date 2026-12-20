@@ -110,11 +110,22 @@ def mixer_frame(mono,send,l,r):
  call(u,S['gate_mix_setup'],P,1);call(u,S['gate_mix_select'],P,send)
  show(P);masks(0);before=painted(P);call(u,C4['cue_present'],0,1,0,0)
  return before,bytes(u.mem_read(FB,320*240*4))
+GLYPH={'INS':('###.#.#.###','.#..###.#..','.#..###.###','.#..###...#','###.#.#.###'),'CLK':('###.#...#.#','#...#...#.#','#...#...##.','#...#...#.#','###.###.#.#')}
+GLYPH['INS']=tuple('.'.join(r) for r in zip(('###','.#.','.#.','.#.','###'),('###','#.#','#.#','#.#','#.#'),('###','#..','###','..#','###')))
+GLYPH['CLK']=tuple('.'.join(r) for r in zip(('###','#..','#..','#..','###'),('#..','#..','#..','#..','###'),('#.#','#.#','##.','#.#','#.#')))
+def label(after,rect):
+ """(word, colour) of the 26x14 label box in the middle of a tile, or None"""
+ x,y,w,h=rect;x+=(w-26)//2;y+=(h-14)//2
+ for word,g in GLYPH.items():
+  for ink in (FILL,TEXT):
+   if all(px(after,x+c,y+r)==(ink if 2<=r<12 and 2<=c<24 and g[(r-2)//2][(c-2)//2]=='#' else BG) for r in range(14) for c in range(26)):return word,ink
+def labels(after,page):return {ch:label(after,t) for ch,t in tiles(page).items() if ch<12 and label(after,t)}
+def in_label(c,r,w,h):return 0<=c-(w-26)//2<26 and 0<=r-(h-14)//2<14
 def muted_tracks(before,after,page):
  out=[]
  for ch,(x,y,w,h) in tiles(page).items():
   if ch>=12:continue
-  cells=[(px(before,x+c,y+r),px(after,x+c,y+r)) for r in range(h) for c in range(w)]
+  cells=[(px(before,x+c,y+r),px(after,x+c,y+r)) for r in range(h) for c in range(w) if not(label(after,(x,y,w,h)) and in_label(c,r,w,h))]
   if all(b==a for b,a in cells):continue
   if all(a==(IDLE if b in (FILL,TEXT,KNOB) else b) for b,a in cells):out.append(ch)
   else:out.append(-1)
@@ -133,6 +144,9 @@ u.mem_write(0x24058000,old);w32(u,PROJ+4,0x24058000);u.mem_write(PROJ+12,struct.
 for i in (0x1d1,0x1d3):call(u,0x812028e,PROJ,i,0)
 put(PROJ,0x1d1,2)
 check(muted_tracks(*mixer_frame(0,4,0,0),P)==list(range(8)) and muted_tracks(*mixer_frame(1,4,0,0),P)==list(range(8)) and muted_tracks(*mixer_frame(1,5,0,0),P)==[],'OUT2 Insert on: the OUT2 tiles look muted, OUT3 not')
+check(labels(mixer_frame(0,4,0,0)[1],P)=={c:('INS',FILL if c==1 else TEXT) for c in range(8)},'OUT2 Insert = Track 2: every grey OUT2 tile says INS, track 2 in the active colour')
+check(labels(mixer_frame(0,4,0,1)[1],P)=={c:('CLK',TEXT) for c in range(8)},'a clock takes the output from the insert: CLK')
+check(labels(mixer_frame(1,4,0,1)[1],P)[1]==('INS',FILL) and labels(mixer_frame(0,3,0,0)[1],P)=={},'Mono: Clk Out R leaves the OUT2 insert; other sends have no label')
 put(PROJ,0x1d1,0);put(PROJ,0x1d3,2)
 check(muted_tracks(*mixer_frame(1,5,0,0),P)==list(range(8)) and muted_tracks(*mixer_frame(1,4,0,0),P)==[] and muted_tracks(*mixer_frame(0,4,0,0),P)==[],'OUT3 Insert on: the OUT3 tiles in Mono, nothing in Stereo')
 put(PROJ,0x1d3,0)
@@ -150,13 +164,13 @@ def track_frame(l,r):
   for rr in range(h):u.mem_write(FB+((y+rr)*320+x)*4,b''.join(struct.pack('<I',0xff000000|(FILL,TEXT,KNOB,PAINT)[c%4]) for c in range(w)))
  before=bytes(u.mem_read(FB,320*240*4));call(u,C4['cue_present'],0,1,0,0);after=bytes(u.mem_read(FB,320*240*4))
  def grey(off):
-  x,y,w,h=knob_rect(off);cells=[(px(before,x+c,y+rr),px(after,x+c,y+rr)) for rr in range(h) for c in range(w)]
+  x,y,w,h=knob_rect(off);cells=[(px(before,x+c,y+rr),px(after,x+c,y+rr)) for rr in range(h) for c in range(w) if not(label(after,(x,y,w,h)) and in_label(c,rr,w,h))]
   return all(a==(IDLE if b in (FILL,TEXT,KNOB) else b) for b,a in cells) and any(a!=b for b,a in cells)
  return grey(0xda78),grey(0xd2d8),sum(1 for i in range(0,len(before),4) if before[i:i+3]!=after[i:i+3])
 u.mem_write(TMP,struct.pack('<6I',0x63,0x8148664,3,0,0,0));call(u,0x8133194,T,TMP)   # TRACK shows track 4
 check(struct.unpack('<H',u.mem_read(T+0xda78+0x94,2))[0]==0x15e,'TRACK seventh knob is OUT2')
 g_out2,g_other,n=track_frame(3,0);x,y,w,h=knob_rect(0xda78)
-check(g_out2 and not g_other and n==sum(1 for rr in range(h) for c in range(w) if c%4<3),'TRACK, Clk Out L on: only the OUT2 knob greys')
+check(g_out2 and not g_other and n>=sum(1 for rr in range(h) for c in range(w) if c%4<3 and not in_label(c,rr,w,h)) and n<=w*h,'TRACK, Clk Out L on: only the OUT2 knob greys')
 check(track_frame(0,0)[2]==0,'TRACK, clocks Off: nothing changes')
 put(CLKSET,0x110,0);put(CLKSET,0x111,0);put(PROJ,0x18c,0)
 

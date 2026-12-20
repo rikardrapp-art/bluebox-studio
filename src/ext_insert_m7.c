@@ -53,12 +53,9 @@ void ext_allocate(void) {
     EI->magic=0;EI->bank=0;EI->track[0]=EI->track[1]=0;
     EI->ret[0]=EI_RET2_DEFAULT;EI->ret[1]=EI_RET3_DEFAULT;EI->mask=0;
     EI->pos[0]=EI->pos[1]=EI_POS_INPUT;EI->typed[0]=EI->typed[1]=0;EI->input=0;
-    uint32_t bytes=(sizeof(struct ei_bank)+31u)&~31u;
-    uint32_t cursor=*(volatile uint32_t *)0x24000004u,limit=*(volatile uint32_t *)0x24000000u;
-    if(cursor<0xc0000000u || cursor>limit || limit>0xc3400000u || bytes>limit-cursor)return;
-    uint32_t *b=((uint32_t *(*)(unsigned))0x080412a5u)(bytes);
+    uint32_t *b=sdram_take(sizeof(struct ei_bank));
     if(!b)return;
-    for(unsigned i=0;i<bytes/4u;i++)b[i]=0;
+    for(unsigned i=0;i<sizeof(struct ei_bank)/4u;i++)b[i]=0;
     EI->bank=(struct ei_bank *)b;EI->magic=EI_MAGIC;
 }
 void ext_event(unsigned id,int32_t value) {

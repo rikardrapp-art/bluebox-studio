@@ -678,3 +678,9 @@ Först: MIDI Settings, CC Echo = On, Map CC Sync = USB. nanoKONTROL2 i LED Mode 
 
 ## Steg 84: lampor på knappar som hålls in
 1. Rewind, Forward, Stop, Marker < > Set och Track < >: lyser medan de hålls in, släcks när de släpps (om knappen har en lampa).
+
+## Steg 85: extern insert och FX-ducking körs på lådan, INS på de grå rutorna
+1. Extern insert: steg 76 och 77 från början. OUT2-sends på spåren ska inte behöva dras upp.
+2. Mixerns OUT2-flik och TRACK: de grå rutorna visar INS, spåret med inserten i färg. Med Clk Out på: CLK.
+3. FX1 Duck och FX2 Duck: välj ett spår som Src. Effekten ska sjunka när spåret spelar. Off: som förut.
+4. Ett gammalt projekt där en Duck Src är vald låter annorlunda nu, eftersom duckingen faktiskt körs.

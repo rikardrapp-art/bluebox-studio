@@ -1,6 +1,6 @@
 # Att göra (Rikards lista, 2026-12-20)
 
-Senast byggt: steg 84 (`~/bluebox/steg/84-select-och-lampor/BLUEBOX.BIN`, innehåller 78–83).
+Senast byggt: steg 85 (`~/bluebox/steg/85-insert-och-duck/BLUEBOX.BIN`, innehåller 78–84).
 
 ## Från test av steg 77 på lådan (2026-12-20)
 - [x] (steg 78, testa på lådan) **Bounce kraschar maskinen.** (allvarligast)
@@ -29,6 +29,10 @@ Senast byggt: steg 84 (`~/bluebox/steg/84-select-och-lampor/BLUEBOX.BIN`, inneh�
   - REC när maskinen står still växlar bara inspelningsberedskap (stocken); PLAY startar.
 - OK på lådan: gul räknare borta, fadelinje/FADE OUT (B4), Bounce-texten får plats, mono-ingång i båda
   öronen (C1–3), nanoKONTROL2:s lampor (H). Ej testat: C4, D, E, F, G, I, J.
+
+## Från test av steg 84 på lådan (2026-12-20)
+- [x] (steg 85, testa på lådan) **Extern insert gör inget:** spåret går inte ut på Out 2 och ersätts inte av returen. FX-duckingen hade samma fel.
+- [x] (steg 85, testa på lådan) **Grå OUT2-rutor ska säga varför:** INS (insertens spår i färg) eller CLK.
 
 ## Från test av steg 66
 - [x] (steg 70) **Bounce sel** i File-menyn (B-sidan): texten går utanför knappen. Kortare text

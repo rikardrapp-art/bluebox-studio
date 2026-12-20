@@ -19,7 +19,7 @@ All inside functions Cobalt already owns:
 
 - `dly_process` (delay7): FX1 duck events; `duck_fx1` before the node calls its next node (both the plain Delay path and the full path).
 - `delay_reverb_process` (delay7): `duck_reverb` reads FX2 duck events and, while FX2 ducks, links a proxy node in the reverb's `obj+8` so the reverb's bus is ducked after the reverb (stock styles and Gazer).
-- `dly_construct` (delay7): `duck_allocate`, one SDRAM block from the stock bump allocator.
+- `dly_construct` (delay7): `duck_allocate`, one block straight from the SDRAM arena (`sdram_take`; the stock allocator gives small blocks DTCM, which the code refuses).
 - `gate_process` (gate7): measures a key track's peak (the Gate's scan).
 - `duck_midi_dispatch` (duck7, hooked at 0x0804f5dc in front of the stock MIDI mappings): counts note-ons per channel.
 - `learn_m7.h`: MIDI learn ranges for the twelve ids.
