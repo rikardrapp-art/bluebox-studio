@@ -87,6 +87,8 @@ add('Post Fader take of a mono track: both sides',0x0804fb8a,branch(0x0804fb8a,0
 # Channel count of a new take, 2 when (Source-1)%3 is 0: r0 = ext_channels(r4 track, r6 Source).
 code=bytes.fromhex('20463146')+branch(0x08124916,symbols(4)['ext_channels'])+bytes.fromhex('0390')
 add('take channels: stereo for a stereo return',0x08124912,stock[0x08124912-0x08040000:0x0812492c-0x08040000],code+bytes.fromhex('00bf')*((26-len(code))//2))
+add('input picker: a return is not chosen',0x08132284,branch(0x08132284,0x08131f80),branch(0x08132284,symbols(4)['ext_input_tap']))
+add('input picker: INS on the returns',0x0814bb30,struct.pack('<I',0x081322f9),struct.pack('<I',symbols(4)['ext_input_event']|1))
 add('delay graph constructor call',0x08050f1a,branch(0x08050f1a,0x08052478),branch(0x08050f1a,ds['dly_construct']))
 add('delay process pointer',0x0806b014,struct.pack('<I',0x08053179),struct.pack('<I',ds['dly_process']|1))
 add('reverb send process pointer',0x0806a33c,struct.pack('<I',0x080489a1),struct.pack('<I',ds['delay_reverb_process']|1))

@@ -315,6 +315,9 @@ page, under **OUT2 Mode**:
   the output). You don't need to turn them up. The
   OUT2 / OUT3 level sets the level into the effect.
 - Clk Out on the same side wins: the insert is off and the track plays as usual.
+- The return belongs to the insert while it runs: the input picker (TRACK B)
+  shows **INS** on its buttons and they can't be chosen. A track that already
+  had it as Source is silent until the insert is off; its Source is kept.
 - With nothing on the return the track is silent.
 - Saved with the project, not in scenes. The way out and back adds at least
   1.3 ms, plus the converters and the effect.

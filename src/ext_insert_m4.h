@@ -112,3 +112,37 @@ void ext_knob(void *session,uint16_t *cell,unsigned id,int value,int extra) {
     uint8_t *edit=(uint8_t *)app+0x1e978u;
     if(*(uint32_t *)edit==EI_EDIT_VT)edit[0xa3e2u]=1;
 }
+
+/* Step 87: the inputs a running insert returns on, a bit per side of the
+ * input picker's buttons 1L, 1R .. 6L, 6R (as the audio core decides:
+ * OUT3 in Mono only, and a Clk Out on its side ends the insert). */
+static unsigned ei_reserved(void) {
+    uint8_t *proj=EI_SES+0xe68u;
+    int mono=!fw_get(EI_MAIN_SET,EI_OUT2_MODE),l=fw_get(proj,0x110u)!=0,r=fw_get(proj,0x111u)!=0;
+    unsigned m=0;
+    for(unsigned i=0;i<2u;i++) {
+        if(fw_get(EI_MAIN_SET,ei_ids[i][0])<=0 || (i && !mono) || (mono ? (i ? r : l) : (l || r)))continue;
+        unsigned ret=(unsigned)fw_get(EI_MAIN_SET,ei_ids[i][2]),part=EI_RET_PART(ret);
+        if(EI_RET_INPUT(ret)<6u)m|=(part==1u ? 1u : part==2u ? 2u : 3u)<<2u*EI_RET_INPUT(ret);
+    }
+    return m;
+}
+#define EI_BUTTON(w,i) ((uint8_t *)(w)+0xbd64u+(i)*0xa0u)
+/* TRACK B's input picker: a tap on button i (stock 0x08131f80). A return
+ * can't be chosen; one already chosen can still be let go. */
+void ext_input_tap(uint8_t *well,unsigned i) {
+    if(i<12u && (ei_reserved()>>i&1u) && !EI_BUTTON(well,i)[0x96])return;
+    ((void (*)(uint8_t *,unsigned))0x08131f81u)(well,i);
+}
+/* The picker's events (stock 0x081322f8), then INS on the returns' buttons
+ * and the stock "%dL"/"%dR" back on the others, written only on a change. */
+void ext_input_event(uint8_t *well,void *ev) {
+    ((void (*)(uint8_t *,void *))0x081322f9u)(well,ev);
+    unsigned m=ei_reserved();
+    for(unsigned i=0;i<12u;i++) {
+        uint8_t *b=EI_BUTTON(well,i);
+        char t[4]={'I','N','S',0};
+        if(!(m>>i&1u)){t[0]=(char)('1'+i/2u);t[1]=i&1u ? 'R' : 'L';t[2]=0;}
+        if(b[0x65]!=t[0] || b[0x66]!=t[1])((void (*)(void *,const char *))0x0813820du)(b,t);
+    }
+}

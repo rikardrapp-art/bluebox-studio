@@ -687,3 +687,9 @@ Först: MIDI Settings, CC Echo = On, Map CC Sync = USB. nanoKONTROL2 i LED Mode 
 
 ## Steg 86: insertens och FX-duckingens minne tas vid start
 Steg 85 på lådan: INS syns bra, men inserten kördes fortfarande inte. Gör om punkt 1 och 3 i steg 85.
+
+## Steg 87: insertens retur är insertens
+1. OUT2 Insert på ett spår, Return = In6. TRACK B, ingångsväljaren: 6L och 6R visar INS och går inte att trycka på. Övriga som vanligt.
+2. Return = In6L: bara 6L visar INS, 6R går att välja.
+3. Ett spår som redan hade In6 som Source: tyst medan inserten är på (ingen dubbel effekt). Insert Off: hörs igen, Source är kvar.
+4. Clk Out tar utgången (Stereo): inserten är av, INS försvinner.

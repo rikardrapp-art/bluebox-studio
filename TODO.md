@@ -1,6 +1,6 @@
 # Att göra (Rikards lista, 2026-12-20)
 
-Senast byggt: steg 86 (`~/bluebox/steg/86-insert-start/BLUEBOX.BIN`, innehåller 78–85).
+Senast byggt: steg 87 (`~/bluebox/steg/87-insert-retur/BLUEBOX.BIN`, innehåller 78–86).
 
 ## Från test av steg 77 på lådan (2026-12-20)
 - [x] (steg 78, testa på lådan) **Bounce kraschar maskinen.** (allvarligast)
@@ -31,8 +31,12 @@ Senast byggt: steg 86 (`~/bluebox/steg/86-insert-start/BLUEBOX.BIN`, innehåller
   öronen (C1–3), nanoKONTROL2:s lampor (H). Ej testat: C4, D, E, F, G, I, J.
 
 ## Från test av steg 84 på lådan (2026-12-20)
-- [x] (steg 86, testa på lådan; steg 85 räckte inte) **Extern insert gör inget:** spåret går inte ut på Out 2 och ersätts inte av returen. FX-duckingen hade samma fel.
+- [x] (steg 86, OK på lådan) **Extern insert gör inget:** spåret går inte ut på Out 2 och ersätts inte av returen. FX-duckingen hade samma fel.
 - [x] (steg 85, OK på lådan) **Grå OUT2-rutor ska säga varför:** INS (insertens spår i färg) eller CLK.
+
+- [x] (steg 87, testa på lådan) **Insertens retur går att välja som Source:** In 6 kom in på ett annat spår också. Returen visar
+      INS i ingångsväljaren (TRACK B) och går inte att välja. Ett spår som redan har den tystas medan inserten är på.
+- [ ] FX1/FX2 Duck på steg 86: inte rapporterat än.
 
 ## Framtida önskemål
 - [ ] **Bränn in effekter på spår i efterhand:** rendera ett spår med EQ, insert, volym med mera till en ny tagning (som Bounce, men med ljudkedjan).

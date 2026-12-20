@@ -180,6 +180,16 @@ b.go({0:(A,B),5:E},[(TR2,1),(RET2,P6)],track=[(0,0x112,2)]);take,_,_,_,_=b.go({0
 check(close(take[1],A) and take[2] is None and b.u.mem_read(MIX+0x26,1)[0]==1,'insert moved to another track: the track records in mono as before')
 b.go({0:(A,B),5:E},[(TR2,1)]);take,heard,_,o,_=b.go({0:(A,B),5:E},track=[(0,0x112,0)])
 check(take is None and heard is None and close(o[0],[0.]*32),'no Source: nothing is sent, returned or recorded')
+# Step 87: a track with the return as Source hears silence there while the insert runs.
+b=Rec(1);b.events+=[(1,0x112,16)]   # track 2: Source In6
+_,_,_,_,_=b.go({0:(A,B),5:E},[(TR2,1),(RET2,P6)]);t2=b.read(MAIN+20)
+check(t2 is None,'insert returns on In6: track 2 with Source In6 is silent, no second copy')
+b.go({0:(A,B),5:E},[(RET2,P6L)]);t2=b.read(MAIN+20)
+check(close(t2[0],[0.]*32) and close(t2[1],E[1]),'return In6L: track 2 (In6) keeps the right side only')
+b.go({0:(A,B),5:E},track=[(1,0x112,18)]);t2=b.read(MAIN+20)
+check(close(t2[0],E[1]) and len(t2)==1,'track 2 on In6R: untouched')
+b.go({0:(A,B),5:E},[(TR2,0)],track=[(1,0x112,16)]);t2=b.read(MAIN+20)
+check(close(t2[0],E[0]) and close(t2[1],E[1]),'insert Off: track 2 hears In6 again')
 b=Rec(1);take,heard,after,o,_=b.go({0:(A,B),5:E},[(TR2,1),(RET2,P6),(POS2,1)])
 check(close(take[1],A) and take[2] is None and close(heard[0],A) and close(after[0],E[0]),'Ins Pos Track: the take is dry and mono, the effect comes after')
 b=Rec(0);take,heard,_,o,o3=b.go({0:(A,B),5:E},[(TR3,1),(RET3,P6R)])

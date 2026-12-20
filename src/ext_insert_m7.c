@@ -138,6 +138,25 @@ static __attribute__((noinline)) unsigned ei_input(uint8_t *obj,void *ctx) {
     *(uint8_t **)(obj+8)=0;                /* the stock node alone */
     unsigned result=ei_input_native(obj,ctx);
     *(uint8_t **)(obj+8)=next;
+    /* Step 87: an input a running insert returns on is the insert's: a
+     * track with it as Source hears silence there (no second copy of the
+     * effect, no loop back into Out 2). The Source itself is kept. */
+    unsigned held=0;
+    if(b)for(unsigned i=0;i<2u;i++)if(b->slot[i].cur) {
+        unsigned ret=b->slot[i].cur>>8&255u,part=EI_RET_PART(ret);
+        held|=(part==1u ? 1u : part==2u ? 2u : 3u)<<2u*EI_RET_INPUT(ret);
+    }
+    if(held)for(unsigned ch=0;ch<12u;ch++) {
+        unsigned src=EI_SOURCE(obj,ch),in=obj[0x20u+ch*32u];
+        if(!src || in>5u)continue;
+        unsigned mask=held>>2u*in&3u,want=src==3u ? 3u : src;
+        struct ei_bus *bus=mask&want ? ei_bus_at(ctx,ch) : 0;
+        if(!bus || ei_is_silent(bus) || !bus->l)continue;
+        if((mask&want)==want){bus->silent=1;bus->stereo=0;continue;}
+        float *side=mask&1u ? bus->l : bus->r;   /* a pair with one side held */
+        if(!side || !bus->stereo)continue;
+        for(unsigned f=0,n=ei_frames(bus);f<n && f<1024u;f++)side[f]=0.f;
+    }
     if(b)for(unsigned i=0;i<2u;i++) {
         struct ei_slot *s=&b->slot[i];
         unsigned ch=(s->cur&255u)-1u;

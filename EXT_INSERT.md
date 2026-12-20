@@ -49,6 +49,7 @@ Tagningen i läget Input:
 - Samma spår på båda (Mono): två effekter i serie.
 - OUT2/OUT3-sends gråas, visar INS (insertens spår i färg, CLK om klockan tagit utgången) och hörs inte på den utgång som inserten använder. OUT2:s (OUT3:s) volym är effektens sändnivå.
 - Clk Out vinner sin sida: inserten stängs av och spåret låter som vanligt. I Stereo räcker det att en klocka är på.
+- Returen tillhör inserten medan den kör: ingångsväljaren (TRACK B) visar INS och knapparna går inte att välja. Ett spår som redan har den som Source tystas (bara den sidan, om returen är L eller R). Sourcen sparas.
 - Inget inkopplat på returen: spåret blir tyst.
 - Ändringar tonas (5 ms ut, 5 ms in).
 - Latens: minst 64 sampel (1,3 ms) plus omvandlarna och effekten. Inte uppmätt på lådan.
