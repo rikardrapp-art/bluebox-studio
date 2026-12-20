@@ -17,8 +17,10 @@ Senast byggt: steg 84 (`~/bluebox/steg/84-select-och-lampor/BLUEBOX.BIN`, inneh�
 - [x] (steg 78, testa på lådan) **PROJ, B-sidan:** dölj Loop, Markers, Snap och Sort (samma värden som EDIT:s knappar, syns bara
       för att listan visar alla transportinställningar). Värdena ska fortfarande sparas i projektet.
 - Ändrat: timmar i tidsvisningen får vara kvar om stocken har dem. MIDI Controls: Track -/+ fungerar, Play inte. Rec fungerar men kräver flera tryck.
-- [ ] **Dist på ingångarna** med Jomox T-Resonator II på Out 2 + en ingång: bara djup bas, följer (nästan säkert)
-      med i inspelningen, olika stark beroende på om bara ingången, bara utgången eller båda är inkopplade. Orsak oklar.
+- [ ] **Störning vid djup bas** (Tanzmaus BD på individual out, monokabel): troligen jordslinga, inte modden. Det mesta
+      försvann när T-Resonatorns strömadapter drogs ur; main out är ok. Lägre BD + mer Gain gör det värre (störningen läggs
+      på efter källan). En svag rest finns kvar med bara Tanzmaus inkopplad: oklart om den kommer från Tanzmaus, strömmen
+      eller bluebox. Inget fel hittat i insertens kod. Åtgärd: isolator på T-Resonatorns kablar.
 - [x] (steg 82, testa på lådan: heter SLIP, gult streck) **Klippvyn, SOUND:** svårt att hitta tillbaka till ursprungsläget (märk ut det), och ett tydligare namn.
 - [x] (steg 79, testa på lådan: en rad, "Select 1-12") **MIDI Controls: Select Track 1-12** (nanoKONTROL2:s S-knappar), vald lyser och övriga släckta. Steg 83: varje knapp lärs in för sig, CC behöver inte ligga i följd.
 - [x] (steg 79, testa på lådan) **MIDI Controls: Cycle (Loop), Rec och Play ska lysa** på nanoKONTROL2 när de är på.
