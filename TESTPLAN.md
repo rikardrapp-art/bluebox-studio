@@ -543,3 +543,16 @@ Klippvyn, grupp 3: FADE IN (övre högra) och FADE OUT (nedre högra).
 3. Mute ett spår: pluppen blir ihålig (bara en kant). Valt spår: den vita rutan med svart kärna.
 4. Solo och mute på samma spår: ihålig turkos. Armat: röd, även om spåret är sololagt.
 5. Ändra solo eller mute via MIDI: plupparna följer med direkt.
+
+## Steg 71: mappade CC skickas tillbaka när de ändras (nanoKONTROL2-lampor)
+
+Förberedelse: nanoKONTROL2 på USB-A. I Korg Kontrol Editor: LED Mode = External. Mappa
+(stockens MIDI-karta) Mute- och Rec-knapparna till spårens Mute och Arm. MIDI Settings: Map CC
+Sync = USB.
+1. Tryck Mute på kontrollern: spåret mutas och Mute-lampan tänds. Tryck igen: släcks.
+2. Muta spåret på lådan (mixern): lampan på kontrollern tänds ändå.
+3. Arma ett spår på lådan eller med Rec-knappen: Rec-lampan följer.
+4. Byt scen eller ladda projekt: alla lampor visar rätt läge.
+5. Map CC Sync = Off: inga lampor ändras från lådan.
+6. Dra en fader på kontrollern: inget konstigt (värdet skickas tillbaka, nanoKONTROL2 bryr sig
+   inte). Titta på CPU-mätaren medan du drar.

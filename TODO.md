@@ -8,7 +8,7 @@ Senast byggt: steg 69 (`~/bluebox/steg/69-fade-touch/BLUEBOX.BIN`). Lådan har s
 - [x] (steg 70) **Spårpluppar på EDIT visar solo och mute.** Solo: turkos som i mixern. Mute: grå räcker
       inte (pluppen är redan grå), så något annat, till exempel mörk/ihålig pluppa. Arm (röd)
       finns redan.
-- [ ] **MIDI åt andra hållet (nanoKONTROL2):** arm- och mute-knapparna ska lysa när de är på.
+- [x] (steg 71, testa på lådan) **MIDI åt andra hållet (nanoKONTROL2):** arm- och mute-knapparna ska lysa när de är på.
       Skicka CC/not tillbaka till kontrollern när läget ändras (även när det ändras på lådan).
 - [ ] **Auto Disarm** behöver testas på lådan (DISARM.md).
 - [ ] **Fler saker att styra med MIDI CC** (MIDI_CONTROLS.md). Förslag att ta ställning till:

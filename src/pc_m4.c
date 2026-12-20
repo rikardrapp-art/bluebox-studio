@@ -1140,6 +1140,10 @@ struct sc_bank {
      * values, mc_ch: Ctrl Ch), set there: presses and held controls (a bit
      * per control), the last press (0x80000000|channel<<16|value) to learn */
     uint32_t mc_code[MC_COUNT],mc_ch,mc_press,mc_held,mc_last,mc_sync,mc_rep,mc_step;
+    /* step 71: live Map CC Sync. The value each map item last had (its CC
+     * value 0..127; 0xff unknown) and when the map was last looked at. */
+    uint8_t mo_last[128];
+    uint32_t mo_live_at,mo_live_items,mo_live_count;   /* the map they belong to */
 };
 struct sc_ptr {uint32_t magic;struct sc_bank *bank;};
 #define SC_PTR ((volatile struct sc_ptr *)0x38800fd0u)
@@ -1202,6 +1206,8 @@ static void sc_boot(void) {
     b->autosave=0;b->band=0;b->redrawn=0;b->name[0]=0;
     b->scroll_key=0;b->scroll_at=0;b->scroll_off=0;
     b->mo_attached=0;b->mo_loading=0;b->mo_pending=0;b->mo_at=0;b->mo_flip=0;b->mo_mark=0;b->mo_count=0;
+    for(unsigned i=0;i<sizeof b->mo_last;i++)b->mo_last[i]=0xffu;
+    b->mo_live_at=0;b->mo_live_items=0;b->mo_live_count=0;
     b->mo_dumping=0;b->mo_cursor=0;b->mo_busy_since=0;b->mo_din=0;b->mo_to=0;b->mo_clk_src=0;b->mo_clk_at=0;b->mo_clk_usb=0;b->mo_clk_seen=0;b->mo_clk_out=0;
     /* S28: the allocation is not zeroed: a stale tpl_wait made the boot load
      * create a project with a garbage name. */
@@ -1730,12 +1736,44 @@ static void mo_step(struct sc_bank *b,uint32_t now) {
         unsigned cc;
         const struct mo_item *it=&items[b->mo_cursor++];
         if(!mo_cc(it,&cc))continue;
+        b->mo_last[b->mo_cursor-1u]=(uint8_t)cc;   /* step 71: what the controller now shows */
         if(usb)mo_add(&q,0xb0u|it->chan,it->ctrl,cc,0);
         if(din)mo_add(&d,0xb0u|it->chan,it->ctrl,cc,0);
     }
     if(q.n)mo_push(&q);
     if(d.n)mo_din_push(&d);
     if(b->mo_cursor>=count)b->mo_dumping=0; /* m8: no band when it completes */
+}
+/* Step 71: between dumps, a map item whose value changed (on the box, from
+ * the controller, by a scene or MIDI) is sent on its own, where Map CC Sync
+ * sends: a nanoKONTROL2's Mute and Rec buttons light as the track is (with
+ * its LED mode set to External). Unknown values (after boot) are only noted:
+ * the dump on plug-in or project load sends everything. */
+#define MO_LIVE_MS 20u
+static void mo_live(struct sc_bank *b,uint32_t now,uint32_t att) {
+    b->mo_live_at=now;
+    unsigned sync=(unsigned)fw_get(PC_SETTINGS,PC_CC_SYNC);
+    int usb=att && (sync==1u || sync==2u) && mo_out_ep(),din=sync==2u || sync==3u;
+    if((usb && !mo_idle()) || (din && !mo_din_idle()))return;   /* the next look sends it */
+    struct mo_batch q,d;q.n=0;d.n=0;
+    volatile struct mo_map *map=MO_MAP;
+    struct mo_item *items=map->items;
+    unsigned count=map->count<=128u && pc_ram((uint32_t)items,128u*sizeof *items) ? map->count : 0u;
+    if((uint32_t)items!=b->mo_live_items || count!=b->mo_live_count) {   /* another map (a load, a learn): values unknown */
+        b->mo_live_items=(uint32_t)items;b->mo_live_count=count;
+        for(unsigned i=0;i<sizeof b->mo_last;i++)b->mo_last[i]=0xffu;
+    }
+    for(unsigned i=0;i<count && q.n<MO_BATCH && d.n<MO_DIN_BATCH;i++) {
+        unsigned cc;
+        if(!mo_cc(&items[i],&cc) || cc==b->mo_last[i])continue;
+        int known=b->mo_last[i]!=0xffu;
+        b->mo_last[i]=(uint8_t)cc;
+        if(!known)continue;
+        if(usb)mo_add(&q,0xb0u|items[i].chan,items[i].ctrl,cc,0);
+        if(din)mo_add(&d,0xb0u|items[i].chan,items[i].ctrl,cc,0);
+    }
+    if(q.n)mo_push(&q);
+    if(d.n)mo_din_push(&d);
 }
 static void mo_main(uint32_t now) {
     struct sc_bank *b=sc_bank();
@@ -1768,6 +1806,7 @@ static void mo_main(uint32_t now) {
     }
     if(!b->mo_to)b->mo_dumping=0;
     if(b->mo_dumping && !ld)mo_step(b,now);
+    else if(!ld && !b->mo_pending && now-b->mo_live_at>=MO_LIVE_MS)mo_live(b,now,att);   /* a dump on its way sends it all */
 }
 /* m8: the band only reports a dump that could not be sent. */
 static char *mo_message(char *d,unsigned n) {

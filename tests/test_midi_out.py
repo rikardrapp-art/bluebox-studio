@@ -127,6 +127,18 @@ lv=lvl_lo+(lvl_hi-lvl_lo)*37//100;tset(0,0x4,lv);detach();main();attach();got=ru
 cc=got[0][3];back=round(lvl_lo+(lvl_hi-lvl_lo)*cc/127)
 check(abs(back-lv)<=(lvl_hi-lvl_lo)/254+1,'round trip: CC %d maps back to %d (value %d)'%(cc,back,lv))
 
+# step 71: live Map CC Sync: between dumps a changed value is sent on its own (nanoKONTROL2 Mute/Rec LEDs)
+run(40);tset(0x0c,0x160,0);got=run(5)
+check(got==[(0xb,0xbe,2,0)],'step 71: mute off on the box: that CC alone, at once: '+str(got))
+tset(0x0c,0x160,1);got=run(5);check(got==[(0xb,0xbe,2,127)],'mute on: 127 (the LED lights): '+str(got))
+check(run(20)==[],'nothing changes: nothing sent')
+tset(0x0c,0x160,0);tset(3,0x4,lvl_lo);got=run(5)
+check(sorted(got)==sorted([(0xb,0xbe,2,0),(0xb,0xb4,8,0)]),'two changes: both, nothing else: '+str(got))
+call(u,0x8120264,SETTINGS,0x293,0);tset(0x0c,0x160,1);got=run(5);call(u,0x8120264,SETTINGS,0x293,1)
+check(got==[],'Map CC Sync Off: nothing live either')
+detach();main();tset(0x0c,0x160,0);got=run(5);attach();run(40)
+check(got==[],'no device: nothing live (the dump on plug-in sends it)')
+tset(0x0c,0x160,1);tset(3,0x4,lvl_hi);run(40)   # back as the tests below expect
 # batching: 100 mapped CCs -> batches of 48, one TX slot each, all delivered in order
 big=[(14,0xb0,i%128,0x4,i%12) for i in range(100)];setmap(big)
 for c in range(12):tset(c,0x4,lvl_lo+(lvl_hi-lvl_lo)*c//11)
