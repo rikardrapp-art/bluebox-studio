@@ -575,3 +575,15 @@ Sync = USB.
 4. Välj en rad, tryck Learn (nere till höger): bandet "LEARN: PRESS A CONTROL". Tryck på
    kontrollern: raden får meddelandet, bandet "LEARNT". Nästa tryck lär inte in.
 5. Gamla inlärningar finns kvar och fungerar när sidan lämnats.
+
+## Steg 74: 25 nya MIDI Controls (utom tap tempo)
+
+1. MIDI Controls-sidan: grupperna TRANSPORT (+ Punch, Metronome), TRACK (+ Mute/Solo/Arm Sel),
+   EDIT (Undo, Redo, Split, Copy, Paste), MOVE (+ To Start, To IN/OUT, Set IN/OUT, Zoom −/+),
+   SCENES (Scene −/+, Save Scene), PAGES (MAIN, TRACK, FX, EDIT, Clip View).
+2. Lär in några med Learn och prova: varje rad gör som motsvarande knapp på lådan.
+3. Mute/Solo/Arm Sel påverkar valt spår (pluppen ändras). Metronome stegar Off/Rec/Play.
+4. Scene −/+ hoppar mellan sparade scener; inga sparade: "SCENE n IS EMPTY".
+5. Save Scene sparar i nästa lediga plats ("SCENE n SAVED").
+6. MAIN/TRACK/FX/EDIT som frontknapparna; Clip View öppnar/stänger klippvyn på EDIT.
+7. Starta om: inlärningarna finns kvar.

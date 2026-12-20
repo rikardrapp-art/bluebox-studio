@@ -600,6 +600,13 @@ z0=u32(u,CV+12);zs=drag(3,3,6,9)
 check(zs==[z0-1,z0-2,z0-3],'step 66, a real drag on ZOOM up (in, like a turn right): a step for each move (%d, %s)'%(z0,zs))
 zs=drag(3,-3,-6)
 check(zs==[z0-2,z0-1],'and down: back out (%d, %s)'%(z0,zs))
+# step 74: the MIDI Controls' EDIT actions: 14 IN here, 15 OUT here (on the grid), 12/13 to IN/OUT, 11 to the start, 5 PUNCH
+EA=L['edit_action'];q=lambda a:struct.unpack('<q',u.mem_read(a,8))[0]
+i0,o0,c0=q(IN),q(OUT),q(CUR);pu=bytes(u.mem_read(APP+0x7401,2))
+at(3*BAR+10);call(u,EA,14,0);at(5*BAR);call(u,EA,15,0);at(9*BAR);call(u,EA,12,0);c1=q(CUR);call(u,EA,13,0);c2=q(CUR);call(u,EA,11,0);c3=q(CUR)
+call(u,EA,5,0);p1=bytes(u.mem_read(APP+0x7401,2));call(u,EA,5,0);p2=bytes(u.mem_read(APP+0x7401,2))
+check(q(IN)==3*BAR and q(OUT)==5*BAR and (c1,c2,c3)==(3*BAR,5*BAR,0) and p1==b'\1\1' and p2==b'\0\0','step 74: Set IN / Set OUT at the cursor on the grid, To IN, To OUT, To Start, PUNCH on and off: '+str((q(IN),q(OUT),c1,c2,c3,p1,p2)))
+u.mem_write(IN,struct.pack('<q',i0));u.mem_write(OUT,struct.pack('<q',o0));at(c0);u.mem_write(APP+0x7401,pu)
 # step 69: a drag speeds up as a turn does (an upper knob, START: a quick drag up to 8 SNAP steps a move); slow: one a move
 CVOP=M['symbols']['clip4']['clip_view_op'];sent=[]
 def cvop(q):

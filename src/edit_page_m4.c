@@ -241,11 +241,12 @@ static void go_page(uint8_t *view,unsigned page) {
 /* SPLIT, COPY, CUT, PASTE, UNDO, REDO, and the word for what came of it. */
 static void edit(uint8_t *view,unsigned which) {
     struct edit_state *s=state();
+    if(!s)return;
     if(SESSION[0x7408] || SESSION[0x73d7]){tl_say(TL_MSG_STOP);return;}
     int r=clip_button(which,&s->copy);
     if(r>0) {
         if(s->page==3u)clip_view_op(&s->cv,CV_FIT,0);
-        EDIT_REFRESH(view);
+        if(view)EDIT_REFRESH(view);              /* step 74: also from MIDI, the page never built */
     }
     tl_say(r>0 ? (which==CLIP_B_REDO ? (unsigned)TL_MSG_REDO : TL_MSG_COPY+which) : r ? TL_MSG_FULL : TL_MSG_NOTHING);
 }
@@ -545,8 +546,32 @@ int edit_page_event(uint8_t *view,const uint8_t *ev) {
 
 /* MIDI Controls (pc_m4.c): the EDIT buttons and a cursor move by bars, from
  * any page. 0 LOOP, 1 MARK, 2 <, 3 >, 4 the cursor by `bars` (from where it
- * plays while playing). */
+ * plays while playing). Step 74: 5 PUNCH, 6 UNDO, 7 REDO, 8 SPLIT, 9 COPY,
+ * 10 PASTE, 11 to the start, 12 to IN, 13 to OUT, 14 IN here, 15 OUT here
+ * (on the grid, as the IN and OUT buttons), 16 / 17 the timeline zoom. */
+static void knob(uint8_t *view,unsigned k,int delta);
 E3 void edit_action(unsigned which,int bars) {
+    if(which>=5u) {
+        struct transport t;
+        struct edit_state *s=state();
+        uint8_t *view=EDIT_VIEW;
+        static const uint8_t ed[5]={0,0,4,0,2};      /* UNDO 3, REDO, SPLIT 4, COPY 0, PASTE 2 */
+        read_t(&t);
+        if(which==5u){uint8_t on=!(t.in_on || t.out_on);t.in_on=t.out_on=on;T_WRITE(SESSION,&t);}
+        else if(which==6u)edit(view,3u);
+        else if(which==7u)edit(view,CLIP_B_REDO);
+        else if(which<=10u)edit(view,ed[which-6u]);
+        else if(which<=13u){t.cursor=which==11u ? 0 : which==12u ? t.in : t.out;if(t.cursor<0)t.cursor=0;T_WRITE(SESSION,&t);}
+        else if(which<=15u) {
+            int64_t at=markers_round(markers_position(),snap());
+            if(which==14u)t.in=at;else t.out=at;
+            T_WRITE(SESSION,&t);
+            tl_say(TL_MSG_TIME|(which==14u ? 1u : 2u)<<28|((uint32_t)tl_clamp(at)&0xfffffffu));
+        }
+        else if(which<=17u && s && view && s->page!=3u)knob(view,0x100u,which==17u ? 1 : -1);   /* as a drag: one step, the timeline zoom */
+        edit_show();
+        return;
+    }
     if(which==0u) {
         void *set=loop_transport_set();
         if(set){MK_PUT(set,LOOP_ID_ON,!MK_GET(set,LOOP_ID_ON));DIRTY=1;}

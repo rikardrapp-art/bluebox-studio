@@ -1,6 +1,6 @@
 # Att göra (Rikards lista, 2026-12-20)
 
-Senast byggt: steg 72 (`~/bluebox/steg/72-cc-echo/BLUEBOX.BIN`, innehåller 67–72). Lådan har steg 66.
+Senast byggt: steg 74 (`~/bluebox/steg/74-midi-funktioner/BLUEBOX.BIN`, innehåller 67–74). Lådan har steg 66.
 
 ## Från test av steg 66
 - [x] (steg 70) **Bounce sel** i File-menyn (B-sidan): texten går utanför knappen. Kortare text
@@ -11,7 +11,7 @@ Senast byggt: steg 72 (`~/bluebox/steg/72-cc-echo/BLUEBOX.BIN`, innehåller 67�
 - [x] (steg 71, testa på lådan) **MIDI åt andra hållet (nanoKONTROL2):** arm- och mute-knapparna ska lysa när de är på.
       Skicka CC/not tillbaka till kontrollern när läget ändras (även när det ändras på lådan).
 - [ ] **Auto Disarm** behöver testas på lådan (DISARM.md).
-- [ ] **MIDI Controls (beslutat 2026-12-20): alla förslag med** (steg 73: egen sida, grupper, Learn; steg 74: nya funktioner), egen sida sorterad i
+- [x] (steg 73–74) **MIDI Controls (beslutat 2026-12-20): alla förslag med, utom tap tempo** (steg 73: egen sida, grupper, Learn; steg 74: nya funktioner), egen sida sorterad i
       grupper (Transport, Spår, Redigering, Förflyttning, Scener, Sidor, Övrigt), en LEARN-knapp
       (välj rad, tryck LEARN, nästa meddelande), Läge Tryck/Växla per rad om han vill (frågat).
       Ursprungliga förslag:
@@ -40,7 +40,7 @@ Senast byggt: steg 72 (`~/bluebox/steg/72-cc-echo/BLUEBOX.BIN`, innehåller 67�
 - [ ] Kolla om SPEC kostar något när den inte används.
 - [ ] Fadelinjer på tidslinjen med tolv spår är svåra att se: se efter på lådan med steg 69 (1 px).
 
-## Testa på lådan (steg 67–72, inte flashade än, TESTPLAN 67–72)
+## Testa på lådan (steg 67–74, inte flashade än, TESTPLAN 67–74)
 - Räknarna: takt:slag:sextondel överallt, den gula räknaren borta (TESTPLAN 67).
 - Duck-sidornas första rad: "FX1 Duck Src" / "FX2 Duck Src" (TESTPLAN 68).
 - Fadelinje 1 px, FADE OUT-ratten speglad, acceleration med touch (TESTPLAN 69).

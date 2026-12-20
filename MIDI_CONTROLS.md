@@ -16,6 +16,20 @@ projekt, så en kontroller lärs in en gång.
 | Marker − / Marker + | hoppa till föregående / nästa marker (som < och >) |
 | Set Marker | MARK vid markören |
 | Rewind / Forward | markören en takt; hålls knappen spolar det (efter 300 ms, var 80:e ms; 4 takter per steg efter 1,5 s) |
+| Punch | PUNCH av/på (som EDIT-knappen) |
+| Metronome | projektets Metronome: Off → Rec → Play |
+| Mute / Solo / Arm Sel | valt spår av/på (som dess knappar) |
+| Undo / Redo / Split / Copy / Paste | som EDIT-knapparna (valt spår, ALL och RIPL som på EDIT) |
+| To Start / To IN / To OUT | markören dit |
+| Set IN / Set OUT | IN eller OUT vid markören, på SNAP-rutnätet (som IN/OUT-knapparna) |
+| Zoom − / Zoom + | tidslinjens zoom (inte i klippvyn) |
+| Scene − / Scene + | förra/nästa sparade scen |
+| Save Scene | nästa lediga scen (som snabbsparningen, håll A på MAIN) |
+| MAIN / TRACK / FX / EDIT | som frontknapparna (TRACK ↔ Sidechain, FX-varvet, EDIT ↔ fillistan) |
+| Clip View | klippvyn av/på på EDIT; från en annan sida först EDIT |
+
+Steg 74: de 25 nya raderna har lediga id 0x18d–0x19a och 0x1c1–0x1cb (`mc_id()`),
+rubrikerna 0x1d7–0x1d9 och 0x1cd–0x1cf (lagras inte). Tryck- och hållbitarna är 64 bitar.
 
 Värden: Off, CC 0–127, Note 0–127. **Lära in:** välj raden, tryck
 **Learn** (bandet säger LEARN: PRESS A CONTROL) och tryck på knappen på

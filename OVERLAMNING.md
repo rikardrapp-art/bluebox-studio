@@ -14,7 +14,40 @@ python3 tests/run_checks.py ~/bluebox/BLUEBOX.BIN
 
 Officiell firmware: `~/bluebox/BLUEBOX.BIN` (committas aldrig). Värdtestet för ducking-DSP:n: `tests/duck_host.c`.
 
-## Läge
+## Läge 2026-12-20 (läs detta först)
+
+- **Branch `duck`**, cirka 70 commits före `origin/duck`, inte pushad (pusha bara om Rikard ber om det).
+  Commit direkt på `duck`. Commit-raden slutar med `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
+- **Senaste steg: 74** (`~/bluebox/steg/74-midi-funktioner/BLUEBOX.BIN`). **Lådan har steg 66.**
+  Steg 67–74 är bara testade i emulatorn: testplan i `TESTPLAN.md` (steg 67–74).
+- **Att göra:** `TODO.md` (Rikards lista, hålls aktuell; bocka av när något committas).
+- **Arbetssätt:**
+  - Ett steg i taget.
+  - Hela testsviten (`python3 tests/run_checks.py ~/bluebox/BLUEBOX.BIN`, 7–10 min) före varje commit.
+    Kontrollera att sista raden är "All ... passed". Kör den i bakgrunden, och ändra inte i `src/` medan den kör.
+  - Firmware per steg: `python3 patch_bluebox.py ~/bluebox/BLUEBOX.BIN --output ~/bluebox/steg/NN-namn/BLUEBOX.BIN`.
+  - Flasha med `tools/flash.sh <steg> /run/media/rikard/3735-3262` när lådan är i Disk Mode
+    (TOOLS → DiskMode → Yes). Ingen projektbackup behövs.
+  - Borttagningar ska vara helt rena, inklusive gränssnittet.
+- **Senaste stegen:**
+
+  | Steg | Innehåll |
+  |---|---|
+  | 59–65 | klippfades (realtid, `FADE.md`), COPY/PASTE och Bounce med fades, REV av/på, SOLO via stock, FX-knappens varv genom Duck-sidorna (FX1 → FX2 → XY → FX1 Duck → FX2 Duck), Granulr-bufferten bara i Granulr/Reverse, klippvyn i två A-grupper plus ett knappfält (`< > REV SOLO SNAP`) |
+  | 66 | knappfältet syns, touch på rattarna åt båda hållen (stockens ratt: typ 5, start +0x84), FADE OUT åt rätt håll, FX tillbaka till samma Duck-sida, fadelinjer på tidslinjen |
+  | 67 | alla räknare takt:slag:sextondel (stockens 0x081302a8 ersatt), den gula räknaren borta |
+  | 68 | Duck-sidornas första rad "FX1/FX2 Duck Src" |
+  | 69 | fadelinje 1 px, FADE OUT-ratten speglad, acceleration med touch |
+  | 70 | "Bounce" i File-menyn, spårpluppar: solo cyan, mute ihålig |
+  | 71–72 | MIDI-återkoppling: ändrade mappade CC skickas direkt (nanoKONTROL2-lampor), bara med **CC Echo** (MIDI Settings, Off som standard) |
+  | 73–74 | MIDI Controls på egen sida (MIDI Settings → MIDI Controls) i grupper, Learn-knapp, 36 kontroller (`MIDI_CONTROLS.md`) |
+
+- **Minne och adresser:**
+  - Clip4-områdena är nästan fulla (cirka 7,9 kB av 8 kB vardera).
+  - Lediga parameter-id: `tools/duck_free_ids.py`. 0x18d–0x19a, 0x1c1–0x1cf, 0x1d7–0x1dd är nu använda av MIDI Controls och CC Echo.
+  - Inställningsminnet använder 186 av 200 platser.
+
+## Läge (gammalt, 2026-12-06)
 
 - **Ducking på FX1 (delay) och FX2 (reverb):** skriven. Bygget går igenom. Ingen hårdvarutest än.
 - **Tester:** alla gröna (2026-12-06, 91 sviter). `test_insert_shared` ligger på 3429 instruktioner mot gränsen 3430, se `DUCK.md` (Idle cost).
