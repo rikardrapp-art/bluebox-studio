@@ -1,6 +1,6 @@
 # Att göra (Rikards lista, 2026-12-20)
 
-Senast byggt: steg 69 (`~/bluebox/steg/69-fade-touch/BLUEBOX.BIN`). Lådan har steg 66.
+Senast byggt: steg 71 (`~/bluebox/steg/71-midi-tillbaka/BLUEBOX.BIN`, innehåller 67–71). Lådan har steg 66.
 
 ## Från test av steg 66
 - [x] (steg 70) **Bounce sel** i File-menyn (B-sidan): texten går utanför knappen. Kortare text
@@ -28,7 +28,7 @@ Senast byggt: steg 69 (`~/bluebox/steg/69-fade-touch/BLUEBOX.BIN`). Lådan har s
 - [ ] Kolla om SPEC kostar något när den inte används.
 - [ ] Fadelinjer på tidslinjen med tolv spår är svåra att se: se efter på lådan med steg 69 (1 px).
 
-## Testa på lådan (steg 67–69, inte flashade än)
+## Testa på lådan (steg 67–71, inte flashade än, TESTPLAN 67–71)
 - Räknarna: takt:slag:sextondel överallt, den gula räknaren borta (TESTPLAN 67).
 - Duck-sidornas första rad: "FX1 Duck Src" / "FX2 Duck Src" (TESTPLAN 68).
 - Fadelinje 1 px, FADE OUT-ratten speglad, acceleration med touch (TESTPLAN 69).
