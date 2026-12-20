@@ -3,9 +3,9 @@
 Senast byggt: steg 69 (`~/bluebox/steg/69-fade-touch/BLUEBOX.BIN`). Lådan har steg 66.
 
 ## Från test av steg 66
-- [ ] **Bounce sel** i File-menyn (B-sidan): texten går utanför knappen. Kortare text
+- [x] (steg 70) **Bounce sel** i File-menyn (B-sidan): texten går utanför knappen. Kortare text
       ("Bounce") eller smalare.
-- [ ] **Spårpluppar på EDIT visar solo och mute.** Solo: turkos som i mixern. Mute: grå räcker
+- [x] (steg 70) **Spårpluppar på EDIT visar solo och mute.** Solo: turkos som i mixern. Mute: grå räcker
       inte (pluppen är redan grå), så något annat, till exempel mörk/ihålig pluppa. Arm (röd)
       finns redan.
 - [ ] **MIDI åt andra hållet (nanoKONTROL2):** arm- och mute-knapparna ska lysa när de är på.
@@ -32,5 +32,10 @@ Senast byggt: steg 69 (`~/bluebox/steg/69-fade-touch/BLUEBOX.BIN`). Lådan har s
 - Räknarna: takt:slag:sextondel överallt, den gula räknaren borta (TESTPLAN 67).
 - Duck-sidornas första rad: "FX1 Duck Src" / "FX2 Duck Src" (TESTPLAN 68).
 - Fadelinje 1 px, FADE OUT-ratten speglad, acceleration med touch (TESTPLAN 69).
+
+## Kanske senare
+- [ ] **Inspelning av volymvridningar per spår** (automation): vrid mixerns volym eller skicka
+      CC under uppspelning, så spelas rörelsen in och spelas upp. Utan punktredigering. Stort:
+      överskrivning, glesning av punkter, vem vinner mot ratten, undo/split/bounce.
 
 Lagt åt sidan: scener på tidslinjen (för många knappar; i så fall en SCN-knapp på EDIT).

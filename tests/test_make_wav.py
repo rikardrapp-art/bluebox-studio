@@ -67,7 +67,7 @@ def bl_at(image,a):
  return a+4+(off-(1<<25) if s_ else off)
 added=[];stub(u,0x813dd90,lambda q:added.append(cstr(q,q.reg_read(UC_ARM_REG_R1))))
 call(u,L['b_menu'],0x24019000,0x8146adc,0x128,15)
-check(added==['Delete','Mark','Clean','Bounce sel','Reverse'],'the File menu: ... Delete, Mark, Clean, Bounce sel, Reverse (no To WAV): '+str(added))
+check(added==['Delete','Mark','Clean','Bounce','Reverse'],'the File menu: ... Delete, Mark, Clean, Bounce sel, Reverse (no To WAV): '+str(added))
 ev=0x24017200
 dropped=[]
 def drop(q):

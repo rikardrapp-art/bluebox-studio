@@ -535,3 +535,11 @@ Klippvyn, grupp 3: FADE IN (övre högra) och FADE OUT (nedre högra).
    åt vänster: faden blir längre och ratten på skärmen vrids också åt vänster.
 3. Dra snabbt på START, END, MOVE eller FADE IN på skärmen: stora steg (upp till 8 SNAP-steg per
    rörelse). Långsamt: ett steg i taget. ZOOM, REPEAT, SOUND och FADE OUT stegar alltid ett i taget.
+
+## Steg 70: Bounce får plats, spårplupparna visar solo och mute
+
+1. B-sidan, File: menyraden heter "Bounce" och får plats i knappen. Den gör samma sak som förut.
+2. EDIT (och klippvyn): sololägg ett spår på mixern. Pluppen blir turkos.
+3. Mute ett spår: pluppen blir ihålig (bara en kant). Valt spår: den vita rutan med svart kärna.
+4. Solo och mute på samma spår: ihålig turkos. Armat: röd, även om spåret är sololagt.
+5. Ändra solo eller mute via MIDI: plupparna följer med direkt.

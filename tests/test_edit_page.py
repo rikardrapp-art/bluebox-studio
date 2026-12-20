@@ -442,6 +442,18 @@ for arm in (0,1):
  for i in (sel,other):call(u,0x8120264,APP+0xc08+i*0x30,0x162,arm)
  f=paint();got.append((box(f,sel)-{0},box(f,other)-{0}));picture(f,'arm%d'%arm)
 check(got==[({0xffffff},{0x666666}),({0xffffff,0xff0000},{0xff0000})],'boxes: selected white, selected and armed white with a red core, only armed red: '+str(got))
+# step 70: solo cyan (as the mixer), mute hollow (an edge only); arm red before solo
+for n,i in enumerate((sel,other)):
+ e=0x2401a000+n*32;u.mem_write(e,struct.pack('<HHiHHiHHi',0x162,0,0,0x160,0,0,0x161,0,0));c=APP+0xc08+i*0x30;w32(u,c+4,e);u.mem_write(c+10,struct.pack('<HH',3,3))
+def chan(i,k,v):call(u,0x8120264,APP+0xc08+i*0x30,k,v)
+got=[]
+for solo,mute,arm in ((1,0,0),(0,1,0),(1,1,0),(1,0,1)):
+ for i in (sel,other):chan(i,0x161,solo);chan(i,0x160,mute);chan(i,0x162,arm)
+ f=paint();got.append((box(f,sel)-{0},box(f,other)-{0}));picture(f,'dots-%d%d%d'%(solo,mute,arm))
+for i in (sel,other):chan(i,0x161,0);chan(i,0x160,0);chan(i,0x162,0)
+cy=0x09d7f5
+check(got[0]==({0xffffff,cy},{cy}) and got[1][0]=={0xffffff} and got[1][1]=={0x666666} and got[2][1]=={cy} and got[3]==({0xffffff,0xff0000},{0xff0000}),
+      'step 70, the dots: solo cyan; muted hollow (the white about the selected one, an edge on the other); solo and muted a cyan edge; armed red before solo: '+str(got))
 # reported on hardware (steps 29-34): markers work but never show. The screen is
 # two layers: the lower drawn with ctx {1,0}, then the upper, cleared, with {0,1}
 KN_AT=ST+0xf8   # edit_state.knobs (clip_params.h)

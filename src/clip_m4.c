@@ -1496,7 +1496,7 @@ int b_notify(uint8_t *view,const uint8_t *ev) {
 /* ---- B page File menu (stock: Add 17, Remove 0x12a, Rename 0x129, Delete
  * 0x128, added with 0x0813dd90; picks reach the event handler 0x08129790,
  * vtable slot 0x0814b540, as event 2 with the id at +12) ----
- * After Delete: "Mark" (below), "Clean" and "Bounce sel". */
+ * After Delete: "Mark" (below), "Clean" and "Bounce" (Bounce sel). */
 #define MENU_ADD     ((void (*)(void *,const char *,unsigned,int))0x0813dd91u)
 #define MENU_SHOW    ((void (*)(void *,int))0x0813dc67u)
 #define PANEL_SHOW   ((void (*)(void *,int))0x08138221u)
@@ -1518,7 +1518,7 @@ B2 void b_menu(void *menu,const char *label,unsigned id,int c) {
     MENU_ADD(menu,label,id,c);
     MENU_ADD(menu,"Mark",B_MENU_MARK,c);
     MENU_ADD(menu,"Clean",B_MENU_CLEAN,c);
-    MENU_ADD(menu,"Bounce sel",B_MENU_FLAT,c);
+    MENU_ADD(menu,"Bounce",B_MENU_FLAT,c);   /* step 70: "Bounce sel" did not fit the button */
     MENU_ADD(menu,"Reverse",B_MENU_REV,c);
 }
 
