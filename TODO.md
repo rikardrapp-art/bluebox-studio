@@ -34,6 +34,9 @@ Senast byggt: steg 85 (`~/bluebox/steg/85-insert-och-duck/BLUEBOX.BIN`, innehål
 - [x] (steg 85, testa på lådan) **Extern insert gör inget:** spåret går inte ut på Out 2 och ersätts inte av returen. FX-duckingen hade samma fel.
 - [x] (steg 85, testa på lådan) **Grå OUT2-rutor ska säga varför:** INS (insertens spår i färg) eller CLK.
 
+## Framtida önskemål
+- [ ] **Bränn in effekter på spår:** rendera ett spår med EQ, insert, FX1/FX2 med mera till en ny tagning (som Bounce, men med ljudkedjan).
+
 ## Från test av steg 66
 - [x] (steg 70) **Bounce sel** i File-menyn (B-sidan): texten går utanför knappen. Kortare text
       ("Bounce") eller smalare.
