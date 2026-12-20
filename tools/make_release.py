@@ -187,6 +187,12 @@ add('transport step goes through the loop',0x08051ec4,branch(0x08051ec4,0x080582
 # lap a take (loop_m7.c); the punch gate uses both points.
 for at in (0x0804fa24,0x0804fb7e,0x08055902,0x0805762e):
     add('recorder punch gate goes through the loop',at,branch(at,0x08058868),branch(at,lps['loop_gate']))
+# Step 75: monitoring a mono input while the timeline runs. The track player
+# keeps the input aside before it renders the takes; stock marks the input's
+# bus stereo there without filling the right channel (0x0804ce64), so a mono
+# input was heard on one side only. The stock view 0x0804ce18 copies left to
+# right first; a stereo input is untouched.
+add('monitored mono input in both channels',0x0805752c,branch(0x0805752c,0x0804ce64),branch(0x0805752c,0x0804ce18))
 # Clip fades (FADE.md, fade_m7.c in the loop payload): the track player's
 # messages 0x169 / 0x16a (nothing in stock) keep a segment's fades, 0x16b
 # clears them; a voice starting a segment turns them into samples, and its

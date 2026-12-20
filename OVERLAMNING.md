@@ -18,8 +18,8 @@ Officiell firmware: `~/bluebox/BLUEBOX.BIN` (committas aldrig). Värdtestet för
 
 - **Branch `duck`**, cirka 70 commits före `origin/duck`, inte pushad (pusha bara om Rikard ber om det).
   Commit direkt på `duck`. Commit-raden slutar med `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
-- **Senaste steg: 74** (`~/bluebox/steg/74-midi-funktioner/BLUEBOX.BIN`). **Lådan har steg 66.**
-  Steg 67–74 är bara testade i emulatorn: testplan i `TESTPLAN.md` (steg 67–74).
+- **Senaste steg: 75** (`~/bluebox/steg/75-mono-ingang/BLUEBOX.BIN`). **Lådan har steg 66.**
+  Steg 67–75 är bara testade i emulatorn: testplan i `TESTPLAN.md` (steg 67–75).
 - **Att göra:** `TODO.md` (Rikards lista, hålls aktuell; bocka av när något committas).
 - **Arbetssätt:**
   - Ett steg i taget.
@@ -41,6 +41,7 @@ Officiell firmware: `~/bluebox/BLUEBOX.BIN` (committas aldrig). Värdtestet för
   | 70 | "Bounce" i File-menyn, spårpluppar: solo cyan, mute ihålig |
   | 71–72 | MIDI-återkoppling: ändrade mappade CC skickas direkt (nanoKONTROL2-lampor), bara med **CC Echo** (MIDI Settings, Off som standard) |
   | 73–74 | MIDI Controls på egen sida (MIDI Settings → MIDI Controls) i grupper, Learn-knapp, 36 kontroller (`MIDI_CONTROLS.md`) |
+  | 75 | mono-ingång i båda öronen när tidslinjen rullar: ett anrop i stockens spelarnod (0x0805752c) |
 
 - **Minne och adresser:**
   - Clip4-områdena är nästan fulla (cirka 7,9 kB av 8 kB vardera).

@@ -587,3 +587,11 @@ Sync = USB.
 5. Save Scene sparar i nästa lediga plats ("SCENE n SAVED").
 6. MAIN/TRACK/FX/EDIT som frontknapparna; Clip View öppnar/stänger klippvyn på EDIT.
 7. Starta om: inlärningarna finns kvar.
+
+## Steg 75: mono-ingång i båda öronen
+
+1. Ett spår med en enda ingång (till exempel 2R) och en stereotagning på spåret, medhörning på.
+   Stoppat: ingången hörs i båda öronen (som förut).
+2. Play: ingången hörs fortfarande i båda öronen, med samma nivå. Förut bara på ena sidan.
+3. Samma sak under inspelning, med PUNCH och med en monotagning på spåret.
+4. Stereoingång: vänster och höger är fortfarande skilda.

@@ -4,7 +4,7 @@
   "firmware": "desktop 1.5.2",
   "size": 1102620,
   "stock_sha256": "38a7944c9eed15dac18e2dac89e7574c9112f60b20324d77a4c26ba522607126",
-  "patched_sha256": "212b1a271945d5870d9d5f2f4710cc419fcb5cf52e44bb53e89e94fd204d80e1",
+  "patched_sha256": "3df6e1ba967fba9d50681292806d0c2eced3ab22bf8d12c2655ca36524884b56",
   "patches": [
     {
       "name": "M7 additional code",
@@ -726,6 +726,13 @@
       "offset": 95790,
       "old": "AfAb+Q==",
       "new": "QvDz/Q=="
+    },
+    {
+      "name": "monitored mono input in both channels",
+      "address": 134575404,
+      "offset": 95532,
+      "old": "9fea/A==",
+      "new": "9fd0/A=="
     },
     {
       "name": "track player message 0x169: fade_msg_in",
