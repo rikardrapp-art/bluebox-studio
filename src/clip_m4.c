@@ -1282,7 +1282,8 @@ B2 void clip_view_paint(void *surface,const struct tl_geo *g,struct clip_view *v
             }
         } else {
             val=val<0 ? 0 : val>of ? of : val;
-            cv_knob(surface,cx,cy,of>0 ? (float)val/(float)of : 0.f);
+            float f=of>0 ? (float)val/(float)of : 0.f;
+            cv_knob(surface,cx,cy,what==E_FOUT ? 1.f-f : f);   /* step 69: FADE OUT turns as the knob does (OFF right, longer to the left) */
         }
         stock_text(surface,cx,cy-16,names[what]);   /* the name under it, as stock's knob label */
         stock_text(surface,cx,cy+19,t);             /* the value over it */
@@ -1727,7 +1728,7 @@ B3 static void fade_lines(void *surface,const struct tl_geo *g,int32_t st,int32_
             if(nx<0)nx=0;
             if(nx>h-3)nx=h-3;
             int lo=up<nx ? up : nx,hi=up<nx ? nx : up;
-            box(surface,x,y+1+lo,1,hi-lo+2,15u);   /* y up: y is the take's bottom; steep lines joined */
+            box(surface,x,y+1+lo,1,hi-lo+1,15u);   /* y up: y is the take's bottom; steep lines joined; 1 px (step 69) */
         }
     }
 }

@@ -75,3 +75,5 @@ REDO, SPLIT) och `test_edit_page.py` (bilden).
 
 - Steg 66: FADE OUT-ratten vriden åt höger kortar faden (dess början flyttas åt höger).
   Fadelinjerna ritas även på tidslinjen, inom klippets ruta (`clip_paint` → `fade_lines`).
+- Steg 69: linjen 1 px. FADE OUT-ratten på skärmen ritas speglad (OFF längst till höger), så den
+  vrids åt samma håll som den fysiska ratten.

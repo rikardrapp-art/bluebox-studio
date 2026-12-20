@@ -578,6 +578,9 @@ TL_SEC static float turn_speed(struct edit_state *s,int raw) {
 /* SNAP steps per click: one when slow, up to 8 when fast, the same at every
  * zoom. */
 static int turn_steps(float rate) {return rate<1.5f ? 1 : rate<3.f ? 2 : rate<5.f ? 4 : 8;}
+/* The same for a drag on a knob on the screen (step 69): its units (about a
+ * pixel each) per ms; a slow drag one step a move, a quick one up to 8. */
+static int touch_steps(float rate) {return rate<.15f ? 1 : rate<.4f ? 2 : rate<.8f ? 4 : 8;}
 /* Knob 3: the cursor to the next (or previous) point, one per click: the
  * song start, START while it is on, IN, OUT, the markers and the edges and
  * laps that show on the selected track (clip_edge). */
@@ -610,11 +613,11 @@ static int knob_steps(uint8_t *model,int delta) {
 static void knob(uint8_t *view,unsigned k,int delta) {
     struct edit_state *s=state();
     int screen=(k&0x100u)!=0;k&=3u;
-    int d=screen ? delta : knob_steps(view+(k==2u ? 88u : k==3u ? 120u : 56u),delta);
+    int d=screen ? (delta>0)-(delta<0) : knob_steps(view+(k==2u ? 88u : k==3u ? 120u : 56u),delta);
     if(!d)return;
     int dir=d>0 ? 1 : -1;
-    if(s->page==3u) {                /* the clip view; only points in time (START, END, MOVE, SOUND) speed up */
-        if((k==0u || k==2u) && !screen)d*=turn_steps(turn_speed(s,delta));
+    if(s->page==3u) {                /* the clip view; only the upper knobs speed up (turned or dragged) */
+        if(k==0u || k==2u)d*=screen ? touch_steps(turn_speed(s,delta)) : turn_steps(turn_speed(s,delta));
         int r=clip_view_op(&s->cv,CV_KNOB+k,d);
         if(r<=0)tl_say(r ? TL_MSG_STOP : TL_MSG_END);
         tl_redraw(view+TL_OFFSET);
@@ -668,7 +671,7 @@ static void knob_touch(uint8_t *view,const uint8_t *ev) {
     int d=*(const int32_t *)(ev+16)-(w ? *(const int32_t *)(w+0x98) : 0);   /* against the drag's last value (stock keeps it) */
     if(!d)return;
     s->cv.set=q>>2;
-    knob(view,(q&3u)|0x100u,d>0 ? 1 : -1);
+    knob(view,(q&3u)|0x100u,d);                     /* how far: how fast (touch_steps) */
 }
 /* Vtable slot 13 (0x0814ba00): knobs and refreshes. */
 int edit_page_notify(uint8_t *view,const uint8_t *ev) {

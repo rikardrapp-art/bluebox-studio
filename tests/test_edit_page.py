@@ -571,23 +571,31 @@ def ptext(t):
 pt=[ptext(t) for t in (0,240,3*240,BAR-240,BAR,BAR+240,5*BAR+2*960+480,-5)]
 check(pt==['1:1:1','1:1:2','1:1:4','1:4:4','2:1:1','2:1:2','6:3:3','1:1:1'],'step 67: EDIT positions with all three numbers, not rounded to a beat: '+str(pt))
 # step 66: a real drag, through stock's knob (0x08127e98: touch 0x169, drag 0x167 with how far): both ways
-def drag(q,*dys):
+def drag(q,*dys,ms=0,get=lambda:u32(u,CV+12)):
  w=u32(u,KN_AT)+q*0x3d0;out=[]
  stub(u,0x813a414,lambda qq:out.append(bytes(qq.mem_read(qq.reg_read(UC_ARM_REG_R1),24))))
  u.mem_write(EV+0x40,struct.pack('<HHIIII8x',0x169,0,0,0,0,0));call(u,0x8127e99,w,EV+0x40)
  for e in out:u.mem_write(EV,e);call(u,L['edit_page_event'],V,EV)
  zs=[]
  for dy in dys:
-  out.clear();was=u32(u,w+0x98);u.mem_write(EV+0x40,struct.pack('<HHIIiI',0x167,0,0,0,dy,0)+bytes(8));call(u,0x8127e99,w,EV+0x40)
+  clock[0]+=ms;w32(u,NOW,clock[0]);out.clear();was=u32(u,w+0x98);u.mem_write(EV+0x40,struct.pack('<HHIIiI',0x167,0,0,0,dy,0)+bytes(8));call(u,0x8127e99,w,EV+0x40)
   now=u32(u,w+0x98);w32(u,w+0x98,was)     # on the box the post reaches the page before the knob keeps its new value (0x08127e80, 0x08127e84)
   for e in out:u.mem_write(EV,e);call(u,L['edit_page_event'],V,EV)
   w32(u,w+0x98,now)
-  zs.append(u32(u,CV+12))
+  zs.append(get())
  stub(u,0x813a414,lambda qq:None);return zs
 z0=u32(u,CV+12);zs=drag(3,3,6,9)
 check(zs==[z0-1,z0-2,z0-3],'step 66, a real drag on ZOOM up (in, like a turn right): a step for each move (%d, %s)'%(z0,zs))
 zs=drag(3,-3,-6)
 check(zs==[z0-2,z0-1],'and down: back out (%d, %s)'%(z0,zs))
+# step 69: a drag speeds up as a turn does (an upper knob, START: a quick drag up to 8 SNAP steps a move); slow: one a move
+CVOP=M['symbols']['clip4']['clip_view_op'];sent=[]
+def cvop(q):
+ sent.append(struct.unpack('<i',struct.pack('<I',q.reg_read(UC_ARM_REG_R2)))[0]);q.reg_write(UC_ARM_REG_R0,1)
+hk=stub(u,CVOP&~1,cvop)
+drag(0,-2,-4,-6,ms=100);slow=list(sent);sent.clear();drag(0,40,80,120,ms=10);fast=list(sent);sent.clear();drag(3,2,4,ms=10);zoom=list(sent)
+check(slow==[-1,-1,-1] and fast[0]>0 and max(fast)==8 and zoom==[1,1],'step 69: a drag on START: slow one step a move, quick up to 8; ZOOM never faster: '+str((slow,fast,zoom)))
+u.hook_del(hk)
 kev(0x16a,0)
 # step 56: no listening in the clip view any more: a turn, then time, plays nothing
 cmds=[];stub(u,0x81087e8,lambda q:cmds.append(q.reg_read(UC_ARM_REG_R1)))

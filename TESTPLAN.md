@@ -527,3 +527,11 @@ Klippvyn, grupp 3: FADE IN (övre högra) och FADE OUT (nedre högra).
 
 1. FX1 Duck: första raden heter "FX1 Duck Src:". FX2 Duck: "FX2 Duck Src:". Raden får plats
    och värdet syns bredvid.
+
+## Steg 69: tunnare fadelinje, FADE OUT-ratten speglad, acceleration med touch
+
+1. Fadelinjen är 1 pixel tunn, i klippvyn och på tidslinjen.
+2. FADE OUT: utan fade står ratten på skärmen längst till höger (OFF). Vrid den fysiska ratten
+   åt vänster: faden blir längre och ratten på skärmen vrids också åt vänster.
+3. Dra snabbt på START, END, MOVE eller FADE IN på skärmen: stora steg (upp till 8 SNAP-steg per
+   rörelse). Långsamt: ett steg i taget. ZOOM, REPEAT, SOUND och FADE OUT stegar alltid ett i taget.
