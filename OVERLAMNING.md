@@ -18,8 +18,8 @@ Officiell firmware: `~/bluebox/BLUEBOX.BIN` (committas aldrig). Värdtestet för
 
 - **Branch `duck`**, cirka 70 commits före `origin/duck`, inte pushad (pusha bara om Rikard ber om det).
   Commit direkt på `duck`. Commit-raden slutar med `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
-- **Senaste steg: 88** (`~/bluebox/steg/88-duck-src/BLUEBOX.BIN`). **Lådan har steg 88** (flashad 2026-12-20).
-  Steg 78–88 är inte färdigtestade på lådan än: testplan i `TESTPLAN.md`.
+- **Senaste steg: 89** (`~/bluebox/steg/89-post-bypass/BLUEBOX.BIN`). **Lådan har steg 88** (flashad 2026-12-20).
+  Steg 78–89 är inte färdigtestade på lådan än: testplan i `TESTPLAN.md`.
 - **Att göra:** `TODO.md` (Rikards lista, hålls aktuell; bocka av när något committas).
 - **Arbetssätt:**
   - Ett steg i taget.
@@ -54,6 +54,7 @@ Officiell firmware: `~/bluebox/BLUEBOX.BIN` (committas aldrig). Värdtestet för
   | 86 | samma fel, andra halvan: gränsordet 0x24000000 är 0xc4000000 på lådan, koden krävde högst 0xc3400000 och tog inget minne. Testet startar nu med stockens egna startvärden |
   | 87 | insertens retur: INS i ingångsväljaren (TRACK B, `ext_input_tap`/`ext_input_event`), spår med returen som Source tystas i M7 medan inserten kör. Extern insert OK på lådan (steg 86) |
   | 88 | stockens knob-väg (0x08124b44) skickar id 501/502 som specialfall utan att spara: FX1 Duck Release (0x1f5) och FX2 Duck Src (0x1f6) sparas nu av `pc_fx_knob`. FX-ducking OK på lådan |
+  | 89 | Rec Source **Post Bypass** (REC_BYPASS.md): tagningarna förbi spårets effekter (spelarens röst till en egen buss, tillbaka före mixern), inspelningen efter fadern före pan. 12 800 byte SDRAM, länk 0x3880065c |
 
 - **Minne och adresser:**
   - `cue4` är full (2046 av 2048 byte).

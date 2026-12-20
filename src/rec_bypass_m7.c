@@ -1,0 +1,134 @@
+/* Rec Source Post Bypass (REC_BYPASS.md): a take holds the track's EQ,
+ * built-in insert, gate, compressor, external insert and level, not its
+ * pan; it plays back past all of them except level and pan, so nothing is
+ * heard twice. Four hooks:
+ * - rb_play_hook, from the track player's add of a voice to the track's
+ *   bus (0x080573c0): in Post Bypass the voice goes to the track's own side
+ *   bus instead, so the nodes after the player (EQ, analyser, duck, gate and
+ *   compressor) do not see it;
+ * - rb_mix, from the mixer node's wrapper (cue_m7.c), before the strips: the
+ *   side bus is added to the track's bus, so pre-fader sends, the fader,
+ *   pan, post-fader sends and the meters have it;
+ * - rb_fader, from the strip's fader (0x0804f81a): while the track is armed
+ *   and panned, a copy of the strip's bus after the level and before pan;
+ * - rb_post_mono and rb_stereo, the strip's two Post Fader recordings
+ *   (mono 0x0804fb8a through ext_post_mono, stereo 0x0804fa38): that copy.
+ * The setting is the stock Rec Source (0x18b, channel 12); stock's M7 reads
+ * any value but 0 as Post Fader. */
+#include "shared.h"
+#include "rec_bypass_m7.h"
+#include "duck_m7.h"
+#define RB_FRAMES 64u
+#define RB_MAGIC 0x52425031u
+struct rb_bus {uint32_t cap,n;float *l,*r;uint8_t silent,stereo,pad[2];};
+struct rb_bank {
+    uint32_t magic;
+    uint8_t on,pad;
+    uint16_t played,saved;      /* tracks with a side bus / a copy this block */
+    uint16_t pad2;
+    struct rb_bus side[12],save[12];
+    float buf[24][2][RB_FRAMES];
+};
+/* The link: the last word of the external insert's backup-SRAM line. */
+#define RB_LINK (*(struct rb_bank *volatile *)0x3880065cu)
+#define RB_CUE_MIXER (*(uint8_t *volatile *)0x3880066cu)   /* cue_state.mixer, cue_m7.c */
+#define rb_frames ((unsigned (*)(struct rb_bus *))0x0804cd41u)
+#define rb_clear ((void (*)(struct rb_bus *))0x0804cd35u)
+#define rb_add ((void (*)(struct rb_bus *,struct rb_bus *))0x0804ce81u)
+#define rb_fader_native ((void (*)(void *,struct rb_bus *,struct rb_bus *))0x08052199u)
+#define rb_stereo_native ((int (*)(struct rb_bus *,float **,float **))0x0804ce19u)
+#define rb_bus_at ((struct rb_bus *(*)(void *,unsigned))0x0805331du)
+void *sdram_take(unsigned bytes);   /* duck_engine_m7.c, same payload */
+
+static struct rb_bank *rb_bank(void) {
+    struct rb_bank *b=RB_LINK;
+    if((uint32_t)b<0xc0000000u || (uint32_t)b>=0xc3400000u)return 0;
+    return b->magic==RB_MAGIC ? b : 0;
+}
+void rb_allocate(void) {
+    RB_LINK=0;
+    struct rb_bank *b=sdram_take(sizeof *b);
+    if(!b)return;
+    b->on=0;b->played=b->saved=0;
+    for(unsigned i=0;i<24u;i++) {
+        struct rb_bus *s=i<12u ? &b->side[i] : &b->save[i-12u];
+        s->cap=RB_FRAMES;s->l=b->buf[i][0];s->r=b->buf[i][1];
+        rb_clear(s);
+    }
+    b->magic=RB_MAGIC;
+    RB_LINK=b;
+}
+void rb_mode(int32_t value) {
+    struct rb_bank *b=rb_bank();
+    if(!b)return;
+    b->on=value==RB_POST_BYPASS;
+    if(!b->on) {
+        for(unsigned ch=0;ch<12u;ch++){rb_clear(&b->side[ch]);rb_clear(&b->save[ch]);}
+        b->played=b->saved=0;
+    }
+}
+/* r0 the track's bus, r1 the voice, r2 the player (r5 at the call). */
+void rb_play(struct rb_bus *dst,struct rb_bus *voice,uint8_t *player) {
+    struct rb_bank *b=rb_bank();
+    unsigned ch=*(const uint16_t *)(player+30);
+    if(b && b->on && ch<12u && rb_frames(voice)<=RB_FRAMES) {
+        rb_add(&b->side[ch],voice);
+        b->played|=(uint16_t)(1u<<ch);
+        return;
+    }
+    rb_add(dst,voice);
+}
+__attribute__((naked)) void rb_play_hook(void) {
+    __asm volatile("mov r2, r5\n\tb.w rb_play");
+}
+static float rb_peak(struct rb_bus *s) {
+    float p=0.f;
+    if(s->silent)return p;
+    unsigned n=rb_frames(s);
+    for(unsigned i=0;i<n;i++) {
+        float a=s->l[i];if(a<0.f)a=-a;if(a>p)p=a;
+        if(s->stereo){a=s->r[i];if(a<0.f)a=-a;if(a>p)p=a;}
+    }
+    return p;
+}
+void rb_mix(void *ctx) {
+    struct rb_bank *b=rb_bank();
+    if(!b || !b->played)return;
+    struct duck_bank *d=duck_bank();
+    for(unsigned ch=0;ch<12u;ch++)if(b->played>>ch&1u) {
+        struct rb_bus *s=&b->side[ch],*bus=rb_bus_at(ctx,ch);
+        if(d && (d->key_mask>>ch&1u)){float p=rb_peak(s);if(p>d->peak[ch])d->peak[ch]=p;}   /* the FX duck hears the take */
+        if(bus)rb_add(bus,s);
+        rb_clear(s);
+    }
+    b->played=0;
+}
+/* The strip's index, from its bus (strip+0x14). */
+static int rb_strip(struct rb_bus *bus) {
+    uint32_t m=(uint32_t)RB_CUE_MIXER,s=(uint32_t)bus-0x14u-0x20u;
+    if(!m || s<m || s>=m+12u*0x130u || (s-m)%0x130u)return -1;
+    return (int)((s-m)/0x130u);
+}
+void rb_fader(void *gain,struct rb_bus *in,struct rb_bus *out) {
+    rb_fader_native(gain,in,out);
+    struct rb_bank *b=rb_bank();
+    if(!b || !b->on)return;
+    const uint8_t *strip=(const uint8_t *)out-0x14u;
+    if(*(const float *)strip==0.f || !strip[9])return;   /* no pan, or not armed: the strip's own bus */
+    int i=rb_strip(out);
+    if(i<0 || rb_frames(out)>RB_FRAMES)return;
+    struct rb_bus *s=&b->save[i];
+    rb_clear(s);
+    rb_add(s,out);
+    b->saved|=(uint16_t)(1u<<i);
+}
+static struct rb_bus *rb_take(struct rb_bus *bus) {
+    struct rb_bank *b=rb_bank();
+    if(!b || !b->saved)return bus;
+    int i=rb_strip(bus);
+    if(i<0 || !(b->saved>>i&1u))return bus;
+    b->saved&=(uint16_t)~(1u<<i);
+    return &b->save[i];
+}
+float *rb_post_mono(void *bus) {return (float *)rb_take(bus);}
+int rb_stereo(struct rb_bus *bus,float **l,float **r) {return rb_stereo_native(rb_take(bus),l,r);}

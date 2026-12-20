@@ -146,3 +146,10 @@ void ext_input_event(uint8_t *well,void *ev) {
         if(b[0x65]!=t[0] || b[0x66]!=t[1])((void (*)(void *,const char *))0x0813820du)(b,t);
     }
 }
+/* Rec Source (0x18b, stock def call 0x08135bf8): a third choice, Post Bypass
+ * (REC_BYPASS.md, rec_bypass_m7.c). Stock's M7 reads 2 as Post Fader. */
+void rec_source_def(void *table,unsigned id,const char *label,const char *const *names,unsigned count,const char *key) {
+    (void)names;(void)count;
+    static const char *const rec_source[3]={"Pre Fader","Post Fader","Post Bypass"};
+    ((void (*)(void *,unsigned,const char *,const char *const *,unsigned,const char *))0x08134c39u)(table,id,label,rec_source,3,key);
+}

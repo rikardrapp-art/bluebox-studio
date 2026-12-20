@@ -17,6 +17,7 @@
  * each): track = dry*(1-w)+return*w, send = tap*w. */
 #include "shared.h"
 #include "ext_insert_m7.h"
+#include "rec_bypass_m7.h"
 #define EI_FRAMES 32u
 #define EI_FADE 240.f
 #define EI_MAGIC 0x45494e31u
@@ -28,9 +29,9 @@ struct ei_bank {struct ei_slot slot[2];};
  * gate bank (ends at 0x648) and the cue state (0x660). mask: tracks with a
  * Track insert running, so all other tracks cost one test. input: an Input
  * insert runs. typed: tracks (1..12) made stereo for the recording. */
-struct ei_link {uint32_t magic;struct ei_bank *bank;uint8_t track[2],ret[2],pos[2],typed[2];uint16_t mask,input;};
+struct ei_link {uint32_t magic;struct ei_bank *bank;uint8_t track[2],ret[2],pos[2],typed[2];uint16_t mask,input;uint32_t rec_bypass;};   /* rec_bypass: rec_bypass_m7.c's */
 #define EI ((volatile struct ei_link *)0x38800648u)
-_Static_assert(0x648+sizeof(struct ei_link)<=0x660,"external insert link below the cue state");
+_Static_assert(0x648+sizeof(struct ei_link)==0x660 && __builtin_offsetof(struct ei_link,rec_bypass)==0x14,"external insert link below the cue state");
 struct ei_bus {uint32_t cap,n;float *l,*r;uint8_t silent,stereo;};
 typedef unsigned (*ei_node_fn)(uint8_t *,void *);
 #define ei_duck_native ((ei_node_fn)0x0804dc81u)
@@ -52,16 +53,18 @@ static struct ei_bank *ei_bank(void) {
 void ext_allocate(void) {
     EI->magic=0;EI->bank=0;EI->track[0]=EI->track[1]=0;
     EI->ret[0]=EI_RET2_DEFAULT;EI->ret[1]=EI_RET3_DEFAULT;EI->mask=0;
-    EI->pos[0]=EI->pos[1]=EI_POS_INPUT;EI->typed[0]=EI->typed[1]=0;EI->input=0;
+    EI->pos[0]=EI->pos[1]=EI_POS_INPUT;EI->typed[0]=EI->typed[1]=0;EI->input=0;EI->rec_bypass=0;
     uint32_t *b=sdram_take(sizeof(struct ei_bank));
     if(!b)return;
     for(unsigned i=0;i<sizeof(struct ei_bank)/4u;i++)b[i]=0;
     EI->bank=(struct ei_bank *)b;EI->magic=EI_MAGIC;
+    rb_allocate();   /* Rec Source Post Bypass (rec_bypass_m7.c), after the insert's small block */
 }
 void ext_event(unsigned id,int32_t value) {
     if(id==EI_TRACK2 || id==EI_TRACK3)EI->track[id==EI_TRACK3]=(uint32_t)value<EI_TRACKS ? (uint8_t)value : 0;
     else if(id==EI_RET2 || id==EI_RET3)EI->ret[id==EI_RET3]=(uint32_t)value<EI_RETS ? (uint8_t)value : 0;
     else if(id==EI_POS2 || id==EI_POS3)EI->pos[id==EI_POS3]=value==EI_POS_TRACK;
+    else if(id==RB_REC_SOURCE)rb_mode(value);
 }
 static void ei_run(struct ei_slot *s,struct ei_bus *bus,void *ctx) {
     unsigned n=ei_frames(bus),ret=s->cur>>8&255u,kind=s->cur>>16&255u,part=EI_RET_PART(ret);
@@ -188,6 +191,7 @@ unsigned ext_input_process(uint8_t *obj,void *ctx) {
 /* Rec Source Post Fader on a mono track (mixer, 0x0804fb8a): stock records
  * only the left side of a track that pan or an insert made stereo. */
 float *ext_post_mono(struct ei_bus *bus) {
+    bus=(struct ei_bus *)rb_post_mono(bus);   /* Post Bypass: before pan */
     if(!ei_is_silent(bus) && bus->stereo) {
         unsigned n=ei_frames(bus);
         for(unsigned i=0;i<n;i++)bus->l[i]=.5f*(bus->l[i]+bus->r[i]);

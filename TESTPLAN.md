@@ -699,3 +699,15 @@ Steg 85 på lådan: INS syns bra, men inserten kördes fortfarande inte. Gör om
 2. FX1 Duck: ändra Release, byt sida och tillbaka: värdet står kvar.
 3. Spara, ladda ett annat projekt och tillbaka: FX2 Src och FX1 Release har sina värden, duckingen fungerar direkt.
 4. En scen med FX2 Duck Src: återkalla, raden visar rätt.
+
+## Steg 89: Rec Source Post Bypass
+Ett monospår med EQ (tydlig, t.ex. mycket bas), insert (Drive) och kompressor. Rec Source = Post Bypass.
+1. Spela in en tagning med fadern på -6 dB och pan åt höger.
+2. Spela upp med fadern på 0 dB och pan i mitten: låter som när du spelade in, utan dubbel EQ eller Drive. Tagningen är mono och i mitten.
+3. Vrid EQ och Drive under uppspelning: tagningen ändras inte. Ingången (armat spår) går fortfarande genom dem.
+4. Fadern, pan och FX1/FX2-sends påverkar tagningen. Mätaren visar den.
+5. FX1 Duck med Src = spåret: duckar på tagningen.
+6. Rec Source = Post Fader: tagningen får EQ och Drive en gång till. Pre Fader: tagningen är torr och får effekterna.
+7. Spara, ladda om: Rec Source står kvar på Post Bypass.
+8. Stereospår med balans: stereotagningen har inte balansen.
+9. Extern insert (Ins Pos Track) på spåret: kommer med i tagningen, går inte igen vid uppspelning.

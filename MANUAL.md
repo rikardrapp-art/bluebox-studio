@@ -18,6 +18,7 @@ in each version, the [CHANGELOG](CHANGELOG.md).
 - [Overdub recording fix](#overdub-recording-fix)
 - [EDIT: range, loop and markers](#edit-range-loop-and-markers)
 - [External insert on Out 2](#external-insert-on-out-2)
+- [Rec Source Post Bypass](#rec-source-post-bypass)
 - [Scenes](#scenes)
 - [MIDI](#midi)
 - [User Settings and the DEFAULT template](#user-settings-and-the-default-template)
@@ -321,6 +322,20 @@ page, under **OUT2 Mode**:
 - With nothing on the return the track is silent.
 - Saved with the project, not in scenes. The way out and back adds at least
   1.3 ms, plus the converters and the effect.
+
+## Rec Source Post Bypass
+
+SETTINGS → **Rec Source** has a third choice: Pre Fader, Post Fader, **Post Bypass**.
+It is for the whole project; choose it when you start.
+
+- The take records the track's EQ, insert, gate, compressor, external insert
+  and level, but not its pan.
+- Takes play back past EQ, insert, gate and compressor, so nothing is heard
+  twice. Level, pan and the FX sends work as usual: set the fader to 0 dB
+  after recording and it sounds as it did; mix level and pan afterwards.
+- FX1 and FX2 are never recorded, in any of the three.
+- Changing it mid-project changes how all takes play: Post Fader adds the
+  effects again, Post Bypass leaves them out.
 
 ## Scenes
 

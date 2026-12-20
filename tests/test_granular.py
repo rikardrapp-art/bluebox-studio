@@ -18,7 +18,9 @@ for remaining,expected in [(768000,True),(767999,False),(0,False)]:
  sg_expected=remaining-used>=205056
  sg=205056 if sg_expected else 0
  frz=140480 if remaining-used-sg>=140480 else 0 # the FX1 Freeze state + G30 Spiral's 864 B (small blocks like the shifter bank come from DTCM)
- small=544+256 if remaining-used-sg-frz>=800 else 0   # external insert and FX duck (sdram_take)
+ rest=remaining-used-sg-frz;small=0   # external insert, Post Bypass and FX duck, in that order (sdram_take)
+ for size in (544,12800,256):
+  if rest>=size:small+=size;rest-=size
  check(u32(u,0x24000004)==0xc0010000+used+sg+frz+small,'arena cursor accounts only for preflighted granular, Shoegaze, Freeze, insert and duck buffers '+str(remaining))
  check(bool(u32(u,0x38800104))==sg_expected,'independent Shoegaze allocation follows its own preflight '+str(remaining))
  check(u32(u,GS+GVALID)==0 and u32(u,GS+12)==0,'constructor resets grain history and starts in Normal '+str(remaining))

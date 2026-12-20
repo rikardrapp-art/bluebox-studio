@@ -99,7 +99,7 @@ done
 "$CC" $M7_FLAGS -O2 -fno-tree-loop-distribute-patterns -c -o build/delay7_fast.o src/dsp_fast_m7.c
 # FX duck engine (duck_engine_m7.c) and external insert (ext_insert_m7.c): their own M7 payload (src/duck7.ld), built
 # before the delay, which calls it.
-"$CC" $M7_FLAGS -Os -Wl,--build-id=none,-e,0 -T src/duck7.ld -o build/duck7.elf src/duck_engine_m7.c src/ext_insert_m7.c
+"$CC" $M7_FLAGS -Os -Wl,--build-id=none,-e,0 -T src/duck7.ld -o build/duck7.elf src/duck_engine_m7.c src/ext_insert_m7.c src/rec_bypass_m7.c
 "$OBJCOPY" -O binary -j .cave build/duck7.elf build/duck7.bin
 "$NM" build/duck7.elf > build/duck7.symbols
 DUCK_SYMS=""
@@ -123,6 +123,7 @@ done
   -Wall -Wextra -Werror -Wl,--build-id=none,-e,0 -T src/cue7.ld \
   -Wl,--defsym=ext_event=0x$(awk '$3=="ext_event"{print $1}' build/duck7.symbols) \
   -Wl,--defsym=ext_output=0x$(awk '$3=="ext_output"{print $1}' build/duck7.symbols) \
+  -Wl,--defsym=rb_mix=0x$(awk '$3=="rb_mix"{print $1}' build/duck7.symbols) \
   -o build/cue7.elf src/cue_m7.c
 "$OBJCOPY" -O binary -j .cave build/cue7.elf build/cue7.bin
 "$NM" build/cue7.elf > build/cue7.symbols

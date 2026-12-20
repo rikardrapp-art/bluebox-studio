@@ -1,6 +1,6 @@
 # Att göra (Rikards lista, 2026-12-20)
 
-Senast byggt: steg 88 (`~/bluebox/steg/88-duck-src/BLUEBOX.BIN`, innehåller 78–87).
+Senast byggt: steg 89 (`~/bluebox/steg/89-post-bypass/BLUEBOX.BIN`, innehåller 78–88).
 
 ## Från test av steg 77 på lådan (2026-12-20)
 - [x] (steg 78, testa på lådan) **Bounce kraschar maskinen.** (allvarligast)
@@ -37,15 +37,13 @@ Senast byggt: steg 88 (`~/bluebox/steg/88-duck-src/BLUEBOX.BIN`, innehåller 78�
 - [x] (steg 87, OK på lådan) **Insertens retur går att välja som Source:** In 6 kom in på ett annat spår också. Returen visar
       INS i ingångsväljaren (TRACK B) och går inte att välja. Ett spår som redan har den tystas medan inserten är på.
 - [x] (steg 86, OK på lådan) FX1/FX2 Duck med Src = spår fungerar.
-- [x] (steg 88, testa på lådan) **FX2 Duck Src visar Off** efter att Depth ändrats (fungerar ändå). Stocken sparade aldrig id 501/502:
+- [x] (steg 88, OK på lådan) **FX2 Duck Src visar Off** efter att Depth ändrats (fungerar ändå). Stocken sparade aldrig id 501/502:
       FX2 Duck Src och FX1 Duck Release skickades till ljudet men sparades inte, och var Off/gamla efter omladdning.
 
 ## Framtida önskemål
 - [ ] **Bränn in effekter på spår i efterhand:** rendera ett spår med EQ, insert, volym med mera till en ny tagning (som Bounce, men med ljudkedjan).
-- [ ] **Spela upp utan effekter (beslutat 2026-12-20):** ett tredje val i Rec Source, **för hela projektet**
-      (inte per spår, det blir fel om man byter mitt i). Inspelningen tar med EQ, Cobalt-insert, gate, komp och volym
-      (pan kanske). Tagningarna spelas upp förbi EQ, insert, gate och komp. Namn: inte "Print", något som går att förstå.
-      Att undersöka: stockens kedja, och om en Post Fader-tagning blir stereo.
+- [x] (steg 89, testa på lådan) **Spela upp utan effekter:** Rec Source **Post Bypass**, för hela projektet (REC_BYPASS.md).
+      Inspelningen tar EQ, insert, gate, komp och volym, inte pan. Tagningarna spelas förbi effekterna; fadern och pan gäller.
 
 ## Från test av steg 66
 - [x] (steg 70) **Bounce sel** i File-menyn (B-sidan): texten går utanför knappen. Kortare text
@@ -77,7 +75,9 @@ Senast byggt: steg 88 (`~/bluebox/steg/88-duck-src/BLUEBOX.BIN`, innehåller 78�
 - [ ] PUNCH + LOOP: exakt ett varv (kontrollera på lådan).
 - [x] (steg 75, testa på lådan) Mono-ingång i båda öronen.
 - [ ] Bounce som knapp på EDIT.
-- [ ] Mjuk overdrive bland distorsionerna.
+- [ ] **FX1/FX2 som insert på ett spår** (bara om det blir utan krångel): spårets ljud går in i FX och returen tillbaka
+      till spåret före fadern, så Post / Post Bypass spelar in effekten. Ett block (0,67 ms) fördröjning på det våta ljudet,
+      som den externa inserten. FX:en är då upptagen av det spåret. Bedöms efter inbränningen.
 - [ ] Kolla om SPEC kostar något när den inte används.
 - [ ] Fadelinjer på tidslinjen med tolv spår är svåra att se: se efter på lådan med steg 69 (1 px).
 

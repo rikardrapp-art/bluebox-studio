@@ -206,7 +206,7 @@ b=Box(1,limit=64);t,o,_=b.settle({0:(A,B)},src,evs=[(TR2,1)])
 check(u32(b.u,0x24000004)==BANK and close(t[0][0],A) and close(o[0],DC[0]),'no room at boot: nothing allocated, the insert stays Off')
 b=Box(1);b.settle({0:(A,B)},src,evs=[(TR2,1)]);size=u32(b.u,0x24000004)-BANK
 b.u.mem_write(BANK,bytes(size));t,_,_=b.settle({0:(A,B)},src)
-check(size<=640 and close(t[0][0],X),'a cleared block (%d bytes) starts again from the settings'%size)
+check(size<=640+12800 and close(t[0][0],X),'a cleared block (%d bytes) starts again from the settings'%size)
 
 # The stock allocator gives small blocks DTCM while it has room; the insert and
 # the FX ducks need SDRAM ones (they never ran on the box before step 85).

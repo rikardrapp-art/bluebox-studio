@@ -84,6 +84,11 @@ add('M7 FX duck engine',0x0808a100,bytes(len(duckcode)),duckcode)
 add('external insert: sidechain duck process pointer',0x0806a998,struct.pack('<I',0x0804dc81),struct.pack('<I',dks['ext_duck_process']|1))
 add('external insert: input node process pointer',0x0806a924,struct.pack('<I',0x0804d1d9),struct.pack('<I',dks['ext_input_process']|1))
 add('Post Fader take of a mono track: both sides',0x0804fb8a,branch(0x0804fb8a,0x0804cd5c),branch(0x0804fb8a,dks['ext_post_mono']))
+# Rec Source Post Bypass (REC_BYPASS.md, rec_bypass_m7.c).
+add('Post Bypass: takes past the track effects',0x080573c0,branch(0x080573c0,0x0804ce80),branch(0x080573c0,dks['rb_play_hook']))
+add('Post Bypass: the level before pan',0x0804f81a,branch(0x0804f81a,0x08052198),branch(0x0804f81a,dks['rb_fader']))
+add('Post Bypass: stereo take before pan',0x0804fa38,branch(0x0804fa38,0x0804ce18),branch(0x0804fa38,dks['rb_stereo']))
+add('Rec Source: Post Bypass',0x08135bf8,branch(0x08135bf8,0x08134c38),branch(0x08135bf8,symbols(4)['rec_source_def']))
 # Channel count of a new take, 2 when (Source-1)%3 is 0: r0 = ext_channels(r4 track, r6 Source).
 code=bytes.fromhex('20463146')+branch(0x08124916,symbols(4)['ext_channels'])+bytes.fromhex('0390')
 add('take channels: stereo for a stereo return',0x08124912,stock[0x08124912-0x08040000:0x0812492c-0x08040000],code+bytes.fromhex('00bf')*((26-len(code))//2))

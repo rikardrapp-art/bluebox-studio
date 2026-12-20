@@ -52,9 +52,11 @@ static int cue_ram(uint32_t a,uint32_t n) {
 
 #include "ext_insert_m7.h"
 #include "clock_m7.h"
+#include "rec_bypass_m7.h"
 
 unsigned cue_mixer_process(uint8_t *mixer,void *ctx) {
     cue_state()->mixer=mixer;
+    rb_mix(ctx);   /* Post Bypass: the takes join the track after its effects */
     return cue_mixer_native(mixer,ctx);
 }
 
