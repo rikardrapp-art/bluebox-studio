@@ -707,6 +707,17 @@ static int pc_bank_taken(unsigned n,uint32_t h) {
     return owner && owner!=h;
 }
 static unsigned pc_clamp(int v,unsigned lo,unsigned hi) {return v<(int)lo ? lo : v>(int)hi ? hi : (unsigned)v;}
+/* Step 88: the stock knob path (0x08124b44) only sends ids 501 and 502 on,
+ * as special cases, without storing them: FX1 Duck Release (0x1f5) and FX2
+ * Duck Src (0x1f6) worked but read back their old value (Off) and were not
+ * saved. Store them in their FX set and redraw, as stock does for the rest. */
+static void pc_fx_knob(void *session,uint16_t *cell,unsigned id,int value,int extra) {
+    ((void (*)(void *,uint16_t *,unsigned,int,int))0x08124b45u)(session,cell,id,value,extra);
+    if((id!=0x1f5u && id!=0x1f6u) || *cell<0x14u || *cell>0x15u)return;
+    ((void (*)(void *,unsigned,int))0x08120265u)(PC_SESSION+0xe48u+(*cell-0x14u)*0x10u,id,value);
+    uint32_t ev[6]={0x66u,0x08148664u,*cell,0,0,0};
+    ((void (*)(void *,void *))0x0813c385u)(session,ev);
+}
 /* Event 0x6e -> knob path (0x08125e04): our cells never reach the engine. */
 void pc_knob(void *session,uint16_t *cell,unsigned id,int value,int extra) {
     typedef void (*knob_fn)(void *,uint16_t *,unsigned,int,int);
@@ -726,7 +737,7 @@ void pc_knob(void *session,uint16_t *cell,unsigned id,int value,int extra) {
     if(PC_IS_DUCK_CELL(*cell)){
         /* as an FX1 / FX2 knob: stored in the project and sent to the FX */
         uint16_t fx=*cell==PC_CELL_DUCK2?0x15:0x14;
-        knob(session,&fx,id,value,extra);
+        pc_fx_knob(session,&fx,id,value,extra);
         return;
     }
     if(*cell==PC_CELL_MCTRL && MC_IS_HEAD(id))return;   /* a heading has nothing to change */
@@ -1398,7 +1409,7 @@ static void sc_main(int busy) {
         uint16_t cell=b->item[j].cell;
         unsigned id=b->item[j].id;
         int v=b->value[k][j];
-        if(sc_get(cell,id)!=v){SC_KNOB(PC_SESSION,&cell,id,v,0);done++;}
+        if(sc_get(cell,id)!=v){pc_fx_knob(PC_SESSION,&cell,id,v,0);done++;}
     }
     if(b->cursor>=b->n){b->current=b->recall;b->recall=0;mo_request(PC_UI_NOW,50u,MO_TO_USB|MO_TO_DIN);}
 }

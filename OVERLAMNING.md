@@ -18,8 +18,8 @@ Officiell firmware: `~/bluebox/BLUEBOX.BIN` (committas aldrig). Värdtestet för
 
 - **Branch `duck`**, cirka 70 commits före `origin/duck`, inte pushad (pusha bara om Rikard ber om det).
   Commit direkt på `duck`. Commit-raden slutar med `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
-- **Senaste steg: 87** (`~/bluebox/steg/87-insert-retur/BLUEBOX.BIN`). **Lådan har steg 87** (flashad 2026-12-20).
-  Steg 78–87 är inte färdigtestade på lådan än: testplan i `TESTPLAN.md`.
+- **Senaste steg: 88** (`~/bluebox/steg/88-duck-src/BLUEBOX.BIN`). **Lådan har steg 87** (flashad 2026-12-20).
+  Steg 78–88 är inte färdigtestade på lådan än: testplan i `TESTPLAN.md`.
 - **Att göra:** `TODO.md` (Rikards lista, hålls aktuell; bocka av när något committas).
 - **Arbetssätt:**
   - Ett steg i taget.
@@ -53,12 +53,13 @@ Officiell firmware: `~/bluebox/BLUEBOX.BIN` (committas aldrig). Värdtestet för
   | 85 | extern insert och FX-ducking kördes aldrig på lådan: stockens allokerare (0x080412a4) lägger block under 17 kB i DTCM, koden godtog bara SDRAM. Nu `sdram_take`. INS/CLK på grå sends |
   | 86 | samma fel, andra halvan: gränsordet 0x24000000 är 0xc4000000 på lådan, koden krävde högst 0xc3400000 och tog inget minne. Testet startar nu med stockens egna startvärden |
   | 87 | insertens retur: INS i ingångsväljaren (TRACK B, `ext_input_tap`/`ext_input_event`), spår med returen som Source tystas i M7 medan inserten kör. Extern insert OK på lådan (steg 86) |
+  | 88 | stockens knob-väg (0x08124b44) skickar id 501/502 som specialfall utan att spara: FX1 Duck Release (0x1f5) och FX2 Duck Src (0x1f6) sparas nu av `pc_fx_knob`. FX-ducking OK på lådan |
 
 - **Minne och adresser:**
   - `cue4` är full (2046 av 2048 byte).
   - Små minnesblock på M7: använd `sdram_take` (`duck_engine_m7.c`). Testernas låtsasallokerare ger alltid SDRAM, lådans gör det inte. Lådans startvärden (`booted()` i `test_ext_insert.py`): arena 0xc0000000, gräns 0xc4000000, DTCM tom.
   - Clip4-områdena är nästan fulla (cirka 7,9 kB av 8 kB vardera).
-  - Lediga parameter-id: `tools/duck_free_ids.py`. 0x18d–0x19a, 0x1c1–0x1cf, 0x1d7–0x1dd är nu använda av MIDI Controls och CC Echo, 0x1bf, 0x1d1–0x1d3, 0x1da och 0x1db av den externa inserten.
+  - Lediga parameter-id: `tools/duck_free_ids.py`. Undvik 501–520 (0x1f5–0x208): stockens knob-väg sparar dem inte. 0x18d–0x19a, 0x1c1–0x1cf, 0x1d7–0x1dd är nu använda av MIDI Controls och CC Echo, 0x1bf, 0x1d1–0x1d3, 0x1da och 0x1db av den externa inserten.
   - Inställningsminnet använder 191 av 200 platser.
 
 ## Läge (gammalt, 2026-12-06)

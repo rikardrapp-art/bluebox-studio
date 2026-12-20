@@ -693,3 +693,9 @@ Steg 85 på lådan: INS syns bra, men inserten kördes fortfarande inte. Gör om
 2. Return = In6L: bara 6L visar INS, 6R går att välja.
 3. Ett spår som redan hade In6 som Source: tyst medan inserten är på (ingen dubbel effekt). Insert Off: hörs igen, Source är kvar.
 4. Clk Out tar utgången (Stereo): inserten är av, INS försvinner.
+
+## Steg 88: FX2 Duck Src och FX1 Duck Release sparas
+1. FX2 Duck: Src = ett spår, ändra sedan Depth och Thresh: Src står kvar.
+2. FX1 Duck: ändra Release, byt sida och tillbaka: värdet står kvar.
+3. Spara, ladda ett annat projekt och tillbaka: FX2 Src och FX1 Release har sina värden, duckingen fungerar direkt.
+4. En scen med FX2 Duck Src: återkalla, raden visar rätt.

@@ -1,6 +1,6 @@
 # Att göra (Rikards lista, 2026-12-20)
 
-Senast byggt: steg 87 (`~/bluebox/steg/87-insert-retur/BLUEBOX.BIN`, innehåller 78–86).
+Senast byggt: steg 88 (`~/bluebox/steg/88-duck-src/BLUEBOX.BIN`, innehåller 78–87).
 
 ## Från test av steg 77 på lådan (2026-12-20)
 - [x] (steg 78, testa på lådan) **Bounce kraschar maskinen.** (allvarligast)
@@ -34,9 +34,11 @@ Senast byggt: steg 87 (`~/bluebox/steg/87-insert-retur/BLUEBOX.BIN`, innehåller
 - [x] (steg 86, OK på lådan) **Extern insert gör inget:** spåret går inte ut på Out 2 och ersätts inte av returen. FX-duckingen hade samma fel.
 - [x] (steg 85, OK på lådan) **Grå OUT2-rutor ska säga varför:** INS (insertens spår i färg) eller CLK.
 
-- [x] (steg 87, testa på lådan) **Insertens retur går att välja som Source:** In 6 kom in på ett annat spår också. Returen visar
+- [x] (steg 87, OK på lådan) **Insertens retur går att välja som Source:** In 6 kom in på ett annat spår också. Returen visar
       INS i ingångsväljaren (TRACK B) och går inte att välja. Ett spår som redan har den tystas medan inserten är på.
-- [ ] FX1/FX2 Duck på steg 86: inte rapporterat än.
+- [x] (steg 86, OK på lådan) FX1/FX2 Duck med Src = spår fungerar.
+- [x] (steg 88, testa på lådan) **FX2 Duck Src visar Off** efter att Depth ändrats (fungerar ändå). Stocken sparade aldrig id 501/502:
+      FX2 Duck Src och FX1 Duck Release skickades till ljudet men sparades inte, och var Off/gamla efter omladdning.
 
 ## Framtida önskemål
 - [ ] **Bränn in effekter på spår i efterhand:** rendera ett spår med EQ, insert, volym med mera till en ny tagning (som Bounce, men med ljudkedjan).
