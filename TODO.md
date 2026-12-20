@@ -1,6 +1,34 @@
 # Att göra (Rikards lista, 2026-12-20)
 
-Senast byggt: steg 75 (`~/bluebox/steg/75-mono-ingang/BLUEBOX.BIN`, innehåller 67–75). Lådan har steg 66.
+Senast byggt: steg 77 (`~/bluebox/steg/77-insert-pa-ingangen/BLUEBOX.BIN`). Lådan har steg 77.
+
+## Från test av steg 77 på lådan (2026-12-20)
+- [ ] **Bounce kraschar maskinen.** (allvarligast)
+- [ ] Bounce med ALL på, markören på ett tomt spår: säger "nothing to bounce" trots data på andra spår.
+- [ ] Takträknaren visar som förut, inte tre siffror (steg 67 tar inte på lådan). Måste ha tre.
+- [ ] Minuter/sekunder: ta bort timmarna, bara minuter och sekunder.
+- [ ] Duck-sidorna: namnet (FX1/FX2 Duck Src) syns inte på lådan.
+- [ ] Spårpluppar: den vita ringen runt valt spår är ful. Bara färgen, och valt spår större.
+- [ ] Klippvyn, dra på skärmen: ingen acceleration märks, går väldigt fort hela tiden.
+- [ ] Klippvyn START/END: inte bundna till takt. START-ratten står på 0 längst till vänster och ökar åt
+      höger (bara plus), längst till höger = klippets slut. END tvärtom. Behåll takt/slag som värde.
+- [ ] **MIDI Controls:** Learn tar emot rätt CC, men kontrollen gör inget sedan (provat med Play). Stockens
+      inbyggda learn (arm) fungerar, och lamporna lyser rätt.
+- [ ] **PROJ, B-sidan:** dölj Loop, Markers, Snap och Sort (samma värden som EDIT:s knappar, syns bara
+      för att listan visar alla transportinställningar). Värdena ska fortfarande sparas i projektet.
+- **Läget för nästa pass (inget av detta är byggt än):**
+  - Bounce (steg 78): M4 kör FreeRTOS. PcmThread gör allt filarbete i stocken, men Bounce, Reverse, REV och
+    File Add läser/skriver kortet från skärmtråden. FatFs och SD-drivern saknar lås, så de stör varandra och
+    vakthunden startar om efter 8 s. Orsaken är läst ur koden, inte återskapad i emulatorn.
+    Plan: kör jobben i PcmThread via anropet 0x0810bd06 (`bl 0x0811fc2c`), en brevlåda med ett jobb.
+    Utkast till gränssnitt: `src/sd_m4.h` (inget använder den än). Kommentaren "There is no RTOS" i wav_m4.c är fel.
+  - MIDI Controls: orsaken är inte hittad. Learn och mottagningen fungerar. Testet i test_midi_out.py ersätter
+    SC_KNOB (0x08124b44) och tangenten (0x08123c04) med attrapper: prova med de riktiga. Kolla också om
+    sidkontrollen i `mc_main` (app+0x2b4, cell 0x1f) släpper när man lämnar sidan, och Ctrl Ch efter Learn.
+  - PROJ B: raderna läggs till i stockens listbyggare 0x08121cf4, som `ext_rows` (ext_insert_m4.h) anropar.
+    Filtrera bort 0x17d, 0x17e, 0x17f, 0x180, 0x181, 0x189, 0x18a där.
+- OK på lådan: gul räknare borta, fadelinje/FADE OUT (B4), Bounce-texten får plats, mono-ingång i båda
+  öronen (C1–3), nanoKONTROL2:s lampor (H). Ej testat: C4, D, E, F, G, I, J.
 
 ## Från test av steg 66
 - [x] (steg 70) **Bounce sel** i File-menyn (B-sidan): texten går utanför knappen. Kortare text
