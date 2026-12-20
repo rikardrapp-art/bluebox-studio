@@ -1,7 +1,10 @@
 # MIDI Controls
 
-TOOLS → **MIDI Settings**, längst ned: transport, spårval, loop och markers
-från vilken MIDI-kontroller som helst. Globalt (settings.tml), inte per
+TOOLS → **MIDI Settings** → raden **MIDI Controls** (tryck på den, eller B
+med raden vald; B på sidan går tillbaka): transport, spårval, loop och
+markers från vilken MIDI-kontroller som helst. Steg 73: egen sida, raderna i
+grupper under rubrikrader (TRANSPORT, TRACK, MOVE), inlärning bara med
+**Learn**-knappen. Globalt (settings.tml), inte per
 projekt, så en kontroller lärs in en gång.
 
 | Rad | Gör |
@@ -14,10 +17,11 @@ projekt, så en kontroller lärs in en gång.
 | Set Marker | MARK vid markören |
 | Rewind / Forward | markören en takt; hålls knappen spolar det (efter 300 ms, var 80:e ms; 4 takter per steg efter 1,5 s) |
 
-Värden: Off, CC 0–127, Note 0–127. **Lära in:** öppna sidan, välj raden
-och tryck på knappen på kontrollern: raden får meddelandet och Ctrl Ch dess
-kanal. Värdet kan också vridas fram. Medan sidan visas gör kontrollerna
-ingenting annat än att läras in.
+Värden: Off, CC 0–127, Note 0–127. **Lära in:** välj raden, tryck
+**Learn** (bandet säger LEARN: PRESS A CONTROL) och tryck på knappen på
+kontrollern: raden får meddelandet och Ctrl Ch dess kanal (LEARNT). En
+tryckning per Learn. Värdet kan också vridas fram. Medan sidan visas gör
+kontrollerna ingenting.
 
 Tryck = CC med värde > 0 eller Note On med anslag; släpp (CC 0, Note Off,
 anslag 0) avslutar spolningen; kommer inget släpp (kabeln drogs ut) slutar den

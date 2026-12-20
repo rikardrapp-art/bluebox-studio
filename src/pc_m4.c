@@ -43,6 +43,15 @@ static void sc_boot(void);
 #define MC_CH 0x295u
 #define MC_FIRST 0x296u
 #define MC_COUNT 11u
+/* Step 73: the controls have their own page (cell PC_CELL_MCTRL), opened from
+ * the MIDI page's "MIDI Controls" row, in groups under heading rows (ids that
+ * are never stored), learnt with its Learn button. */
+#define PC_MCTRL_ROW 0x1dcu
+#define PC_CELL_MCTRL 0x1fu
+#define MC_HEAD_TRANSPORT 0x1d7u
+#define MC_HEAD_TRACK 0x1d8u
+#define MC_HEAD_MOVE 0x1d9u
+#define MC_IS_HEAD(id) ((id)>=MC_HEAD_TRANSPORT && (id)<=MC_HEAD_MOVE)
 #define PC_USB_CLK 0x2a1u /* MIDI page "USB Clock" (key usbclk): 0 Off (stock), 1 Port 1, 2 Port 2 (USB cable 0 / 1) */
 #define PC_LAST_TAG 0x2a1u
 #define PC_USER_ROW 0x1e9u /* S25 Tools row "User Settings" (key usermenu): a tap, or B with the row
@@ -207,6 +216,10 @@ void pc_defs_hook(void *table,unsigned id,unsigned type,const char *label,int mi
     static const char *const mc_key[MC_COUNT]={"mcplay","mcstop","mcrec","mctrkdn","mctrkup","mcloop","mcmrkdn","mcmrkup","mcmark","mcrew","mcff"};
     def_enum(table,MC_CH,"Ctrl Ch:",channels,18,"mcch");
     for(unsigned i=0;i<MC_COUNT;i++)def_enum(table,MC_FIRST+i,mc_label[i],mc_names,MC_VALUES,mc_key[i]);
+    def_enum(table,PC_MCTRL_ROW,"MIDI Controls",midi_open,1,"mctrlmenu");   /* step 73: one value, opens the page */
+    def_enum(table,MC_HEAD_TRANSPORT,"-- TRANSPORT --",midi_open,1,"mchead1");   /* headings: never stored */
+    def_enum(table,MC_HEAD_TRACK,"-- TRACK --",midi_open,1,"mchead2");
+    def_enum(table,MC_HEAD_MOVE,"-- MOVE --",midi_open,1,"mchead3");
     static const char *const knob8[2]={"Gate","OUT3"};
     def_enum(table,PC_TRACK_KNOB8,"Track Knob 8:",knob8,2,"trkknob8");
     def_enum(table,PC_USER_ROW,"User Settings",midi_open,1,"usermenu"); /* one value, like MIDI Settings */
@@ -250,7 +263,8 @@ void pc_settings_defaults(void *set,unsigned id,int value) {
     STOCK_ADD(set,PC_USER_ROW,0);    /* Tools row; a tap opens the User Settings page */
     STOCK_ADD(set,PC_HIDE_TEMPLATE,0); /* User Settings: DEFAULT shown in PROJ */
     STOCK_ADD(set,DISARM_ID,0);      /* User Settings: Auto Disarm Off */
-    STOCK_ADD(set,MC_CH,0);          /* MIDI page: Ctrl Ch All */
+    STOCK_ADD(set,PC_MCTRL_ROW,0);   /* MIDI page row; a tap opens the MIDI Controls page */
+    STOCK_ADD(set,MC_CH,0);          /* MIDI Controls page: Ctrl Ch All */
     for(unsigned i=0;i<MC_COUNT;i++)STOCK_ADD(set,MC_FIRST+i,0); /* controls Off */
     STOCK_ADD(set,PC_USB_CLK,0);     /* MIDI page: no clock on USB-A, as stock */
 }
@@ -515,7 +529,7 @@ void pc_after_load(void *session,unsigned page,unsigned a,unsigned b) {
 /* Tools (settings) panel lists every settings tag (0x08121e82): keep the PC slots out. */
 void pc_tools_append(void *list,unsigned id,int value) {
     if(id>=PC_TAG0 && id<=PC_LAST_TAG && id!=PC_MIDI_ROW)return; /* Bank # slots, MIDI and User Settings page settings */
-    if(id==PC_TRACK_KNOB8 || id==PC_HIDE_TEMPLATE || id==DISARM_ID || id==PC_CC_ECHO)return; /* User Settings and MIDI pages */
+    if(id==PC_TRACK_KNOB8 || id==PC_HIDE_TEMPLATE || id==DISARM_ID || id==PC_CC_ECHO || id==PC_MCTRL_ROW)return; /* User Settings and MIDI pages */
     if(id==0x117u)return; /* MIDIStopRcv: moved to the MIDI page */
     ((void (*)(void *,unsigned,int))0x08138547u)(list,id,value);
 }
@@ -533,6 +547,7 @@ void pc_tools_append(void *list,unsigned id,int value) {
  *   saved. */
 struct sc_bank;
 static struct sc_bank *sc_bank(void);
+static void mc_learn_set(unsigned id);   /* step 73: the control waiting for Learn's press (0 none) */
 static unsigned sc_current(void);
 static int sc_next_free(void);
 static int sc_used(unsigned scene);
@@ -544,7 +559,7 @@ static void sc_clear(void);
 enum {F_SEL_SCENE,F_SEL_SAVE,F_SEL_BANK,F_BANK_HASH,F_PAGE,F_ABTN,F_HELD,F_DONE,F_TOAST,F_TOAST_UNTIL,
       F_AUTOSAVE,F_BAND,F_REDRAWN,F_SCROLL_KEY,F_SCROLL_AT,F_SCROLL_OFF,F_DUCK};
 #define PC_TOAST(kind,n) (((kind)<<8)|(n))
-enum {T_RECALL=1,T_EMPTY,T_SAVED,T_NOSLOTS,T_BANK,T_BANK_CLEAR,T_BANK_USED,T_MOUT,T_CLOCK};
+enum {T_RECALL=1,T_EMPTY,T_SAVED,T_NOSLOTS,T_BANK,T_BANK_CLEAR,T_BANK_USED,T_MOUT,T_CLOCK,T_LEARN,T_LEARNT};
 static void pc_toast(unsigned kind,unsigned n) {
     uint32_t *t=sc_field(F_TOAST),*u=sc_field(F_TOAST_UNTIL);
     if(t && u){*t=PC_TOAST(kind,n);*u=PC_UI_NOW+1500u;}
@@ -594,17 +609,18 @@ static void pc_open_scenes(void) {
 }
 static void pc_open_midi(void) {pc_post_ui(0xabu,PC_CELL_MIDI);}
 static void pc_open_user(void) {pc_post_ui(0xabu,PC_CELL_USER);}
+static void pc_open_mctrl(void) {pc_post_ui(0xabu,PC_CELL_MCTRL);}
 static unsigned pc_menu_row(unsigned id) {return id==PC_MIDI_ROW || id==PC_USER_ROW;}
 /* The edit page's bottom bar (view+0x34) holds one button (view+0x888, id at
  * +0x14) that stock leaves empty, full width. The scene page labels it
  * "Select" at the right, where the browser's Load button sits; a tap posts
  * event 2 with the id (caught in pc_edit_event). */
 #define PC_SELECT_ID 0x2b0u  /* a button id, past the definition table (0x2a2 records) */
-static void pc_select_button(int on) {
+static void pc_select_button(const char *on) {   /* step 73: "Select" (scenes), "Learn" (MIDI Controls) or none */
     uint8_t *edit=pc_app_view(0x1e978u,PC_EDIT_VT);
     if(!edit)return;
     uint8_t *b=edit+0x888u;
-    ((void (*)(void *,const char *))0x0813820du)(b,on ? "Select" : "");
+    ((void (*)(void *,const char *))0x0813820du)(b,on ? on : "");
     *(uint32_t *)(b+0x14u)=on ? PC_SELECT_ID : 0u;
     int32_t r[4]={on ? 226 : 0,182,on ? 93 : 320,38};
     ((void (*)(void *,int32_t *))*(uint32_t *)(*(uint32_t *)b+0x20u))(b,r);
@@ -613,7 +629,8 @@ static void pc_select_button(int on) {
 int pc_page_rows(void *session,uint16_t *cell,void *list) {
     typedef void (*append_fn)(void *,unsigned,int);
     append_fn append=(append_fn)0x08138547u;
-    pc_select_button(*cell==PC_CELL_SCENES && sc_bank());
+    pc_select_button(*cell==PC_CELL_SCENES && sc_bank() ? "Select" : *cell==PC_CELL_MCTRL ? "Learn" : 0);
+    if(*cell!=PC_CELL_MCTRL)mc_learn_set(0);
     if(*cell==PC_CELL_SCENES && sc_bank()){
         *(uint32_t *)list=0;
         append(list,PC_SCENE_ROW,(int)*sc_field(F_SEL_SCENE));
@@ -622,10 +639,18 @@ int pc_page_rows(void *session,uint16_t *cell,void *list) {
         return 1;
     }
     if(*cell==PC_CELL_MIDI){
-        static const uint16_t ids[]={PC_BANK_CC,PC_CH,0x117,PC_DIN_OUT,PC_CC_SYNC,PC_CC_ECHO,PC_CLK_SRC,PC_USB_CLK,MC_CH,
-            MC_FIRST,MC_FIRST+1,MC_FIRST+2,MC_FIRST+3,MC_FIRST+4,MC_FIRST+5,MC_FIRST+6,MC_FIRST+7,MC_FIRST+8,MC_FIRST+9,MC_FIRST+10};
+        static const uint16_t ids[]={PC_BANK_CC,PC_CH,0x117,PC_DIN_OUT,PC_CC_SYNC,PC_CC_ECHO,PC_CLK_SRC,PC_USB_CLK,PC_MCTRL_ROW};
         *(uint32_t *)list=0;
         for(unsigned i=0;i<sizeof ids/sizeof ids[0];i++)append(list,ids[i],fw_get(PC_SETTINGS,ids[i]));
+        return 1;
+    }
+    if(*cell==PC_CELL_MCTRL){   /* step 73: Ctrl Ch, then the controls in groups */
+        static const uint16_t ids[]={MC_CH,
+            MC_HEAD_TRANSPORT,MC_FIRST+0,MC_FIRST+1,MC_FIRST+2,MC_FIRST+9,MC_FIRST+10,MC_FIRST+5,
+            MC_HEAD_TRACK,MC_FIRST+3,MC_FIRST+4,
+            MC_HEAD_MOVE,MC_FIRST+6,MC_FIRST+7,MC_FIRST+8};
+        *(uint32_t *)list=0;
+        for(unsigned i=0;i<sizeof ids/sizeof ids[0];i++)append(list,ids[i],MC_IS_HEAD(ids[i]) ? 0 : fw_get(PC_SETTINGS,ids[i]));
         return 1;
     }
     if(*cell==PC_CELL_USER){
@@ -672,7 +697,8 @@ void pc_knob(void *session,uint16_t *cell,unsigned id,int value,int extra) {
         knob(session,&fx,id,value,extra);
         return;
     }
-    if(*cell==PC_CELL_MIDI || *cell==PC_CELL_USER){
+    if(*cell==PC_CELL_MCTRL && MC_IS_HEAD(id))return;   /* a heading has nothing to change */
+    if(*cell==PC_CELL_MIDI || *cell==PC_CELL_USER || *cell==PC_CELL_MCTRL){
         uint16_t settings=0x18;
         knob(session,&settings,id,value,extra);
         pc_save();
@@ -696,6 +722,7 @@ int pc_list_event(uint8_t *list,struct pc_event *e) {
         unsigned id=*(uint16_t *)(list+0xe8u+e->a*0x330u+0x32cu);
         if(id==PC_MIDI_ROW)pc_open_midi();
         else if(id==PC_USER_ROW)pc_open_user();
+        else if(id==PC_MCTRL_ROW)pc_open_mctrl();
     }
     return r;
 }
@@ -723,6 +750,14 @@ static void pc_scene_action(void) {
 /* Edit page event method (vtable slot 0x0814ca40, stock 0x0813cfb8): the
  * scene page's Select button. */
 int pc_edit_event(void *view,struct pc_event *e) {
+    if(e->id==2u && e->a==PC_SELECT_ID && *(uint16_t *)((uint8_t *)view+0xa3e0u)==PC_CELL_MCTRL){
+        /* step 73: Learn: the selected control takes the next press */
+        uint8_t *list=(uint8_t *)view+0x9c8u;
+        uint32_t sel=*(uint32_t *)(list+0x99ecu);
+        unsigned id=sel<*(uint32_t *)(list+0x99e8u) ? *(uint16_t *)(list+0xe8u+sel*0x330u+0x32cu) : 0u;
+        if(id>=MC_FIRST && id<MC_FIRST+MC_COUNT){mc_learn_set(id);pc_toast(T_LEARN,0);}
+        return 0;
+    }
     if(e->id==2u && e->a==PC_SELECT_ID){
         uint32_t *page=sc_field(F_PAGE);
         if(page && *page && PC_PAGE==PC_PAGE_PROJSET)pc_scene_action();
@@ -807,8 +842,13 @@ void pc_button_b(void *session,unsigned arg) {
         uint32_t sel=*(uint32_t *)(list+0x99ecu);
         unsigned row=shown==app+0x119a88u && sel<*(uint32_t *)(list+0x99e8u) ? *(uint16_t *)(list+0xe8u+sel*0x330u+0x32cu) : 0u;
         unsigned cell=*(uint16_t *)(app+0x1e978u+0xa3e0u);
+        uint8_t *el=(uint8_t *)(app+0x1e978u+0x9c8u);
+        uint32_t es=*(uint32_t *)(el+0x99ecu);
+        unsigned erow=shown==app+0x1e978u && es<*(uint32_t *)(el+0x99e8u) ? *(uint16_t *)(el+0xe8u+es*0x330u+0x32cu) : 0u;
         if(row==PC_MIDI_ROW)go=1;
         else if(row==PC_USER_ROW)go=3;
+        else if(shown==app+0x1e978u && cell==PC_CELL_MIDI && erow==PC_MCTRL_ROW)go=5;   /* step 73: B opens MIDI Controls */
+        else if(shown==app+0x1e978u && cell==PC_CELL_MCTRL)go=1;                        /* and back to the MIDI page */
         else if(shown==app+0x1e978u && (cell==PC_CELL_MIDI || cell==PC_CELL_USER))go=2;
     }
     if(PC_PAGE==PC_PAGE_TAKES)go=4;
@@ -817,6 +857,7 @@ void pc_button_b(void *session,unsigned arg) {
     else if(go==3)pc_open_user();
     else if(go==2)pc_post_ui(0xcbu,0);
     else if(go==4)PC_SHOW(session,PC_PAGE_EDIT,0,0);
+    else if(go==5)pc_open_mctrl();
 }
 /* B on EDIT (0x08123a60): the clip view. Stock shows the take list (page 26;
  * the EDIT button does that too, from EDIT) and then goes
@@ -997,6 +1038,8 @@ static int pc_message(char *out,unsigned *fill) {
     case T_BANK_USED: d=pc_cat(pc_num(pc_cat(d,"BANK "),n)," IN USE"); break;
     case T_MOUT: d=mo_message(d,n); break;
     case T_CLOCK: d=pc_cat(d,n ? "CLOCK SRC: USB-B > USB-A > MIDI IN" : "CLOCK SRC: MIDI IN > USB-B > USB-A"); break;
+    case T_LEARN: d=pc_cat(d,"LEARN: PRESS A CONTROL"); break;
+    case T_LEARNT: d=pc_cat(d,"LEARNT"); break;
     default: return 0;
     }
     return 1;
@@ -1148,7 +1191,9 @@ struct sc_bank {
      * value 0..127; 0xff unknown) and when the map was last looked at. */
     uint8_t mo_last[128];
     uint32_t mo_live_at,mo_live_items,mo_live_count;   /* the map they belong to */
+    uint32_t mc_learn;   /* step 73: the control waiting for a press (Learn), 0 none */
 };
+static void mc_learn_set(unsigned id) {struct sc_bank *b=sc_bank();if(b)b->mc_learn=id;}
 struct sc_ptr {uint32_t magic;struct sc_bank *bank;};
 #define SC_PTR ((volatile struct sc_ptr *)0x38800fd0u)
 _Static_assert(0xfd0+sizeof(struct sc_ptr)<=0xfe0,"scene pointer between Cobalt's GR tick (0xfc0..0xfcd) and the PC state (0xfe0)");
@@ -1211,7 +1256,7 @@ static void sc_boot(void) {
     b->scroll_key=0;b->scroll_at=0;b->scroll_off=0;
     b->mo_attached=0;b->mo_loading=0;b->mo_pending=0;b->mo_at=0;b->mo_flip=0;b->mo_mark=0;b->mo_count=0;
     for(unsigned i=0;i<sizeof b->mo_last;i++)b->mo_last[i]=0xffu;
-    b->mo_live_at=0;b->mo_live_items=0;b->mo_live_count=0;
+    b->mo_live_at=0;b->mo_live_items=0;b->mo_live_count=0;b->mc_learn=0;
     b->mo_dumping=0;b->mo_cursor=0;b->mo_busy_since=0;b->mo_din=0;b->mo_to=0;b->mo_clk_src=0;b->mo_clk_at=0;b->mo_clk_usb=0;b->mo_clk_seen=0;b->mo_clk_out=0;
     /* S28: the allocation is not zeroed: a stale tpl_wait made the boot load
      * create a project with a garbage name. */
@@ -1683,18 +1728,17 @@ static void mc_main(uint32_t now) {
     uint32_t p=b->mc_press,last=b->mc_last,held=b->mc_held;b->mc_press=0;b->mc_last=0;
     __asm volatile("msr primask,%0"::"r"(primask):"memory");
     uint32_t app=PC_APP;
-    if(pc_ram(app,0x150cb0u) && *(uint32_t *)(app+0x2b4u)==app+0x1e978u && *(uint16_t *)(app+0x1e978u+0xa3e0u)==PC_CELL_MIDI) {
-        uint8_t *list=(uint8_t *)(app+0x1e978u+0x9c8u);
-        uint32_t sel=*(uint32_t *)(list+0x99ecu);
-        if(last && sel<*(uint32_t *)(list+0x99e8u)) {
-            unsigned id=*(uint16_t *)(list+0xe8u+sel*0x330u+0x32cu);
-            if(id>=MC_FIRST && id<MC_FIRST+MC_COUNT) {
-                uint16_t cell=0x18;
-                SC_KNOB(PC_SESSION,&cell,id,(int)(last&0x1ffu),0);
-                SC_KNOB(PC_SESSION,&cell,MC_CH,(int)(((last>>16)&0xfu)+2u),0);
-                pc_save();
-                b->mc_sync=now-250u;
-            }
+    if(pc_ram(app,0x150cb0u) && *(uint32_t *)(app+0x2b4u)==app+0x1e978u && *(uint16_t *)(app+0x1e978u+0xa3e0u)==PC_CELL_MCTRL) {
+        /* step 73: only after Learn; the page's controls do nothing else meanwhile */
+        unsigned id=b->mc_learn;
+        if(last && id>=MC_FIRST && id<MC_FIRST+MC_COUNT) {
+            uint16_t cell=0x18;
+            b->mc_learn=0;
+            SC_KNOB(PC_SESSION,&cell,id,(int)(last&0x1ffu),0);
+            SC_KNOB(PC_SESSION,&cell,MC_CH,(int)(((last>>16)&0xfu)+2u),0);
+            pc_save();
+            pc_toast(T_LEARNT,0);
+            b->mc_sync=now-250u;
         }
         return;
     }

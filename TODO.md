@@ -11,7 +11,7 @@ Senast byggt: steg 72 (`~/bluebox/steg/72-cc-echo/BLUEBOX.BIN`, innehåller 67�
 - [x] (steg 71, testa på lådan) **MIDI åt andra hållet (nanoKONTROL2):** arm- och mute-knapparna ska lysa när de är på.
       Skicka CC/not tillbaka till kontrollern när läget ändras (även när det ändras på lådan).
 - [ ] **Auto Disarm** behöver testas på lådan (DISARM.md).
-- [ ] **MIDI Controls, steg 73 (beslutat 2026-12-20): alla förslag med**, egen sida sorterad i
+- [ ] **MIDI Controls (beslutat 2026-12-20): alla förslag med** (steg 73: egen sida, grupper, Learn; steg 74: nya funktioner), egen sida sorterad i
       grupper (Transport, Spår, Redigering, Förflyttning, Scener, Sidor, Övrigt), en LEARN-knapp
       (välj rad, tryck LEARN, nästa meddelande), Läge Tryck/Växla per rad om han vill (frågat).
       Ursprungliga förslag:

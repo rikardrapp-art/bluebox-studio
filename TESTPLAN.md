@@ -563,3 +563,15 @@ Sync = USB.
 2. Off: lamporna på nanoKONTROL2 ändras inte när du mutar på lådan (bara vid laddning/scenbyte).
 3. On: som steg 71 (lamporna följer mute och arm direkt).
 4. Starta om: värdet sparas.
+
+## Steg 73: MIDI Controls på egen sida, grupper, Learn-knapp
+
+1. TOOLS → MIDI Settings: längst ned en rad "MIDI Controls" (de elva raderna är borta härifrån).
+   Tryck på raden (eller B med den vald): sidan MIDI Controls öppnas. B där: tillbaka.
+2. Sidan: Ctrl Ch, sedan -- TRANSPORT -- (Play, Stop, Rec, Rewind, Forward, Loop),
+   -- TRACK -- (Track -, Track +), -- MOVE -- (Marker -, Marker +, Set Marker).
+   Rubrikraderna går inte att ändra.
+3. Tryck på en knapp på kontrollern utan Learn: ingenting lärs in.
+4. Välj en rad, tryck Learn (nere till höger): bandet "LEARN: PRESS A CONTROL". Tryck på
+   kontrollern: raden får meddelandet, bandet "LEARNT". Nästa tryck lär inte in.
+5. Gamla inlärningar finns kvar och fungerar när sidan lämnats.

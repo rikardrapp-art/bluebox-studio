@@ -380,16 +380,22 @@ host_in([0xb0,45,127,0,3]);got();main(20);a_=spool(6);call(u,0x8120264,SETTINGS,
 check(a_>0 and b_==0,'Rewind set to Off while held: stops')
 call(u,0x8120264,SETTINGS,0x29f,1+45);main(300);check(spool(6)==0,'and on again: not held')
 call(u,0x8120264,SETTINGS,0x29f,0)
-# learning on the MIDI page: the selected control row takes the press and its channel
+# step 73: learning on the MIDI Controls page (cell 0x1f): only after Learn, the selected control row takes the press and its channel
 APPV=0xc0400000;w32(u,0x3000d9fc,APPV)
 EDV=APPV+0x1e978;LIST=EDV+0x9c8
-w32(u,APPV+0x2b4,EDV);u.mem_write(EDV+0xa3e0,struct.pack('<H',0x1b))
+w32(u,APPV+0x2b4,EDV);u.mem_write(EDV+0xa3e0,struct.pack('<H',0x1f))
 w32(u,LIST+0x99e8,2);w32(u,LIST+0x99ec,1);u.mem_write(LIST+0xe8+0x330+0x32c,struct.pack('<H',0x29e))
 stub(u,0x811e920,lambda q:None)   # settings.tml save
 knobs=[];stub(u,0x8124b44,lambda q:knobs.append((struct.unpack('<H',q.mem_read(q.reg_read(UC_ARM_REG_R1),2))[0],q.reg_read(UC_ARM_REG_R2),q.reg_read(UC_ARM_REG_R3))))
 keys.clear();acts.clear();press([0x93,60,90])
+check(knobs==[] and keys==[] and acts==[],'step 73: without Learn a press on the page is not learnt and does nothing: '+str(knobs))
+EVL=0x24061000;u.mem_write(EVL,struct.pack('<HHIHHI',2,0,0,0,0,0x2b0)+bytes(12));stub(u,0x813cfb8,lambda q:None)
+call(u,M['symbols']['pcm4']['pc_edit_event'],EDV,EVL)
+press([0x93,60,90])
 for _,t,v in knobs:call(u,0x8120264,SETTINGS,t,v)
-check(knobs==[(0x18,0x29e,129+60),(0x18,0x295,2+3)],'MIDI page, Set Marker selected: Note 60 on ch 4 is learnt (value 189), Ctrl Ch becomes 4')
+check(knobs==[(0x18,0x29e,129+60),(0x18,0x295,2+3)],'Learn, Set Marker selected: Note 60 on ch 4 is learnt (value 189), Ctrl Ch becomes 4')
+knobs.clear();press([0x93,61,90])
+check(knobs==[],'one press per Learn: the next press is not learnt')
 press([0xb0,41,127])
 check(keys==[] and acts==[],'on the MIDI page the controls do nothing (learning only)')
 w32(u,APPV+0x2b4,0);main(300)
