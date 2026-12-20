@@ -721,3 +721,12 @@ void edit_time_text(void *view,const int64_t *ticks,char *out) {
     int32_t t=v<0 ? 0 : v>0x3fffffff ? 0x3fffffff : (int32_t)v;
     tl_position(out,t);
 }
+/* The transport line's counter (stock snprintf "%d:%d" at 0x08139810, its own
+ * text, which step 67 missed): bar:beat:sixteenth. Before bar 1 (count-in)
+ * as stock. */
+E3 int head_time_text(char *out,unsigned n,const char *fmt,int bar,int beat) {
+    int64_t p=markers_position();
+    if(p<0)return ((int (*)(char *,unsigned,const char *,...))0x08143777u)(out,n,fmt,bar,beat);
+    tl_position(out,p>0x3fffffff ? 0x3fffffff : (int32_t)p);
+    return 0;
+}

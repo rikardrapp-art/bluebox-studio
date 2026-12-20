@@ -228,6 +228,7 @@ add('EDIT layout in three rows',0x08130f20,branch(0x08130f20,0x08130e24),branch(
 add('EDIT button events pass the page buttons',0x0814b9fc,struct.pack('<I',0x0813041d),struct.pack('<I',lpu['edit_page_event']|1))
 add('EDIT knobs and refresh pass the page',0x0814ba00,struct.pack('<I',0x08130ed9),struct.pack('<I',lpu['edit_page_notify']|1))
 add('EDIT positions as bar:beat:sixteenth, all three always',0x081302a8,stock[0x081302a8-0x08040000:0x081302ac-0x08040000],branch_w(0x081302a8,lpu['edit_time_text']))
+add('transport line counter as bar:beat:sixteenth',0x08139810,branch(0x08139810,0x08143776),branch(0x08139810,lpu['head_time_text']))
 add('EDIT timeline draws markers, range and selected track',0x0814b950,struct.pack('<I',0x0812f721),struct.pack('<I',lpu['edit_timeline_draw']|1))
 add('EDIT timeline: range, grid and selected track under the takes',0x0812f914,branch(0x0812f914,0x0813a1f8),branch(0x0812f914,lpu['edit_timeline_under']))
 add('EDIT timeline: the cursor at its exact position',0x08130096,branch(0x08130096,0x0812fe0c),branch(0x08130096,lpu['edit_timeline_cursor']))
@@ -273,7 +274,7 @@ wsy={f[2]:int(f[0],16) for line in (ROOT/'build'/'wav4.symbols').read_text().spl
 add('M4 Make WAV code',0x0809c800,bytes(len(wav)),wav)
 # Our card work runs on PcmThread, which owns the card (sd_m4.h).
 sdc=(ROOT/'build'/'sd4.bin').read_bytes()
-if len(sdc)>0x800 or len(editui3)>0x3800:raise ValueError('card work code cave too large')
+if len(sdc)>0x800 or len(editui3)>0x2000:raise ValueError('card work code cave too large')
 sdy={f[2]:int(f[0],16) for line in (ROOT/'build'/'sd4.symbols').read_text().splitlines() if len(f:=line.split())==3}
 add('M4 card work code',0x080cb800,bytes(len(sdc)),sdc)
 add('PcmThread idle pass also does our card work',0x0810bd06,branch(0x0810bd06,0x0811fc2c),branch(0x0810bd06,sdy['sd_idle']))
@@ -343,6 +344,9 @@ if len((ROOT/'build'/'cm4.bin').read_bytes())>0x8000:raise ValueError('Cobalt M4
 pc_code=(ROOT/'build'/'pcm4.bin').read_bytes()
 if len(pc_code)>0x6000:raise ValueError('PC map code cave too large')
 add('M4 PC map code',0x08090000,bytes(len(pc_code)),pc_code)
+pc_code2=(ROOT/'build'/'pcm4b.bin').read_bytes()
+if len(pc_code2)>0x1800:raise ValueError('MIDI Controls code cave too large')
+add('M4 MIDI Controls code',0x080ca000,bytes(len(pc_code2)),pc_code2)
 def bw(at,target):
  code=bytearray(branch(at,target));code[3]&=0xbf;return bytes(code)
 add('PC map MIDI program change capture',0x0810341a,bytes.fromhex('c028cdd1b2e7'),bw(0x0810341a,PC['pc_midi_isr'])+bytes.fromhex('00bf'))
@@ -370,12 +374,12 @@ for at,reg in ((0x0811e164,0x26),(0x0811e174,0x24),(0x0811e186,0x24),(0x0811e198
 for at,old,new in ((0x0811e1aa,'0626','0926'),(0x0811e2b4,'0626','0926'),(0x08126d20,'4ff00609','4ff00909')):
  add('take field capacity 6 to 9 '+hex(at),at,bytes.fromhex(old),bytes.fromhex(new))
 add('PC map settings capacity 68 to 200',0x08120a56,bytes.fromhex('4421'),bytes.fromhex('c821'))  # S27: 144 was full with User Settings; 200 since MIDI Controls (158 used)
-for at,old,new in ((0x08134cce,'43f63410','44f6b810'),(0x08134ce0,'43f63412','44f6ba12')):  # 0x2a2 records (Bank # slots + scene/MIDI tags + DIN Out/Sync + Clock Src + MIDI Controls 0x295..0x2a0 + USB Clock 0x2a1)
+for at,old,new in ((0x08134cce,'43f63410','44f6d410'),(0x08134ce0,'43f63412','44f6d612')):  # 0x2a3 records (Bank # slots + scene/MIDI tags + DIN Out/Sync + Clock Src + MIDI Controls 0x295..0x2a0 + USB Clock 0x2a1 + Select 1-12 0x2a2)
  add('PC map name table size '+hex(at),at,bytes.fromhex(old),bytes.fromhex(new))
-add('PC map name table bound 0x08134c06',0x08134c06,bytes.fromhex('40f20a23'),bytes.fromhex('40f2a123'))
+add('PC map name table bound 0x08134c06',0x08134c06,bytes.fromhex('40f20a23'),bytes.fromhex('40f2a223'))
 for at in (0x0813600c,0x0813603a,0x0813606c,0x0813609a,0x081360ca,0x081360fa,0x0813613c):
- add('PC map name table bound '+hex(at),at,bytes.fromhex('40f20a22'),bytes.fromhex('40f2a122'))
-add('PC map name lookup end',0x08136180,bytes.fromhex('04f564553435'),bytes.fromhex('04f59245b835'))  # +0x49b8
+ add('PC map name table bound '+hex(at),at,bytes.fromhex('40f20a22'),bytes.fromhex('40f2a222'))
+add('PC map name lookup end',0x08136180,bytes.fromhex('04f564553435'),bytes.fromhex('04f59245d435'))  # +0x49d4
 add('PC map rename follows name',0x0813e822,branch(0x0813e822,0x08122468),branch(0x0813e822,PC['pc_rename']))
 add('PC map delete clears slot',0x0813e5c0,branch(0x0813e5c0,0x08122f50),branch(0x0813e5c0,PC['pc_delete']))
 add('PC map Load page after PC',0x08125e2a,branch(0x08125e2a,0x08122508),branch(0x08125e2a,PC['pc_after_load']))

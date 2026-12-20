@@ -1,14 +1,14 @@
 # Att göra (Rikards lista, 2026-12-20)
 
-Senast byggt: steg 77 (`~/bluebox/steg/77-insert-pa-ingangen/BLUEBOX.BIN`). Lådan har steg 77.
+Senast byggt: steg 80 (`~/bluebox/steg/80-midi-och-raknare/BLUEBOX.BIN`, innehåller 78 och 79).
 
 ## Från test av steg 77 på lådan (2026-12-20)
 - [x] (steg 78, testa på lådan) **Bounce kraschar maskinen.** (allvarligast)
 - [x] (steg 78, testa på lådan) Bounce med ALL på, markören på ett tomt spår: säger "nothing to bounce" trots data på andra spår.
-- [ ] Takträknaren visar som förut, inte tre siffror (steg 67 tar inte på lådan). Måste ha tre.
+- [x] (steg 80, testa på lådan) Takträknaren visar som förut, inte tre siffror (steg 67 tar inte på lådan). Måste ha tre.
 - [ ] Minuter/sekunder: ta bort timmarna, bara minuter och sekunder.
-- [ ] Duck-sidorna: namnet (FX1/FX2 Duck Src) syns inte på lådan.
-- [ ] Spårpluppar: den vita ringen runt valt spår är ful. Bara färgen, och valt spår större.
+- [x] (steg 80, testa på lådan: rubrik överst) Duck-sidorna: namnet (FX1/FX2 Duck Src) syns inte på lådan.
+- [x] (steg 80, testa på lådan) Spårpluppar: den vita ringen runt valt spår är ful. Bara färgen, och valt spår större.
 - [ ] Klippvyn, dra på skärmen: ingen acceleration märks, går väldigt fort hela tiden.
 - [ ] Klippvyn START/END: inte bundna till takt. START-ratten står på 0 längst till vänster och ökar åt
       höger (bara plus), längst till höger = klippets slut. END tvärtom. Behåll takt/slag som värde.
@@ -20,11 +20,10 @@ Senast byggt: steg 77 (`~/bluebox/steg/77-insert-pa-ingangen/BLUEBOX.BIN`). Låd
 - [ ] **Dist på ingångarna** med Jomox T-Resonator II på Out 2 + en ingång: bara djup bas, följer (nästan säkert)
       med i inspelningen, olika stark beroende på om bara ingången, bara utgången eller båda är inkopplade. Orsak oklar.
 - [ ] **Klippvyn, SOUND:** svårt att hitta tillbaka till ursprungsläget (märk ut det), och ett tydligare namn.
-- [ ] **MIDI Controls: Select Track 1-12** (nanoKONTROL2:s S-knappar), vald lyser och övriga släckta.
-- [ ] **MIDI Controls: Cycle (Loop), Rec och Play ska lysa** på nanoKONTROL2 när de är på.
+- [x] (steg 79, testa på lådan: en rad, "Select 1-12") **MIDI Controls: Select Track 1-12** (nanoKONTROL2:s S-knappar), vald lyser och övriga släckta.
+- [x] (steg 79, testa på lådan) **MIDI Controls: Cycle (Loop), Rec och Play ska lysa** på nanoKONTROL2 när de är på.
 - [ ] **Dubbeltryck på volym, gain (och fler)** återställer till normalvärdet (0 dB).
 - **Anteckningar:**
-  - Takträknaren: transportraden har en egen funktion (0x081397ea, "%d:%d") som steg 67 aldrig rörde.
   - REC när maskinen står still växlar bara inspelningsberedskap (stocken); PLAY startar.
 - OK på lådan: gul räknare borta, fadelinje/FADE OUT (B4), Bounce-texten får plats, mono-ingång i båda
   öronen (C1–3), nanoKONTROL2:s lampor (H). Ej testat: C4, D, E, F, G, I, J.

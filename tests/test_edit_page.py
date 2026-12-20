@@ -441,7 +441,9 @@ other=(sel+1)%6;got=[]
 for arm in (0,1):
  for i in (sel,other):call(u,0x8120264,APP+0xc08+i*0x30,0x162,arm)
  f=paint();got.append((box(f,sel)-{0},box(f,other)-{0}));picture(f,'arm%d'%arm)
-check(got==[({0xffffff},{0x666666}),({0xffffff,0xff0000},{0xff0000})],'boxes: selected white, selected and armed white with a red core, only armed red: '+str(got))
+check(got==[({0xffffff},{0x666666}),({0xff0000},{0xff0000})],'boxes: selected white, armed red, also when selected (step 80: no white about it): '+str(got))
+wide=lambda f,i:sum(px(f,x,r[1]+r[3]-1-(i+1)*(u32(u,TL+0x30dc)+2)+1)!=0 for x in range(r[0]+1,r[0]+10))
+check((wide(f,sel),wide(f,other))==(8,4),'the selected one is larger: 8 px wide, the others 4: '+str((wide(f,sel),wide(f,other))))
 # step 70: solo cyan (as the mixer), mute hollow (an edge only); arm red before solo
 for n,i in enumerate((sel,other)):
  e=0x2401a000+n*32;u.mem_write(e,struct.pack('<HHiHHiHHi',0x162,0,0,0x160,0,0,0x161,0,0));c=APP+0xc08+i*0x30;w32(u,c+4,e);u.mem_write(c+10,struct.pack('<HH',3,3))
@@ -452,8 +454,8 @@ for solo,mute,arm in ((1,0,0),(0,1,0),(1,1,0),(1,0,1)):
  f=paint();got.append((box(f,sel)-{0},box(f,other)-{0}));picture(f,'dots-%d%d%d'%(solo,mute,arm))
 for i in (sel,other):chan(i,0x161,0);chan(i,0x160,0);chan(i,0x162,0)
 cy=0x09d7f5
-check(got[0]==({0xffffff,cy},{cy}) and got[1][0]=={0xffffff} and got[1][1]=={0x666666} and got[2][1]=={cy} and got[3]==({0xffffff,0xff0000},{0xff0000}),
-      'step 70, the dots: solo cyan; muted hollow (the white about the selected one, an edge on the other); solo and muted a cyan edge; armed red before solo: '+str(got))
+check(got[0]==({cy},{cy}) and got[1][0]=={0xffffff} and got[1][1]=={0x666666} and got[2][1]=={cy} and got[3]==({0xff0000},{0xff0000}),
+      'step 70, the dots: solo cyan; muted hollow (an edge); solo and muted a cyan edge; armed red before solo: '+str(got))
 # reported on hardware (steps 29-34): markers work but never show. The screen is
 # two layers: the lower drawn with ctx {1,0}, then the upper, cleared, with {0,1}
 KN_AT=ST+0xf8   # edit_state.knobs (clip_params.h)
@@ -577,6 +579,21 @@ check(s1==1 and s0==0,'a touch on MOVE: the frame on the right group; on REPEAT:
 # (SOUND itself: its edit makes a recorded take a clip, which this harness cannot: hardware)
 kev(0x16a,3);w3=u32(u,KN_AT)+3*0x3d0;z0=u32(u,CV+12);kev(0x6e,3,u32(u,w3+0x98)-5);z1=u32(u,CV+12);call(u,M['symbols']['clip4']['clip_tick']);kev(0x6e,3,u32(u,w3+0x98)+5);z2=u32(u,CV+12)
 check(u32(u,CV+8)==0 and z1==z0+1 and z2==z0,'a drag on ZOOM: one step each way, as the knob turns (%d, %d, %d)'%(z0,z1,z2))
+# step 80: the transport line's counter (the stock function around 0x08139810 itself, from its snprintf on)
+HT=M['symbols']['edit4']['head_time_text'];HB=0x24062000
+SES_=0x300173d0;was=(bytes(u.mem_read(SES_+0x7408,1)),bytes(u.mem_read(SES_+0x73e0,8)))
+def counter(t,playing=0,bar=0,beat=0):
+ u.mem_write(SES_+0x7408,bytes([playing]));u.mem_write(HB,bytes(16))
+ if playing:u.mem_write(u32(u,0x3000a894)+0x78b0,struct.pack('<q',t))
+ else:u.mem_write(SES_+0x73e0,struct.pack('<q',t))
+ u.reg_write(UC_ARM_REG_SP,0x2407f000);w32(u,0x2407f000,beat)
+ call(u,HT,HB,16,0x8146998,bar&0xffffffff);return bytes(u.mem_read(HB,16)).split(b'\0')[0].decode()
+check([counter(t) for t in (0,240,960,3839,3840,3840*99+960*3+720)]==['1:1:1','1:1:2','1:2:1','1:4:4','2:1:1','100:4:4'],'step 80: the transport line counter has three numbers, also at the start')
+u.mem_write(SES_+0x7408,was[0]);u.mem_write(SES_+0x73e0,was[1])
+def bl_(image,a):
+ h1,h2=struct.unpack('<HH',image[a-0x8040000:a-0x8040000+4]);s_=(h1>>10)&1;i1=1-(((h2>>13)&1)^s_);i2=1-(((h2>>11)&1)^s_)
+ v=(s_<<24)|(i1<<23)|(i2<<22)|((h1&1023)<<12)|((h2&2047)<<1);return a+4+(v-(1<<25) if s_ else v)
+check(bl_(stock,0x8139810)==0x8143776 and bl_(patched,0x8139810)==HT,'the stock text call goes to ours')
 # step 67: stock's position text (PLAY FROM, IN, OUT, the cursor) is ours: bar:beat:sixteenth, all three always
 def ptext(t):
  u.mem_write(EV+0x80,struct.pack('<q',t));u.mem_write(EV+0x90,bytes(16));call(u,0x081302a9,V,EV+0x80,EV+0x90);return bytes(u.mem_read(EV+0x90,16)).split(b'\0')[0].decode()

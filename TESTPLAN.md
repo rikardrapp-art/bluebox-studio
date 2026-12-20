@@ -639,3 +639,20 @@ Samma kablar som steg 76. OUT2 Mode = Stereo, Rec Source = Pre Fader.
 7. Rec när den står still: beredskap med ett tryck, Play startar inspelningen. Rec under uppspelning: inspelning med ett tryck.
 8. Efter en tagning: Stop, sedan Play från kontrollern. Den ska bara spela, inte spela in.
 9. PROJ, B: raderna Loop, Markers, Snap och Sort är borta. Värdena finns kvar i projektet efter spara och ladda.
+
+## Steg 79: S-knapparna väljer spår, lampor för Play, Rec och Cycle
+Först: MIDI Settings, CC Echo = On, Map CC Sync = USB. nanoKONTROL2 i LED Mode External.
+1. MIDI Controls, raden Select 1-12, Learn, tryck S på kanal 1: raden visar CC 32.
+2. Lämna sidan. S 1–8 väljer spår 1–8. Den valda lyser, de andra är släckta.
+3. Byt spår på lådan och med Track -/+: S-lampan följer med.
+4. Cycle inlärd på Loop: lyser när LOOP är på, även när den slås på från EDIT.
+5. Play lyser under uppspelning. Rec lyser under inspelning. Släcks vid Stop.
+6. Dra ur och sätt i USB: lamporna stämmer efter någon sekund.
+7. CC Echo = Off: lamporna uppdateras inte längre.
+8. Inlärningarna och Select 1-12 finns kvar efter omstart.
+
+## Steg 80: takträknaren, spårplupparna, Duck-rubrikerna
+1. Räknaren i transportraden: takt:slag:sextondel, stillastående och under uppspelning. Sidan känns inte trögare.
+2. Nedräkning före takt 1 (om den används): som i originalet.
+3. Spårplupparna på EDIT: ingen vit ring. Valt spår är större i sin egen färg (armad röd, solo turkos, annars vit).
+4. A på FX1 och FX2: överst står FX1 DUCK respektive FX2 DUCK, utan rester när man byter mellan dem eller lämnar sidan.

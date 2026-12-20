@@ -4,7 +4,7 @@
  * payload (0x0809C000); Auto Disarm at 0x0809DC00. */
 MEMORY { CAVE (rx) : ORIGIN = 0x0809A800, LENGTH = 0x1800
          CAVE2 (rx) : ORIGIN = 0x08099000, LENGTH = 0x1000
-         CAVE3 (rx) : ORIGIN = 0x080C8000, LENGTH = 0x3800 }   /* sd4 from 0x080CB800 */   /* step 54: zero flash (the synth's until step 53), step 55 */
+         CAVE3 (rx) : ORIGIN = 0x080C8000, LENGTH = 0x2000 }   /* pcm4's second area from 0x080CA000, sd4 from 0x080CB800 */   /* step 54: zero flash (the synth's until step 53), step 55 */
 SECTIONS {
   .cave3 : { *(.cave3) } > CAVE3
   .cave2 : { *(.cave2) } > CAVE2

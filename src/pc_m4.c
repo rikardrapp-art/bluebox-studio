@@ -43,7 +43,10 @@ static void sc_boot(void);
  * and eleven controls (0 Off, 1..128 CC 0..127, 129..256 Note 0..127). */
 #define MC_CH 0x295u
 #define MC_FIRST 0x296u
-#define MC_COUNT 36u   /* step 74: 11 + 25; their ids: mc_id() */
+#define MC_COUNT 37u   /* step 74: 11 + 25, step 79: Select 1-12; their ids: mc_id() */
+#define MC_SEL 36u     /* Select 1-12: the value is track 1's, the next eleven numbers are tracks 2..12 */
+#define MC_SEL_ID 0x2a2u   /* past stock's ids: 0x176 looks free, but stock reads and sets 0x175 for it */
+#define PC2 __attribute__((section(".cave2"),noinline))   /* pcm4's second area (pcm4.ld) */
 #define MC_OLD 11u     /* the first 11 at MC_FIRST.., the rest at free ids 0x18d..0x19a, 0x1c1..0x1cb */
 /* Step 73: the controls have their own page (cell PC_CELL_MCTRL), opened from
  * the MIDI page's "MIDI Controls" row, in groups under heading rows (ids that
@@ -57,10 +60,10 @@ static void sc_boot(void);
 #define MC_HEAD_SCENES 0x1ceu
 #define MC_HEAD_PAGES 0x1cfu
 #define MC_IS_HEAD(id) (((id)>=MC_HEAD_TRANSPORT && (id)<=MC_HEAD_MOVE) || ((id)>=MC_HEAD_EDIT && (id)<=MC_HEAD_PAGES))
-static unsigned mc_id(unsigned k) {return k<MC_OLD ? MC_FIRST+k : k<MC_OLD+14u ? 0x18du+(k-MC_OLD) : 0x1c1u+(k-MC_OLD-14u);}
+static unsigned mc_id(unsigned k) {return k==MC_SEL ? MC_SEL_ID : k<MC_OLD ? MC_FIRST+k : k<MC_OLD+14u ? 0x18du+(k-MC_OLD) : 0x1c1u+(k-MC_OLD-14u);}
 static int mc_index(unsigned id) {for(unsigned k=0;k<MC_COUNT;k++)if(mc_id(k)==id)return (int)k;return -1;}
 #define PC_USB_CLK 0x2a1u /* MIDI page "USB Clock" (key usbclk): 0 Off (stock), 1 Port 1, 2 Port 2 (USB cable 0 / 1) */
-#define PC_LAST_TAG 0x2a1u
+#define PC_LAST_TAG 0x2a2u
 #define PC_USER_ROW 0x1e9u /* S25 Tools row "User Settings" (key usermenu): a tap, or B with the row
                             selected, opens the User Settings page (Dim No Input, Track Knob 8) */
 #define PC_CELL_USER 0x1cu /* S25: User Settings page cell, like PC_CELL_MIDI */
@@ -221,10 +224,10 @@ void pc_defs_hook(void *table,unsigned id,unsigned type,const char *label,int mi
     def_enum(table,PC_USB_CLK,"USB Clock:",usb_clk,3,"usbclk");
     static const char *const mc_label[MC_COUNT]={"Play:","Stop:","Rec:","Track -:","Track +:","Loop:","Marker -:","Marker +:","Set Marker:","Rewind:","Forward:",
         "Punch:","Undo:","Redo:","Split:","Copy:","Paste:","Mute Sel:","Solo Sel:","Arm Sel:","To Start:","To IN:","To OUT:","Set IN:","Set OUT:",
-        "Zoom -:","Zoom +:","Scene -:","Scene +:","Save Scene:","MAIN:","TRACK:","FX:","EDIT:","Clip View:","Metronome:"};
+        "Zoom -:","Zoom +:","Scene -:","Scene +:","Save Scene:","MAIN:","TRACK:","FX:","EDIT:","Clip View:","Metronome:","Select 1-12:"};
     static const char *const mc_key[MC_COUNT]={"mcplay","mcstop","mcrec","mctrkdn","mctrkup","mcloop","mcmrkdn","mcmrkup","mcmark","mcrew","mcff",
         "mcpunch","mcundo","mcredo","mcsplit","mccopy","mcpaste","mcmute","mcsolo","mcarm","mcstart","mctoin","mctoout","mcsetin","mcsetout",
-        "mczoomdn","mczoomup","mcscndn","mcscnup","mcscnsave","mcpgmain","mcpgtrack","mcpgfx","mcpgedit","mcclip","mcmetro"};
+        "mczoomdn","mczoomup","mcscndn","mcscnup","mcscnsave","mcpgmain","mcpgtrack","mcpgfx","mcpgedit","mcclip","mcmetro","mcselect"};
     def_enum(table,MC_CH,"Ctrl Ch:",channels,18,"mcch");
     for(unsigned i=0;i<MC_COUNT;i++)def_enum(table,mc_id(i),mc_label[i],mc_names,MC_VALUES,mc_key[i]);
     def_enum(table,PC_MCTRL_ROW,"MIDI Controls",midi_open,1,"mctrlmenu");   /* step 73: one value, opens the page */
@@ -630,7 +633,7 @@ static unsigned pc_menu_row(unsigned id) {return id==PC_MIDI_ROW || id==PC_USER_
  * +0x14) that stock leaves empty, full width. The scene page labels it
  * "Select" at the right, where the browser's Load button sits; a tap posts
  * event 2 with the id (caught in pc_edit_event). */
-#define PC_SELECT_ID 0x2b0u  /* a button id, past the definition table (0x2a2 records) */
+#define PC_SELECT_ID 0x2b0u  /* a button id, past the definition table (0x2a3 records) */
 static void pc_select_button(const char *on) {   /* step 73: "Select" (scenes), "Learn" (MIDI Controls) or none */
     uint8_t *edit=pc_app_view(0x1e978u,PC_EDIT_VT);
     if(!edit)return;
@@ -665,7 +668,7 @@ int pc_page_rows(void *session,uint16_t *cell,void *list) {
     if(*cell==PC_CELL_MCTRL){   /* step 73: Ctrl Ch, then the controls in groups */
         static const uint16_t ids[]={MC_CH,
             MC_HEAD_TRANSPORT,MC_FIRST+0,MC_FIRST+1,MC_FIRST+2,MC_FIRST+9,MC_FIRST+10,MC_FIRST+5,0x18du,0x1cbu,       /* + Punch, Metronome */
-            MC_HEAD_TRACK,MC_FIRST+3,MC_FIRST+4,0x193u,0x194u,0x195u,                                              /* + Mute, Solo, Arm Sel */
+            MC_HEAD_TRACK,MC_FIRST+3,MC_FIRST+4,MC_SEL_ID,0x193u,0x194u,0x195u,                                    /* Track -/+, Select 1-12, Mute, Solo, Arm Sel */
             MC_HEAD_EDIT,0x18eu,0x18fu,0x190u,0x191u,0x192u,                                                       /* Undo Redo Split Copy Paste */
             MC_HEAD_MOVE,0x196u,MC_FIRST+6,MC_FIRST+7,MC_FIRST+8,0x197u,0x198u,0x199u,0x19au,0x1c1u,0x1c2u,         /* To Start, markers, To IN/OUT, Set IN/OUT, Zoom -/+ */
             MC_HEAD_SCENES,0x1c3u,0x1c4u,0x1c5u,
@@ -1076,10 +1079,19 @@ static int pc_scene_page_shown(void) {
  * the edit page (screen y 24-62, Select at the right from x 226): 2x size
  * when it fits (17 characters), else 1x. */
 #define PC_NAME_Y 24u
+/* Step 80: the FX Duck pages say which FX in the same strip (empty there). */
+static const char *pc_duck_title(void) {
+    uint32_t app=PC_APP;
+    if(!pc_ram(app,0x150cb0u) || *(uint32_t *)(app+0x2b4u)!=app+0x1e978u)return 0;
+    unsigned cell=*(uint16_t *)(app+0x1e978u+0xa3e0u);
+    return cell==PC_CELL_DUCK1 ? "FX1 DUCK" : cell==PC_CELL_DUCK2 ? "FX2 DUCK" : 0;
+}
 void pc_present(void *display,int layer,int a2,int a3) {
     char msg[48];unsigned fill; /* longest: "CLOCK SRC: MIDI IN > USB-B > USB-A" */
     int band=layer==1 && sc_bank() && pc_message(msg,&fill);
     const char *name=sc_bank() && pc_scene_page_shown() ? sc_name() : 0;
+    const char *duck=name ? 0 : pc_duck_title();
+    if(duck)name=duck;
     if(band || (name && *name)){
         const uint8_t *d=((const uint8_t *(*)(void *,int))0x0810139bu)(display,layer);
         if(d){
@@ -1089,7 +1101,10 @@ void pc_present(void *display,int layer,int a2,int a3) {
                 if(name && *name){
                     unsigned n=0;while(name[n])n++;
                     unsigned k=n<=17u ? 2u : 1u;
-                    pc_text_k(&c,8,PC_NAME_Y+(38u-7u*k)/2u,name,0xffffffu,k);
+                    unsigned y=PC_NAME_Y+(38u-7u*k)/2u;
+                    if(duck)for(unsigned r=y;r<y+14u;r++)       /* the digit's place as the strip beside it: FX1 to FX2 */
+                        for(unsigned i=32u*c.bpp;i<42u*c.bpp;i++)c.px[r*c.w*c.bpp+i]=c.px[(r*c.w+4u)*c.bpp+i%c.bpp];
+                    pc_text_k(&c,8,y,name,0xffffffu,k);
                 }
                 if(band){
                     for(unsigned y=0;y<12u;y++)for(unsigned x=0;x<320u;x++)pc_pixel(&c,x,y,y>=10u && x<fill ? 0x09d7f5u : 0x101010u);
@@ -1216,6 +1231,8 @@ struct sc_bank {
     uint64_t mc_press,mc_held;   /* step 74: a bit per control (36) */
     struct sd_box sd;                    /* step 78: card work for PcmThread (sd_m4.h), here at SD_BOX_AT */
     /* new fields after sd: nothing before it may grow without SD_BOX_AT */
+    volatile uint32_t mc_pick;   /* step 79: the track (1..12) a Select press chose, set in the IRQ; 0 none */
+    uint64_t light_known,light_on;   /* step 79: the lights last sent (mc_lights), if any */
 };
 static void mc_learn_set(unsigned id) {struct sc_bank *b=sc_bank();if(b)b->mc_learn=id;}
 struct sc_ptr {uint32_t magic;struct sc_bank *bank;};
@@ -1275,7 +1292,7 @@ static void sc_boot(void) {
     struct sc_bank *b=SC_ALLOC(sizeof(struct sc_bank),1);
     if(!pc_ram((uint32_t)b,sizeof *b))return;
     b->n=0;b->used=0;b->current=0;b->recall=0;b->cursor=0;b->want=0;b->spare=0;
-    b->sd.state=SD_IDLE;b->sd.mix=0;
+    b->sd.state=SD_IDLE;b->sd.mix=0;b->mc_pick=0;b->light_known=0;b->light_on=0;
     b->sel_scene=1;b->sel_save=1;b->sel_bank=0;b->bank_hash=0;b->page=0;
     b->abtn=0;b->held_since=0;b->hold_done=0;b->toast=0;b->toast_until=0;
     b->autosave=0;b->band=0;b->redrawn=0;b->name[0]=0;
@@ -1659,6 +1676,11 @@ static int mo_clock_ok(struct sc_bank *b,unsigned from) {
  * velocity, off = Note Off or velocity 0) on Ctrl Ch sets the press / held
  * bits of the controls bound to it. Every press is kept for learning. The
  * message goes on to stock as before. */
+/* Select 1-12 (step 79): the track (1..12) value v picks when track 1 is on
+ * first; 0 none. CC and Note numbers do not run into each other. */
+static unsigned mc_select(uint32_t first,uint32_t v) {
+    return first && v>=first && v<first+12u && (first>128u || v<=128u) ? v-first+1u : 0u;
+}
 static void mc_irq(struct sc_bank *b,const uint8_t *msg) {
     unsigned st=msg[0]&0xf0u,ch=msg[0]&0x0fu,v,on;
     if(msg[4]!=3u)return;
@@ -1667,11 +1689,15 @@ static void mc_irq(struct sc_bank *b,const uint8_t *msg) {
     else return;
     if(on)b->mc_last=0x80000000u|ch<<16|v;
     if(b->mc_ch==1u || (b->mc_ch>=2u && ch!=b->mc_ch-2u))return;
-    for(unsigned k=0;k<MC_COUNT;k++)
+    unsigned own=0;
+    for(unsigned k=0;k<MC_SEL;k++)
         if(b->mc_code[k]==v){
+            own=1;
             if(on){b->mc_press|=(uint64_t)1<<k;b->mc_held|=(uint64_t)1<<k;}
             else b->mc_held&=~((uint64_t)1<<k);
         }
+    unsigned t=mc_select(b->mc_code[MC_SEL],v);
+    if(on && t && !own)b->mc_pick=t;             /* a number with its own row does only that */
 }
 int mo_next(uint8_t *port,uint8_t *msg,uint8_t *src) {
     struct sc_bank *b=mo_irq_bank();
@@ -1725,18 +1751,18 @@ void mo_clock_out(uint8_t *port,const uint8_t *msg,unsigned to) {
 enum {MC_PLAY,MC_STOP,MC_REC,MC_TRK_DN,MC_TRK_UP,MC_LOOP,MC_MRK_DN,MC_MRK_UP,MC_MARK,MC_REW,MC_FF,
       MC_PUNCH,MC_UNDO,MC_REDO,MC_SPLIT,MC_COPY,MC_PASTE,MC_MUTE,MC_SOLO,MC_ARM,MC_START,MC_TO_IN,MC_TO_OUT,MC_SET_IN,MC_SET_OUT,
       MC_ZOOM_DN,MC_ZOOM_UP,MC_SCN_DN,MC_SCN_UP,MC_SCN_SAVE,MC_PG_MAIN,MC_PG_TRACK,MC_PG_FX,MC_PG_EDIT,MC_CLIP,MC_METRO};
-_Static_assert(MC_METRO+1==MC_COUNT,"one bit per control");
+_Static_assert(MC_METRO+1==MC_SEL && MC_SEL+1==MC_COUNT,"one bit per control");
 #define MC_BIT(k) ((uint64_t)1<<(k))
 #define MC_SPOOL (MC_BIT(MC_REW)|MC_BIT(MC_FF))
 void edit_action(unsigned which,int bars);   /* edit4, --defsym: 0 LOOP, 1 MARK, 2 <, 3 >, 4 cursor by bars; step 74: 5.. (edit_page_m4.c) */
 /* Step 74: the selected track's Mute (0x160), Solo (0x161) or Arm (0x162), on/off, as its buttons */
-static void mc_track_flip(unsigned id) {
+PC2 static void mc_track_flip(unsigned id) {
     uint16_t t=*(volatile uint16_t *)(PC_SESSION+0x7398u);
     uint8_t *tb=t<12u ? sc_table(t) : 0;
     if(tb)SC_KNOB(PC_SESSION,&t,id,!fw_get(tb,id),0);
 }
 /* the next (dir 1) or previous used scene from the current one */
-static void mc_scene(int dir) {
+PC2 static void mc_scene(int dir) {
     int n=(int)sc_current();
     for(int k=0;k<16;k++) {
         n+=dir;
@@ -1746,22 +1772,22 @@ static void mc_scene(int dir) {
     pc_toast(T_EMPTY,(unsigned)(n<1 ? 1 : n>16 ? 16 : n));
 }
 /* a front key (0xf9, 0..7: 2 MAIN, 3 TRACK, 4 FX, 5 EDIT) as pressed, through the stock dispatcher */
-static void mc_front(unsigned k) {
+PC2 static void mc_front(unsigned k) {
     struct pc_event e={0xf9u,0,0x08148664u,0,0,k,0,0};
     ((void (*)(void *,void *))0x08123863u)(PC_SESSION,&e);
 }
-static void mc_key(unsigned id) {
+PC2 static void mc_key(unsigned id) {
     struct pc_event e={(uint16_t)id,0,0x08148664u,0,0,0,0,0};
     ((void (*)(void *,void *))0x08123c05u)(PC_SESSION,&e);
 }
 #define MC_SPOOL_MS 10000u             /* longest spool: a lost release (a cable pulled out) ends here */
-static void mc_release(struct sc_bank *b,uint64_t bits) {
+PC2 static void mc_release(struct sc_bank *b,uint64_t bits) {
     uint32_t primask;
     __asm volatile("mrs %0,primask\ncpsid i":"=r"(primask)::"memory");
     b->mc_held&=~bits;
     __asm volatile("msr primask,%0"::"r"(primask):"memory");
 }
-static void mc_main(uint32_t now) {
+PC2 static void mc_main(uint32_t now) {
     struct sc_bank *b=sc_bank();
     if(!b)return;
     if(now-b->mc_sync>=250u) {
@@ -1769,7 +1795,7 @@ static void mc_main(uint32_t now) {
         uint64_t drop=0;uint32_t ch=(uint32_t)fw_get(PC_SETTINGS,MC_CH);
         for(unsigned k=0;k<MC_COUNT;k++) {
             uint32_t v=(uint32_t)fw_get(PC_SETTINGS,mc_id(k));
-            if(v!=b->mc_code[k] || ch!=b->mc_ch)drop|=(uint64_t)1<<k;
+            if(v!=b->mc_code[k] || ch!=b->mc_ch){drop|=(uint64_t)1<<k;b->light_known=0;}   /* the lights are sent anew */
             b->mc_code[k]=v;
         }
         b->mc_ch=ch;
@@ -1777,7 +1803,7 @@ static void mc_main(uint32_t now) {
     }
     uint32_t primask;
     __asm volatile("mrs %0,primask\ncpsid i":"=r"(primask)::"memory");
-    uint64_t p=b->mc_press,held=b->mc_held;uint32_t last=b->mc_last;b->mc_press=0;b->mc_last=0;
+    uint64_t p=b->mc_press,held=b->mc_held;uint32_t last=b->mc_last,pick=b->mc_pick;b->mc_press=0;b->mc_last=0;b->mc_pick=0;
     __asm volatile("msr primask,%0"::"r"(primask):"memory");
     uint32_t app=PC_APP;
     if(pc_ram(app,0x150cb0u) && *(uint32_t *)(app+0x2b4u)==app+0x1e978u && *(uint16_t *)(app+0x1e978u+0xa3e0u)==PC_CELL_MCTRL) {
@@ -1798,8 +1824,9 @@ static void mc_main(uint32_t now) {
     if(p&MC_BIT(MC_PLAY))mc_key(0xf7u);
     if(p&MC_BIT(MC_STOP))mc_key(0xf6u);
     if(p&MC_BIT(MC_REC)){mc_key(0xf4u);mc_key(0xf5u);}
-    if(p&(MC_BIT(MC_TRK_DN)|MC_BIT(MC_TRK_UP))) {
+    if(pick || p&(MC_BIT(MC_TRK_DN)|MC_BIT(MC_TRK_UP))) {
         uint16_t t=*(volatile uint16_t *)(PC_SESSION+0x7398u),was=t;
+        if(pick)t=(uint16_t)(pick-1u);
         if(p&MC_BIT(MC_TRK_DN) && t>0u)t--;
         if(p&MC_BIT(MC_TRK_UP) && t<11u)t++;
         if(t!=was)((void (*)(void *,const uint16_t *))0x08121c91u)(PC_SESSION,&t);
@@ -1873,7 +1900,7 @@ static void mo_step(struct sc_bank *b,uint32_t now) {
  * its LED mode set to External). Unknown values (after boot) are only noted:
  * the dump on plug-in or project load sends everything. */
 #define MO_LIVE_MS 20u
-static void mo_live(struct sc_bank *b,uint32_t now,uint32_t att) {
+PC2 static void mo_live(struct sc_bank *b,uint32_t now,uint32_t att) {
     b->mo_live_at=now;
     unsigned sync=(unsigned)fw_get(PC_SETTINGS,PC_CC_SYNC);
     int usb=att && (sync==1u || sync==2u) && mo_out_ep(),din=sync==2u || sync==3u;
@@ -1897,6 +1924,51 @@ static void mo_live(struct sc_bank *b,uint32_t now,uint32_t att) {
     }
     if(q.n)mo_push(&q);
     if(d.n)mo_din_push(&d);
+}
+/* Step 79: the controls' lights, sent as mo_live sends, on Ctrl Ch (All:
+ * channel 1): 127 while on, 0 while off. Select 1-12: the selected track's
+ * button; Play, Rec (asked for or recording), Loop, Punch, Metronome and
+ * Mute / Solo / Arm Sel as the box is. The other controls have no state.
+ * Only what changed; everything after a dump (plug-in, project load) or a
+ * new binding. Bits: the controls, then tracks 1..12 from LIGHT_SEL. */
+#define LIGHT_SEL 40u
+_Static_assert(MC_COUNT<=LIGHT_SEL,"lights: controls below the tracks");
+PC2 static void mc_lights(struct sc_bank *b,uint32_t att) {
+    const uint8_t *ses=PC_SESSION;
+    uint32_t sel=*(const volatile uint16_t *)(ses+0x7398u),first=b->mc_code[MC_SEL];
+    unsigned sync=(unsigned)fw_get(PC_SETTINGS,PC_CC_SYNC),ch=b->mc_ch>=2u ? b->mc_ch-2u : 0u;
+    int usb=att && (sync==1u || sync==2u) && mo_out_ep(),din=sync==2u || sync==3u;
+    if(b->mc_ch==1u || sel>11u || !(usb || din))return;
+    if((usb && !mo_idle()) || (din && !mo_din_idle()))return;   /* the next look sends it */
+    uint8_t *track=sc_table(sel),*project=sc_table(0x16u);
+    void *trans=loop_transport_set();
+    static const uint8_t lit[]={MC_PLAY,MC_REC,MC_LOOP,MC_PUNCH,MC_METRO,MC_MUTE,MC_SOLO,MC_ARM};
+    struct mo_batch q;q.n=0;
+    for(unsigned i=0;i<sizeof lit+12u && q.n<MO_DIN_BATCH;i++) {
+        uint32_t v,bit;int on=0;
+        if(i<sizeof lit) {
+            unsigned k=lit[i];
+            v=b->mc_code[k];bit=k;
+            if(k==MC_PLAY)on=ses[0x7408]!=0;
+            else if(k==MC_REC)on=PC_RECORDING;
+            else if(k==MC_LOOP)on=trans && fw_get(trans,LOOP_ID_ON);
+            else if(k==MC_PUNCH)on=ses[0x7401] || ses[0x7402];
+            else if(k==MC_METRO)on=project && fw_get(project,0xceu);
+            else on=track && fw_get(track,0x160u+(k-MC_MUTE));
+        } else {
+            unsigned t=i-sizeof lit;
+            v=first+t;bit=LIGHT_SEL+t;on=t==sel;
+            if(!mc_select(first,v))v=0;
+            for(unsigned k=0;k<MC_SEL;k++)if(b->mc_code[k]==v)v=0;   /* that button is another control's */
+        }
+        uint64_t m=(uint64_t)1<<bit,now=on ? m : 0u;
+        if(!v || v>=MC_VALUES || (b->light_known&m && (b->light_on&m)==now))continue;
+        mo_add(&q,(v>128u ? 0x90u : 0xb0u)|ch,v>128u ? v-129u : v-1u,on ? 127u : 0u,0);
+        b->light_known|=m;b->light_on=(b->light_on&~m)|now;
+    }
+    if(!q.n)return;
+    if(usb)mo_push(&q);
+    if(din)mo_din_push(&q);
 }
 static void mo_main(uint32_t now) {
     struct sc_bank *b=sc_bank();
@@ -1925,12 +1997,12 @@ static void mo_main(uint32_t now) {
         unsigned sync=(unsigned)fw_get(PC_SETTINGS,PC_CC_SYNC);
         if((want&MO_TO_USB) && att && (sync==1u || sync==2u) && mo_out_ep())to|=MO_TO_USB;
         if((want&MO_TO_DIN) && (sync==2u || sync==3u))to|=MO_TO_DIN;
-        if(to){b->mo_to=to;b->mo_dumping=1;b->mo_cursor=0;b->mo_busy_since=now;}
+        if(to){b->light_known=0;b->mo_to=to;b->mo_dumping=1;b->mo_cursor=0;b->mo_busy_since=now;}
     }
     if(!b->mo_to)b->mo_dumping=0;
     if(b->mo_dumping && !ld)mo_step(b,now);
-    else if(!ld && !b->mo_pending && now-b->mo_live_at>=MO_LIVE_MS && fw_get(PC_SETTINGS,PC_CC_ECHO)==1)mo_live(b,now,att);
-    else if(fw_get(PC_SETTINGS,PC_CC_ECHO)!=1)b->mo_live_items=0;   /* turned on later: the values from then on */   /* a dump on its way sends it all */
+    else if(!ld && !b->mo_pending && now-b->mo_live_at>=MO_LIVE_MS && fw_get(PC_SETTINGS,PC_CC_ECHO)==1){mo_live(b,now,att);mc_lights(b,att);}
+    else if(fw_get(PC_SETTINGS,PC_CC_ECHO)!=1){b->mo_live_items=0;b->light_known=0;}   /* turned on later: the values from then on */   /* a dump on its way sends it all */
 }
 /* m8: the band only reports a dump that could not be sent. */
 static char *mo_message(char *d,unsigned n) {

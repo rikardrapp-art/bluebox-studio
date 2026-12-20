@@ -44,11 +44,14 @@ Officiell firmware: `~/bluebox/BLUEBOX.BIN` (committas aldrig). Värdtestet för
   | 75 | mono-ingång i båda öronen när tidslinjen rullar: ett anrop i stockens spelarnod (0x0805752c) |
   | 76 | extern insert på Out 2: 1 stereo eller 2 mono, fri retur (`EXT_INSERT.md`). Clk Out i OUT2 Mode Mono rättad |
   | 77 | inserten på spårets ingång (Ins Pos Input, förval): effekten spelas in, spelas inte dubbelt. Stereoretur ger stereotagning. Retur L+R. Post Fader på monospår tar båda sidor |
+  | 78 | Bounce, Reverse och REV läser och skriver kortet på PcmThread (`sd_m4.c`). MIDI Play skickar rätt kommando, Rec släpps. PROJ B utan våra rader |
+  | 79 | MIDI Controls: Select 1-12 (en rad) och lampor för valt spår, Play, Rec, Loop m.fl. (`MIDI_CONTROLS.md`) |
+  | 80 | takträknaren i transportraden med tre siffror (0x08139810), spårpluppar utan vit ring, rubrik på Duck-sidorna |
 
 - **Minne och adresser:**
   - Clip4-områdena är nästan fulla (cirka 7,9 kB av 8 kB vardera).
   - Lediga parameter-id: `tools/duck_free_ids.py`. 0x18d–0x19a, 0x1c1–0x1cf, 0x1d7–0x1dd är nu använda av MIDI Controls och CC Echo, 0x1bf, 0x1d1–0x1d3, 0x1da och 0x1db av den externa inserten.
-  - Inställningsminnet använder 186 av 200 platser.
+  - Inställningsminnet använder 187 av 200 platser.
 
 ## Läge (gammalt, 2026-12-06)
 

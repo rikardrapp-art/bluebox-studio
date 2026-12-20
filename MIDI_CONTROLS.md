@@ -12,6 +12,7 @@ projekt, så en kontroller lärs in en gång.
 | Ctrl Ch | kanal för alla kontroller: All, None (av), 1–16 |
 | Play / Stop / Rec | som maskinens knappar |
 | Track − / Track + | valt spår (mixern, EDIT, det som redigeras) |
+| Select 1-12 | väljer spår direkt. Raden lär in knappen för **spår 1**; de elva följande numren är spår 2–12 |
 | Loop | LOOP av/på (som EDIT-knappen) |
 | Marker − / Marker + | hoppa till föregående / nästa marker (som < och >) |
 | Set Marker | MARK vid markören |
@@ -42,6 +43,17 @@ anslag 0) avslutar spolningen; kommer inget släpp (kabeln drogs ut) slutar den
 efter 10 s, eller när raden ändras. Meddelandet går vidare till stock som förut
 (stockens MIDI-karta påverkas inte).
 
+**Select 1-12 (steg 79):** på nanoKONTROL2 lär du in S på första kanalen (CC 32);
+S på kanal 2–8 blir då spår 2–8. Ett nummer som har en egen rad (Play på CC 41)
+gör bara det. En rad i stället för tolv: stockens lista rymmer 47 rader.
+
+**Lampor (steg 79):** med **CC Echo** On och Map CC Sync på USB (MIDI Settings)
+skickas 127 / 0 på Ctrl Ch (All: kanal 1) till de inlärda knapparna: valt spår
+(övriga S släcks), Play, Rec (begärd eller pågående inspelning), Loop, Punch,
+Metronome och Mute / Solo / Arm Sel. Bara det som ändras skickas; allt skickas
+när kontrollern kopplas in eller ett projekt laddas. nanoKONTROL2 måste ha LED
+Mode External (Korg Kontrol Editor). Övriga kontroller har inget läge att visa.
+
 ## Kod
 
 - `src/pc_m4.c`: id 0x295 (Ctrl Ch) och 0x296–0x2a0 (Play … Forward),
@@ -61,6 +73,11 @@ efter 10 s, eller när raden ändras. Meddelandet går vidare till stock som fö
   och en kort koll per varv i huvudloopen.
 
 Test: `tests/test_midi_out.py` (MIDI Controls-delen), `tests/test_scenes.py`.
+
+- Steg 79: `mc_select` (nummer till spår), `mc_lights` (lamporna, efter `mo_live`).
+  Id 0x2a2 ligger efter stockens tabell (0x2a3 poster). 0x176 ser ledigt ut men
+  stocken läser och skriver 0x175 i dess ställe. MIDI Controls ligger nu i pcm4:s
+  andra område (0x080CA000, 6 kB).
 
 ## Teststeg på maskinen
 
