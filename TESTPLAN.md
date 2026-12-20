@@ -684,3 +684,6 @@ Först: MIDI Settings, CC Echo = On, Map CC Sync = USB. nanoKONTROL2 i LED Mode 
 2. Mixerns OUT2-flik och TRACK: de grå rutorna visar INS, spåret med inserten i färg. Med Clk Out på: CLK.
 3. FX1 Duck och FX2 Duck: välj ett spår som Src. Effekten ska sjunka när spåret spelar. Off: som förut.
 4. Ett gammalt projekt där en Duck Src är vald låter annorlunda nu, eftersom duckingen faktiskt körs.
+
+## Steg 86: insertens och FX-duckingens minne tas vid start
+Steg 85 på lådan: INS syns bra, men inserten kördes fortfarande inte. Gör om punkt 1 och 3 i steg 85.

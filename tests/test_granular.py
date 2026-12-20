@@ -23,7 +23,7 @@ for remaining,expected in [(768000,True),(767999,False),(0,False)]:
  check(bool(u32(u,0x38800104))==sg_expected,'independent Shoegaze allocation follows its own preflight '+str(remaining))
  check(u32(u,GS+GVALID)==0 and u32(u,GS+12)==0,'constructor resets grain history and starts in Normal '+str(remaining))
 # Invalid or exhausted arena values cannot reach the assert-on-failure allocator.
-for cursor,limit in [(0,0xc2000000),(0x24001000,0xc2000000),(0xc0100000,0xc00fffff),(0xc33fff00,0xc4000000)]:
+for cursor,limit in [(0,0xc2000000),(0x24001000,0xc2000000),(0xc0100000,0xc00fffff),(0xc33ffff0,0xc4000000)]:
  u=machine();stub(u,0x8052478,lambda u:u.reg_write(UC_ARM_REG_R0,42))
  w32(u,0x24000004,cursor);w32(u,0x24000000,limit)
  stub(u,0x80412a4,lambda u:(_ for _ in ()).throw(AssertionError('unsafe arena allocation')))

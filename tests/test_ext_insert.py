@@ -200,10 +200,26 @@ check(size<=640 and close(t[0][0],X),'a cleared block (%d bytes) starts again fr
 
 # The stock allocator gives small blocks DTCM while it has room; the insert and
 # the FX ducks need SDRAM ones (they never ran on the box before step 85).
-for used in (0,0x8000,0x1f700):
- u=machine(patched,double=True);w32(u,0x240006c0,used);w32(u,0x24000004,0xc0010010);w32(u,0x24000000,0xc3400000);call(u,D7['duck_allocate'])
- e,d,end=u32(u,LINK+4),u32(u,0x38800e64),u32(u,0x24000004)
- check(u32(u,LINK)==0x45494e31 and u32(u,0x38800e60)==0x4455434b and 0xc0010010<=e<d<end<0xc0011000 and e%32==0 and d%32==0 and u32(u,0x240006c0)==used,'boot with %d bytes of DTCM taken: insert and FX duck blocks in SDRAM'%used)
+# Memory as the stock start code leaves it (its copy table at 0x08040520): the
+# limit is 0xc4000000, which step 85 refused; DTCM is empty.
+data0,ram0,ram1=struct.unpack_from('<3I',stock,0x520)
+def booted():
+ u=machine(patched,double=True);u.mem_map(0xc2000000,0x2000000);u.mem_write(ram0,bytes(u.mem_read(data0,ram1-ram0)));return u   # all 64 MB of SDRAM
+u=booted();check((u32(u,0x24000000),u32(u,0x24000004),u32(u,0x240006c0))==(0xc4000000,0xc0000000,0),'boot: arena 0xc0000000..0xc4000000, DTCM pool empty')
+for used,cursor in ((0,0xc0000000),(0x8000,0xc0010010),(0x1f700,0xc33ffc00)):
+ u=booted();w32(u,0x240006c0,used);w32(u,0x24000004,cursor);call(u,D7['duck_allocate'])
+ e,d,top=u32(u,LINK+4),u32(u,0x38800e64),u32(u,0x24000004)
+ check(u32(u,LINK)==0x45494e31 and u32(u,0x38800e60)==0x4455434b and cursor<=e<d<top<=0xc3400000 and e%32==0 and d%32==0 and u32(u,0x240006c0)==used,'boot with the arena at %#x: insert and FX duck blocks in SDRAM'%cursor)
+u=booted();w32(u,0x24000004,0xc33fffe0);call(u,D7['duck_allocate'])
+check(u32(u,LINK)==0 and u32(u,0x38800e60)==0 and u32(u,0x24000004)==0xc33fffe0,'past 0xc3400000, where stock asserts: nothing allocated')
+
+# The whole start: the real delay constructor with every block before ours, the real allocator, then the insert.
+u=booted();stub(u,0x8052478,lambda u:u.reg_write(UC_ARM_REG_R0,42));call(u,M['symbols']['delay7']['dly_construct'],0xc1800000,count=200000000)
+e=struct.unpack('<2I',u.mem_read(LINK,8))
+check(e[0]==0x45494e31 and 0xc0000000<e[1]<0xc3400000 and u32(u,0x38800e60)==0x4455434b and u32(u,0x38800e64)>e[1],'after the real delay constructor from boot: insert block at %#x, FX duck linked'%e[1])
+b=Box(1);b.u.mem_write(LINK,bytes(24));w32(b.u,0x24000000,0xc4000000);w32(b.u,0x24000004,BANK);call(b.u,D7['ext_allocate'])
+t,o,_=b.settle({0:(A,B),1:(B,)},src,evs=[(TR2,1),(RET2,P6),(POS2,1)])
+check(close(o[0],A) and close(o[1],B) and close(t[0][0],X) and close(t[0][1],Y) and close(t[1][0],B),'with the limit of the box: the track leaves on Out 2 in place of the sends, In6 replaces it')
 
 # Cost of an unused insert, per track: a test in front of the stock node.
 b=Box(1);b.block({0:(A,)});n=[0];h=b.u.hook_add(UC_HOOK_CODE,lambda *a:n.__setitem__(0,n[0]+1),begin=D7['ext_duck_process']&~1,end=(D7['ext_duck_process']&~1)+200)

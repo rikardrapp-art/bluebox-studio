@@ -54,12 +54,15 @@ static __attribute__((noinline,unused)) void duck_fill(struct duck_bank *b,int k
 /* A block from the SDRAM arena itself. Not through the stock allocator
  * 0x080412a4: it puts requests up to 17 KB in DTCM (0x20000000) while there
  * is room, and the users of these blocks accept SDRAM addresses only, so the
- * ducks and the external insert never ran on the box. 0 without room. */
+ * ducks and the external insert never ran on the box. The limit word is
+ * 0xc4000000 at boot, but stock asserts past 0xc3400000 as well: the lower
+ * one counts. 0 without room. */
 void *sdram_take(unsigned bytes) {
     volatile uint32_t *at=(volatile uint32_t *)0x24000004u;
     uint32_t cursor=(*at+31u)&~31u,limit=*(volatile uint32_t *)0x24000000u;
     bytes=(bytes+31u)&~31u;
-    if(*at<0xc0000000u || cursor>limit || limit>0xc3400000u || bytes>limit-cursor)return 0;
+    if(limit>0xc3400000u)limit=0xc3400000u;
+    if(*at<0xc0000000u || cursor>limit || bytes>limit-cursor)return 0;
     *at=cursor+bytes;
     return (void *)cursor;
 }
