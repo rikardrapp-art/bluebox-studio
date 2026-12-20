@@ -42,9 +42,10 @@ Senast byggt: steg 88 (`~/bluebox/steg/88-duck-src/BLUEBOX.BIN`, innehåller 78�
 
 ## Framtida önskemål
 - [ ] **Bränn in effekter på spår i efterhand:** rendera ett spår med EQ, insert, volym med mera till en ny tagning (som Bounce, men med ljudkedjan).
-- [ ] **Spela upp utan effekter (switch):** stänger av allt utom volymen på det inspelade materialet. Spela in med insert, EQ, volym med mera
-      och spela sedan upp på 0 dB: exakt samma ljud, inga dubbla effekter. Ingången (medhörningen) behåller sina effekter.
-      Att lösa: pan på monospår och FX1/FX2-sends kommer inte med i en Post Fader-tagning. Förslag: en switch per spår, som inbränningen slår på.
+- [ ] **Spela upp utan effekter (beslutat 2026-12-20):** ett tredje val i Rec Source, **för hela projektet**
+      (inte per spår, det blir fel om man byter mitt i). Inspelningen tar med EQ, Cobalt-insert, gate, komp och volym
+      (pan kanske). Tagningarna spelas upp förbi EQ, insert, gate och komp. Namn: inte "Print", något som går att förstå.
+      Att undersöka: stockens kedja, och om en Post Fader-tagning blir stereo.
 
 ## Från test av steg 66
 - [x] (steg 70) **Bounce sel** i File-menyn (B-sidan): texten går utanför knappen. Kortare text
