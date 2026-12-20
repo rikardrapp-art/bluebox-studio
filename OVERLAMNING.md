@@ -18,8 +18,8 @@ Officiell firmware: `~/bluebox/BLUEBOX.BIN` (committas aldrig). Värdtestet för
 
 - **Branch `duck`**, cirka 70 commits före `origin/duck`, inte pushad (pusha bara om Rikard ber om det).
   Commit direkt på `duck`. Commit-raden slutar med `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
-- **Senaste steg: 75** (`~/bluebox/steg/75-mono-ingang/BLUEBOX.BIN`). **Lådan har steg 66.**
-  Steg 67–75 är bara testade i emulatorn: testplan i `TESTPLAN.md` (steg 67–75).
+- **Senaste steg: 76** (`~/bluebox/steg/76-extern-insert/BLUEBOX.BIN`). **Lådan har steg 66.**
+  Steg 67–76 är bara testade i emulatorn: testplan i `TESTPLAN.md` (steg 67–76).
 - **Att göra:** `TODO.md` (Rikards lista, hålls aktuell; bocka av när något committas).
 - **Arbetssätt:**
   - Ett steg i taget.
@@ -42,10 +42,11 @@ Officiell firmware: `~/bluebox/BLUEBOX.BIN` (committas aldrig). Värdtestet för
   | 71–72 | MIDI-återkoppling: ändrade mappade CC skickas direkt (nanoKONTROL2-lampor), bara med **CC Echo** (MIDI Settings, Off som standard) |
   | 73–74 | MIDI Controls på egen sida (MIDI Settings → MIDI Controls) i grupper, Learn-knapp, 36 kontroller (`MIDI_CONTROLS.md`) |
   | 75 | mono-ingång i båda öronen när tidslinjen rullar: ett anrop i stockens spelarnod (0x0805752c) |
+  | 76 | extern insert på Out 2: 1 stereo eller 2 mono, fri retur (`EXT_INSERT.md`). Clk Out i OUT2 Mode Mono rättad |
 
 - **Minne och adresser:**
   - Clip4-områdena är nästan fulla (cirka 7,9 kB av 8 kB vardera).
-  - Lediga parameter-id: `tools/duck_free_ids.py`. 0x18d–0x19a, 0x1c1–0x1cf, 0x1d7–0x1dd är nu använda av MIDI Controls och CC Echo.
+  - Lediga parameter-id: `tools/duck_free_ids.py`. 0x18d–0x19a, 0x1c1–0x1cf, 0x1d7–0x1dd är nu använda av MIDI Controls och CC Echo, 0x1bf och 0x1d1–0x1d3 av den externa inserten.
   - Inställningsminnet använder 186 av 200 platser.
 
 ## Läge (gammalt, 2026-12-06)

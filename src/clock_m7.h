@@ -31,6 +31,7 @@ struct clk_state {uint32_t magic;uint8_t rate[2],armed[2];uint16_t left[2];uint3
 #define CLK ((struct clk_state *)0x388000e8u)
 _Static_assert(0xe8+sizeof(struct clk_state)<=0xfc,"clock state below the loop take word (0xfc, loop_m7.c) and the Shoegaze link");
 #define clk_offset ((int (*)(void *,const int64_t *))0x08058911u)
+#define clk_mono ((float *(*)(void *))0x0804cd5du)
 #define clk_stereo ((int (*)(void *,float **,float **))0x0804ce19u)
 
 /* Any M7 data RAM. Audio bus buffers come from the stock audio allocator
@@ -80,7 +81,13 @@ static void clk_render(struct clk_state *k,void *ctx) {
     if(!clk_ram((uint32_t)tr,0x40u))return;
     void *bus=cue_bus_at(ctx,CLK_BUS);
     float *ch[2]={0,0};
-    if(!clk_stereo(bus,&ch[0],&ch[1]))return;
+    if(EI_OUT2_STEREO(ctx)) {
+        if(!clk_stereo(bus,&ch[0],&ch[1]))return;
+    } else {
+        /* Mono: Out 2 left is (L+R)/2 of bus 16, right that of bus 17 (OUT3). */
+        if(k->rate[0] | k->left[0])ch[0]=clk_mono(bus);
+        if(k->rate[1] | k->left[1])ch[1]=clk_mono(cue_bus_at(ctx,CLK_BUS+1u));
+    }
     unsigned n=cue_frames(bus);
     if(n>CLK_MAX_FRAMES)n=CLK_MAX_FRAMES;
     int playing=tr[0x38]!=0;

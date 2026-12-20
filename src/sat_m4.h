@@ -5,6 +5,8 @@
 #include "duck_params.h"
 /* Desktop 1.5.2 native parameter registration; verified unused id 0x43.
  * Preserve the final stock definition/default before appending our own. */
+static void ext_defs(void *table);      /* ext_insert_m4.h */
+static void ext_defaults(void *set);
 typedef void (*def_fn)(void *,unsigned,unsigned,const char *,int,int,const char *);
 #define STOCK_DEF ((def_fn)0x08134c8du)
 void sat_defs(void *table,unsigned id,unsigned type,const char *label,int min,int max,const char *key) {
@@ -84,6 +86,7 @@ void sat_defs(void *table,unsigned id,unsigned type,const char *label,int min,in
     STOCK_DEF(table,SG_RATE,1,"Rate mHz:",10,2000,"sgrate");
     STOCK_DEF(table,SG_HICUT,1,"Hi C:",500,16000,"sghicut");
     STOCK_DEF(table,SG_LOCUT,1,"Lo C:",20,2000,"sglocut");
+    ext_defs(table);
 }
 typedef void (*add_fn)(void *,unsigned,int);
 #define STOCK_ADD ((add_fn)0x0812028fu)
@@ -91,6 +94,7 @@ void sat_default(void *set,unsigned id,int value) {
     STOCK_ADD(set,id,value);
     STOCK_ADD(set,0x43,0);
     STOCK_ADD(set,MT_MODE,0);STOCK_ADD(set,MT_TONE,500);STOCK_ADD(set,MT_OUTPUT,0);
+    ext_defaults(set);
 }
 void sg_defaults_ui(void *set,unsigned id,int value) {
     STOCK_ADD(set,id,value);

@@ -12,6 +12,7 @@ from firmware_harness import *
 import firmware_harness as H
 CS=M['symbols']['cue7'];OUT=0xc0000000;NATIVE=0x804e21c;STATE=0x388000e8
 CH=12;Q=CTX+CH*0x604+4;CLK=24;QC=CTX+CLK*0x604+4;TR=0x24010000;BUS=CTX+0x150e4+16*20
+MODE=0x16552
 L,R=0x20010000,0x20011000   # DTCM, as from the stock allocator 0x080412a4
 PULSE=240
 
@@ -25,6 +26,7 @@ def setup(n=32,bpm=120.):
   u.reg_write(UC_ARM_REG_R0,1)
  stub(u,NATIVE,native)
  w32(u,OUT+0x18,CH);w32(u,CTX,TR)
+ u.mem_write(CTX+MODE,b'\x01')   # OUT2 Mode Stereo, the native driver's flag
  u.mem_write(TR,bytes(0x40));u.mem_write(TR+0x18,struct.pack('<f',bpm))
  return u,got
 def events(u,evs,target=None,queue=None):
@@ -144,6 +146,18 @@ check(l==[0.25]*32 and r==[1.]*32,'mono OUT2: left keeps the audio, right carrie
 u,got=setup()
 _,(l,r,silent)=block(u,got,0,0,silent=1,evs=[(0x111,6)])
 check(silent==0 and l==[0.]*32 and r==[1.]*32,'silent OUT2: the stale left buffer is zeroed, right carries the clock')
+
+# OUT2 Mode Mono: the native driver sends (L+R)/2 of bus 16 to Out 2 left and
+# of bus 17 to the right, so Clk Out R belongs on bus 17 (step 76).
+def mono_block(evs):
+ u,got=setup();u.mem_write(CTX+MODE,b'\0')
+ l3,r3=0x20012000,0x20013000
+ u.mem_write(l3,struct.pack('<32f',*[.5]*32));u.mem_write(r3,struct.pack('<32f',*[.5]*32))
+ u.mem_write(BUS+20,struct.pack('<IIIIBBxx',32,32,l3,r3,0,0))
+ _,(l,r,_)=block(u,got,0,0,stereo=0,evs=evs)
+ return l,r,list(struct.unpack('<32f',u.mem_read(l3,128))),u.mem_read(BUS+20+17,1)[0]
+check(mono_block([(0x111,6)])==([.25]*32,None,[1.]*32,0),'Mono, Clk Out R: the clock is on OUT3 (Out 2 right) at full level, OUT2 keeps its audio')
+check(mono_block([(0x110,6)])==([1.]*32,None,[.5]*32,0),'Mono, Clk Out L: the clock is on OUT2 (Out 2 left) at full level, OUT3 keeps its audio')
 
 # Out-of-range values and other ids leave the clock off; Off stops at once.
 u,got=setup()

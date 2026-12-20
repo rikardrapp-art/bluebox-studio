@@ -595,3 +595,21 @@ Sync = USB.
 2. Play: ingången hörs fortfarande i båda öronen, med samma nivå. Förut bara på ena sidan.
 3. Samma sak under inspelning, med PUNCH och med en monotagning på spåret.
 4. Stereoingång: vänster och höger är fortfarande skilda.
+
+## Steg 76: extern insert på Out 2
+
+Kablar: Out 2 till effektens ingång, effektens utgång till In 6. Börja med låg volym.
+1. Huvudkanalens inställningar: under OUT2 Mode (Stereo) finns OUT2 Insert (Off) och OUT2 Return (In6).
+   Allt låter som förut.
+2. OUT2 Insert = ett spår som spelar: spåret hörs genom effekten, i stereo. Övriga spår är oförändrade.
+   Inget klick när du slår på, av eller byter spår.
+3. Mixerns OUT2-sends är grå och hörs inte på Out 2. OUT2:s volym ändrar nivån in i effekten.
+4. Dra ur returen: spåret blir tyst. OUT2 Insert = Off: spåret låter som vanligt.
+5. OUT2 Mode = Mono: raderna OUT3 Insert och OUT3 Return dyker upp direkt. Vänster ut = OUT2, höger = OUT3.
+   OUT2 Return = In6L, OUT3 Return = In6R, två olika spår: varje spår har sin egen effekt.
+6. Ett stereospår på en mono-insert: summan går ut, returen hörs mitt i bilden.
+7. Spara, byt projekt och ladda igen: inställningarna finns kvar. Ett gammalt projekt har Off.
+8. Latens: kabel direkt från Out 2 till In 6, spela ett klick på två spår, ett med insert. Spela in och mät avståndet.
+9. Titta på CPU-mätaren med inserten av och på.
+10. Klockan i Mono: Clk Out R ger pulser på höger utgång (förut på vänster), Clk Out L på vänster. Med
+    Clk Out R på och OUT2 Insert på fungerar båda. Clk Out L på: OUT2-inserten stängs av och spåret hörs som vanligt.

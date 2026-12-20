@@ -72,4 +72,11 @@ put(PSET,0x110,0);put(SETS,0x1e8,0)
 def cstr(a):return bytes(u.mem_read(a,24)).split(b'\0')[0]
 r=bytes(u.mem_read(0xc0010000+0x1e8*28,28));lab,lst,cnt=struct.unpack_from('<III',r,4)
 check(struct.unpack_from('<H',r)[0]==0x1e8 and cstr(lab)==b'Track Knob 8:' and cnt==2 and [cstr(u32(u,lst)),cstr(u32(u,lst+4))]==[b'Gate',b'OUT3'] and cstr(u32(u,0xc0010000+0x1e8*28+24))==b'trkknob8','Tools row "Track Knob 8: Gate / OUT3", key trkknob8')
+# Step 76: an OUT3 Insert uses Out 2 right the same way.
+MAINSET=APP+0xe78;old=bytes(u.mem_read(u32(u,MAINSET+4),8*struct.unpack('<H',u.mem_read(MAINSET+10,2))[0]))
+u.mem_write(0x24058000,old);w32(u,MAINSET+4,0x24058000);u.mem_write(MAINSET+12,struct.pack('<H',len(old)//8+1));call(u,0x812028e,MAINSET,0x1d3,0)
+check(knob8(1,1)[0][0]==0x15f,'OUT3 Insert Off: Track Knob 8 = OUT3 shows OUT3')
+put(MAINSET,0x1d3,5)
+check(knob8(1,1)[0]==(0x1ae,-40000),'OUT3 Insert on: knob 8 is Gate, as with Clk Out R')
+put(MAINSET,0x1d3,0)
 print('Track Knob 8 checks:',H.checks)

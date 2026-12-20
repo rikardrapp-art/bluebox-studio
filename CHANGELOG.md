@@ -7,6 +7,11 @@
   Depth, Attack, Hold, Release. Works on every delay mode and reverb style;
   saved in projects and scenes, MIDI-learnable. See the
   [manual](MANUAL.md#fx-return-ducking).
+- **External insert on Out 2:** one track (OUT2 Mode Stereo) or two (Mono)
+  through hardware effects and back on any input. See the
+  [manual](MANUAL.md#external-insert-on-out-2).
+- **Clk Out in OUT2 Mode Mono:** Clk Out R now comes out on Out 2 right; it
+  was mixed into the left output.
 - **DJ EQ removed** (with its DJ view, kills, DJ settings and parameters):
   the box is used as a mixer for external gear. The FLTR insert keeps its
   DJ filter type.

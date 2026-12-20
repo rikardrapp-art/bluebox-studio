@@ -7,7 +7,8 @@
  * - the native output node (master, phones, OUT2/OUT3) reads that state,
  *   publishes it for the track header icons (cue_m4.c) and sets its native
  *   Phones Src MAIN copy flag before running.
- * The same output wrapper draws the Out 2 clock (clock_m7.h). */
+ * The same output wrapper draws the Out 2 clock (clock_m7.h) and the sends of
+ * the external inserts (ext_insert_m7.c). */
 #include "shared.h"
 #define CUE_MAGIC 0x43554534u
 #define CUE_SRC_ID 0x178u   /* aux1source: 0 CUE, 1 MAIN, 2 AUTO (Cobalt) */
@@ -49,6 +50,7 @@ static int cue_ram(uint32_t a,uint32_t n) {
            (a>=0xc0000000u && a<=0xc4000000u-n);
 }
 
+#include "ext_insert_m7.h"
 #include "clock_m7.h"
 
 unsigned cue_mixer_process(uint8_t *mixer,void *ctx) {
@@ -75,7 +77,10 @@ unsigned cue_out_process(uint8_t *obj,void *ctx) {
     struct clk_state *k=clk_state();
     struct cue_event ev;
     for(unsigned i=0;cue_next(q,i,&ev);i++)
-        if(ev.type==0x39 && ev.target==0x0cu && ev.id==CUE_SRC_ID)s->src=ev.value;
+        if(ev.type==0x39 && ev.target==0x0cu) {
+            if(ev.id==CUE_SRC_ID)s->src=ev.value;
+            else ext_event(ev.id,ev.value);   /* external insert settings */
+        }
     /* The PPQ rows are addressed to the stock clock node (index 24), whose
      * queue still holds this block's events when the output node runs. */
     void *g=cue_queue(ctx,CLK_NODE);
@@ -95,6 +100,7 @@ unsigned cue_out_process(uint8_t *obj,void *ctx) {
         /* Native flag at +0x88: nonzero copies Main over the phones bus. */
         obj[0x88]=s->hold==0;
     }
+    ext_output(ctx,(unsigned)(k->rate[0]!=0) | (unsigned)(k->rate[1]!=0)<<1);
     clk_render(k,ctx);
     return cue_native(obj,ctx);
 }

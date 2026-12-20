@@ -12,8 +12,9 @@ pc_code=(ROOT/'build/pcm4.bin').read_bytes();cm4=(ROOT/'build/cm4.bin').read_byt
 check(at(patched,0x08090000,len(pc_code))==pc_code and at(stock,0x08090000,0x8000)==bytes(0x8000),'PC map code at 0x08090000, in flash that is zero in the stock image')
 check(len(cm4)<=0x8000 and at(patched,0x080b8000,len(cm4))==cm4,'Cobalt cm4 (with the insert UI, %d bytes) fits its 0x8000 cave'%len(cm4))
 check(len(cm4)>0x4000,'cm4 is larger than the 16 KB v1.1.0 left it before 0x080BC000 (why the PC map moved)')
-code=[v for k,v in PC.items() if k not in ('cpu_present','sat_defs','clip_defs','clip_tick','disarm_tick','edit_action') and not k.startswith('*ABS*')]
+code=[v for k,v in PC.items() if k not in ('cpu_present','sat_defs','clip_defs','clip_tick','disarm_tick','edit_action','ext_rows','ext_knob') and not k.startswith('*ABS*')]
 check(all(0x08090000<=v<0x08098000 for v in code),'every PC map symbol is inside its new cave')
+check(all(PC[k]==S[k] for k in ('ext_rows','ext_knob')),'the external insert rows and knob path are cm4 functions (step 76)')
 # Both chained hooks reach Cobalt's cm4 functions, where S8 added its work.
 check(PC['cpu_present']==S['cpu_present'] and PC['sat_defs']==S['sat_defs'],'PC map chains to the cm4 cpu_present (CPU number) and sat_defs (insert definitions)')
 names={}

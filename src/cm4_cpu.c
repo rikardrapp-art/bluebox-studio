@@ -63,6 +63,7 @@ void cpu_present(void *display,int layer,int a2,int a3) {
 #include "sat_m4.h"
 
 #include "delay_m4.h"
+#include "ext_insert_m4.h"
 #include "knob_theme.h"
 
 #include "gate_m4.h"

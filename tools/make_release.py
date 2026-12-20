@@ -81,6 +81,7 @@ duckcode=(ROOT/'build'/'duck7.bin').read_bytes()
 if len(duckcode)>0x1f00:raise ValueError('FX duck code cave too large')
 dks={f[2]:int(f[0],16) for line in (ROOT/'build'/'duck7.symbols').read_text().splitlines() if len(f:=line.split())==3}
 add('M7 FX duck engine',0x0808a100,bytes(len(duckcode)),duckcode)
+add('external insert: sidechain duck process pointer',0x0806a998,struct.pack('<I',0x0804dc81),struct.pack('<I',dks['ext_duck_process']|1))
 add('delay graph constructor call',0x08050f1a,branch(0x08050f1a,0x08052478),branch(0x08050f1a,ds['dly_construct']))
 add('delay process pointer',0x0806b014,struct.pack('<I',0x08053179),struct.pack('<I',ds['dly_process']|1))
 add('reverb send process pointer',0x0806a33c,struct.pack('<I',0x080489a1),struct.pack('<I',ds['delay_reverb_process']|1))

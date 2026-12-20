@@ -126,6 +126,16 @@ check(muted_tracks(*mixer_frame(1,5,3,0),P)==[],'Mono, Clk Out L on: OUT3 tiles 
 check(muted_tracks(*mixer_frame(1,5,0,1),P)==list(range(8)) and muted_tracks(*mixer_frame(1,4,0,1),P)==[],'Mono, Clk Out R on: OUT3 tiles muted, OUT2 tiles not')
 check(muted_tracks(*mixer_frame(0,4,0,1),P)==list(range(8)),'Stereo, either clock on: the OUT2 tiles look muted')
 check(muted_tracks(*mixer_frame(1,3,3,3),P)==[] and muted_tracks(*mixer_frame(1,0,3,3),P)==[],'other sends (CUE, Pan) unchanged with clocks on')
+# Step 76: an external insert takes the output the same way.
+# The fixture's main set is a stub: move it to a table with room and add the rows.
+old=bytes(u.mem_read(u32(u,PROJ+4),8*struct.unpack('<H',u.mem_read(PROJ+10,2))[0]))
+u.mem_write(0x24058000,old);w32(u,PROJ+4,0x24058000);u.mem_write(PROJ+12,struct.pack('<H',len(old)//8+2))
+for i in (0x1d1,0x1d3):call(u,0x812028e,PROJ,i,0)
+put(PROJ,0x1d1,2)
+check(muted_tracks(*mixer_frame(0,4,0,0),P)==list(range(8)) and muted_tracks(*mixer_frame(1,4,0,0),P)==list(range(8)) and muted_tracks(*mixer_frame(1,5,0,0),P)==[],'OUT2 Insert on: the OUT2 tiles look muted, OUT3 not')
+put(PROJ,0x1d1,0);put(PROJ,0x1d3,2)
+check(muted_tracks(*mixer_frame(1,5,0,0),P)==list(range(8)) and muted_tracks(*mixer_frame(1,4,0,0),P)==[] and muted_tracks(*mixer_frame(0,4,0,0),P)==[],'OUT3 Insert on: the OUT3 tiles in Mono, nothing in Stereo')
+put(PROJ,0x1d3,0)
 before,after=mixer_frame(1,4,3,0);call(u,C4['cue_present'],0,1,0,0)
 check(bytes(u.mem_read(FB,320*240*4))==after,'muted look is stable when the UI does not repaint')
 check(get(PROJ,0x110)==0 and get(PROJ,0x111)==0,'the clock rows are not in the OUT2 Mode set (S21/S22 read them there)')

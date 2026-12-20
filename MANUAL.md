@@ -17,6 +17,7 @@ in each version, the [CHANGELOG](CHANGELOG.md).
 - [Out 2 clock](#out-2-clock)
 - [Overdub recording fix](#overdub-recording-fix)
 - [EDIT: range, loop and markers](#edit-range-loop-and-markers)
+- [External insert on Out 2](#external-insert-on-out-2)
 - [Scenes](#scenes)
 - [MIDI](#midi)
 - [User Settings and the DEFAULT template](#user-settings-and-the-default-template)
@@ -282,6 +283,30 @@ turning or while a mapped CC moves them.
   knob except the type can be MIDI-learned.
 - A drive or filter costs about 1–2 % CPU per track, a shifter about 3 %
   (stereo) and a resonator about 2 %.
+
+## External insert on Out 2
+
+Sends one track out on Out 2, through a hardware effect, and back in on an
+input in the track's place. The settings are on the main channel's settings
+page, under **OUT2 Mode**:
+
+| OUT2 Mode | Rows |
+|---|---|
+| Stereo | **OUT2 Insert** (Off, Track 1–12) and **OUT2 Return** (any input: In1, In1L, In1R … In6R): one stereo insert |
+| Mono | also **OUT3 Insert** and **OUT3 Return**: two mono inserts, OUT2 on Out 2 left and OUT3 on Out 2 right |
+
+- One input pair is enough for two mono inserts: return them on In6L and In6R.
+- The insert comes after the track's gate, built-in insert and EQ, and before
+  its sidechain, pan, sends and level.
+- A mono track on a stereo insert goes to both sides and comes back in stereo.
+  A stereo track on a mono insert is sent as (L+R)/2; return it on a pair to
+  keep the effect's stereo image.
+- While an insert is on, the OUT2 or OUT3 sends it replaces are greyed. The
+  OUT2 / OUT3 level sets the level into the effect.
+- Clk Out on the same side wins: the insert is off and the track plays as usual.
+- With nothing on the return the track is silent.
+- Saved with the project, not in scenes. The way out and back adds at least
+  1.3 ms, plus the converters and the effect.
 
 ## Scenes
 

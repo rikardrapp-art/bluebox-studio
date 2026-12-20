@@ -183,9 +183,10 @@ void *gate_mix_construct(uint8_t *p) {
  * the third TRACK page (extra, Mono only) carries the other one. */
 /* S26: OUT3 is live only in Mono and while Clk Out R (PROJ B, kind-8
  * project set +0xe68, id 0x111) does not use Out 2 right as a clock; else
- * TRACK treats it as absent, as in Stereo: Gate on knob 8, no third page. */
+ * TRACK treats it as absent, as in Stereo: Gate on knob 8, no third page.
+ * The same while OUT3 carries an external insert (ext_insert_m4.h). */
 static unsigned gate_out3_live(void) {
-    return gate_quad() && fw_get((uint8_t *)0x300173d0u+0xe68,0x111)==0;
+    return gate_quad() && fw_get((uint8_t *)0x300173d0u+0xe68,0x111)==0 && fw_get(EI_MAIN_SET,EI_TRACK3)==0;
 }
 static unsigned gate_knob8_gate(unsigned extra) {return !gate_out3_live() || gate_track_out3()==(extra!=0);}
 static void gate_track_bind_page(uint8_t *p,uint8_t *info,unsigned extra) {

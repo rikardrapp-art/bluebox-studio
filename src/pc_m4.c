@@ -638,6 +638,9 @@ static void pc_select_button(const char *on) {   /* step 73: "Select" (scenes), 
     int32_t r[4]={on ? 226 : 0,182,on ? 93 : 320,38};
     ((void (*)(void *,int32_t *))*(uint32_t *)(*(uint32_t *)b+0x20u))(b,r);
 }
+/* cm4: the external insert's rows and knob path (ext_insert_m4.h). */
+int ext_rows(void *session,uint16_t *cell,void *list);
+void ext_knob(void *session,uint16_t *cell,unsigned id,int value,int extra);
 /* Edit page builder (0x0813d20a). */
 int pc_page_rows(void *session,uint16_t *cell,void *list) {
     typedef void (*append_fn)(void *,unsigned,int);
@@ -682,7 +685,7 @@ int pc_page_rows(void *session,uint16_t *cell,void *list) {
         for(unsigned i=0;i<DUCK_IDS;i++)append(list,DUCK_ID(fx,i),fw_get(PC_SESSION+(fx?0xe58u:0xe48u),DUCK_ID(fx,i)));
         return 1;
     }
-    return ((int (*)(void *,uint16_t *,void *))0x08121cf5u)(session,cell,list);
+    return ext_rows(session,cell,list);   /* stock rows; OUT2/OUT3 Insert on Main's page */
 }
 /* Bank # n (1-128) already belongs to a project other than h. */
 static int pc_bank_taken(unsigned n,uint32_t h) {
@@ -720,7 +723,7 @@ void pc_knob(void *session,uint16_t *cell,unsigned id,int value,int extra) {
         pc_save();
         return;
     }
-    knob(session,cell,id,value,extra);
+    ext_knob(session,cell,id,value,extra);   /* the stock knob path */
 }
 /* Tools view event method (vtable 0x0814ba3c, stock 0x08131210): the "MIDI:"
  * row has no value to change; swallow its edits (0x3c/0x3d, id at +0x10). */

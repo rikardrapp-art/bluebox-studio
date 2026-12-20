@@ -14,6 +14,7 @@
  * Their own rectangles follow the track count, Single/Double Row and the
  * page, so nothing here assumes a layout. */
 #include "shared.h"
+#include "ext_insert_params.h"
 #define APP_POINTER (*(volatile uint32_t *)0x3000d9fcu)
 #define TILE_VT 0x0814af64u
 /* Each track's strip block starts at page+0xbe0 and holds its tile at +0x8f0.
@@ -71,12 +72,14 @@ static int cue_masks(unsigned *cued,unsigned *inputs) {
     *cued=CUE->shown&0xfffu;*inputs=CUE->inputs&0xfffu;
     return 1;
 }
-/* Bit 0: Clk Out L on, 1: Clk Out R on, 2: OUT2 Mode Mono, 3: dimming Off. */
+/* Bit 0: Out 2 left taken (Clk Out L, OUT2 Insert), 1: right taken (Clk Out R;
+ * OUT3 Insert, in Mono only), 2: OUT2 Mode Mono, 3: dimming Off. */
 static unsigned cue_extra(void) {
-    return (fw_get(PROJECT_SET,0x110u)!=0) | (unsigned)(fw_get(PROJECT_SET,0x111u)!=0)<<1 |
-           (unsigned)(fw_get(OUTPUT_SET,0x18cu)==0)<<2 | (unsigned)(fw_get(SETTINGS_SET,DIM_SETTING)!=0)<<3;
+    unsigned mono=fw_get(OUTPUT_SET,0x18cu)==0;
+    return (fw_get(PROJECT_SET,0x110u)!=0 || fw_get(OUTPUT_SET,EI_TRACK2)!=0) |
+           (unsigned)(fw_get(PROJECT_SET,0x111u)!=0 || (mono && fw_get(OUTPUT_SET,EI_TRACK3)!=0))<<1 | mono<<2 | (unsigned)(fw_get(SETTINGS_SET,DIM_SETTING)!=0)<<3;
 }
-/* Whether a MIXER tile showing send id carries a clock: Mono has OUT2 (Out 2
+/* Whether a MIXER tile showing send id carries a clock or an insert: Mono has OUT2 (Out 2
  * left, Clk Out L) and OUT3 (right, Clk Out R); Stereo one OUT2 for both. */
 static int cue_clocked(unsigned id,unsigned extra) {
     if(id==OUT2_SEND)return extra&4u ? extra&1u : extra&3u;

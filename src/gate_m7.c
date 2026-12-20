@@ -8,7 +8,7 @@ void insert_drive_audio(struct insert_drive *,float *,float *,unsigned);
 struct gate_bank {uint32_t magic;struct noise_gate track[12];float input_peak[12][2];uint8_t *meter_ctx;};
 #define NG_BANK ((struct gate_bank *)0x38800400u)
 _Static_assert(sizeof(struct noise_gate)==40,"gate track ABI");
-_Static_assert(0x400+sizeof(struct gate_bank)<=0x680,"gate before diagnostic reports");
+_Static_assert(0x400+sizeof(struct gate_bank)<=0x648,"gate before the external insert link (ext_insert_m7.c)");
 _Static_assert(0x400+sizeof(struct gate_bank)<=0xb00,"gate below M4 UI state");
 struct ng_bus {uint32_t cap,n;float *l,*r;uint8_t silent,stereo;};
 struct ng_event {uint8_t type,pad[7];uint32_t target;uint16_t id,pad2;int32_t value;uint32_t pad3;};

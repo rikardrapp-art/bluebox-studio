@@ -51,7 +51,9 @@ static __attribute__((noinline,unused)) void duck_fill(struct duck_bank *b,int k
     duck_keys(b);
     duck_publish(b);
 }
+void ext_allocate(void);   /* ext_insert_m7.c, same payload */
 void duck_allocate(void) {
+    ext_allocate();
     volatile struct duck_link *k=DUCK_LINK;
     int kept=k->magic==DUCK_LINK_MAGIC;
     k->magic=0;k->bank=0;k->flags=0;
