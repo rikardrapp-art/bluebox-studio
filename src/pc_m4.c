@@ -36,6 +36,7 @@ static void sc_boot(void);
 #define PC_MIDI_ROW 0x291u /* Tools row "MIDI Settings": a tap, or B with the row selected, opens the MIDI page */
 #define PC_DIN_OUT 0x292u /* m3 MIDI page "DIN Out" (key dinout): 0 Default, 1 USB Thru, 2 All Thru */
 #define PC_CC_SYNC 0x293u /* m8 MIDI page "Map CC Sync" (key ccsync, was m3 dinsync): 0 Off, 1 USB, 2 USB+MIDI Out, 3 MIDI Out */
+#define PC_CC_ECHO 0x1ddu /* step 72 MIDI page "CC Echo" (key ccecho): 0 Off (default), 1 On: a changed mapped value is sent at once (mo_live) */
 #define PC_CLK_SRC 0x294u /* m6 MIDI page "Clock Src" (key clksrc): 0 MIDI In first, 1 USB first */
 /* MIDI Controls (MIDI_CONTROLS.md), on the MIDI page: Ctrl Ch (enum as PC Ch)
  * and eleven controls (0 Off, 1..128 CC 0..127, 129..256 Note 0..127). */
@@ -196,6 +197,8 @@ void pc_defs_hook(void *table,unsigned id,unsigned type,const char *label,int mi
     static const char *const cc_sync[4]={"Off","USB","USB+MIDI Out","MIDI Out"};
     def_enum(table,PC_DIN_OUT,"MIDI Out:",din_out,3,"dinout");
     def_enum(table,PC_CC_SYNC,"Map CC Sync:",cc_sync,4,"ccsync");
+    static const char *const cc_echo[2]={"Off","On"};
+    def_enum(table,PC_CC_ECHO,"CC Echo:",cc_echo,2,"ccecho");
     static const char *const clk_src[2]={"MIDI In","USB"};
     def_enum(table,PC_CLK_SRC,"Clock Src:",clk_src,2,"clksrc");
     static const char *const usb_clk[3]={"Off","Port 1","Port 2"};
@@ -241,6 +244,7 @@ void pc_settings_defaults(void *set,unsigned id,int value) {
     STOCK_ADD(set,PC_MIDI_ROW,0);  /* Tools row; a tap opens the MIDI page */
     STOCK_ADD(set,PC_DIN_OUT,0);   /* MIDI page: Default */
     STOCK_ADD(set,PC_CC_SYNC,1);   /* MIDI page: USB */
+    STOCK_ADD(set,PC_CC_ECHO,0);   /* MIDI page: Off */
     STOCK_ADD(set,PC_CLK_SRC,0);   /* MIDI page: MIDI In first */
     STOCK_ADD(set,PC_TRACK_KNOB8,0); /* User Settings: TRACK's eighth knob is Gate */
     STOCK_ADD(set,PC_USER_ROW,0);    /* Tools row; a tap opens the User Settings page */
@@ -511,7 +515,7 @@ void pc_after_load(void *session,unsigned page,unsigned a,unsigned b) {
 /* Tools (settings) panel lists every settings tag (0x08121e82): keep the PC slots out. */
 void pc_tools_append(void *list,unsigned id,int value) {
     if(id>=PC_TAG0 && id<=PC_LAST_TAG && id!=PC_MIDI_ROW)return; /* Bank # slots, MIDI and User Settings page settings */
-    if(id==PC_TRACK_KNOB8 || id==PC_HIDE_TEMPLATE || id==DISARM_ID)return; /* User Settings page */
+    if(id==PC_TRACK_KNOB8 || id==PC_HIDE_TEMPLATE || id==DISARM_ID || id==PC_CC_ECHO)return; /* User Settings and MIDI pages */
     if(id==0x117u)return; /* MIDIStopRcv: moved to the MIDI page */
     ((void (*)(void *,unsigned,int))0x08138547u)(list,id,value);
 }
@@ -618,7 +622,7 @@ int pc_page_rows(void *session,uint16_t *cell,void *list) {
         return 1;
     }
     if(*cell==PC_CELL_MIDI){
-        static const uint16_t ids[]={PC_BANK_CC,PC_CH,0x117,PC_DIN_OUT,PC_CC_SYNC,PC_CLK_SRC,PC_USB_CLK,MC_CH,
+        static const uint16_t ids[]={PC_BANK_CC,PC_CH,0x117,PC_DIN_OUT,PC_CC_SYNC,PC_CC_ECHO,PC_CLK_SRC,PC_USB_CLK,MC_CH,
             MC_FIRST,MC_FIRST+1,MC_FIRST+2,MC_FIRST+3,MC_FIRST+4,MC_FIRST+5,MC_FIRST+6,MC_FIRST+7,MC_FIRST+8,MC_FIRST+9,MC_FIRST+10};
         *(uint32_t *)list=0;
         for(unsigned i=0;i<sizeof ids/sizeof ids[0];i++)append(list,ids[i],fw_get(PC_SETTINGS,ids[i]));
@@ -1806,7 +1810,8 @@ static void mo_main(uint32_t now) {
     }
     if(!b->mo_to)b->mo_dumping=0;
     if(b->mo_dumping && !ld)mo_step(b,now);
-    else if(!ld && !b->mo_pending && now-b->mo_live_at>=MO_LIVE_MS)mo_live(b,now,att);   /* a dump on its way sends it all */
+    else if(!ld && !b->mo_pending && now-b->mo_live_at>=MO_LIVE_MS && fw_get(PC_SETTINGS,PC_CC_ECHO)==1)mo_live(b,now,att);
+    else if(fw_get(PC_SETTINGS,PC_CC_ECHO)!=1)b->mo_live_items=0;   /* turned on later: the values from then on */   /* a dump on its way sends it all */
 }
 /* m8: the band only reports a dump that could not be sent. */
 static char *mo_message(char *d,unsigned n) {

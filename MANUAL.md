@@ -327,9 +327,10 @@ Also in TOOLS > **MIDI Settings**:
   - `USB+MIDI Out`: as USB, plus the MIDI out after a project load or scene
     recall.
   - `MIDI Out`: the MIDI out only, after a project load or scene recall.
-  Between those, a mapped value that changes (on the box, from the
-  controller, by a scene) is sent on its own at once, so a controller's
-  button LEDs follow: on a Korg nanoKONTROL2 set the LED mode to External
+- **CC Echo:** `Off` (default): only the sends above. `On`: between those, a
+  mapped value that changes (on the box, from the controller, by a scene) is
+  sent on its own at once, where Map CC Sync sends, so a controller's button
+  LEDs follow: on a Korg nanoKONTROL2 set the LED mode to External
   (Korg Kontrol Editor) and map its Mute and Rec buttons to the tracks' Mute
   and Arm; they light while the track is muted or armed.
   The controller must listen on the channel and CC it sends (the usual

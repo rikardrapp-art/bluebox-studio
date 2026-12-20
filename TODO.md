@@ -11,7 +11,10 @@ Senast byggt: steg 71 (`~/bluebox/steg/71-midi-tillbaka/BLUEBOX.BIN`, innehålle
 - [x] (steg 71, testa på lådan) **MIDI åt andra hållet (nanoKONTROL2):** arm- och mute-knapparna ska lysa när de är på.
       Skicka CC/not tillbaka till kontrollern när läget ändras (även när det ändras på lådan).
 - [ ] **Auto Disarm** behöver testas på lådan (DISARM.md).
-- [ ] **Fler saker att styra med MIDI CC** (MIDI_CONTROLS.md). Förslag att ta ställning till:
+- [ ] **MIDI Controls, steg 73 (beslutat 2026-12-20): alla förslag med**, egen sida sorterad i
+      grupper (Transport, Spår, Redigering, Förflyttning, Scener, Sidor, Övrigt), en LEARN-knapp
+      (välj rad, tryck LEARN, nästa meddelande), Läge Tryck/Växla per rad om han vill (frågat).
+      Ursprungliga förslag:
   - Vilka: transport (play/stop/rec), loop på/av, PUNCH, spårval upp/ned, mute/solo/arm per
     spår, FX1/FX2 send per spår, scenbyte, markör nästa/förra, undo.
   - Egen sida eller avdelning bara för CC, med per rad: CC-nummer och **Invert**. Kanske
@@ -19,6 +22,13 @@ Senast byggt: steg 71 (`~/bluebox/steg/71-midi-tillbaka/BLUEBOX.BIN`, innehålle
 - [ ] **Extra utgångar och ingångar som insert** på valfri kanal, som en inställning:
       skicka spåret ut på de två extra utgångarna, tillbaka in på två ingångar (extern effekt).
       Behöver undersökas: latens, routning i ljudmotorn, CPU.
+
+- [ ] **Stereo-insert på monospår:** på ett monospår ska inserten kunna ge stereo (SPRD
+      vänster/höger, resonatorns spridning), i stället för att allt blir mono. En plats i
+      kedjan räcker (där inserten sitter i dag, efter EQ/gate). Gäller också extern insert via
+      ut/in 3/4 om den byggs. Standard som i dag: tvingas till mono på monospår. Tillval per spår
+      "Insert: Mono / Stereo" (Stereo kostar ungefär som ett stereospår). Undersök: monospåret går i en kanal fram till pan, så resten av
+      spårets kedja måste bli stereo efter inserten (CPU, panorering).
 
 ## Kvar sedan tidigare
 - [ ] PUNCH + LOOP: exakt ett varv (kontrollera på lådan).

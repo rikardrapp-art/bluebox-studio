@@ -556,3 +556,10 @@ Sync = USB.
 5. Map CC Sync = Off: inga lampor ändras från lådan.
 6. Dra en fader på kontrollern: inget konstigt (värdet skickas tillbaka, nanoKONTROL2 bryr sig
    inte). Titta på CPU-mätaren medan du drar.
+
+## Steg 72: CC Echo (av som standard)
+
+1. MIDI Settings: raden "CC Echo" efter Map CC Sync, Off från början (även i gamla inställningar).
+2. Off: lamporna på nanoKONTROL2 ändras inte när du mutar på lådan (bara vid laddning/scenbyte).
+3. On: som steg 71 (lamporna följer mute och arm direkt).
+4. Starta om: värdet sparas.
