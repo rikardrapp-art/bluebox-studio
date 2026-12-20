@@ -18,8 +18,8 @@ Officiell firmware: `~/bluebox/BLUEBOX.BIN` (committas aldrig). Värdtestet för
 
 - **Branch `duck`**, cirka 70 commits före `origin/duck`, inte pushad (pusha bara om Rikard ber om det).
   Commit direkt på `duck`. Commit-raden slutar med `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
-- **Senaste steg: 77** (`~/bluebox/steg/77-insert-pa-ingangen/BLUEBOX.BIN`). **Lådan har steg 66.**
-  Steg 67–77 är bara testade i emulatorn: testplan i `TESTPLAN.md` (steg 67–77).
+- **Senaste steg: 77** (`~/bluebox/steg/77-insert-pa-ingangen/BLUEBOX.BIN`). **Lådan har steg 77** (flashad 2026-12-20).
+  Steg 67–77 är inte testade på lådan än, bara i emulatorn: testplan i `TESTPLAN.md` (steg 67–77).
 - **Att göra:** `TODO.md` (Rikards lista, hålls aktuell; bocka av när något committas).
 - **Arbetssätt:**
   - Ett steg i taget.
