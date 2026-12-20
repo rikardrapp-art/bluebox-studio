@@ -1569,6 +1569,7 @@ B2 static void b_notice(uint8_t *view,struct clip_store *s,const char *t);
 B3 static void bounce_word(const struct bounce *x,const char *w) {
     if(x->view && SESSION[0x739a]==0x1au)BUTTON_TEXT(x->view+B_FILE,w);
 }
+/* 1: begun; else why not: 0 no sound there, 2 the track is not heard, 3 too many pieces or names */
 B3 static int bounce_start(struct clip_store *s,uint8_t *view) {
     struct bounce *x=(struct bounce *)s->bounce;
     if(!x) {
@@ -1587,7 +1588,7 @@ B3 static int bounce_start(struct clip_store *s,uint8_t *view) {
     for(unsigned k=0;k<CLIP_TRACKS;k++)if(GET(CHANNEL(k),C_SOLO))solo=1;
     for(unsigned k=0;k<CLIP_TRACKS;k++)
         if(s->all ? GET(CHANNEL(k),solo ? C_SOLO : C_MUTE)!=!solo : k==t)mask|=1u<<k;
-    if(!(mask>>t&1u))return 0;                      /* it would not be heard */
+    if(GET(CHANNEL(t),solo ? C_SOLO : C_MUTE)==!solo)return 2;   /* the bounce would not be heard there */
     int32_t a=0x3fffffff,b=0,st,e;
     if(tr.out>tr.in && tr.in>=0 && tr.out<0x3fffffff){a=(int32_t)tr.in;b=(int32_t)tr.out;}
     else for(unsigned k=0;k<CLIP_TRACKS;k++)
@@ -1612,7 +1613,8 @@ B3 static int bounce_start(struct clip_store *s,uint8_t *view) {
     uint32_t got=s->board_n;
     for(unsigned i=0;i<CLIP_BOARD;i++){struct clip_piece c=x->m.piece[i];x->m.piece[i]=s->board[i];s->board[i]=c;}
     s->board_n=n;
-    if(!ok || !got)return 0;
+    if(!ok)return 3;
+    if(!got)return 0;
     x->m.names=(const char (*)[CLIP_NAME])s->names;
     x->m.total=b-a;x->m.bpm=GET(SESSION+0xe68u,0x85u);x->m.stereo=s->all;x->m.state=1;
     x->view=view;x->a=a;x->b=b;x->mask=mask;x->track=t;x->all=s->all;x->group=s->group;x->shown=0xffffffffu;x->gone=0;x->on=1;
@@ -1842,9 +1844,7 @@ B3 static void bounce_tick(struct clip_store *s) {
     struct bounce *x=(struct bounce *)s->bounce;
     if(!x || !x->on)return;
     if(!store() || x->gone || PLAYING || RECORDING || s->group!=x->group){bounce_end(s,x,"Stopped");return;}
-    uint32_t from=MS_NOW;
-    int r=1;
-    while(r>0 && MS_NOW-from<40u)r=mix_step(&x->m);   /* step 55: 40 ms again; 250 ms (step 54) brought the box down with ALL */
+    int r=mix_step(&x->m);                       /* step 78: PcmThread makes it (sd_m4.c), we only look */
     if(r<0){bounce_end(s,x,mix_why(&x->m));return;}
     if(r) {
         uint32_t pc=x->m.frames ? x->m.pos/(x->m.frames/100u+1u) : 0;
@@ -1935,7 +1935,10 @@ B3 int b_event(uint8_t *view,const uint8_t *ev) {
         if(!s || PLAYING || RECORDING)return 0;
         struct bounce *x=(struct bounce *)s->bounce;
         if(x && x->on)bounce_end(s,x,"Stopped");
-        else if(!bounce_start(s,view))b_notice(view,s,"Nothing to bounce");
+        else {
+            int r=bounce_start(s,view);
+            if(r!=1)b_notice(view,s,r==2 ? "Track is muted" : r ? "Too many clips" : "Nothing to bounce");
+        }
         return 0;
     }
     struct clip_store *s=store();

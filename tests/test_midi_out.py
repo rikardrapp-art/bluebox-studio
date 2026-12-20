@@ -342,6 +342,13 @@ setting(0x2a1,2);detach();main();a=(u32(u,RING_W),u32(u,SLOT_W));pump(EV)
 check((u32(u,RING_W),u32(u,SLOT_W))==a and bytes(uart[0])==DIN,'no USB device: nothing queued for USB')
 attach();setmap(MAPPED);b_=run(60);check(b_==GEN,'Map CC Sync still sends on attach with USB Clock on')
 setting(0x2a1,0)
+# The stock key handler itself: which engine command each event sends (step 78:
+# Play had sent REC's release, 0x7a 0, and did nothing on the box).
+sent=[];hk=stub(u,0x81087e8,lambda q:sent.append((q.reg_read(UC_ARM_REG_R1),u32(q,q.reg_read(UC_ARM_REG_SP)) or q.reg_read(UC_ARM_REG_R3))));h2=stub(u,0x8123818,lambda q:None)
+for k in (0xf7,0xf6,0xf5):u.mem_write(0x24061800,struct.pack('<H22x',k));call(u,0x8123c04,SESSION,0x24061800)
+check([c for c,_ in sent]==[0x79,0x7b,0x7a] and sent[2][1]==0,'stock key events: 0xf7 sends 0x79 (PLAY), 0xf6 0x7b (STOP, as LoadBank stops), 0xf5 0x7a 0 (REC let go): '+str(sent))
+check(b'\x7b\x21' in stock[0x8125b38-0x8040000:0x8125b3a-0x8040000] and stock[0x8051b68-0x8040000]==0x57 and stock[0x805174c-0x8040000]==0x58,'the M7 sends MIDI Start (0x57) on 0x79 and Stop (0x58) on 0x7b')
+u.hook_del(hk);u.hook_del(h2)
 # MIDI Controls (MIDI_CONTROLS.md): CC / notes on Ctrl Ch trigger the keys, the
 # track selection and the EDIT actions; the MIDI page learns a press.
 EA=M['symbols']['edit4']['edit_action']
@@ -354,9 +361,9 @@ for tag,v in ((0x295,2),(0x296,1+41),(0x297,1+42),(0x298,129+36),(0x29a,1+59),(0
 main(300)
 def press(m):host_in(m+[0,3]);got();main()
 press([0xb0,41,127]);press([0xb0,41,0])
-check(keys==[0xf5],'Play on CC 41 (ch 1): the PLAY key once (stock 0x08123c04, event 0xf5); its release does nothing: '+str(keys))
+check(keys==[0xf7],'Play on CC 41 (ch 1): the PLAY key once (stock 0x08123c04, event 0xf7); its release does nothing: '+str(keys))
 keys.clear();press([0x90,36,100]);press([0x80,36,0]);press([0x90,36,0])
-check(keys==[0xf4],'Rec on Note 36: REC (0xf4) on Note On, nothing on Note Off or velocity 0: '+str(keys))
+check(keys==[0xf4,0xf5],'Rec on Note 36: REC pressed and let go (0xf4, 0xf5) on Note On, nothing on Note Off or velocity 0: '+str(keys))
 keys.clear();press([0xb1,41,127]);press([0xb0,43,127])
 check(keys==[],'another channel (ch 2), or an unbound CC: nothing')
 u.mem_write(SESSION+0x7398,b'\0\0');press([0xb0,59,127])

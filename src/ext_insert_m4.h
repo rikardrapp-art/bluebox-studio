@@ -36,6 +36,14 @@ struct ei_row {uint32_t id,info,value;};
 struct ei_rows {uint32_t n;struct ei_row row[47];};
 int ext_rows(void *session,uint16_t *cell,struct ei_rows *list) {
     int r=((int (*)(void *,uint16_t *,void *))0x08121cf5u)(session,cell,list);
+    if(*cell==0x16u) {
+        /* PROJ's B page lists the whole transport set: not ours, which EDIT's
+         * buttons and the B page's Sort already set (a turn on a Markers row
+         * moved a marker). They stay in the project. */
+        static const uint16_t hide[]={0x17du,0x17eu,0x17fu,0x180u,0x181u,0x189u,0x18au};   /* Loop, Markers x4 and Snap, Sort */
+        for(unsigned i=0;i<sizeof hide/sizeof hide[0];i++)((void (*)(void *,unsigned))0x0813857bu)(list,hide[i]);
+        return r;
+    }
     if(*cell!=12u)return r;
     unsigned at=0,n=list->n,add=fw_get(EI_MAIN_SET,EI_OUT2_MODE) ? 3u : 6u;
     while(at<n && (uint16_t)list->row[at].id!=EI_OUT2_MODE)at++;

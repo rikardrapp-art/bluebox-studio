@@ -7,11 +7,22 @@
  * of the stock firmware. FatFs and the SD driver have no lock: a file call on
  * the screen thread while PcmThread uses the card takes the other's answer,
  * waits 5 s at a time, and after 8 s the stock watchdog restarts the box
- * (Bounce, step 77 on the box). So no f_* call on the screen thread. */
+ * (Bounce, step 77 on the box). So no f_* call on the screen thread.
+ *
+ * The mailbox is in the scene bank (heap, made once per boot by sc_boot in
+ * pc_m4.c, before the threads run), SD_BOX_AT bytes in. */
 #include <stdint.h>
-typedef int32_t (*sd_fn)(void *,uint32_t,uint32_t);
-void sd_post(sd_fn fn,void *a,uint32_t b,uint32_t c);  /* starts a job; waits for the one before it */
-int sd_done(int32_t *result);                          /* 0 while the posted job runs or waits */
-int32_t sd_call(sd_fn fn,void *a,uint32_t b,uint32_t c); /* a short job, waits for its result */
-void sd_boot(void);                                    /* once per boot, before the threads */
+enum {SD_IDLE,SD_POSTED,SD_RUNNING,SD_DONE};
+enum {SD_MIX,SD_STOP,SD_TICKS};
+struct sd_box {
+    volatile uint32_t state;             /* a short job: SD_* */
+    uint32_t job;
+    void *a;const char *name;int32_t bpm;
+    int32_t result;
+    void *volatile mix;                  /* the bounce being made, a part every idle pass; 0 none */
+    volatile int32_t mixed;              /* its last mix_step: 1 going on, 0 done, -1 failed */
+};
+#define SD_BANK_MAGIC 0x53434e31u   /* SC_MAGIC, pc_m4.c */
+#define SD_BOX_AT 53480u   /* its last part; pc_m4.c checks it */
+#define SD_PTR ((volatile uint32_t *)0x38800fd0u)   /* struct sc_ptr: magic, bank */
 #endif

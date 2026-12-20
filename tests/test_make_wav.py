@@ -6,7 +6,7 @@ memory, the menu and track build by stubs.
 """
 from firmware_harness import *
 import firmware_harness as H
-L=M['symbols']['clip4'];W=M['symbols']['wav4']
+L=M['symbols']['clip4'];W=M['symbols']['wav4'];SD=M['symbols']['sd4']
 APP=0x300173d0;BAR=3840;OFS=0x86;LOOP=0x87;PTR=0x40000000
 HEAP=[0xc0010000]
 def alloc(q):
@@ -60,6 +60,23 @@ def f_lseek(q):
 closed=[]
 def f_close(q):
  fp=q.reg_read(UC_ARM_REG_R0);closed.append(fil.pop(fp,[None])[0]);q.reg_write(UC_ARM_REG_R0,0)
+# Two threads (sd_m4.h, step 78): the scene bank with the mailbox; PcmThread's
+# idle pass runs between ticks, and while the screen thread waits for a job.
+BANK=HEAP[0];BOX=BANK+53480;HEAP[0]+=53736;w32(u,BANK,0x53434e31);u.mem_write(BOX,bytes(64));w32(u,0x38800fd0,0x53434e31);w32(u,0x38800fd4,BANK)
+pcm=[0];onscreen=[];waits=[0];ends=set()
+def sd_in(q,a,n,d):
+ pcm[0]=1;lr=q.reg_read(UC_ARM_REG_LR)&~1
+ if lr not in ends:ends.add(lr);q.hook_add(UC_HOOK_CODE,lambda q,a,n,d:pcm.__setitem__(0,0),begin=lr,end=lr)
+u.hook_add(UC_HOOK_CODE,sd_in,begin=SD['sd_idle'],end=SD['sd_idle'])
+stub(u,0x811fc2c,lambda q:None)
+def waiting(q,a,n,d):waits[0]+=1;q.reg_write(UC_ARM_REG_PC,SD['sd_idle']|1)   # PcmThread takes over, then back to the wait
+u.hook_add(UC_HOOK_CODE,waiting,begin=0x8105b80,end=0x8105b80)
+def thread(f):
+ def g(q):
+  if not pcm[0]:onscreen.append(f.__name__)
+  f(q)
+ return g
+f_open,f_read,f_write,f_lseek,f_close=map(thread,(f_open,f_read,f_write,f_lseek,f_close))
 for a,f in ((0x811a190,f_open),(0x811a4ac,f_read),(0x811a64c,f_write),(0x811a9dc,f_lseek),(0x811a86e,f_close)):stub(u,a,f)
 def bl_at(image,a):
  h1,h2=struct.unpack('<HH',image[a-0x8040000:a-0x8040000+4]);s_=(h1>>10)&1;j1=(h2>>13)&1;j2=(h2>>11)&1
@@ -99,7 +116,7 @@ G_=lambda a,k:call(u,0x8120234,a,k)
 MS=0x3001eb3c;ALL=st+124;ON=68512;ST_B=lambda:u32(u,st+118928)   # clip_params.h, struct bounce (step 65: clip_piece + 8 bytes, fade and lead, 256 of them)
 def menu(id_):u.mem_write(ev,struct.pack('<H10xH',2,id_)+bytes(8));return call(u,L['b_event'],view,ev)
 def tick():
- w32(u,MS,u32(u,MS)+50);call(u,L['clip_tick'],count=400000000)
+ w32(u,MS,u32(u,MS)+50);call(u,SD['sd_idle'],0,count=400000000);call(u,L['clip_tick'],count=400000000)
 def bounce(sel,a,b,all_=0,n=4000):
  u.mem_write(APP+0x7398,struct.pack('<H',sel));u.mem_write(APP+0x73f0,struct.pack('<qq',int(a*BAR),int(b*BAR)));w32(u,ALL,all_)
  old=set(card);word.clear();menu(0x1b5);on=u32(u,ST_B()+ON) if ST_B() else 0
@@ -155,7 +172,7 @@ mixer(1,solo=1,level=6000,pan=0);mixer(2,solo=1,level=-12000,pan=700);knobs.clea
 check(levels(2)[1]==0 and 5000<=levels(2)[0]<=6000 and max(map(abs,o))<=1,'solo: those tracks alone; the file turned down to fit and the track up as much: '+str(levels(2)))
 check(max(abs(x*db(levels(2)[0]/1000)-.9*db(6)) for x in o[A//2:A//2+2])<1e-3,'it sounds as loud as the mix did: '+str(o[A//2:A//2+2]))
 call(u,L['clip_button'],3,0);check(rows()==before and levels(2)==(-12000,700),'UNDO gives the track its volume and pan back');call(u,L['clip_button'],5,0);check(5000<=levels(2)[0]<=6000,'REDO');call(u,L['clip_button'],3,0)
-check(bounce(0,0,2,1)==[] and word[-1]=='Nothing' and rows()==before,'a selected track that is not heard: nothing')
+check(bounce(0,0,2,1)==[] and word[-1]=='Track is muted' and rows()==before,'a selected track that is not heard (another is soloed): says Track is muted')
 mixer(1,solo=0);mixer(2,solo=0)
 # what ends it
 def start(a,b):u.mem_write(APP+0x7398,b'\0\0');u.mem_write(APP+0x73f0,struct.pack('<qq',int(a*BAR),int(b*BAR)));w32(u,ALL,0);word.clear();menu(0x1b5);tick();check(u32(u,ST_B()+ON)==1,'(running)')
@@ -231,4 +248,13 @@ check(cl==i0,'the clip view follows to the reversed take, so REV turns off on it
 old=set(card);check(cvop(None,0,-1)==1 and set(card)==old and names()==[(0,'.\\06-S.wav',.5),(1,'.\\06-S.wav',0)],'REV off: back to the file it came from, where it was: '+str(names()))
 i0=[i for i in range(32) if G(i,0x16d) and G(i,0x164)==0 and u32(u,APP+0xef8+i*20+16)][0]
 check(cvop(None,0,0)==1 and set(card)==old and names()[0]==(0,'.\\06-S-REV1.wav',F6-1.5),'a tap: REV on again, with the file already there (none made)')
+check(not onscreen and waits[0]>0,'every file call was made on PcmThread, none on the screen thread (step 78, the box restarted): %d waits, %s'%(waits[0],onscreen[:3]))
+check(bl_at(stock,0x810bd06)==0x811fc2c and bl_at(patched,0x810bd06)==SD['sd_idle'],'the stock idle pass of PcmThread goes through sd_idle')
+# PcmThread never takes the job: the screen gives up after 4 s, marking the watchdog meanwhile
+w=machine(patched);u.mem_write(0x24019800,b'x\0')
+for a,n in ((BANK,4),(BOX,64),(0x38800fd0,8)):w.mem_write(a,bytes(u.mem_read(a,n)))
+marks=[0]
+def late(q):marks[0]+=1;w32(q,MS,u32(q,MS)+100)
+stub(w,0x8105b80,late);w32(w,MS,5);r=call(w,SD['sd_wav_ticks'],0x24019800,120,0x24019900)
+check(r==0 and marks[0]>=40 and u32(w,BOX)==0,'no answer from PcmThread: given up after 4 s, the job taken back, the watchdog fed')
 print(H.checks,'Bounce and Add checks passed; the SD card itself, speed and the stock file work alongside need hardware.')

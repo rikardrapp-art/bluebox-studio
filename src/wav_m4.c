@@ -1,11 +1,12 @@
 /* Bounce sel (POINTER_CLIPS.md, B page File menu): what is heard between IN
  * and OUT, on one track or all, into one new file. Own M4 payload
- * (src/wav4.ld, 0x0809C800); clip_m4.c steps it from its main loop tick.
+ * (src/wav4.ld, 0x0809C800); clip_m4.c starts it, PcmThread makes it (sd_m4.c).
  *
  * Stock FatFs on the M4 (f_open 0x0811a190, f_read 0x0811a4ac, f_write
  * 0x0811a64c, f_lseek 0x0811a9dc with a 64-bit offset, f_close 0x0811a86e).
- * There is no RTOS: the main loop runs the UI and the file work one after
- * the other, so these calls do not overlap stock's. Take file names are
+ * FatFs has no lock and stock's PcmThread uses the card: everything here that
+ * touches files runs on that thread too, through sd_m4.c (step 78; before, on
+ * the screen thread, it brought the box down). Take file names are
  * relative to the project folder (".\01-DRUMS-00003.wav"); a bounce is
  * named by the first file in it up to its second dash, then -BNC<n>
  * (".\01-DRUMS-BNC1.wav"), the first n not on the card.

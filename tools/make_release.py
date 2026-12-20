@@ -271,6 +271,12 @@ wav=(ROOT/'build'/'wav4.bin').read_bytes()
 if len(wav)>0x1400:raise ValueError('Make WAV code cave too large')
 wsy={f[2]:int(f[0],16) for line in (ROOT/'build'/'wav4.symbols').read_text().splitlines() if len(f:=line.split())==3}
 add('M4 Make WAV code',0x0809c800,bytes(len(wav)),wav)
+# Our card work runs on PcmThread, which owns the card (sd_m4.h).
+sdc=(ROOT/'build'/'sd4.bin').read_bytes()
+if len(sdc)>0x800 or len(editui3)>0x3800:raise ValueError('card work code cave too large')
+sdy={f[2]:int(f[0],16) for line in (ROOT/'build'/'sd4.symbols').read_text().splitlines() if len(f:=line.split())==3}
+add('M4 card work code',0x080cb800,bytes(len(sdc)),sdc)
+add('PcmThread idle pass also does our card work',0x0810bd06,branch(0x0810bd06,0x0811fc2c),branch(0x0810bd06,sdy['sd_idle']))
 add('record stop on transport stop goes through Auto Disarm',0x08126188,branch(0x08126188,0x08125fe8),branch(0x08126188,dsy['disarm_rec_stop']))
 add('output node phones auto process pointer',0x0806aa00,struct.pack('<I',0x0804e21d),struct.pack('<I',cues['cue_out_process']|1))
 add('mixer node process pointer records the mixer',0x0806af38,struct.pack('<I',0x0804fbad),struct.pack('<I',cues['cue_mixer_process']|1))
@@ -555,6 +561,7 @@ manifest['symbols']['loop7']=lps
 manifest['symbols']['edit4']=lpu
 manifest['symbols']['disarm4']=dsy
 manifest['symbols']['wav4']=wsy
+manifest['symbols']['sd4']=sdy
 manifest['symbols']['clip4']=clp
 manifest['symbols']['cue4']=cue4
 manifest['meters_only_sha256']='76fb996aa76ecfa0d8234aca1210bf360e234a49653b8fe213c97f131deaa29f'

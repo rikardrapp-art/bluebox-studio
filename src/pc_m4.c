@@ -13,6 +13,7 @@
 #include "duck_params.h"
 #include "loop_m4.h"   /* transport loop (LOOP.md) */
 #include "disarm_params.h" /* Auto Disarm (DISARM.md) */
+#include "sd_m4.h"    /* card work on PcmThread (step 78) */
 #include "midi_ctrl_names.h" /* MIDI Controls value names */
 typedef int (*get_fn)(void *,unsigned);
 #define fw_get ((get_fn)0x08120235u)
@@ -362,10 +363,11 @@ static int pc_playing(volatile struct pc_transport *t,uint32_t now) {
     if(pos!=t->pos){t->pos=pos;t->moved=now;}
     return now-t->moved<100u;
 }
-/* PLAY key (event 0xf5 at 0x08123cba): engine command 0x7a/0x18, record=0. */
+/* PLAY key (event 0xf7 at 0x08123c1a): engine command 0x79 (0x7b is STOP, 0x7a
+ * REC held 1 / let go 0). Was 0x7a until step 78: nothing started. */
 static void pc_play(void) {
     uint32_t e=PC_ENGINE;
-    if(pc_ram(e,0x2000u))((void (*)(void *,unsigned,unsigned,unsigned,unsigned))0x081087e9u)((void *)e,0x7a,0x18,0,0);
+    if(pc_ram(e,0x2000u))((void (*)(void *,unsigned,unsigned,unsigned,unsigned))0x081087e9u)((void *)e,0x79,0x18,0,0);
 }
 static void pc_sequence(volatile struct pc_transport *t,uint32_t now) {
     uint32_t phase=t->phase&0xfu;
@@ -909,7 +911,7 @@ void pc_project_save(void *session) {
 /* Quick save: hold A for 2 s on MAIN (page 8). A's button entry is the one
  * whose press id is 0x0c in the debounced button table 0x30009d80 (13
  * buttons of 24 B, set up at 0x081047a0: 0-7 track keys 0xf9, 8 REC 0xf4,
- * 9 PLAY 0xf6, 10 STOP 0xf7, 11 B 0x07, 12 A 0x0c; level at +0x0e); idle
+ * 9 STOP 0xf6, 10 PLAY 0xf7, 11 B 0x07, 12 A 0x0c; level at +0x0e); idle
  * level = majority of the eight track keys. */
 #define PC_BTN(k) (*(volatile uint8_t *)(0x30009d80u+24u*(k)+0x0eu))
 #define PC_BTN_PRESS(k) (*(volatile uint16_t *)(0x30009d80u+24u*(k)+0x08u))
@@ -1212,12 +1214,15 @@ struct sc_bank {
     uint32_t mo_live_at,mo_live_items,mo_live_count;   /* the map they belong to */
     uint32_t mc_learn;   /* step 73: the control waiting for a press (Learn), 0 none */
     uint64_t mc_press,mc_held;   /* step 74: a bit per control (36) */
+    struct sd_box sd;                    /* step 78: card work for PcmThread (sd_m4.h), here at SD_BOX_AT */
+    /* new fields after sd: nothing before it may grow without SD_BOX_AT */
 };
 static void mc_learn_set(unsigned id) {struct sc_bank *b=sc_bank();if(b)b->mc_learn=id;}
 struct sc_ptr {uint32_t magic;struct sc_bank *bank;};
 #define SC_PTR ((volatile struct sc_ptr *)0x38800fd0u)
 _Static_assert(0xfd0+sizeof(struct sc_ptr)<=0xfe0,"scene pointer between Cobalt's GR tick (0xfc0..0xfcd) and the PC state (0xfe0)");
 #define SC_MAGIC 0x53434e31u
+_Static_assert(__builtin_offsetof(struct sc_bank,sd)==SD_BOX_AT && SC_MAGIC==SD_BANK_MAGIC,"where sd_m4.c looks");
 /* Header of a native tag table: vtable[0] returns the type byte at +8. */
 struct sc_table {uint32_t vtable;struct sc_entry *data;uint8_t type,pad;uint16_t count,cap,pad2;};
 #define SC_NO_TYPE 0xffu /* no "type" attribute, so the table reader never re-initialises it */
@@ -1270,6 +1275,7 @@ static void sc_boot(void) {
     struct sc_bank *b=SC_ALLOC(sizeof(struct sc_bank),1);
     if(!pc_ram((uint32_t)b,sizeof *b))return;
     b->n=0;b->used=0;b->current=0;b->recall=0;b->cursor=0;b->want=0;b->spare=0;
+    b->sd.state=SD_IDLE;b->sd.mix=0;
     b->sel_scene=1;b->sel_save=1;b->sel_bank=0;b->bank_hash=0;b->page=0;
     b->abtn=0;b->held_since=0;b->hold_done=0;b->toast=0;b->toast_until=0;
     b->autosave=0;b->band=0;b->redrawn=0;b->name[0]=0;
@@ -1711,7 +1717,8 @@ void mo_clock_out(uint8_t *port,const uint8_t *msg,unsigned to) {
 /* MIDI Controls, in the main loop. Settings copied for the IRQ every 250 ms.
  * On the MIDI page a press is learnt by the selected control row (with its
  * channel as Ctrl Ch) and nothing else happens. Otherwise: Play, Stop and
- * Rec as the keys (stock handler 0x08123c04, events 0xf5 / 0xf6 / 0xf4),
+ * Rec as the keys (stock handler 0x08123c04, events 0xf7 / 0xf6 / 0xf4, and
+ * 0xf5 REC let go: without it the M7 takes REC as held, and PLAY records),
  * Track -/+ the stock selection (0x08121c90), Loop and the markers as the
  * EDIT buttons, Rewind / Forward move the cursor a bar, repeating while held
  * (after 300 ms, every 80 ms; 4 bars a step after 1.5 s; 10 s at most). */
@@ -1788,9 +1795,9 @@ static void mc_main(uint32_t now) {
         return;
     }
     if(pc_loading())return;
-    if(p&MC_BIT(MC_PLAY))mc_key(0xf5u);
+    if(p&MC_BIT(MC_PLAY))mc_key(0xf7u);
     if(p&MC_BIT(MC_STOP))mc_key(0xf6u);
-    if(p&MC_BIT(MC_REC))mc_key(0xf4u);
+    if(p&MC_BIT(MC_REC)){mc_key(0xf4u);mc_key(0xf5u);}
     if(p&(MC_BIT(MC_TRK_DN)|MC_BIT(MC_TRK_UP))) {
         uint16_t t=*(volatile uint16_t *)(PC_SESSION+0x7398u),was=t;
         if(p&MC_BIT(MC_TRK_DN) && t>0u)t--;

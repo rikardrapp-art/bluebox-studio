@@ -628,3 +628,14 @@ Samma kablar som steg 76. OUT2 Mode = Stereo, Rec Source = Pre Fader.
 9. Öppna en stereotagning från punkt 3 på datorn: två kanaler, rätt längd.
 10. Klockan i Mono: Clk Out R ger pulser på höger utgång (förut på vänster), Clk Out L på vänster. Med
     Clk Out R på och OUT2 Insert på fungerar båda. Clk Out L på: OUT2-inserten stängs av och spåret hörs som vanligt.
+
+## Steg 78: Bounce på kortets egen tråd, Play och Rec över MIDI
+1. B-sidan på EDIT, File, Bounce på ett spår med ljud: räknar upp till klart, ingen omstart. Filen hörs rätt.
+2. Samma med ALL på och ett tomt spår valt: blandar de andra spåren.
+3. Ett mutat spår valt: "Track is muted". Inget ljud mellan IN och OUT: "Nothing to bounce".
+4. Avbryt mitt i (tryck Bounce igen): "Stopped", och lådan fortsätter som vanligt.
+5. REV i klippvyn och File > Reverse: den vända filen skapas utan omstart.
+6. MIDI Controls: Play på kontrollern startar uppspelningen. Stop stoppar.
+7. Rec när den står still: beredskap med ett tryck, Play startar inspelningen. Rec under uppspelning: inspelning med ett tryck.
+8. Efter en tagning: Stop, sedan Play från kontrollern. Den ska bara spela, inte spela in.
+9. PROJ, B: raderna Loop, Markers, Snap och Sort är borta. Värdena finns kvar i projektet efter spara och ladda.

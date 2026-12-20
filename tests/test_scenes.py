@@ -243,7 +243,7 @@ def run_load(moving,ext=None):
  before=len(plays);u.mem_write(LOADBUF,b'\0');main(dt=100);mid=len(plays);main(dt=250)
  return r[0],before,mid,list(plays)
 r=run_load(True)
-check(r[0]==1 and r[1]==0 and r[2]==0 and r[3]==[(ENGINE,0x7a,0x18,0)],'playing (internal clock): Play sent 300 ms after the bank load completes')
+check(r[0]==1 and r[1]==0 and r[2]==0 and r[3]==[(ENGINE,0x79,0x18,0)],'playing (internal clock): Play sent 300 ms after the bank load completes')
 check(run_load(False)[3]==[],'stopped before: no Play')
 check(run_load(True,ext=100)[3]==[],'external MIDI clock running: no Play (waits for the master Start)')
 # MIDI realtime stub: replays the two stock instructions, stamps the UI clock.
@@ -611,7 +611,7 @@ curname[0]='Mine'
 # Button table as the stock init (0x081047a0) sets it up: A is entry 12.
 BT=0x30009d80
 call(u,0x81047a0)
-check([struct.unpack('<H',u.mem_read(BT+24*k+8,2))[0] for k in range(13)]==[0xf9]*8+[0xf4,0xf6,0xf7,7,0x0c],'stock button table: track keys, REC, PLAY, STOP, B, A (entry 12)')
+check([struct.unpack('<H',u.mem_read(BT+24*k+8,2))[0] for k in range(13)]==[0xf9]*8+[0xf4,0xf6,0xf7,7,0x0c],'stock button table: track keys, REC, STOP, PLAY, B, A (entry 12)')
 for k in range(13):u.mem_write(BT+24*k+0xe,b'\x01')  # idle = high
 w32(u,field(5),0)
 def hold(level):u.mem_write(BT+24*12+0xe,bytes([0 if level else 1]))

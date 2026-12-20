@@ -3,8 +3,8 @@
 Senast byggt: steg 77 (`~/bluebox/steg/77-insert-pa-ingangen/BLUEBOX.BIN`). Lådan har steg 77.
 
 ## Från test av steg 77 på lådan (2026-12-20)
-- [ ] **Bounce kraschar maskinen.** (allvarligast)
-- [ ] Bounce med ALL på, markören på ett tomt spår: säger "nothing to bounce" trots data på andra spår.
+- [x] (steg 78, testa på lådan) **Bounce kraschar maskinen.** (allvarligast)
+- [x] (steg 78, testa på lådan) Bounce med ALL på, markören på ett tomt spår: säger "nothing to bounce" trots data på andra spår.
 - [ ] Takträknaren visar som förut, inte tre siffror (steg 67 tar inte på lådan). Måste ha tre.
 - [ ] Minuter/sekunder: ta bort timmarna, bara minuter och sekunder.
 - [ ] Duck-sidorna: namnet (FX1/FX2 Duck Src) syns inte på lådan.
@@ -12,21 +12,20 @@ Senast byggt: steg 77 (`~/bluebox/steg/77-insert-pa-ingangen/BLUEBOX.BIN`). Låd
 - [ ] Klippvyn, dra på skärmen: ingen acceleration märks, går väldigt fort hela tiden.
 - [ ] Klippvyn START/END: inte bundna till takt. START-ratten står på 0 längst till vänster och ökar åt
       höger (bara plus), längst till höger = klippets slut. END tvärtom. Behåll takt/slag som värde.
-- [ ] **MIDI Controls:** Learn tar emot rätt CC, men kontrollen gör inget sedan (provat med Play). Stockens
+- [x] (steg 78, testa på lådan: Play skickade fel kommando, Rec skickade aldrig "släppt") **MIDI Controls:** Learn tar emot rätt CC, men kontrollen gör inget sedan (provat med Play). Stockens
       inbyggda learn (arm) fungerar, och lamporna lyser rätt.
-- [ ] **PROJ, B-sidan:** dölj Loop, Markers, Snap och Sort (samma värden som EDIT:s knappar, syns bara
+- [x] (steg 78, testa på lådan) **PROJ, B-sidan:** dölj Loop, Markers, Snap och Sort (samma värden som EDIT:s knappar, syns bara
       för att listan visar alla transportinställningar). Värdena ska fortfarande sparas i projektet.
-- **Läget för nästa pass (inget av detta är byggt än):**
-  - Bounce (steg 78): M4 kör FreeRTOS. PcmThread gör allt filarbete i stocken, men Bounce, Reverse, REV och
-    File Add läser/skriver kortet från skärmtråden. FatFs och SD-drivern saknar lås, så de stör varandra och
-    vakthunden startar om efter 8 s. Orsaken är läst ur koden, inte återskapad i emulatorn.
-    Plan: kör jobben i PcmThread via anropet 0x0810bd06 (`bl 0x0811fc2c`), en brevlåda med ett jobb.
-    Utkast till gränssnitt: `src/sd_m4.h` (inget använder den än). Kommentaren "There is no RTOS" i wav_m4.c är fel.
-  - MIDI Controls: orsaken är inte hittad. Learn och mottagningen fungerar. Testet i test_midi_out.py ersätter
-    SC_KNOB (0x08124b44) och tangenten (0x08123c04) med attrapper: prova med de riktiga. Kolla också om
-    sidkontrollen i `mc_main` (app+0x2b4, cell 0x1f) släpper när man lämnar sidan, och Ctrl Ch efter Learn.
-  - PROJ B: raderna läggs till i stockens listbyggare 0x08121cf4, som `ext_rows` (ext_insert_m4.h) anropar.
-    Filtrera bort 0x17d, 0x17e, 0x17f, 0x180, 0x181, 0x189, 0x18a där.
+- Ändrat: timmar i tidsvisningen får vara kvar om stocken har dem. MIDI Controls: Track -/+ fungerar, Play inte. Rec fungerar men kräver flera tryck.
+- [ ] **Dist på ingångarna** med Jomox T-Resonator II på Out 2 + en ingång: bara djup bas, följer (nästan säkert)
+      med i inspelningen, olika stark beroende på om bara ingången, bara utgången eller båda är inkopplade. Orsak oklar.
+- [ ] **Klippvyn, SOUND:** svårt att hitta tillbaka till ursprungsläget (märk ut det), och ett tydligare namn.
+- [ ] **MIDI Controls: Select Track 1-12** (nanoKONTROL2:s S-knappar), vald lyser och övriga släckta.
+- [ ] **MIDI Controls: Cycle (Loop), Rec och Play ska lysa** på nanoKONTROL2 när de är på.
+- [ ] **Dubbeltryck på volym, gain (och fler)** återställer till normalvärdet (0 dB).
+- **Anteckningar:**
+  - Takträknaren: transportraden har en egen funktion (0x081397ea, "%d:%d") som steg 67 aldrig rörde.
+  - REC när maskinen står still växlar bara inspelningsberedskap (stocken); PLAY startar.
 - OK på lådan: gul räknare borta, fadelinje/FADE OUT (B4), Bounce-texten får plats, mono-ingång i båda
   öronen (C1–3), nanoKONTROL2:s lampor (H). Ej testat: C4, D, E, F, G, I, J.
 
