@@ -26,8 +26,10 @@ Senast byggt: steg 72 (`~/bluebox/steg/72-cc-echo/BLUEBOX.BIN`, innehåller 67�
 - [ ] **Stereo-insert på monospår:** på ett monospår ska inserten kunna ge stereo (SPRD
       vänster/höger, resonatorns spridning), i stället för att allt blir mono. En plats i
       kedjan räcker (där inserten sitter i dag, efter EQ/gate). Gäller också extern insert via
-      ut/in 3/4 om den byggs. Standard som i dag: tvingas till mono på monospår. Tillval per spår
-      "Insert: Mono / Stereo" (Stereo kostar ungefär som ett stereospår). Undersök: monospåret går i en kanal fram till pan, så resten av
+      ut/in 3/4 om den byggs. Beslut 2026-12-20: stereo på monospår är bättre än att tvinga mono;
+      mono bara om det krävs (CPU). Extern insert på monospår i mono: helst dela kanalen till båda
+      utgångarna, ta emot stereo och summera till mono; enklare alternativ: bara vänster ut och
+      in. Undersök: monospåret går i en kanal fram till pan, så resten av
       spårets kedja måste bli stereo efter inserten (CPU, panorering).
 
 ## Kvar sedan tidigare
