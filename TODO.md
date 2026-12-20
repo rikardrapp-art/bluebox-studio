@@ -35,7 +35,10 @@ Senast byggt: steg 86 (`~/bluebox/steg/86-insert-start/BLUEBOX.BIN`, innehåller
 - [x] (steg 85, OK på lådan) **Grå OUT2-rutor ska säga varför:** INS (insertens spår i färg) eller CLK.
 
 ## Framtida önskemål
-- [ ] **Bränn in effekter på spår:** rendera ett spår med EQ, insert, FX1/FX2 med mera till en ny tagning (som Bounce, men med ljudkedjan).
+- [ ] **Bränn in effekter på spår i efterhand:** rendera ett spår med EQ, insert, volym med mera till en ny tagning (som Bounce, men med ljudkedjan).
+- [ ] **Spela upp utan effekter (switch):** stänger av allt utom volymen på det inspelade materialet. Spela in med insert, EQ, volym med mera
+      och spela sedan upp på 0 dB: exakt samma ljud, inga dubbla effekter. Ingången (medhörningen) behåller sina effekter.
+      Att lösa: pan på monospår och FX1/FX2-sends kommer inte med i en Post Fader-tagning. Förslag: en switch per spår, som inbränningen slår på.
 
 ## Från test av steg 66
 - [x] (steg 70) **Bounce sel** i File-menyn (B-sidan): texten går utanför knappen. Kortare text
