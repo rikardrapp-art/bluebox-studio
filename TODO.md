@@ -1,6 +1,6 @@
 # Att göra (Rikards lista, 2026-12-20)
 
-Senast byggt: steg 89 (`~/bluebox/steg/89-post-bypass/BLUEBOX.BIN`, innehåller 78–88).
+Senast byggt: steg 90 (`~/bluebox/steg/90-post-bypass-en-rost/BLUEBOX.BIN`, innehåller 78–89).
 
 ## Från test av steg 77 på lådan (2026-12-20)
 - [x] (steg 78, testa på lådan) **Bounce kraschar maskinen.** (allvarligast)
@@ -42,7 +42,7 @@ Senast byggt: steg 89 (`~/bluebox/steg/89-post-bypass/BLUEBOX.BIN`, innehåller 
 
 ## Framtida önskemål
 - [ ] **Bränn in effekter på spår i efterhand:** rendera ett spår med EQ, insert, volym med mera till en ny tagning (som Bounce, men med ljudkedjan).
-- [x] (steg 89, testa på lådan) **Spela upp utan effekter:** Rec Source **Post Bypass**, för hela projektet (REC_BYPASS.md).
+- [x] (steg 90, testa på lådan; steg 89: inspelningen OK, uppspelningen fick dubbla effekter) **Spela upp utan effekter:** Rec Source **Post Bypass**, för hela projektet (REC_BYPASS.md).
       Inspelningen tar EQ, insert, gate, komp och volym, inte pan. Tagningarna spelas förbi effekterna; fadern och pan gäller.
 
 ## Från test av steg 66

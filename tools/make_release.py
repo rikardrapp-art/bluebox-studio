@@ -86,6 +86,8 @@ add('external insert: input node process pointer',0x0806a924,struct.pack('<I',0x
 add('Post Fader take of a mono track: both sides',0x0804fb8a,branch(0x0804fb8a,0x0804cd5c),branch(0x0804fb8a,dks['ext_post_mono']))
 # Rec Source Post Bypass (REC_BYPASS.md, rec_bypass_m7.c).
 add('Post Bypass: takes past the track effects',0x080573c0,branch(0x080573c0,0x0804ce80),branch(0x080573c0,dks['rb_play_hook']))
+for at in (0x08057590,0x0805759e):   # one voice: rendered straight into the track's bus
+    add('Post Bypass: one voice past the track effects '+hex(at),at,branch(at,0x08057098),branch(at,dks['rb_voice']))
 add('Post Bypass: the level before pan',0x0804f81a,branch(0x0804f81a,0x08052198),branch(0x0804f81a,dks['rb_fader']))
 add('Post Bypass: stereo take before pan',0x0804fa38,branch(0x0804fa38,0x0804ce18),branch(0x0804fa38,dks['rb_stereo']))
 add('Rec Source: Post Bypass',0x08135bf8,branch(0x08135bf8,0x08134c38),branch(0x08135bf8,symbols(4)['rec_source_def']))

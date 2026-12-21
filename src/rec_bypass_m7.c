@@ -1,9 +1,12 @@
 /* Rec Source Post Bypass (REC_BYPASS.md): a take holds the track's EQ,
  * built-in insert, gate, compressor, external insert and level, not its
  * pan; it plays back past all of them except level and pan, so nothing is
- * heard twice. Four hooks:
- * - rb_play_hook, from the track player's add of a voice to the track's
- *   bus (0x080573c0): in Post Bypass the voice goes to the track's own side
+ * heard twice. Five hooks:
+ * - rb_voice, from the track player's two direct renders of a voice into
+ *   the track's bus (0x08057590, 0x0805759e: one voice playing, the usual
+ *   case; the player cleared the bus first), and rb_play_hook, from its add
+ *   of a rendered voice to the bus while two voices cross-fade
+ *   (0x080573c0): in Post Bypass the voice goes to the track's own side
  *   bus instead, so the nodes after the player (EQ, analyser, duck, gate and
  *   compressor) do not see it;
  * - rb_mix, from the mixer node's wrapper (cue_m7.c), before the strips: the
@@ -38,6 +41,7 @@ struct rb_bank {
 #define rb_fader_native ((void (*)(void *,struct rb_bus *,struct rb_bus *))0x08052199u)
 #define rb_stereo_native ((int (*)(struct rb_bus *,float **,float **))0x0804ce19u)
 #define rb_bus_at ((struct rb_bus *(*)(void *,unsigned))0x0805331du)
+#define rb_render ((void (*)(uint8_t *,uint8_t *,struct rb_bus *,void *))0x08057099u)
 void *sdram_take(unsigned bytes);   /* duck_engine_m7.c, same payload */
 
 static struct rb_bank *rb_bank(void) {
@@ -67,13 +71,28 @@ void rb_mode(int32_t value) {
         b->played=b->saved=0;
     }
 }
-/* r0 the track's bus, r1 the voice, r2 the player (r5 at the call). */
-void rb_play(struct rb_bus *dst,struct rb_bus *voice,uint8_t *player) {
+/* The side bus of the player's track in Post Bypass, or 0. An empty side
+ * bus takes the block's length as its capacity: the renderer marks a bus
+ * full (0x0804ce64: n = cap), and the add to the track needs equal lengths. */
+static struct rb_bus *rb_side(uint8_t *player,unsigned frames) {
     struct rb_bank *b=rb_bank();
     unsigned ch=*(const uint16_t *)(player+30);
-    if(b && b->on && ch<12u && rb_frames(voice)<=RB_FRAMES) {
-        rb_add(&b->side[ch],voice);
-        b->played|=(uint16_t)(1u<<ch);
+    if(!b || !b->on || ch>=12u || !frames || frames>RB_FRAMES)return 0;
+    struct rb_bus *s=&b->side[ch];
+    if(s->silent){s->cap=frames;s->n=0;}
+    b->played|=(uint16_t)(1u<<ch);
+    return s;
+}
+/* One voice: the player renders it straight into the track's bus. */
+void rb_voice(uint8_t *player,uint8_t *voice,struct rb_bus *bus,void *ctx) {
+    struct rb_bus *s=voice[0] ? rb_side(player,rb_frames(bus)) : 0;
+    rb_render(player,voice,s ? s : bus,ctx);
+}
+/* Two voices: r0 the track's bus, r1 the voice, r2 the player (r5 at the call). */
+void rb_play(struct rb_bus *dst,struct rb_bus *voice,uint8_t *player) {
+    struct rb_bus *s=rb_side(player,rb_frames(dst));
+    if(s) {
+        rb_add(s,voice);
         return;
     }
     rb_add(dst,voice);

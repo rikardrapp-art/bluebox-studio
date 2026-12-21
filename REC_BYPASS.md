@@ -11,9 +11,13 @@ Ett tredje val i **Rec Source** (SETTINGS, gäller hela projektet): Pre Fader, P
 
 ## Hur (M7, `src/rec_bypass_m7.c`, i duck7)
 
-- Spårspelaren (vtable 0x0806b5a4, process 0x08057208) renderar varje röst i en tillfällig buss och lägger den på
-  spårets buss med 0x0804ce80 (anropet vid 0x080573c0). I Post Bypass går rösten i stället till en egen buss per spår.
-  Spelarens port (+30) är spårets nummer.
+- Spårspelaren (vtable 0x0806b5a4, process 0x08057208) tömmer spårets buss och renderar rösterna (0x08057098):
+  - **en röst** (det vanliga): direkt i spårets buss, anropen vid 0x08057590 och 0x0805759e (`rb_voice`);
+  - **två röster** (övertoning mellan tagningar): i en tillfällig buss som läggs på spårets buss med 0x0804ce80
+    (anropet vid 0x080573c0, `rb_play_hook`).
+  I Post Bypass går rösten i stället till en egen buss per spår. Spelarens port (+30) är spårets nummer.
+  Renderaren markerar bussen full (0x0804ce64: n = cap), så den egna bussen får blockets längd som kapacitet.
+  Steg 89 tog bara vägen med två röster: på lådan gick tagningarna fortfarande genom effekterna (rättat i steg 90).
 - Mixerns omslag (`cue_mixer_process`, cue7) anropar `rb_mix` före stockens mixer: bussen läggs på spårets buss, som
   remsan sedan läser (`0x0805331c(ctx, i)`). Pre-fader-sends, fader, pan, post-fader-sends och mätare får tagningen.
   Ett spår som är nyckel för FX-duck får tagningens topp i duckens `peak[]`.

@@ -13,9 +13,10 @@ def bl_target(img,at):
  off=(s<<24)|((1-(j1^s))<<23)|((1-(j2^s))<<22)|((h1&1023)<<12)|((h2&2047)<<1)
  return (at+4+(off-(1<<25) if s else off))&0xffffffff
 for at,old,new in ((0x080573c0,0x0804ce80,D7['rb_play_hook']),(0x0804f81a,0x08052198,D7['rb_fader']),
+                   (0x08057590,0x08057098,D7['rb_voice']),(0x0805759e,0x08057098,D7['rb_voice']),
                    (0x0804fa38,0x0804ce18,D7['rb_stereo']),(0x0804fb8a,0x0804cd5c,D7['ext_post_mono']),(0x08135bf8,0x08134c38,C4['rec_source_def'])):
  if not(bl_target(stock,at)==old and bl_target(patched,at)==new&~1):raise AssertionError(hex(at))
-check(True,'five calls patched: the player\'s voice add, the strip\'s fader and its two Post Fader takes, the Rec Source definition')
+check(True,'seven calls patched: the player\'s two direct voice renders and its voice add, the strip\'s fader and its two Post Fader takes, the Rec Source definition')
 
 # The names: the stock definition call, captured.
 u=machine();seen=[]
@@ -59,6 +60,31 @@ class Box:
   s.u.reg_write(UC_ARM_REG_R5,PLAYER);call(s.u,D7['rb_play_hook'],dst,VOICE)
  def mix(s):call(s.u,D7['rb_mix'],CTX)
 A=[.4]*32;B=[-.2]*32;X=[.01*i for i in range(32)]
+
+# One voice (the usual case): the player renders it straight into the track's
+# bus, which it cleared first. The renderer is stubbed as stock's behaves: it
+# marks the bus full (0x0804ce64: n = cap, stereo) and writes the block.
+VOICE=0xc000b000
+def render(u):
+ bus=u.reg_read(UC_ARM_REG_R2);cap,n,a,c=struct.unpack('<IIII',u.mem_read(bus,16))
+ if not u.mem_read(u.reg_read(UC_ARM_REG_R1),1)[0]:return
+ k=n or cap;u.mem_write(a,struct.pack('<%df'%k,*[.3]*k));u.mem_write(c,struct.pack('<%df'%k,*[-.3]*k))
+ u.mem_write(bus+4,struct.pack('<I',cap));u.mem_write(bus+16,b'\0\1')
+def one(b,ch,on=1):
+ b.u.mem_write(VOICE,bytes([on]));b.u.mem_write(PLAYER+30,struct.pack('<H',ch));T=MAIN+20*ch
+ call(b.u,D7['rb_voice'],PLAYER,VOICE,T,CTX)
+b=Box();stub(b.u,0x8057098,render);b.mode(1);T=MAIN+20*3
+one(b,3);t=b.read(T)
+check(t and close(t[0],[.3]*32) and close(t[1],[-.3]*32),'Post Fader, one voice: rendered into the track\'s bus, as stock')
+b=Box();stub(b.u,0x8057098,render);b.mode(2);b.bus(T,None)
+one(b,3)
+check(b.read(T) is None,'Post Bypass, one voice: the track\'s bus stays empty for EQ, insert, gate and compressor')
+b.bus(T,B,B);b.mix();t=b.read(T)
+check(t and len(t[0])==32 and close(t[0],[.1]*32) and close(t[1],[-.5]*32),'the mixer gets the effects\' output plus the voice: 32 frames, as long as the track\'s block')
+b.bus(T,None);one(b,3);b.mix();t=b.read(T)
+check(t and close(t[0],[.3]*32),'every block: on a silent track too')
+b.bus(T,None);one(b,3,on=0);b.mix()
+check(b.read(T) is None,'a voice that is off: nothing on either bus')
 
 # Post Fader: the voice goes on the track's bus, as stock.
 b=Box();b.mode(1);T=MAIN+20*3

@@ -711,3 +711,7 @@ Ett monospår med EQ (tydlig, t.ex. mycket bas), insert (Drive) och kompressor. 
 7. Spara, ladda om: Rec Source står kvar på Post Bypass.
 8. Stereospår med balans: stereotagningen har inte balansen.
 9. Extern insert (Ins Pos Track) på spåret: kommer med i tagningen, går inte igen vid uppspelning.
+
+## Steg 90: Post Bypass med en röst
+Steg 89 kopplade bara om spelarens väg med två röster (övertoning). Med en röst gick tagningen genom EQ och insert igen.
+Samma test som steg 89, punkt 2–4: en vanlig tagning (inte bara vid klippgränser) spelas förbi EQ, insert, gate och komp.
