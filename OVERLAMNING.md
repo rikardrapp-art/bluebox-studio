@@ -18,7 +18,7 @@ Officiell firmware: `~/bluebox/BLUEBOX.BIN` (committas aldrig). Värdtestet för
 
 - **Branch `duck`**, cirka 70 commits före `origin/duck`, inte pushad (pusha bara om Rikard ber om det).
   Commit direkt på `duck`. Commit-raden slutar med `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
-- **Senaste steg: 90** (`~/bluebox/steg/90-post-bypass-en-rost/BLUEBOX.BIN`). **Lådan har steg 84** (flashad 2026-12-22 för att felsöka en krasch i input-val/mixer; 86 kraschade också).
+- **Senaste steg: 90** (`~/bluebox/steg/90-post-bypass-en-rost/BLUEBOX.BIN`). **Lådan har steg 85** (flashad 2026-12-22 för att felsöka en krasch i input-val/mixer; 86 kraschade, 84 inte).
   Steg 78–90 är inte färdigtestade på lådan än: testplan i `TESTPLAN.md`.
 - **Att göra:** `TODO.md` (Rikards lista, hålls aktuell; bocka av när något committas).
 - **Arbetssätt:**
