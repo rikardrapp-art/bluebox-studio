@@ -732,3 +732,7 @@ Samma test som steg 89, punkt 2–4: en vanlig tagning (inte bara vid klippgrän
 1. Loop + Punch, spela in ett varv på ett spår: mindre eller inget pip direkt efter tagningen.
 2. Tryck Stop, ladda om projektet: tagningen finns och slutar vid Punch Out.
 3. Vanlig inspelning (Punch av) med Stop: tagningen sparas som förut.
+
+## Steg 94: FX2 Duck-proxyn
+1. Gamla projektet, 8 stereospår, FX1/FX2 Duck Src på spår 1 och 3: starta uppspelningen flera gånger. Pip kan komma (SD-kortet), men ingen krasch.
+2. FX2 Duck duckar fortfarande reverben när spåret spelar.

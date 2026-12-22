@@ -1,6 +1,6 @@
 # Att göra (Rikards lista, 2026-12-20)
 
-Senast byggt: steg 93 (`~/bluebox/steg/93-spara-vid-stop/BLUEBOX.BIN`, innehåller 78–92).
+Senast byggt: steg 94 (`~/bluebox/steg/94-duck-proxy/BLUEBOX.BIN`, innehåller 78–93).
 
 
 ## Från test 2026-12-21/22
@@ -8,7 +8,7 @@ Senast byggt: steg 93 (`~/bluebox/steg/93-spara-vid-stop/BLUEBOX.BIN`, innehåll
 - [x] (steg 92, testa på lådan) FX Duck med Src = klocka duckar inte.
 - [x] (steg 92, testa på lådan) Post Bypass: ingången hörs samtidigt som tagningen på samma spår.
 - [ ] Digitalt pip (0,5–1 s) ibland vid uppspelning från tidslinjen, samma som när USB sätts i/dras ur. Mest direkt efter inspelning (loop/punch) och vid start av uppspelning; CPU-stapeln inte röd. Steg 93: tagningslistan sparas vid Stop i stället för två gånger under uppspelning. Rikard provar ett snabbare SD-kort.
-- [ ] En krasch (pip, sedan krasch) vid start av uppspelning av ett gammalt projekt på steg 92; gick inte att upprepa.
+- [x] (steg 94, testa på lådan) Krasch (pip, sedan krasch) vid start av det gamla projektet med 8 stereospår: bara med FX Duck på (Src spår 1 och 3); steg 85 och Duck Off kraschar inte. Pipen fanns redan i 85 (SD-kortet).
 ## Från test av steg 77 på lådan (2026-12-20)
 - [x] (steg 78, testa på lådan) **Bounce kraschar maskinen.** (allvarligast)
 - [x] (steg 78, testa på lådan) Bounce med ALL på, markören på ett tomt spår: säger "nothing to bounce" trots data på andra spår.

@@ -149,7 +149,7 @@ static unsigned duck_proxy_process(uint8_t *self,void *ctx) {
     struct duck_bank *b=duck_bank();
     if(b)duck_run(b,1,ctx,((struct duck_bus *(*)(void *,unsigned))0x0805331du)(ctx,p->port));
     uint8_t *next=p->next;
-    return next?(*(duck_node_fn **)next)[3](next,ctx):1;
+    return next && next!=self?(*(duck_node_fn **)next)[3](next,ctx):1;   /* never itself (step 94) */
 }
 static const duck_node_fn duck_proxy_vtable[4]={0,0,0,duck_proxy_process};   /* slot 3 (+0xc): process */
 struct duck_event {uint8_t type,pad[11];uint16_t id,reserved;int32_t value;uint32_t tail;};
@@ -163,9 +163,14 @@ unsigned duck_reverb(uint8_t *obj,void *ctx,duck_node_fn inner) {
     }
     if(!b || (!duck_on(&b->fx[1]) && b->fx[1].gain==1.f))return inner(obj,ctx);
     struct duck_proxy *p=&b->proxy;
+    uint8_t **link=(uint8_t **)(obj+8);
+    /* Step 94: already linked (a block started before the last one ended,
+     * as when the box falls behind, or left there): the proxy stays as it
+     * is and ducks this block too. Linking it again made it its own next
+     * node, an endless loop: the box crashed instead of a short beep. */
+    if(*link==(uint8_t *)p)return inner(obj,ctx);
     p->vtable=duck_proxy_vtable;
     p->port=(*(unsigned (**)(void *))(*(uint32_t *)obj+0x54))(obj);
-    uint8_t **link=(uint8_t **)(obj+8);
     p->next=*link;*link=(uint8_t *)p;
     unsigned result=inner(obj,ctx);
     *link=p->next;

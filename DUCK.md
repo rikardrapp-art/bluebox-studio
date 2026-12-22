@@ -65,3 +65,6 @@ the key itself), Cobalt while idle. Clock and MIDI sources not measured.
 2. FX (step 62): FX1 → FX2 → XY (19) → FX1 Duck → FX2 Duck → FX1. A on FX1 / FX2 only changes the knob group, as stock (before step 61 A also opened Duck and moved the group).
 3. Scenes capacity (`SC_MAX` 768) still holds all items with the twelve new ones.
 4. Sound: Track, Clock and MIDI sources on both FX; no clicks; CPU meter.
+
+## Proxyn redan länkad (steg 94)
+Med FX2 Duck på ett spår och 8 stereospår kraschade lådan vid start av uppspelning, där den utan duck bara pep (SD-kortet hinner inte; pipen fanns redan i steg 85). Hittat i koden: om ett block börjar innan det förra är klart, eller proxyn ligger kvar, hittar `duck_reverb` proxyn redan i reverbens `obj+8` och länkade den igen, med sig själv som nästa nod: en oändlig loop. Nu: redan länkad → reverben körs med proxyn som den är; proxyn anropar aldrig sig själv. Test: `tests/test_duck_proxy.py` (första emulatortestet av FX2-proxyn).

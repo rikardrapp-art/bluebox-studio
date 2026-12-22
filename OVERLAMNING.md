@@ -18,7 +18,7 @@ Officiell firmware: `~/bluebox/BLUEBOX.BIN` (committas aldrig). Värdtestet för
 
 - **Branch `duck`**, cirka 70 commits före `origin/duck`, inte pushad (pusha bara om Rikard ber om det).
   Commit direkt på `duck`. Commit-raden slutar med `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
-- **Senaste steg: 93** (`~/bluebox/steg/93-spara-vid-stop/BLUEBOX.BIN`). **Lådan har steg 93** (flashad 2026-12-22; 85 pep men kraschade inte med 8 stereospår).
+- **Senaste steg: 94** (`~/bluebox/steg/94-duck-proxy/BLUEBOX.BIN`). **Lådan har steg 93** (flashad 2026-12-22; 85 pep men kraschade inte med 8 stereospår).
   Steg 78–90 är inte färdigtestade på lådan än: testplan i `TESTPLAN.md`.
 - **Att göra:** `TODO.md` (Rikards lista, hålls aktuell; bocka av när något committas).
 - **Arbetssätt:**
@@ -59,6 +59,7 @@ Officiell firmware: `~/bluebox/BLUEBOX.BIN` (committas aldrig). Värdtestet för
   | 91 | krasch vid byte av ingångar/mixer (sedan steg 86): insert-, duck- och Post Bypass-blocken ur stockens DTCM-pool (`block_take`) i stället för SDRAM-arenan; Post Bypass-bussarna 32 samplingar |
   | 92 | Post Bypass: ett armat spår hör ingången i stället för tagningen (inte båda); FX Duck och Stasis Time med klocka: transporten godtas i SRAM4/SDRAM som klockutgången (`clk_ram`) |
   | 93 | en klar punch-tagning under uppspelning sparar tagningslistan en gång vid Stop i stället för två gånger mitt i uppspelningen (pip efter inspelning) |
+  | 94 | FX2 Duck: proxyn länkas aldrig till sig själv (krasch med 8 stereospår och duck på, där lådan annars bara pep) |
 
 - **Minne och adresser:**
   - `cue4` är full (2046 av 2048 byte).
