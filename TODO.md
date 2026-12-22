@@ -1,6 +1,6 @@
 # Att göra (Rikards lista, 2026-12-20)
 
-Senast byggt: steg 94 (`~/bluebox/steg/94-duck-proxy/BLUEBOX.BIN`, innehåller 78–93).
+Senast byggt: steg 95 (`~/bluebox/steg/95-master-till-spar/BLUEBOX.BIN`, innehåller 78–94).
 
 
 ## Från test 2026-12-21/22
@@ -8,6 +8,7 @@ Senast byggt: steg 94 (`~/bluebox/steg/94-duck-proxy/BLUEBOX.BIN`, innehåller 7
 - [x] (steg 92, testa på lådan) FX Duck med Src = klocka duckar inte.
 - [x] (steg 92, testa på lådan) Post Bypass: ingången hörs samtidigt som tagningen på samma spår.
 - [ ] Digitalt pip (0,5–1 s) ibland vid uppspelning från tidslinjen, samma som när USB sätts i/dras ur. Mest direkt efter inspelning (loop/punch) och vid start av uppspelning; CPU-stapeln inte röd. Steg 93: tagningslistan sparas vid Stop i stället för två gånger under uppspelning. Rikard provar ett snabbare SD-kort.
+- [x] (steg 95, testa på lådan) Masterinspelningen (13-Main) i tagningslistan för spåret man stod på när inspelningen startade, på rätt position och inaktiv.
 - [x] Krasch och pip vid tung belastning finns också i originalfirmwaren 1.5.2 med den vanliga 2,5 A-adaptern; med Xiaomi 3 A och kort kabel ingen krasch (2026-12-22). Använd den.
 - [x] (steg 94, testa på lådan) Krasch (pip, sedan krasch) vid start av det gamla projektet med 8 stereospår: bara med FX Duck på (Src spår 1 och 3); steg 85 och Duck Off kraschar inte. Pipen fanns redan i 85 (SD-kortet).
 ## Från test av steg 77 på lådan (2026-12-20)

@@ -736,3 +736,9 @@ Samma test som steg 89, punkt 2–4: en vanlig tagning (inte bara vid klippgrän
 ## Steg 94: FX2 Duck-proxyn
 1. Gamla projektet, 8 stereospår, FX1/FX2 Duck Src på spår 1 och 3: starta uppspelningen flera gånger. Pip kan komma (SD-kortet), men ingen krasch.
 2. FX2 Duck duckar fortfarande reverben när spåret spelar.
+
+## Steg 95: masterinspelningen till spåret
+1. Välj ett tomt spår, arma mastern, sola något, spela in några takter (gärna från mitten av låten) och tryck Stop.
+2. EDIT → B på det spåret: masterinspelningen finns i tagningslistan, inaktiv. Välj den: den spelar i takt med originalet, på rätt plats.
+3. Byt spår mitt i en masterinspelning: den hamnar ändå på spåret som var valt när inspelningen startade.
+4. Loop + Punch med mastern armad: efter varvet ligger den i listan; Stop sparar.

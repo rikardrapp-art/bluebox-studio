@@ -26,8 +26,13 @@ static void *channel_set(unsigned ch) {
     return ch<12u ? SESSION+0xc08u+ch*48u : SESSION+0xe78u+(ch-12u)*16u;
 }
 
+static unsigned main_takes(uint16_t *out);
+static void main_takes_move(uint8_t *session,const uint16_t *takes,unsigned n);
 void disarm_rec_stop(uint8_t *session) {
+    uint16_t m[3];
+    unsigned n=main_takes(m);
     REC_STOP(session);
+    main_takes_move(session,m,n);
     if(!SET_GET(SETTINGS,DISARM_ID))return;
     for(unsigned ch=0;ch<15u;ch++) {
         if(!SET_GET(channel_set(ch),ARM_ID))continue;
@@ -77,8 +82,38 @@ static void disarm_flush(uint8_t *session) {
 /* The stock record stop's save (0x0812614c): put off while disarm_tick runs it. */
 void disarm_assets_save(uint8_t *session) {
     volatile uint32_t *d=disarm_save();
-    if(d[1]==DISARM_SAVE_MAGIC){d[0]=DISARM_SAVE_MAGIC;return;}
+    if(d[1]&DISARM_DEFER){d[0]=DISARM_SAVE_MAGIC;return;}
     ASSETS_SAVE(session);
+}
+/* Step 95: a recording of the Main output (channel 12; files 13-Main-...)
+ * is a take with Track ID 12, which no track's take list shows. When the
+ * recording stops it goes to the track that was selected when it started
+ * (session+0x7398), with the start and end stock gave it and Play off: in
+ * that track's list at the right place, not heard until chosen. */
+#define SELECTED    (*(volatile uint16_t *)(SESSION+0x7398u))
+#define A_TRACK     0x164u
+#define A_PLAY      0x16du
+#define MAIN_CH     12
+static unsigned main_takes(uint16_t *out) {
+    unsigned n=0;
+    for(unsigned k=0;k<REC_SLOTS && n<3u;k++) {
+        if(!REC_SLOT(k)[0])continue;
+        uint16_t i=*(uint16_t *)(REC_SLOT(k)+8);
+        if(i<1024u && SET_GET(ASSET(i),A_TRACK)==MAIN_CH)out[n++]=i;
+    }
+    return n;
+}
+static void main_takes_move(uint8_t *session,const uint16_t *takes,unsigned n) {
+    volatile uint32_t *d=disarm_save();
+    unsigned t=DISARM_START(d)-1u;
+    d[1]&=DISARM_DEFER;                          /* the start track is used up */
+    if(!n || t>=12u)return;
+    for(unsigned k=0;k<n;k++) {
+        SET_PUT(ASSET(takes[k]),A_TRACK,(int)t);
+        SET_PUT(ASSET(takes[k]),A_PLAY,0);
+    }
+    if(d[1]&DISARM_DEFER)d[0]=DISARM_SAVE_MAGIC;   /* playing on: saved at Stop */
+    else ASSETS_SAVE(session);
 }
 /* The transport's play-state change (0x08126b0e): after a stop, the save owed. */
 void disarm_play_state(uint8_t *session,int playing) {
@@ -86,6 +121,12 @@ void disarm_play_state(uint8_t *session,int playing) {
     if(!playing)disarm_flush(session);
 }
 void disarm_tick(void) {
+    volatile uint32_t *d=disarm_save();
+    if(RECORDING) {                              /* step 95: the track selected at the start */
+        uint16_t s=SELECTED;
+        if(!DISARM_START(d) && s<12u)d[1]=(d[1]&DISARM_DEFER)|(uint32_t)(s+1u)<<8;
+    }
+    else if(DISARM_START(d))d[1]&=DISARM_DEFER;  /* stopped another way (a load, an SD error) */
     if(!PLAYING){disarm_flush(SESSION);return;}   /* stopped some other way */
     if(!RECORDING)return;
     uint8_t *e=ENGINE;
@@ -97,9 +138,9 @@ void disarm_tick(void) {
     uint16_t took[REC_SLOTS];
     for(unsigned k=0;k<REC_SLOTS;k++)
         took[k]=REC_SLOT(k)[0] ? *(uint16_t *)(REC_SLOT(k)+8) : 0xffffu;
-    disarm_save()[1]=DISARM_SAVE_MAGIC;
+    disarm_save()[1]|=DISARM_DEFER;
     disarm_rec_stop(SESSION);
-    disarm_save()[1]=0;
+    disarm_save()[1]&=~DISARM_DEFER;
     int fixed=0;
     for(unsigned k=0;k<REC_SLOTS;k++) {
         unsigned i=took[k];

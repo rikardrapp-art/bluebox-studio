@@ -5,10 +5,14 @@
  * Id free in stock and Cobalt (tools/duck_free_ids.py). */
 #define DISARM_ID 0x157u   /* 0 Off, 1 On; outside the transport ids, never sent to a node it means anything to */
 /* Step 93: a punch take done while playing saves the take list once, at the
- * next Stop, not twice during playback. [0] a save is owed, [1] the stock
- * record stop runs from disarm_tick (its own save is put off). M4 only;
+ * next Stop, not twice during playback. [0] a save is owed (the magic);
+ * [1] bit 0: the stock record stop runs from disarm_tick (its own save is
+ * put off); bits 8-15 (step 95): the track selected when the recording
+ * started, plus 1 (0: none), where the Main recording goes. M4 only;
  * free backup SRAM between the scene pointer (0xfd0..0xfd7) and the PC
  * state (0xfe0); cleared at boot (pc_m4.c). */
 #define DISARM_SAVE ((volatile uint32_t *)0x38800fd8u)
 #define DISARM_SAVE_MAGIC 0x53415645u
+#define DISARM_DEFER 1u
+#define DISARM_START(d) ((unsigned)((d)[1]>>8&255u))   /* track+1, 0 none */
 #endif

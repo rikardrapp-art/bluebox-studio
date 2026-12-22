@@ -73,3 +73,6 @@ Stockens inspelningsstopp sparar tagningslistan (0x08123454, vid 0x0812614c), oc
 - `disarm_play_state` (transportens play/stop-anrop vid 0x08126b0e) och `disarm_tick` när transporten står: sparar en gång om något är skyldigt.
 - Flaggan ligger i backup-SRAM 0x38800fd8 (skyldig) och 0x38800fdc (stoppet körs från tick), nollas vid start.
 - Kvar under uppspelning: stockens filstängning och ombyggnad av spåret.
+
+## Masterinspelningen till tagningslistan (steg 95)
+Stock spelar in huvudutgången (kanal 12, mastern armad) till `13-Main-...wav` med en tagning i assets.xml: Track ID 12, rätt starttid, Play 0. Ingen spårlista visar Track ID 12. `disarm_tick` noterar spåret som är valt (session+0x7398) när inspelningen startar (backup-SRAM 0x38800fdc bit 8–15, +1); `disarm_rec_stop` (både Stop och klar punch-tagning) flyttar masterns tagningar dit efter stockens stopp: Track ID = det spåret, Play 0, start och slut som stock satte. Sparas direkt, eller vid Stop om transporten spelar vidare (steg 93).
