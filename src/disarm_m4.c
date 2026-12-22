@@ -133,11 +133,13 @@ void disarm_tick(void) {
     if(!e)return;
     volatile uint8_t *T=e+T_OF_ENGINE;
     if(!T[0x17b])return;
-    /* step 99: Record pressed while playing sets the recording flag before
-     * the M7 has set the counts: both still 0 for a moment. Done only after
-     * the counts were seen ahead in this recording. */
-    if(*(volatile int32_t *)(T+0x180)>0 || *(volatile int32_t *)(T+0x184)>0){d[1]|=DISARM_SEEN;return;}
-    if(!(d[1]&DISARM_SEEN))return;
+    /* Record pressed while playing sets the recording flag before the M7
+     * has set the counts: both at 0 for a moment, also after they were ahead
+     * (step 99 was not enough, reported on the box). Step 101: done only
+     * after this recording was seen writing (PUNCH IN passed, OUT ahead). */
+    int32_t to_in=*(volatile int32_t *)(T+0x180),to_out=*(volatile int32_t *)(T+0x184);
+    if(to_in<=0 && to_out>0){d[1]|=DISARM_SEEN;return;}
+    if(to_in>0 || to_out>0 || !(d[1]&DISARM_SEEN))return;
     d[1]&=~DISARM_SEEN;
     int64_t out=*(volatile int64_t *)(T+0x170);
     uint16_t took[REC_SLOTS];

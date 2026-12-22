@@ -1,6 +1,6 @@
 # Att göra (Rikards lista, 2026-12-20)
 
-Senast byggt: steg 100 (`~/bluebox/steg/100-punch-vantar/BLUEBOX.BIN`, innehåller 78–99).
+Senast byggt: steg 101 (`~/bluebox/steg/101-disarm-skriver/BLUEBOX.BIN`, innehåller 78–100).
 
 
 ## Från test 2026-12-21/22
@@ -10,7 +10,7 @@ Senast byggt: steg 100 (`~/bluebox/steg/100-punch-vantar/BLUEBOX.BIN`, innehåll
 - [ ] Digitalt pip (0,5–1 s) ibland vid uppspelning från tidslinjen, samma som när USB sätts i/dras ur. Mest direkt efter inspelning (loop/punch) och vid start av uppspelning; CPU-stapeln inte röd. Steg 93: tagningslistan sparas vid Stop i stället för två gånger under uppspelning. Rikard provar ett snabbare SD-kort.
 - [x] (steg 96, testa på lådan) Masterplupp vid tidslinjen: armad röd, mutad ihålig.
 - [x] (steg 100, testa på lådan) Ingen blinkning och tomt klipp över loopen när Record trycks mitt i loopen (steg 99 på lådan).
-- [ ] **Medhörningen följer inte arm direkt** (Rikard 2026-12-22): när arm stängs av hörs ingången ibland en stund till; ska direkt gå tillbaka till det inspelade. Med arm på ska bara ingången höras. Kolla om stock gör likadant (Rec Source Post Fader och Post Bypass).
+- [ ] **Medhörningen följer inte arm direkt** (Rikard 2026-12-22): när arm stängs av hörs ingången ibland en stund till; ska direkt gå tillbaka till det inspelade. Med arm på ska bara ingången höras. Post Fader, arm och plupp släckta, hjälper inte att stoppa. Bara vid ett visst klipp; spola till klippet innan så fungerar det: troligen en felaktig tagning från det för tidiga stoppet (steg 94–100). Ta bort den; steg 101 ska hindra nya.
 - [x] (steg 98, testa på lådan) Punch-linjerna röda och blinkande när inspelningen väntar på nästa varv; bandet turkost med loop.
 - [ ] **Loop + Punch: Record medan loopen spelar stoppar inspelningen direkt** (Rikard 2026-12-22): arm släcks, tomt klipp över loopen, tyst inspelning nästa varv, krasch; även med Auto Disarm Off. disarm_tick såg räknarna på 0 innan M7 satt dem. (steg 99, testa på lådan) Medhörningen stängs inte av när arm släcks: kolla efter steg 99.
 - [x] (steg 97, testa på lådan) SLIP tänkt om: mitten = ingen förskjutning oavsett START/END/MOVE, +/−-värde, ingen gul markör.

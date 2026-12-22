@@ -14,6 +14,6 @@
 #define DISARM_SAVE ((volatile uint32_t *)0x38800fd8u)
 #define DISARM_SAVE_MAGIC 0x53415645u
 #define DISARM_DEFER 1u
-#define DISARM_SEEN  2u   /* step 99: this recording's punch counts were seen ahead (> 0) */
+#define DISARM_SEEN  2u   /* step 101: this recording was seen writing (past PUNCH IN, before OUT) */
 #define DISARM_START(d) ((unsigned)((d)[1]>>8&255u))   /* track+1, 0 none */
 #endif

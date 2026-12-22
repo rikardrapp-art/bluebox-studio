@@ -79,3 +79,6 @@ Stock spelar in huvudutgången (kanal 12, mastern armad) till `13-Main-...wav` m
 
 ## Record medan loopen spelar (steg 99)
 Rapporterat på lådan: med Loop + Punch och Record tryckt medan loopen spelar släcktes arm direkt, ett tomt klipp lades över hela loopen, nästa varv tändes inspelningen men blev tyst, och lådan kunde krascha; även med Auto Disarm Off. Inspelningsflaggan sätts innan M7 hunnit sätta räknarna till PUNCH IN/OUT, så `disarm_tick` såg båda på 0 och körde stockens inspelningsstopp direkt. Nu räknas en tagning som klar först när räknarna setts > 0 i den här inspelningen (backup-SRAM 0x38800fdc bit 1, nollas när inspelningen slutar).
+
+## Steg 101: klar först efter att tagningen setts skriva
+Steg 99 räckte inte på lådan: räknarna kan vara > 0 (kvar från förra varvet) när Record trycks och sedan stå på 0 en stund innan M7 satt dem, så stoppet kom ändå direkt (arm släcktes, en tagning lades över loopen innan något skrivits). Nu räknas en tagning som klar bara om den här inspelningen setts skriva: räknaren till PUNCH IN ≤ 0 och till PUNCH OUT > 0. Sådana felaktiga tagningar från steg 94–100 kan ligga kvar i projekt; där spelar spåret ingången i stället för klippet. Ta bort dem (UNDO eller Delete på B-sidan).

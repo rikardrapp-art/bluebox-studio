@@ -769,3 +769,8 @@ Samma test som steg 89, punkt 2–4: en vanlig tagning (inte bara vid klippgrän
 1. Loop + Punch, spela, tryck Record mitt i loopen: inget tomt klipp, de röda linjerna blinkar till nästa varv.
 2. Vid IN: linjerna lyser fast och den röda stapeln växer från IN.
 3. Efter inspelningen: klippet syns som vanligt.
+
+## Steg 101: Record mitt i loopen, Auto Disarm
+1. Loop + Punch, Auto Disarm On, ett spår armat. Spela, tryck Record mitt i loopen: arm står kvar, linjerna blinkar.
+2. Nästa varv spelas in; vid Punch Out släcks arm och loopen spelar vidare. Tagningen har ljud.
+3. Spela över klippet efteråt: klippet hörs, inte ingången.
