@@ -28,9 +28,35 @@ static void *channel_set(unsigned ch) {
 
 static unsigned main_takes(uint16_t *out);
 static void main_takes_move(uint8_t *session,const uint16_t *takes,unsigned n);
+/* Step 102: REC pressed inside the loop with punch on: the M7 loop turns
+ * recording off at once and on again at the next lap, so that the take
+ * starts at PUNCH IN (loop_m7.c, lap state LAP_WAIT in backup SRAM). That
+ * first stop is not the end of a take: the take stock made at REC (nothing
+ * written) is dropped, and the tracks stay armed for the lap. */
+#define LAP_STATE   (*(volatile uint32_t *)0x388000fcu)
+#define LAP_WAIT    2u
+#define TAKE_DROP   ((void (*)(uint8_t *,const uint32_t *))0x08126195u)
+#define TRACK_BUILD ((void (*)(uint8_t *,const uint16_t *))0x08124031u)
+#define ASSET(i)    (SESSION+0xef8u+(i)*20u)
 void disarm_rec_stop(uint8_t *session) {
     uint16_t m[3];
     unsigned n=main_takes(m);
+    if(LAP_STATE==LAP_WAIT) {
+        uint32_t took[19];
+        unsigned c=0;
+        for(unsigned k=0;k<19u;k++) {
+            uint8_t *sl=session+0x5f00u+k*276u;
+            if(sl[0])took[c++]=*(uint16_t *)(sl+8);
+        }
+        REC_STOP(session);
+        for(unsigned k=0;k<c;k++) {
+            if(took[k]>=1024u)continue;
+            uint16_t t=(uint16_t)SET_GET(ASSET(took[k]),0x164);
+            TAKE_DROP(session,&took[k]);
+            if(t<12u)TRACK_BUILD(session,&t);
+        }
+        return;
+    }
     REC_STOP(session);
     main_takes_move(session,m,n);
     if(!SET_GET(SETTINGS,DISARM_ID))return;
@@ -64,9 +90,7 @@ void disarm_rec_stop(uint8_t *session) {
 #define REC_SLOT(k) (SESSION+0x5f00u+(k)*276u)   /* [0] recording, +8 its take */
 #define REC_SLOTS   19u
 #define SET_PUT     ((void (*)(void *,unsigned,int))0x08120265u)
-#define TRACK_BUILD ((void (*)(uint8_t *,const uint16_t *))0x08124031u)
 #define ASSETS_SAVE ((void (*)(uint8_t *))0x08123455u)
-#define ASSET(i)    (SESSION+0xef8u+(i)*20u)
 #define PLAY_STATE  ((void (*)(uint8_t *,int))0x08126161u)
 
 /* Step 93: the take list is written to the card when the transport stops,

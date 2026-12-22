@@ -82,3 +82,6 @@ Rapporterat på lådan: med Loop + Punch och Record tryckt medan loopen spelar s
 
 ## Steg 101: klar först efter att tagningen setts skriva
 Steg 99 räckte inte på lådan: räknarna kan vara > 0 (kvar från förra varvet) när Record trycks och sedan stå på 0 en stund innan M7 satt dem, så stoppet kom ändå direkt (arm släcktes, en tagning lades över loopen innan något skrivits). Nu räknas en tagning som klar bara om den här inspelningen setts skriva: räknaren till PUNCH IN ≤ 0 och till PUNCH OUT > 0. Sådana felaktiga tagningar från steg 94–100 kan ligga kvar i projekt; där spelar spåret ingången i stället för klippet. Ta bort dem (UNDO eller Delete på B-sidan).
+
+## Steg 102: REC mitt i loopen, den verkliga orsaken
+Steg 99 och 101 rättade fel ställe. Loopen på M7 (loop_m7.c, steg 56) stänger av inspelningen direkt när REC trycks inuti loopfönstret och slår på den igen vid nästa varv, så att tagningen börjar vid PUNCH IN. Den avstängningen når M4 som ett vanligt inspelningsstopp (0x08126188): stock stängde tagningen den gjort vid REC (det tomma klippet över loopen) och Auto Disarm släckte arm, så nästa varv spelade inte in (tyst). Nu ser `disarm_rec_stop` loopens läge (backup-SRAM 0x388000fc, LAP_WAIT = 2): då tas den tomma tagningen bort (stockens 0x08126194), spåret byggs om och arm står kvar. Övriga stopp som förut.

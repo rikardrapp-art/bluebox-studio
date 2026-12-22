@@ -18,7 +18,7 @@ Officiell firmware: `~/bluebox/BLUEBOX.BIN` (committas aldrig). Värdtestet för
 
 - **Branch `duck`**, cirka 70 commits före `origin/duck`, inte pushad (pusha bara om Rikard ber om det).
   Commit direkt på `duck`. Commit-raden slutar med `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
-- **Senaste steg: 101** (`~/bluebox/steg/101-disarm-skriver/BLUEBOX.BIN`). **Lådan har steg 101** (flashad 2026-12-22).
+- **Senaste steg: 102** (`~/bluebox/steg/102-loop-rec/BLUEBOX.BIN`). **Lådan har steg 101** (flashad 2026-12-22).
   Steg 78–90 är inte färdigtestade på lådan än: testplan i `TESTPLAN.md`.
 - **Att göra:** `TODO.md` (Rikards lista, hålls aktuell; bocka av när något committas).
 - **Arbetssätt:**
@@ -67,6 +67,7 @@ Officiell firmware: `~/bluebox/BLUEBOX.BIN` (committas aldrig). Värdtestet för
   | 99 | Record medan loopen spelar (Loop + Punch): stoppades direkt, tyst inspelning och krasch; nu väntar den på räknarna |
   | 100 | blinkar även när Record trycks mitt i loopen; inget tomt klipp över loopen under inspelningen |
   | 101 | Auto Disarm med Loop + Punch: släckte arm direkt vid Record; nu först när tagningen setts skriva |
+  | 102 | REC mitt i loopen: loopens tillfälliga stopp tar bort den tomma tagningen och släcker inte arm |
 
 - **Minne och adresser:**
   - `cue4` är full (2046 av 2048 byte).

@@ -774,3 +774,9 @@ Samma test som steg 89, punkt 2–4: en vanlig tagning (inte bara vid klippgrän
 1. Loop + Punch, Auto Disarm On, ett spår armat. Spela, tryck Record mitt i loopen: arm står kvar, linjerna blinkar.
 2. Nästa varv spelas in; vid Punch Out släcks arm och loopen spelar vidare. Tagningen har ljud.
 3. Spela över klippet efteråt: klippet hörs, inte ingången.
+
+## Steg 102: REC mitt i loopen
+1. Loop + Punch, Auto Disarm On, ett spår armat. Spela, tryck Record mitt i loopen: arm står kvar, inget klipp dyker upp, linjerna blinkar.
+2. Nästa varv spelas in (ljud), vid Punch Out släcks arm och loopen spelar vidare.
+3. Samma med Auto Disarm Off: arm står kvar efteråt, nästa varv spelar inte in igen.
+4. Record före IN (från stopp eller före IN): som förut.
