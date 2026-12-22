@@ -291,6 +291,9 @@ sdy={f[2]:int(f[0],16) for line in (ROOT/'build'/'sd4.symbols').read_text().spli
 add('M4 card work code',0x080cb800,bytes(len(sdc)),sdc)
 add('PcmThread idle pass also does our card work',0x0810bd06,branch(0x0810bd06,0x0811fc2c),branch(0x0810bd06,sdy['sd_idle']))
 add('record stop on transport stop goes through Auto Disarm',0x08126188,branch(0x08126188,0x08125fe8),branch(0x08126188,dsy['disarm_rec_stop']))
+# Step 93: a punch take done while playing: the take list is saved at the next Stop, once.
+add('record stop: its take-list save through Auto Disarm',0x0812614c,branch(0x0812614c,0x08123454),branch(0x0812614c,dsy['disarm_assets_save']))
+add('play-state change: a take-list save owed at Stop',0x08126b0e,branch(0x08126b0e,0x08126160),branch(0x08126b0e,dsy['disarm_play_state']))
 add('output node phones auto process pointer',0x0806aa00,struct.pack('<I',0x0804e21d),struct.pack('<I',cues['cue_out_process']|1))
 add('mixer node process pointer records the mixer',0x0806af38,struct.pack('<I',0x0804fbad),struct.pack('<I',cues['cue_mixer_process']|1))
 add('Phones Src three choices',0x081358dc,bytes.fromhex('0223'),bytes.fromhex('0323'))

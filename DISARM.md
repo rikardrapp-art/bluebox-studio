@@ -66,3 +66,10 @@ byggs om.
    inspelningen och låten spelar vidare; med Auto Disarm On avarmas spåren
    där. Tagningen går från Punch In till Punch Out.
 5. Loop + Punch: efter ett varv släcks inspelningen, loopen spelar vidare.
+
+## Sparningen efter en punch-tagning (steg 93)
+Stockens inspelningsstopp sparar tagningslistan (0x08123454, vid 0x0812614c), och `disarm_tick` sparade den en gång till efter att ha rättat slutet. Båda under uppspelning, medan alla spår läses från kortet: korta digitala pip direkt efter en tagning. Nu skjuts sparningen upp till nästa Stop:
+- `disarm_assets_save` (stockens sparanrop i inspelningsstoppet): medan `disarm_tick` kör stoppet noteras bara att en sparning är skyldig.
+- `disarm_play_state` (transportens play/stop-anrop vid 0x08126b0e) och `disarm_tick` när transporten står: sparar en gång om något är skyldigt.
+- Flaggan ligger i backup-SRAM 0x38800fd8 (skyldig) och 0x38800fdc (stoppet körs från tick), nollas vid start.
+- Kvar under uppspelning: stockens filstängning och ombyggnad av spåret.

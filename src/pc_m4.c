@@ -269,6 +269,7 @@ void pc_defs_hook(void *table,unsigned id,unsigned type,const char *label,int mi
     }
     loop_defs(table);
     sc_boot(); /* runs once per boot, before the main loop */
+    backup_enable();PWR_CR1|=1u<<8;DISARM_SAVE[0]=DISARM_SAVE[1]=0;   /* no take-list save owed from before (step 93) */
 }
 /* settings.tml defaults: the reader only fills tags present here. */
 void pc_settings_defaults(void *set,unsigned id,int value) {

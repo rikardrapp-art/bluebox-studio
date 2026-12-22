@@ -13,7 +13,7 @@
  * Channels: 0..11 tracks (sets at session+0xc08+ch*48), 12..14 the inputs
  * (session+0xe78+(ch-12)*16). The other record stop, 0x08122cf8 (an abort,
  * e.g. on a load or an SD error), is left alone. */
-#include <stdint.h>
+#include "shared.h"
 #include "disarm_params.h"
 #define SESSION     ((uint8_t *)0x300173d0u)
 #define SETTINGS    (SESSION+0x737cu)
@@ -62,8 +62,32 @@ void disarm_rec_stop(uint8_t *session) {
 #define TRACK_BUILD ((void (*)(uint8_t *,const uint16_t *))0x08124031u)
 #define ASSETS_SAVE ((void (*)(uint8_t *))0x08123455u)
 #define ASSET(i)    (SESSION+0xef8u+(i)*20u)
+#define PLAY_STATE  ((void (*)(uint8_t *,int))0x08126161u)
+
+/* Step 93: the take list is written to the card when the transport stops,
+ * not during playback (it reads every track from the card then; two saves
+ * there gave short digital beeps just after a take). */
+static volatile uint32_t *disarm_save(void){backup_enable();PWR_CR1|=1u<<8;return DISARM_SAVE;}
+static void disarm_flush(uint8_t *session) {
+    volatile uint32_t *d=disarm_save();
+    if(d[0]!=DISARM_SAVE_MAGIC)return;
+    d[0]=0;
+    ASSETS_SAVE(session);
+}
+/* The stock record stop's save (0x0812614c): put off while disarm_tick runs it. */
+void disarm_assets_save(uint8_t *session) {
+    volatile uint32_t *d=disarm_save();
+    if(d[1]==DISARM_SAVE_MAGIC){d[0]=DISARM_SAVE_MAGIC;return;}
+    ASSETS_SAVE(session);
+}
+/* The transport's play-state change (0x08126b0e): after a stop, the save owed. */
+void disarm_play_state(uint8_t *session,int playing) {
+    PLAY_STATE(session,playing);
+    if(!playing)disarm_flush(session);
+}
 void disarm_tick(void) {
-    if(!RECORDING || !PLAYING)return;
+    if(!PLAYING){disarm_flush(SESSION);return;}   /* stopped some other way */
+    if(!RECORDING)return;
     uint8_t *e=ENGINE;
     if(!e)return;
     volatile uint8_t *T=e+T_OF_ENGINE;
@@ -73,7 +97,9 @@ void disarm_tick(void) {
     uint16_t took[REC_SLOTS];
     for(unsigned k=0;k<REC_SLOTS;k++)
         took[k]=REC_SLOT(k)[0] ? *(uint16_t *)(REC_SLOT(k)+8) : 0xffffu;
+    disarm_save()[1]=DISARM_SAVE_MAGIC;
     disarm_rec_stop(SESSION);
+    disarm_save()[1]=0;
     int fixed=0;
     for(unsigned k=0;k<REC_SLOTS;k++) {
         unsigned i=took[k];
@@ -85,5 +111,5 @@ void disarm_tick(void) {
         if(t<12u)TRACK_BUILD(SESSION,&t);
         fixed=1;
     }
-    if(fixed)ASSETS_SAVE(SESSION);
+    if(fixed)disarm_save()[0]=DISARM_SAVE_MAGIC;   /* saved at Stop */
 }

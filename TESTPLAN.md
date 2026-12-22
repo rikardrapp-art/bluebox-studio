@@ -727,3 +727,8 @@ Samma test som steg 89, punkt 2–4: en vanlig tagning (inte bara vid klippgrän
 2. Samma spår avarmat: tagningen hörs, utan ingången.
 3. FX1/FX2 Duck med Src = klocka (t.ex. 1/4): duckar i takt medan transporten spelar.
 4. FX1 Stasis med Time satt: tar nya ögonblicksbilder i takt medan transporten spelar.
+
+## Steg 93: sparning vid Stop efter punch-tagning
+1. Loop + Punch, spela in ett varv på ett spår: mindre eller inget pip direkt efter tagningen.
+2. Tryck Stop, ladda om projektet: tagningen finns och slutar vid Punch Out.
+3. Vanlig inspelning (Punch av) med Stop: tagningen sparas som förut.
