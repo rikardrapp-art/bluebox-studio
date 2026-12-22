@@ -146,4 +146,12 @@ check(log==['stop'] and drops==[5] and built==[3] and arm(u,3)==1,'step 102: the
 w32(u,0x388000fc,0);u.mem_write(sl,b'\1');u.mem_write(APP+0x73d7,b'\1');log.clear();drops.clear()
 call(u,D['disarm_rec_stop'],APP)
 check(drops==[] and log[:1]==['stop'] and (3,ARM,0) in log,'any other stop: as before (Auto Disarm On disarms): '+str(log))
+# Step 103: a take done while playing: a jump to where it is at the next bar, so the M7 reads the new take
+ENG=0x24060000;w32(u,0x3000a894,ENG);T=ENG+0x7880;u.mem_write(T+0x38,b'\1');u.mem_write(T+0x30,struct.pack('<q',5*BAR+100))
+LL=0x38800ee0;w32(u,LL,0x4c4f4f51);w32(u,LL+16,0);w32(u,LL+20,0)
+w32(u,0x388000fc,0);u.mem_write(APP+0x73d7,b'\1');call(u,D['disarm_rec_stop'],APP)
+check((u32(u,LL+20),u32(u,LL+16))==(5,7),'step 103: after a take done while playing, a jump to the same place at the next bar (from bar 6 to bar 7, + 1): '+str((u32(u,LL+20),u32(u,LL+16))))
+w32(u,LL+16,0);u.mem_write(T+0x38,b'\0');u.mem_write(APP+0x73d7,b'\1');call(u,D['disarm_rec_stop'],APP)
+check(u32(u,LL+16)==0,'stopped: no jump')
+w32(u,0x3000a894,0)
 print(H.checks,'Auto Disarm checks passed; the hardware stop path and the punch take end are untested.')

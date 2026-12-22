@@ -451,6 +451,8 @@ counts(0,9600);rec=blink()
 u.mem_write(APP+0x73d7,b'\0');w32(u,0x3001eb3c,300);f=points(4,9);after=px(f,bx(4),r[1]+r[3]//2)
 ok=lambda b:b[0]==b[2]==rd and b[1]!=rd
 check(ok(before) and ok(inside) and rec==[rd]*3 and after==rd,'step 100: the red lines blink while the take waits for IN (before it, or Record pressed inside the loop: next lap); recording or not recording: they stay: '+str([[hex(x) for x in b] for b in (before,inside,rec)]))
+w32(u,0x388000fc,2);counts(0,0);u.mem_write(APP+0x73d7,b'\0');at(6*BAR);lapwait=blink();w32(u,0x388000fc,0)
+check(ok(lapwait),'step 103: REC pressed inside the loop (recording off until the next lap, lap state LAP_WAIT): the lines blink too: '+str([hex(x) for x in lapwait]))
 counts(0,0);w32(u,0x3000a894,0)
 call(u,0x8120264,SET,0x17d,0);u.mem_write(APP+0x7401,b'\0\0')
 sel=u32(u,APP+0x7398)&0xffff;box=lambda f,i:{px(f,x,y) for x in range(r[0]+1,r[0]+9) for y in range(r[1]+r[3]-1-(i+1)*(u32(u,TL+0x30dc)+2)+1,r[1]+r[3]-1-(i+1)*(u32(u,TL+0x30dc)+2)+1+u32(u,TL+0x30dc))}

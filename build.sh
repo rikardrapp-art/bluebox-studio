@@ -55,6 +55,7 @@ done
   -ffreestanding -nostdlib -fno-builtin -fno-unwind-tables -fno-asynchronous-unwind-tables \
   -Wall -Wextra -Werror -Wl,--build-id=none,-e,0 -T src/disarm4.ld -o build/disarm4.elf src/disarm_m4.c
 "$OBJCOPY" -O binary -j .cave build/disarm4.elf build/disarm4.bin
+"$OBJCOPY" -O binary -j .cave2 build/disarm4.elf build/disarm4b.bin
 "$NM" build/disarm4.elf > build/disarm4.symbols
 # PC map experiment: separate M4 payload so Cobalt's cm4 layout is unchanged.
 # EDIT page (needs clip4); before the PC map, which calls edit_action.

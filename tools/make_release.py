@@ -260,7 +260,7 @@ clipc3=(ROOT/'build'/'clip4c.bin').read_bytes()
 if len(clipc3)>0x2000:raise ValueError('track edit code third cave too large')
 add('M4 track edit code, UNDO and RIPL',0x0808e000,bytes(len(clipc3)),clipc3)
 clipc4=(ROOT/'build'/'clip4d.bin').read_bytes()
-if len(clipc4)>0x2000:raise ValueError('track edit code fourth cave too large')
+if len(clipc4)>0x1000:raise ValueError('track edit code fourth cave too large')
 add('M4 track edit code, SPLIT and PASTE',0x0808c000,bytes(len(clipc4)),clipc4)
 for at,old,fn in ((0x0812954a,0x08121f4c,'b_takes'),(0x081294a8,0x081233b0,'b_name'),(0x0812960c,0x0813f950,'b_color')):
     add('B page list: '+fn,at,branch(at,old),branch(at,clp[fn]))
@@ -282,6 +282,9 @@ disarm=(ROOT/'build'/'disarm4.bin').read_bytes()
 if len(disarm)>0x400:raise ValueError('Auto Disarm code cave too large')
 dsy={f[2]:int(f[0],16) for line in (ROOT/'build'/'disarm4.symbols').read_text().splitlines() if len(f:=line.split())==3}
 add('M4 Auto Disarm code',0x0809dc00,bytes(len(disarm)),disarm)
+disarm2=(ROOT/'build'/'disarm4b.bin').read_bytes()
+if len(disarm2)>0x1000:raise ValueError('Auto Disarm second code cave too large')
+add('M4 Auto Disarm code, second area',0x0808d000,bytes(len(disarm2)),disarm2)
 # Make WAV (POINTER_CLIPS.md): the B page File menu copies a clip to a file.
 wav=(ROOT/'build'/'wav4.bin').read_bytes()
 if len(wav)>0x1400:raise ValueError('Make WAV code cave too large')

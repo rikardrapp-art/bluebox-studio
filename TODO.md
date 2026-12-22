@@ -1,6 +1,6 @@
 # Att göra (Rikards lista, 2026-12-20)
 
-Senast byggt: steg 102 (`~/bluebox/steg/102-loop-rec/BLUEBOX.BIN`, innehåller 78–101).
+Senast byggt: steg 103 (`~/bluebox/steg/103-loop-direkt/BLUEBOX.BIN`, innehåller 78–102).
 
 
 ## Från test 2026-12-21/22
@@ -10,6 +10,7 @@ Senast byggt: steg 102 (`~/bluebox/steg/102-loop-rec/BLUEBOX.BIN`, innehåller 7
 - [ ] Digitalt pip (0,5–1 s) ibland vid uppspelning från tidslinjen, samma som när USB sätts i/dras ur. Mest direkt efter inspelning (loop/punch) och vid start av uppspelning; CPU-stapeln inte röd. Steg 93: tagningslistan sparas vid Stop i stället för två gånger under uppspelning. Rikard provar ett snabbare SD-kort.
 - [x] (steg 96, testa på lådan) Masterplupp vid tidslinjen: armad röd, mutad ihålig.
 - [x] (steg 100, testa på lådan) Ingen blinkning och tomt klipp över loopen när Record trycks mitt i loopen (steg 99 på lådan).
+- [x] (steg 103, testa på lådan) Efter en loop-tagning spelades ett varv till med det gamla klippet eller ingången; ingen blinkning när loopen väntar (steg 102 på lådan: arm står kvar och klippet hörs).
 - [ ] **Medhörningen följer inte arm direkt** (Rikard 2026-12-22): när arm stängs av hörs ingången ibland en stund till; ska direkt gå tillbaka till det inspelade. Med arm på ska bara ingången höras. Post Fader, arm och plupp släckta, hjälper inte att stoppa. Bara vid ett visst klipp; spola till klippet innan så fungerar det: troligen en felaktig tagning från det för tidiga stoppet (steg 94–100). Ta bort den; steg 101 ska hindra nya.
 - [x] (steg 98, testa på lådan) Punch-linjerna röda och blinkande när inspelningen väntar på nästa varv; bandet turkost med loop.
 - [ ] **Loop + Punch: Record medan loopen spelar stoppar inspelningen direkt** (Rikard 2026-12-22): arm släcks, tomt klipp över loopen, tyst inspelning nästa varv, krasch; även med Auto Disarm Off. Steg 99/101 rättade fel ställe (steg 101 på lådan: samma fel). Orsak: loopen stänger av inspelningen vid REC inuti fönstret och slår på den nästa varv; M4 tog det som ett stopp. (steg 102, testa på lådan) Medhörningen stängs inte av när arm släcks: kolla efter steg 99.

@@ -15,6 +15,8 @@
  * e.g. on a load or an SD error), is left alone. */
 #include "shared.h"
 #include "disarm_params.h"
+#include "loop_params.h"
+#define D2 __attribute__((section(".cave2"),noinline))   /* step 103: the second area (0x0808D000) */
 #define SESSION     ((uint8_t *)0x300173d0u)
 #define SETTINGS    (SESSION+0x737cu)
 #define ARM_ID      0x162u
@@ -28,6 +30,7 @@ static void *channel_set(unsigned ch) {
 
 static unsigned main_takes(uint16_t *out);
 static void main_takes_move(uint8_t *session,const uint16_t *takes,unsigned n);
+static void disarm_reload(void);
 /* Step 102: REC pressed inside the loop with punch on: the M7 loop turns
  * recording off at once and on again at the next lap, so that the take
  * starts at PUNCH IN (loop_m7.c, lap state LAP_WAIT in backup SRAM). That
@@ -59,6 +62,7 @@ void disarm_rec_stop(uint8_t *session) {
     }
     REC_STOP(session);
     main_takes_move(session,m,n);
+    disarm_reload();
     if(!SET_GET(SETTINGS,DISARM_ID))return;
     for(unsigned ch=0;ch<15u;ch++) {
         if(!SET_GET(channel_set(ch),ARM_ID))continue;
@@ -118,7 +122,7 @@ void disarm_assets_save(uint8_t *session) {
 #define A_TRACK     0x164u
 #define A_PLAY      0x16du
 #define MAIN_CH     12
-static unsigned main_takes(uint16_t *out) {
+D2 static unsigned main_takes(uint16_t *out) {
     unsigned n=0;
     for(unsigned k=0;k<REC_SLOTS && n<3u;k++) {
         if(!REC_SLOT(k)[0])continue;
@@ -127,7 +131,7 @@ static unsigned main_takes(uint16_t *out) {
     }
     return n;
 }
-static void main_takes_move(uint8_t *session,const uint16_t *takes,unsigned n) {
+D2 static void main_takes_move(uint8_t *session,const uint16_t *takes,unsigned n) {
     volatile uint32_t *d=disarm_save();
     unsigned t=DISARM_START(d)-1u;
     d[1]&=DISARM_DEFER;                          /* the start track is used up */
@@ -184,4 +188,23 @@ void disarm_tick(void) {
         fixed=1;
     }
     if(fixed)disarm_save()[0]=DISARM_SAVE_MAGIC;   /* saved at Stop */
+}
+/* Step 103: a take that ends while playing (the loop's lap, PUNCH OUT) is
+ * built after the loop already jumped back, and the M7 reads the takes only
+ * at a jump: the old one (or the input) played one more lap. A jump to the
+ * place it would be at anyway, at the next bar (the marker jump, MARKERS.md),
+ * makes the new take heard from there. */
+D2 static void disarm_reload(void) {
+    uint8_t *e=ENGINE;
+    if(!e)return;
+    volatile uint8_t *T=e+T_OF_ENGINE;
+    if(!T[0x38])return;                          /* not playing */
+    int64_t tick=*(volatile int64_t *)(T+0x30);
+    if(tick<0 || tick>0x3fffffff)return;
+    disarm_save();                               /* backup SRAM writable */
+    volatile struct loop_line *l=LOOP_LINE;
+    if(l->magic!=LOOP_MAGIC || l->jump_to)return;
+    uint32_t bar=(uint32_t)tick/LOOP_BAR;
+    l->jump_from=bar;
+    l->jump_to=bar+2u;                           /* the next bar, + 1 */
 }

@@ -780,3 +780,8 @@ Samma test som steg 89, punkt 2–4: en vanlig tagning (inte bara vid klippgrän
 2. Nästa varv spelas in (ljud), vid Punch Out släcks arm och loopen spelar vidare.
 3. Samma med Auto Disarm Off: arm står kvar efteråt, nästa varv spelar inte in igen.
 4. Record före IN (från stopp eller före IN): som förut.
+
+## Steg 103: ny tagning direkt, blinkning
+1. Loop + Punch, tryck Record mitt i loopen: de röda linjerna blinkar tills nästa varv börjar.
+2. Efter varvet med inspelning: den nya tagningen hörs från nästa takt (högst en takt med det gamla), inte ett helt varv senare.
+3. Utan klipp innan: ingen hel loop med ingången efter inspelningen.

@@ -85,3 +85,8 @@ Steg 99 räckte inte på lådan: räknarna kan vara > 0 (kvar från förra varve
 
 ## Steg 102: REC mitt i loopen, den verkliga orsaken
 Steg 99 och 101 rättade fel ställe. Loopen på M7 (loop_m7.c, steg 56) stänger av inspelningen direkt när REC trycks inuti loopfönstret och slår på den igen vid nästa varv, så att tagningen börjar vid PUNCH IN. Den avstängningen når M4 som ett vanligt inspelningsstopp (0x08126188): stock stängde tagningen den gjort vid REC (det tomma klippet över loopen) och Auto Disarm släckte arm, så nästa varv spelade inte in (tyst). Nu ser `disarm_rec_stop` loopens läge (backup-SRAM 0x388000fc, LAP_WAIT = 2): då tas den tomma tagningen bort (stockens 0x08126194), spåret byggs om och arm står kvar. Övriga stopp som förut.
+
+## Steg 103: den nya tagningen hörs direkt, indikatorn när loopen väntar
+- Rapporterat på lådan (steg 102): efter en klar loop-tagning spelades ett varv till med det gamla klippet (eller ingången) innan den nya hördes. Loopen hoppar tillbaka till IN innan M4 hunnit stänga och bygga tagningen, och M7 läser tagningarna bara vid ett hopp. Nu begär `disarm_reload` (efter stockens stopp, när transporten spelar) ett markörhopp till samma plats i nästa takt (LOOP_LINE jump_from/jump_to, MARKERS.md): den nya tagningen hörs från nästa takt.
+- Andra kodytan för disarm4 på 0x0808D000 (noll i stock); clip4:s fjärde yta krympt till 0x1000.
+- Blinkningen: medan loopen väntar på nästa varv är inspelningen avstängd (LAP_WAIT, 0x388000fc), så steg 100:s räknare syntes aldrig. Nu blinkar linjerna även i det läget.
