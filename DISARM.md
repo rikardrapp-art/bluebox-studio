@@ -90,3 +90,11 @@ Steg 99 och 101 rättade fel ställe. Loopen på M7 (loop_m7.c, steg 56) stänge
 - Rapporterat på lådan (steg 102): efter en klar loop-tagning spelades ett varv till med det gamla klippet (eller ingången) innan den nya hördes. Loopen hoppar tillbaka till IN innan M4 hunnit stänga och bygga tagningen, och M7 läser tagningarna bara vid ett hopp. Nu begär `disarm_reload` (efter stockens stopp, när transporten spelar) ett markörhopp till samma plats i nästa takt (LOOP_LINE jump_from/jump_to, MARKERS.md): den nya tagningen hörs från nästa takt.
 - Andra kodytan för disarm4 på 0x0808D000 (noll i stock); clip4:s fjärde yta krympt till 0x1000.
 - Blinkningen: medan loopen väntar på nästa varv är inspelningen avstängd (LAP_WAIT, 0x388000fc), så steg 100:s räknare syntes aldrig. Nu blinkar linjerna även i det läget.
+
+## Steg 104: diagnoskod (tillfällig)
+Steg 103:s omladdning hördes inte på lådan (ingen hack vid nästa takt: hoppet sker aldrig). En kod med fyra hexsiffror visas uppe till höger på EDIT (bara när den inte är 0000), från backup-SRAM 0x38800fdc bit 16–31:
+- 1:a siffran: senaste omladdningen: 1 begärd, 2 ingen motor, 3 spelar inte, 4 fel position, 5 upptagen (ingen loop-rad eller ett hopp väntar).
+- 2:a: antal loop-väntestopp (REC mitt i loopen).
+- 3:e: antal stopp från disarm_tick (klar punch-tagning).
+- 4:e: antal stopp från transporten (play/stop-ändringen).
+Räknarna går 0–F och börjar om. Nollas vid start.

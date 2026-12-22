@@ -88,7 +88,7 @@ state(0,1,0,0);call(u,D['disarm_tick'])
 def ahead():state(1,1,0,9600);call(u,D['disarm_tick'])   # writing: PUNCH IN passed, OUT ahead
 tset(0x17b,'<B',1);stop_at(4*BAR+20);call(u,0x8120264,ARM_SET:=APP+0xc08+2*0x30,ARM,1);ahead();state(1,1,0,0);log.clear()
 call(u,D['disarm_tick'])
-check(log==['stop'] and u.mem_read(APP+0x7408,1)==b'\1' and arm(u,2)==1 and call(u,0x8120234,take,0x167)==8*BAR and built==[2] and saves==[] and u32(u,0x38800fd8)==0x53415645 and u32(u,0x38800fdc)==0,'punch take done (both counts at 0): the stock record stop with the transport playing; the take ending at the loop jump (just past PUNCH IN) is ended at PUNCH OUT and its track built again; Auto Disarm Off: still armed; the take list is not saved during playback (step 93)')
+check(log==['stop'] and u.mem_read(APP+0x7408,1)==b'\1' and arm(u,2)==1 and call(u,0x8120234,take,0x167)==8*BAR and built==[2] and saves==[] and u32(u,0x38800fd8)==0x53415645 and (u32(u,0x38800fdc)&0xffff)==0,'punch take done (both counts at 0): the stock record stop with the transport playing; the take ending at the loop jump (just past PUNCH IN) is ended at PUNCH OUT and its track built again; Auto Disarm Off: still armed; the take list is not saved during playback (step 93)')
 state(0,1,0,0);call(u,D['disarm_tick']);check(saves==[],'still playing: no save')
 state(0,0,0,0);call(u,D['disarm_tick']);check(saves==[1] and u32(u,0x38800fd8)==0,'stopped: the take list saved once')
 call(u,D['disarm_tick']);check(saves==[1],'and only once')
@@ -127,12 +127,12 @@ sel(9);call(u,D['disarm_tick'])
 check((u32(u,0x38800fdc)>>8&255)==6,'recording: the track selected at the start is kept (track 6), not a later one')
 saves.clear();call(u,D['disarm_rec_stop'],APP)
 check(get(MAINA,0x164)==5 and get(MAINA,0x16d)==0 and get(MAINA,0x166)==4*3840 and get(MAINA,0x167)==8*3840 and saves==[1],'stop: the Main recording is on track 6, Play off, start and end kept, the take list saved')
-check(get(TR,0x164)==3 and get(TR,0x16d)==1 and u32(u,0x38800fdc)==0,'the track\'s own take untouched; nothing left over')
+check(get(TR,0x164)==3 and get(TR,0x16d)==1 and (u32(u,0x38800fdc)&0xffff)==0,'the track\'s own take untouched; nothing left over')
 MAIN2=asset(9,12,0,3840,0);sl=APP+0x5f00+12*276;u.mem_write(sl,b'\1');u.mem_write(sl+8,struct.pack('<H',9))
 u.mem_write(APP+0x73d7,b'\1');saves.clear();call(u,D['disarm_rec_stop'],APP)
 check(get(MAIN2,0x164)==12 and saves==[],'no start track known (no tick while recording): left as stock')
 u.mem_write(APP+0x73d7,b'\1');sel(2);call(u,D['disarm_tick']);u.mem_write(APP+0x73d7,b'\0');call(u,D['disarm_tick'])
-check(u32(u,0x38800fdc)==0,'a recording that ended another way: the start track is dropped')
+check((u32(u,0x38800fdc)&0xffff)==0,'a recording that ended another way: the start track is dropped')
 # Step 102 (reported on the box): REC inside the loop: the M7 loop turns recording off at once (lap state
 # LAP_WAIT, 0x388000fc) and on at the next lap. That stop drops the empty take and leaves the tracks armed.
 u,log=session();drops=[];stub(u,0x8126194,lambda q:drops.append(struct.unpack('<I',q.mem_read(q.reg_read(UC_ARM_REG_R1),4))[0]))
@@ -154,4 +154,7 @@ check((u32(u,LL+20),u32(u,LL+16))==(5,7),'step 103: after a take done while play
 w32(u,LL+16,0);u.mem_write(T+0x38,b'\0');u.mem_write(APP+0x73d7,b'\1');call(u,D['disarm_rec_stop'],APP)
 check(u32(u,LL+16)==0,'stopped: no jump')
 w32(u,0x3000a894,0)
+# Step 104 (diagnosis): the code shown on EDIT counts the stops by path and the last reload
+dg=u32(u,0x38800fdc)>>16
+check(dg>>12==3 and dg&0xfff!=0,'step 104: the diagnosis code: last reload "not playing" (3), stops counted: '+hex(dg))
 print(H.checks,'Auto Disarm checks passed; the hardware stop path and the punch take end are untested.')

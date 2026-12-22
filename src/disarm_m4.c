@@ -31,6 +31,7 @@ static void *channel_set(unsigned ch) {
 static unsigned main_takes(uint16_t *out);
 static void main_takes_move(uint8_t *session,const uint16_t *takes,unsigned n);
 static void disarm_reload(void);
+static volatile uint32_t *disarm_save(void);
 /* Step 102: REC pressed inside the loop with punch on: the M7 loop turns
  * recording off at once and on again at the next lap, so that the take
  * starts at PUNCH IN (loop_m7.c, lap state LAP_WAIT in backup SRAM). That
@@ -41,9 +42,15 @@ static void disarm_reload(void);
 #define TAKE_DROP   ((void (*)(uint8_t *,const uint32_t *))0x08126195u)
 #define TRACK_BUILD ((void (*)(uint8_t *,const uint16_t *))0x08124031u)
 #define ASSET(i)    (SESSION+0xef8u+(i)*20u)
+D2 static void diag(unsigned shift,unsigned v) {   /* step 104: v<16 sets, else counts */
+    volatile uint32_t *d=disarm_save();
+    uint32_t f=(d[1]>>shift)&15u;
+    d[1]=(d[1]&~(15u<<shift))|((v<16u ? v : (f+1u)&15u)<<shift);
+}
 void disarm_rec_stop(uint8_t *session) {
     uint16_t m[3];
     unsigned n=main_takes(m);
+    diag(LAP_STATE==LAP_WAIT ? 24u : disarm_save()[1]&DISARM_DEFER ? 20u : 16u,16u);
     if(LAP_STATE==LAP_WAIT) {
         uint32_t took[19];
         unsigned c=0;
@@ -134,7 +141,7 @@ D2 static unsigned main_takes(uint16_t *out) {
 D2 static void main_takes_move(uint8_t *session,const uint16_t *takes,unsigned n) {
     volatile uint32_t *d=disarm_save();
     unsigned t=DISARM_START(d)-1u;
-    d[1]&=DISARM_DEFER;                          /* the start track is used up */
+    d[1]&=DISARM_KEEP;                           /* the start track is used up */
     if(!n || t>=12u)return;
     for(unsigned k=0;k<n;k++) {
         SET_PUT(ASSET(takes[k]),A_TRACK,(int)t);
@@ -152,9 +159,9 @@ void disarm_tick(void) {
     volatile uint32_t *d=disarm_save();
     if(RECORDING) {                              /* step 95: the track selected at the start */
         uint16_t s=SELECTED;
-        if(!DISARM_START(d) && s<12u)d[1]=(d[1]&(DISARM_DEFER|DISARM_SEEN))|(uint32_t)(s+1u)<<8;
+        if(!DISARM_START(d) && s<12u)d[1]=(d[1]&(DISARM_KEEP|DISARM_SEEN))|(uint32_t)(s+1u)<<8;
     }
-    else if(d[1]&~DISARM_DEFER)d[1]&=DISARM_DEFER;   /* stopped another way (a load, an SD error) */
+    else if(d[1]&~DISARM_KEEP)d[1]&=DISARM_KEEP;   /* stopped another way (a load, an SD error) */
     if(!PLAYING){disarm_flush(SESSION);return;}   /* stopped some other way */
     if(!RECORDING)return;
     uint8_t *e=ENGINE;
@@ -196,14 +203,15 @@ void disarm_tick(void) {
  * makes the new take heard from there. */
 D2 static void disarm_reload(void) {
     uint8_t *e=ENGINE;
-    if(!e)return;
+    if(!e){diag(28u,2u);return;}
     volatile uint8_t *T=e+T_OF_ENGINE;
-    if(!T[0x38])return;                          /* not playing */
+    if(!T[0x38]){diag(28u,3u);return;}           /* not playing */
     int64_t tick=*(volatile int64_t *)(T+0x30);
-    if(tick<0 || tick>0x3fffffff)return;
+    if(tick<0 || tick>0x3fffffff){diag(28u,4u);return;}
     disarm_save();                               /* backup SRAM writable */
     volatile struct loop_line *l=LOOP_LINE;
-    if(l->magic!=LOOP_MAGIC || l->jump_to)return;
+    if(l->magic!=LOOP_MAGIC || l->jump_to){diag(28u,5u);return;}
+    diag(28u,1u);
     uint32_t bar=(uint32_t)tick/LOOP_BAR;
     l->jump_from=bar;
     l->jump_to=bar+2u;                           /* the next bar, + 1 */

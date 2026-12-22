@@ -14,6 +14,11 @@
 #define DISARM_SAVE ((volatile uint32_t *)0x38800fd8u)
 #define DISARM_SAVE_MAGIC 0x53415645u
 #define DISARM_DEFER 1u
+/* step 104 (diagnosis, shown on EDIT): bits 16-19 stops from the transport
+ * (play-state change), 20-23 from disarm_tick, 24-27 the loop's wait stops,
+ * 28-31 the last reload: 1 asked, 2 no engine, 3 not playing, 4 bad tick,
+ * 5 busy (no loop line or a jump pending). Kept by every mask (DISARM_KEEP). */
+#define DISARM_KEEP  (DISARM_DEFER|0xffff0000u)
 #define DISARM_SEEN  2u   /* step 101: this recording was seen writing (past PUNCH IN, before OUT) */
 #define DISARM_START(d) ((unsigned)((d)[1]>>8&255u))   /* track+1, 0 none */
 #endif
