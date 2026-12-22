@@ -32,11 +32,11 @@ def defs(image):
 old=defs(stock);new=defs(patched);d=0xc0010000+FADE*28
 check(bytes(old.mem_read(d,28))==bytes(28) and struct.unpack('<H',new.mem_read(d,2))[0]==FADE and cs(new,u32(new,d+24))==b'trackfade','definition 0x89 (unused in stock), assets.xml key trackfade')
 del old,new
-check([patched[a-0x8040000] for a in (0x811e1aa,0x811e2b4)]==[9,9] and patched[0x8126d20-0x8040000:0x8126d24-0x8040000]==bytes.fromhex('4ff00909'),'room for 9 fields a take at the three boot sites')
+check([patched[a-0x8040000] for a in (0x811e1aa,0x811e2b4)]==[10,10] and patched[0x8126d20-0x8040000:0x8126d24-0x8040000]==bytes.fromhex('4ff00a09'),'room for 10 fields a take at the three boot sites')
 u=machine();stub(u,0x8103128,lambda q:q.reg_write(UC_ARM_REG_R0,0xc0010000));u.mem_write(0x24010000,b'\x06');call(u,0x81202b8,0x24020000,0x24010000)
 n=struct.unpack('<H',u.mem_read(0x2402000a,2))[0];e=u32(u,0x24020004)
 f=[struct.unpack('<H2xi',u.mem_read(e+i*8,8)) for i in range(n)]
-check(f[-4:]==[(OFS,0),(LOOP,0),(0x88,0),(FADE,0)] and n<=9,'take defaults end with fades 0 (none): '+str(f))
+check(f[-5:]==[(OFS,0),(LOOP,0),(0x88,0),(FADE,0),(0x8a,0)] and n<=10,'take defaults end with fades 0 (none): '+str(f))
 del u
 
 # ---- M4: the track build sends the fades ----

@@ -259,6 +259,9 @@ add('M4 track edit code, B page menu',0x08096000,bytes(len(clipc2)),clipc2)
 clipc3=(ROOT/'build'/'clip4c.bin').read_bytes()
 if len(clipc3)>0x2000:raise ValueError('track edit code third cave too large')
 add('M4 track edit code, UNDO and RIPL',0x0808e000,bytes(len(clipc3)),clipc3)
+clipc4=(ROOT/'build'/'clip4d.bin').read_bytes()
+if len(clipc4)>0x2000:raise ValueError('track edit code fourth cave too large')
+add('M4 track edit code, SPLIT and PASTE',0x0808c000,bytes(len(clipc4)),clipc4)
 for at,old,fn in ((0x0812954a,0x08121f4c,'b_takes'),(0x081294a8,0x081233b0,'b_name'),(0x0812960c,0x0813f950,'b_color')):
     add('B page list: '+fn,at,branch(at,old),branch(at,clp[fn]))
 add('one save per edit: take drop',0x08126306,branch(0x08126306,0x08123454),branch(0x08126306,clp['clip_save']))
@@ -385,9 +388,10 @@ for at,reg in ((0x0811e164,0x26),(0x0811e174,0x24),(0x0811e186,0x24),(0x0811e198
  add('parameter set capacity 68 to 112 '+hex(at),at,bytes([0x44,reg]),bytes([0x70,reg]))
 # The takes get room for 6 fields at these boot sites: the stock five and one
 # more, so the second clip field (0x87) was dropped without a word. 9: the
-# five, start in file, loop, phase, fades (FADE.md); 8 bytes a field, M4 heap.
-for at,old,new in ((0x0811e1aa,'0626','0926'),(0x0811e2b4,'0626','0926'),(0x08126d20,'4ff00609','4ff00909')):
- add('take field capacity 6 to 9 '+hex(at),at,bytes.fromhex(old),bytes.fromhex(new))
+# five, start in file, loop, phase, fades (FADE.md); 10 since SLIP (step 97,
+# trackslip); 8 bytes a field, M4 heap.
+for at,old,new in ((0x0811e1aa,'0626','0a26'),(0x0811e2b4,'0626','0a26'),(0x08126d20,'4ff00609','4ff00a09')):
+ add('take field capacity 6 to 10 '+hex(at),at,bytes.fromhex(old),bytes.fromhex(new))
 add('PC map settings capacity 68 to 200',0x08120a56,bytes.fromhex('4421'),bytes.fromhex('c821'))  # S27: 144 was full with User Settings; 200 since MIDI Controls (158 used)
 for at,old,new in ((0x08134cce,'43f63410','44f64420'),(0x08134ce0,'43f63412','44f64622')):  # 0x2a7 records (Bank # slots + scene/MIDI tags + DIN Out/Sync + Clock Src + MIDI Controls 0x295..0x2a0 + USB Clock 0x2a1 + Select 1-12 0x2a2..0x2a6)
  add('PC map name table size '+hex(at),at,bytes.fromhex(old),bytes.fromhex(new))

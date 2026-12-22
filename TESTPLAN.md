@@ -746,3 +746,11 @@ Samma test som steg 89, punkt 2–4: en vanlig tagning (inte bara vid klippgrän
 ## Steg 96: masterpluppen
 1. EDIT: längst ner till vänster, under spår 8 bredvid 1:an, en ljusgrå plupp.
 2. Arma mastern i mixern: pluppen blir röd. Muta mastern: den blir ihålig.
+
+## Steg 97: SLIP tänkt om
+1. Öppna ett klipp (B): SLIP står i mitten och visar 0.
+2. Dra START och END inåt, och MOVE: SLIP står kvar på 0.
+3. Vrid SLIP: värdet visas som +/- (t.ex. +1/16, -2 BEATS) och ratten går åt det hållet från mitten. Vrid tillbaka: den stannar vid 0 på vägen.
+4. Dubbeltryck på SLIP: tillbaka till 0.
+5. UNDO efter en SLIP: värdet kommer tillbaka. SPLIT och COPY/PASTE behåller SLIP.
+6. Spara, ladda om projektet: SLIP är kvar.

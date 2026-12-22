@@ -1,6 +1,6 @@
 # Att göra (Rikards lista, 2026-12-20)
 
-Senast byggt: steg 96 (`~/bluebox/steg/96-masterplupp/BLUEBOX.BIN`, innehåller 78–95).
+Senast byggt: steg 97 (`~/bluebox/steg/97-slip/BLUEBOX.BIN`, innehåller 78–96).
 
 
 ## Från test 2026-12-21/22
@@ -9,7 +9,7 @@ Senast byggt: steg 96 (`~/bluebox/steg/96-masterplupp/BLUEBOX.BIN`, innehåller 
 - [x] (steg 92, testa på lådan) Post Bypass: ingången hörs samtidigt som tagningen på samma spår.
 - [ ] Digitalt pip (0,5–1 s) ibland vid uppspelning från tidslinjen, samma som när USB sätts i/dras ur. Mest direkt efter inspelning (loop/punch) och vid start av uppspelning; CPU-stapeln inte röd. Steg 93: tagningslistan sparas vid Stop i stället för två gånger under uppspelning. Rikard provar ett snabbare SD-kort.
 - [x] (steg 96, testa på lådan) Masterplupp vid tidslinjen: armad röd, mutad ihålig.
-- [ ] SLIP tänks om: mitten = ingen förskjutning oavsett START/END/MOVE, +/−-värde, ingen gul markör (förslag, väntar på svar).
+- [x] (steg 97, testa på lådan) SLIP tänkt om: mitten = ingen förskjutning oavsett START/END/MOVE, +/−-värde, ingen gul markör.
 - [x] (steg 95, testa på lådan) Masterinspelningen (13-Main) i tagningslistan för spåret man stod på när inspelningen startade, på rätt position och inaktiv.
 - [x] Krasch och pip vid tung belastning finns också i originalfirmwaren 1.5.2 med den vanliga 2,5 A-adaptern; med Xiaomi 3 A och kort kabel ingen krasch (2026-12-22). Använd den.
 - [x] (steg 94, testa på lådan) Krasch (pip, sedan krasch) vid start av det gamla projektet med 8 stereospår: bara med FX Duck på (Src spår 1 och 3); steg 85 och Duck Off kraschar inte. Pipen fanns redan i 85 (SD-kortet).
@@ -17,7 +17,7 @@ Senast byggt: steg 96 (`~/bluebox/steg/96-masterplupp/BLUEBOX.BIN`, innehåller 
 - [x] (steg 78, testa på lådan) **Bounce kraschar maskinen.** (allvarligast)
 - [x] (steg 78, testa på lådan) Bounce med ALL på, markören på ett tomt spår: säger "nothing to bounce" trots data på andra spår.
 - [x] (steg 80, testa på lådan) Takträknaren visar som förut, inte tre siffror (steg 67 tar inte på lådan). Måste ha tre.
-- [ ] Minuter/sekunder: ta bort timmarna, bara minuter och sekunder.
+- [x] Minuter/sekunder: stock visar timmar (%02d:%02d:%02d), så timmarna är kvar (Rikard 2026-12-22).
 - [x] (steg 80, testa på lådan: rubrik överst) Duck-sidorna: namnet (FX1/FX2 Duck Src) syns inte på lådan.
 - [x] (steg 80, testa på lådan) Spårpluppar: den vita ringen runt valt spår är ful. Bara färgen, och valt spår större.
 - [x] (steg 81, testa på lådan: ett steg per 12 pixlar, fortare vid snabb dragning) Klippvyn, dra på skärmen: ingen acceleration märks, går väldigt fort hela tiden.

@@ -83,6 +83,7 @@ void clip_defs(void *table) {
     DEF_INT(table,CLIP_ID_LOOP,1,"Clip:",0,0x7fffffff,"trackloop");
     DEF_INT(table,CLIP_ID_PHASE,1,"Clip:",0,0x3fffffff,"trackphase");
     DEF_INT(table,CLIP_ID_FADE,1,"Clip:",0,0x3fffffff,"trackfade");
+    DEF_INT(table,CLIP_ID_SLIP,1,"Clip:",0,0x3fffffff,"trackslip");
 }
 /* The defaults of a take set (0x081202b8, type 6; stock 0x081209d4, branched
  * here): the stock five, then the clip fields. Every take gets them, also
@@ -92,7 +93,7 @@ void clip_take_defaults(void *set) {
     SET_ADD(set,A_TRACK,0);SET_ADD(set,A_TAKE,0);SET_ADD(set,A_START,0);
     SET_ADD(set,A_END,0);SET_ADD(set,A_PLAY,0);
     SET_ADD(set,CLIP_ID_OFS,0);SET_ADD(set,CLIP_ID_LOOP,0);SET_ADD(set,CLIP_ID_PHASE,0);
-    SET_ADD(set,CLIP_ID_FADE,0);
+    SET_ADD(set,CLIP_ID_FADE,0);SET_ADD(set,CLIP_ID_SLIP,0);
 }
 __attribute__((naked)) void clip_take_defaults_shim(void) {
     __asm volatile("mov r0,r4\nbl clip_take_defaults\nldr r0,=0x08120539\nbx r0\n.ltorg");  /* r4: set; r5: type */
@@ -102,6 +103,7 @@ static int used(unsigned i) {const char *n=file_of(i);return n && n[0];}
 static int same_file(unsigned a,unsigned b) {return used(a) && used(b) && same(file_of(a),file_of(b));}
 #define B2 __attribute__((section(".cave2"),noinline))   /* clip4's second area */
 #define B3 __attribute__((section(".cave3"),noinline))   /* clip4's third area */
+#define B4 __attribute__((section(".cave4"),noinline))   /* clip4's fourth area (step 97) */
 static int pointer(unsigned i);
 static int32_t loop_of(unsigned i) {return (int32_t)((uint32_t)GET(ASSET(i),CLIP_ID_LOOP)&CLIP_LOOP_LEN);}
 static int32_t phase_of(unsigned i) {
@@ -274,17 +276,17 @@ static int note(struct clip_store *s,struct clip_undo *list,uint32_t *count,unsi
     if(i==CLIP_MARKS) {
         uint8_t *set=loop_transport_set();
         list[(*count)++]=(struct clip_undo){CLIP_MARKS,0,s->group,-1,GET(set,markers_ids[0]),GET(set,markers_ids[1]),
-            GET(set,markers_ids[2]),GET(set,markers_ids[3]),(int32_t)*(const int64_t *)(SESSION+0x73e8u),0,0,0};
+            GET(set,markers_ids[2]),GET(set,markers_ids[3]),(int32_t)*(const int64_t *)(SESSION+0x73e8u),0,0,0,0};
         return 1;
     }
     if(i==CLIP_LEVEL) {                             /* made: the track */
         uint8_t *c=CHANNEL(made);
-        list[(*count)++]=(struct clip_undo){CLIP_LEVEL,0,s->group,made,GET(c,C_LEVEL),GET(c,C_PAN),0,0,0,0,0,0};
+        list[(*count)++]=(struct clip_undo){CLIP_LEVEL,0,s->group,made,GET(c,C_LEVEL),GET(c,C_PAN),0,0,0,0,0,0,0};
         return 1;
     }
     uint8_t *a=ASSET(i);
     struct clip_undo u={(uint16_t)i,CLIP_NONE,s->group,GET(a,A_TRACK),GET(a,A_START),GET(a,A_END),
-        GET(a,A_TAKE),GET(a,A_PLAY),GET(a,CLIP_ID_OFS),GET(a,CLIP_ID_LOOP),GET(a,CLIP_ID_PHASE),GET(a,CLIP_ID_FADE)};
+        GET(a,A_TAKE),GET(a,A_PLAY),GET(a,CLIP_ID_OFS),GET(a,CLIP_ID_LOOP),GET(a,CLIP_ID_PHASE),GET(a,CLIP_ID_FADE),GET(a,CLIP_ID_SLIP)};
     if(!made && (u.name=(uint16_t)name_of(s,file_of(i)))==CLIP_NONE)return 0;
     list[(*count)++]=u;
     if(u.track>=0 && (unsigned)u.track<CLIP_TRACKS)s->touched|=1u<<u.track;
@@ -330,7 +332,7 @@ static unsigned make(struct clip_store *s,const char *name,unsigned t,int32_t ta
     uint32_t i=CLIP_NONE;
     if(end<=start || !TAKE_NEW(SESSION,name,&tr,&i) || i>=ASSETS)return CLIP_NONE;
     uint8_t *a=ASSET(i);
-    PUT(a,A_TAKE,take_no);PUT(a,A_PLAY,1);PUT(a,CLIP_ID_FADE,0);
+    PUT(a,A_TAKE,take_no);PUT(a,A_PLAY,1);PUT(a,CLIP_ID_FADE,0);PUT(a,CLIP_ID_SLIP,0);
     fields(i,start,end,ofs,(int32_t)CLIP_POINTER|loop,phase);
     if(!pointer(i) || !remember(s,i,1)) {          /* a clip field did not hold, or no room to undo it */
         TAKE_DROP(SESSION,&i);
@@ -351,7 +353,7 @@ static unsigned to_clip(struct clip_store *s,unsigned i) {
     const char *name=s->names[s->undo[s->undo_n-1u].name];
     unsigned j=make(s,name,(unsigned)GET(a,A_TRACK),GET(a,A_TAKE),GET(a,A_START),GET(a,A_END),
                     GET(a,CLIP_ID_OFS),loop_of(i),phase_of(i));
-    if(j!=CLIP_NONE){PUT(a,A_PLAY,0);PUT(ASSET(j),CLIP_ID_FADE,GET(a,CLIP_ID_FADE));}
+    if(j!=CLIP_NONE){PUT(a,A_PLAY,0);PUT(ASSET(j),CLIP_ID_FADE,GET(a,CLIP_ID_FADE));PUT(ASSET(j),CLIP_ID_SLIP,GET(a,CLIP_ID_SLIP));}
     return j;
 }
 /* Where take i plays its file at position p (inside the take). */
@@ -424,8 +426,8 @@ static int copy_add(struct clip_store *s,unsigned t,int32_t a,int32_t b) {
         if(lo>=fo)fo=lo=0;
         f=FADE_PACK(fi,fo);
         int32_t lead=FADE_PACK(li,lo);
-        if(x && x->track==t && !y.loop && !x->loop && x->name==name && x->at+x->len==p-a && x->ofs+x->len==y.ofs && !f && !x->fade)x->len+=u-p;
-        else s->board[s->board_n++]=(struct clip_piece){p-a,u-p,y.ofs,y.loop,y.phase,(uint16_t)name,(uint16_t)t,f,lead};
+        if(x && x->track==t && !y.loop && !x->loop && x->name==name && x->at+x->len==p-a && x->ofs+x->len==y.ofs && !f && !x->fade && x->slip==GET(ASSET(i),CLIP_ID_SLIP))x->len+=u-p;
+        else s->board[s->board_n++]=(struct clip_piece){p-a,u-p,y.ofs,y.loop,y.phase,(uint16_t)name,(uint16_t)t,f,lead,GET(ASSET(i),CLIP_ID_SLIP)};
         p=u;
     }
     return 1;
@@ -470,7 +472,7 @@ static int cut(struct clip_store *s,unsigned t,int32_t a,int32_t b) {return cut_
 /* SPLIT: the take heard at p becomes two there (the part after it as in
  * CUT), so they sound as before. 0: nothing is heard there, or p is already
  * an edge; -1: no room. */
-B2 static int split_take(struct clip_store *s,unsigned t,unsigned i,int32_t p) {
+B4 static int split_take(struct clip_store *s,unsigned t,unsigned i,int32_t p) {
     i=to_clip(s,i);
     if(i==CLIP_NONE || !remember(s,i,0))return -1;
     const char *name=s->names[s->undo[s->undo_n-1u].name];
@@ -481,6 +483,7 @@ B2 static int split_take(struct clip_store *s,unsigned t,unsigned i,int32_t p) {
     int32_t f=GET(ASSET(i),CLIP_ID_FADE);   /* the fade in stays on the first part, the fade out goes with the second */
     PUT(ASSET(j),CLIP_ID_FADE,FADE_PACK(0,FADE_OUT(f)));
     PUT(ASSET(i),CLIP_ID_FADE,FADE_PACK(FADE_IN(f),0));
+    PUT(ASSET(j),CLIP_ID_SLIP,GET(ASSET(i),CLIP_ID_SLIP));
     PUT(ASSET(i),A_END,p);
     return 1;
 }
@@ -492,7 +495,7 @@ static int split(struct clip_store *s,unsigned t,int32_t p) {
 /* PASTE at p: one new take per piece, all with the next take number, so
  * they play on top: on track t, or what ALL copied on the tracks it came
  * from. 0: no room. */
-B2 static int paste(struct clip_store *s,unsigned t,int32_t p) {
+B4 static int paste(struct clip_store *s,unsigned t,int32_t p) {
     int32_t no=GET(TAKES,0x165);
     PUT(TAKES,0x165,no+1);
     for(unsigned k=0;k<s->board_n;k++) {
@@ -503,6 +506,7 @@ B2 static int paste(struct clip_store *s,unsigned t,int32_t p) {
         if(fi>x->len)fi=x->len;
         if(fo>x->len)fo=x->len;
         if(fi || fo)PUT(ASSET(j),CLIP_ID_FADE,FADE_PACK(fi,fo));
+        PUT(ASSET(j),CLIP_ID_SLIP,x->slip);
     }
     return 1;
 }
@@ -604,7 +608,7 @@ B3 static int undo(struct clip_store *s,int back,int keep) {
     put:
         PUT(ASSET(i),A_TRACK,u->track);PUT(ASSET(i),A_TAKE,u->take);PUT(ASSET(i),A_PLAY,u->play);
         fields(i,u->start,u->end,u->ofs,u->loop,u->phase);
-        PUT(ASSET(i),CLIP_ID_FADE,u->fade);
+        PUT(ASSET(i),CLIP_ID_FADE,u->fade);PUT(ASSET(i),CLIP_ID_SLIP,u->slip);
     }
     return 1;
 }
@@ -925,11 +929,6 @@ B2 static void lift(struct clip_store *s,unsigned t,unsigned i,int32_t ost,int32
 }
 /* Where in its file a clip starts when its sound lies where it was recorded
  * (the recorded take of the same file), -1 without that take. */
-B2 static int32_t cv_home(unsigned i) {
-    for(unsigned j=0;j<ASSETS;j++)
-        if(same_file(i,j) && !pointer(j))return GET(ASSET(i),A_START)-GET(ASSET(j),A_START)+GET(ASSET(j),CLIP_ID_OFS);
-    return -1;
-}
 /* d steps of one value. 1: changed, 0: not, -1: the transport runs. */
 B2 static int cv_edit(struct clip_view *v,unsigned what,int32_t d) {
     if(PLAYING || RECORDING)return -1;
@@ -969,8 +968,8 @@ B2 static int cv_edit(struct clip_view *v,unsigned what,int32_t d) {
         } else if(what==E_SOUND) {
             /* the take stays in its file: one using all of it has nowhere to go */
             int32_t to=on_grid(ofs,g,dir),most=file ? file-(len ? len : e-st) : 0x3fffffff;
-            int32_t home=cv_home(i);             /* step 82: stops where it was recorded */
-            if(d==CV_HOME){if(home<0)break;to=home;dir=home>ofs ? 1 : -1;}
+            int32_t home=ofs0-SLIP_VAL(GET(a,CLIP_ID_SLIP));   /* step 97: SLIP 0, the sound as recorded in the clip */
+            if(d==CV_HOME){if(home==ofs)break;to=home;dir=home>ofs ? 1 : -1;}
             else if(dir>0 ? ofs<home && to>home : ofs>home && to<home)to=home;
             if(to>most)to=most;
             if(to<0)to=0;
@@ -1001,6 +1000,7 @@ B2 static int cv_edit(struct clip_view *v,unsigned what,int32_t d) {
     v->knob=what;v->time=now;v->group=s->group;
     if(!v->changed){v->changed=1;v->was_a=st0;v->was_b=e0;}
     fields(i,st,e,ofs,(int32_t)CLIP_POINTER|len,ph);
+    if(what==E_SOUND)PUT(ASSET(i),CLIP_ID_SLIP,SLIP_PACK(SLIP_VAL(GET(ASSET(i),CLIP_ID_SLIP))+ofs-ofs0));
     lift(s,t,i,st0,e0);
     uint16_t tr=(uint16_t)t;
     TRACK_BUILD(SESSION,&tr);
@@ -1288,7 +1288,13 @@ B2 void clip_view_paint(void *surface,const struct tl_geo *g,struct clip_view *v
             int32_t f=GET(a,CLIP_ID_FADE);
             val=what==E_FIN ? FADE_IN(f) : FADE_OUT(f);of=e-st<FADE_MAX ? e-st : FADE_MAX;
             if(val)cv_len(t,val);else{t[0]='O';t[1]='F';t[2]='F';t[3]=0;}
-        } else {cv_pos(t,ofs);val=ofs;of=file ? file : ofs+(e-st);}
+        } else {                                 /* step 97: SLIP, 0 in the middle: +/- how far it moved the sound */
+            int32_t sl=SLIP_VAL(GET(a,CLIP_ID_SLIP)),hi=sl+(file ? file-(len ? len : e-st)-ofs : 0),r=sl-ofs<0 ? ofs-sl : sl-ofs;
+            if(hi>r)r=hi;
+            if(r<CV_BAR)r=CV_BAR;
+            if(!sl){t[0]='0';t[1]=0;}else{t[0]=sl<0 ? '-' : '+';cv_len(t+1,sl<0 ? -sl : sl);}
+            val=sl+r;of=2*r;
+        }
         if(what==E_MOVE) {                       /* two arrows; the one turned lights a moment */
             int lit=es && es->move_ms && MS_NOW-es->move_ms<CV_LIT_MS ? es->move_dir : 0;
             for(int side=-1;side<=1;side+=2) {
@@ -1299,8 +1305,7 @@ B2 void clip_view_paint(void *surface,const struct tl_geo *g,struct clip_view *v
         } else {
             val=val<0 ? 0 : val>of ? of : val;
             float f=of>0 ? (float)val/(float)of : 0.f;
-            int32_t home=what==E_SOUND ? cv_home(v->clip) : -1;
-            cv_knob(surface,cx,cy,what==E_FOUT ? 1.f-f : f,home>=0 && home<=of && of>0 ? (float)home/(float)of : -1.f);   /* step 69: FADE OUT turns as the knob does (OFF right, longer to the left) */
+            cv_knob(surface,cx,cy,what==E_FOUT ? 1.f-f : f,-1.f);   /* step 69: FADE OUT turns as the knob does (OFF right, longer to the left) */
         }
         stock_text(surface,cx,cy-16,names[what]);   /* the name under it, as stock's knob label */
         stock_text(surface,cx,cy+19,t);             /* the value over it */

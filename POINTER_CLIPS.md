@@ -650,3 +650,6 @@ den andra CUT inte tog förrän OUT flyttats. Orsaken är inte hittad.
 - Tidslinjens spårpluppar ritas också i klippvyn. Rattfältets bakgrund är palettplats 2
   (stockens panel, 0x08138658) i stället för 14 (svart).
 - B-sidan: hörd nu (B_HEARD) är palettplats 5, cyan, som det markerade klippet.
+
+## SLIP (steg 97)
+SLIP visar bara hur mycket ljudet är förskjutet inuti klippet. Nytt klippfält `0x8a` `trackslip` (ticks, bit 29 = negativt; 0 i gamla projekt). Bara SLIP-ratten ändrar det (lika mycket som startpunkten i filen flyttas); START, END och MOVE lämnar det. Ratten står i mitten vid 0 och visar `0`, `+1/16`, `-2 BEATS` osv; vridningen stannar vid 0 på vägen, dubbeltryck går tillbaka till 0. Det gula strecket (steg 82, platsen där det spelades in) är borta. Fältet följer med vid UNDO/REDO, SPLIT, COPY/PASTE och när en inspelning blir klipp. Tagningarna har plats för 10 fält (de tre start-platserna). SPLIT och PASTE ligger i en fjärde kodyta 0x0808C000 (noll i stock, 0x0808A0D0–0x080E0000).

@@ -15,13 +15,13 @@
  * far the piece starts after its take's start and ends before its take's end
  * (inside the fades; step 65). PASTE gives a fade only where the lead is 0;
  * Bounce renders the curve as heard. */
-struct clip_piece {int32_t at,len,ofs,loop,phase;uint16_t name,track;int32_t fade,lead;};
+struct clip_piece {int32_t at,len,ofs,loop,phase;uint16_t name,track;int32_t fade,lead,slip;};
 /* UNDO: the takes an edit changed, as they were before it (group = the
  * edit). name CLIP_NONE: the take did not exist (the edit made it). */
 #define CLIP_UNDO  1024u
 #define CLIP_NONE  0xffffu
 #define CLIP_MARKS 0xfffeu           /* asset: the markers (start, end, take, play) and START (ofs) */
-struct clip_undo {uint16_t asset,name;uint32_t group;int32_t track,start,end,take,play,ofs,loop,phase,fade;};
+struct clip_undo {uint16_t asset,name;uint32_t group;int32_t track,start,end,take,play,ofs,loop,phase,fade,slip;};
 /* File names the clipboard and UNDO need (a cut take loses its own). */
 #define CLIP_LEVEL 0xfffdu           /* asset: volume (start) and pan (end) of a track */
 #define CLIP_NAMES 512u
@@ -64,11 +64,18 @@ struct clip_copy {uint32_t valid,track;int64_t in,out;};
  * in its own colour). Takes with the same file name share the file.
  * CLIP_ID_PHASE, "trackphase": how far into a lap a looping take starts.
  * CLIP_ID_FADE, "trackfade": the take's fade in (bits 0..14) and fade out
- * (bits 15..29) in units of 15 ticks, at most 16 bars each (FADE.md). */
+ * (bits 15..29) in units of 15 ticks, at most 16 bars each (FADE.md).
+ * CLIP_ID_SLIP, "trackslip" (step 97): how far SLIP has moved the sound in
+ * the clip, in ticks, bit 29 set when negative (0: as recorded, whatever
+ * START, END and MOVE did). Only the clip view reads it. */
 #define CLIP_ID_OFS   0x86u
 #define CLIP_ID_LOOP  0x87u
 #define CLIP_ID_PHASE 0x88u
 #define CLIP_ID_FADE  0x89u
+#define CLIP_ID_SLIP  0x8au
+#define SLIP_NEG      0x20000000
+#define SLIP_PACK(x)  ((x)<0 ? (int32_t)SLIP_NEG|-(x) : (x))
+#define SLIP_VAL(v)   ((v)&SLIP_NEG ? -((v)&(SLIP_NEG-1)) : (v))
 #define FADE_UNIT     15                 /* ticks */
 #define FADE_MAX      (16*3840)          /* ticks: 16 bars; the audio core takes 16 bits */
 #define FADE_IN(f)    ((int32_t)((uint32_t)(f)&0x7fffu)*FADE_UNIT)
@@ -96,7 +103,7 @@ struct clip_view {uint32_t clip;int32_t pos;uint32_t set,zoom;int32_t start,span
     /* changed since it was opened: it was at was_a..was_b then */
     uint32_t changed;int32_t was_a,was_b;};
 enum {CV_OPEN,CV_NEXT,CV_FIT,CV_RANGE,CV_CLOSE,CV_PICK,CV_KNOB};          /* clip_view_op; CV_KNOB + the knob */
-#define CV_HOME 0x4000         /* SLIP, steps: back to where it was recorded (step 82) */
+#define CV_HOME 0x4000         /* SLIP, steps: back to 0, the sound as recorded in the clip (step 97) */
 #define CV_REV  (CV_KNOB+4u)   /* step 64: the REV and SOLO buttons (d: 1 on, -1 off, 0 flip) */
 #define CV_SOLO (CV_KNOB+5u)
 typedef int (*clip_text)(void *surface,int x,int y,const char *t,int z,unsigned color);

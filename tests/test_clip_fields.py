@@ -20,7 +20,7 @@ check([cs(new,u32(new,d(new,i)+24)) for i in (OFS,LOOP)]==[b'trackofs',b'tracklo
 del old,new
 imm=lambda image,at:image[at-0x8040000]
 SITES=(0x811e1aa,0x811e2b4,0x8126d22)
-check([imm(stock,x) for x in (0x811e1aa,0x811e2b4)]==[6,6] and stock[0x8126d20-0x8040000:0x8126d24-0x8040000]==bytes.fromhex('4ff00609') and patched[0x8126d20-0x8040000:0x8126d24-0x8040000]==bytes.fromhex('4ff00909') and [imm(patched,x) for x in SITES]==[9]*3,'boot reserves 9 fields per take (step 59: the fades) at all three sites (stock 6: the stock five and one; the second clip field was dropped on the device)')
+check([imm(stock,x) for x in (0x811e1aa,0x811e2b4)]==[6,6] and stock[0x8126d20-0x8040000:0x8126d24-0x8040000]==bytes.fromhex('4ff00609') and patched[0x8126d20-0x8040000:0x8126d24-0x8040000]==bytes.fromhex('4ff00a09') and [imm(patched,x) for x in SITES]==[10]*3,'boot reserves 10 fields per take (step 59: the fades, step 97: SLIP) at all three sites (stock 6: the stock five and one; the second clip field was dropped on the device)')
 def take_set(image):
  u=machine(image);heap=[0xc0010000]
  def alloc(q):
@@ -29,7 +29,7 @@ def take_set(image):
  n=struct.unpack('<H',u.mem_read(0x2402000a,2))[0];e=u32(u,0x24020004)
  return u,[struct.unpack('<H2xi',u.mem_read(e+i*8,8)) for i in range(n)]
 _,a=take_set(stock);u,b=take_set(patched)
-check(b==a+[(OFS,0),(LOOP,0),(0x88,0),(0x89,0)],'take defaults (type 6, as a project load resets all 1024): the stock five, then start 0, no loop, phase 0, no fades (step 59): '+str(b))
+check(b==a+[(OFS,0),(LOOP,0),(0x88,0),(0x89,0),(0x8a,0)],'take defaults (type 6, as a project load resets all 1024): the stock five, then start 0, no loop, phase 0, no fades (step 59), SLIP 0 (step 97): '+str(b))
 # assets.xml: the stock set writer / reader with the XML objects stubbed
 SET=0x24020000;XML=0x24050000;VTY=0x24021000;VXML=0x24051000
 call(u,0x8120264,SET,OFS,7*BAR+480);call(u,0x8120264,SET,LOOP,PTR|2*BAR)
