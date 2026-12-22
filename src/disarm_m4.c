@@ -124,16 +124,21 @@ void disarm_tick(void) {
     volatile uint32_t *d=disarm_save();
     if(RECORDING) {                              /* step 95: the track selected at the start */
         uint16_t s=SELECTED;
-        if(!DISARM_START(d) && s<12u)d[1]=(d[1]&DISARM_DEFER)|(uint32_t)(s+1u)<<8;
+        if(!DISARM_START(d) && s<12u)d[1]=(d[1]&(DISARM_DEFER|DISARM_SEEN))|(uint32_t)(s+1u)<<8;
     }
-    else if(DISARM_START(d))d[1]&=DISARM_DEFER;  /* stopped another way (a load, an SD error) */
+    else if(d[1]&~DISARM_DEFER)d[1]&=DISARM_DEFER;   /* stopped another way (a load, an SD error) */
     if(!PLAYING){disarm_flush(SESSION);return;}   /* stopped some other way */
     if(!RECORDING)return;
     uint8_t *e=ENGINE;
     if(!e)return;
     volatile uint8_t *T=e+T_OF_ENGINE;
     if(!T[0x17b])return;
-    if(*(volatile int32_t *)(T+0x180)>0 || *(volatile int32_t *)(T+0x184)>0)return;
+    /* step 99: Record pressed while playing sets the recording flag before
+     * the M7 has set the counts: both still 0 for a moment. Done only after
+     * the counts were seen ahead in this recording. */
+    if(*(volatile int32_t *)(T+0x180)>0 || *(volatile int32_t *)(T+0x184)>0){d[1]|=DISARM_SEEN;return;}
+    if(!(d[1]&DISARM_SEEN))return;
+    d[1]&=~DISARM_SEEN;
     int64_t out=*(volatile int64_t *)(T+0x170);
     uint16_t took[REC_SLOTS];
     for(unsigned k=0;k<REC_SLOTS;k++)

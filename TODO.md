@@ -1,6 +1,6 @@
 # Att göra (Rikards lista, 2026-12-20)
 
-Senast byggt: steg 98 (`~/bluebox/steg/98-punch-blink/BLUEBOX.BIN`, innehåller 78–97).
+Senast byggt: steg 99 (`~/bluebox/steg/99-punch-record/BLUEBOX.BIN`, innehåller 78–98).
 
 
 ## Från test 2026-12-21/22
@@ -10,7 +10,7 @@ Senast byggt: steg 98 (`~/bluebox/steg/98-punch-blink/BLUEBOX.BIN`, innehåller 
 - [ ] Digitalt pip (0,5–1 s) ibland vid uppspelning från tidslinjen, samma som när USB sätts i/dras ur. Mest direkt efter inspelning (loop/punch) och vid start av uppspelning; CPU-stapeln inte röd. Steg 93: tagningslistan sparas vid Stop i stället för två gånger under uppspelning. Rikard provar ett snabbare SD-kort.
 - [x] (steg 96, testa på lådan) Masterplupp vid tidslinjen: armad röd, mutad ihålig.
 - [x] (steg 98, testa på lådan) Punch-linjerna röda och blinkande när inspelningen väntar på nästa varv; bandet turkost med loop.
-- [ ] **Loop + Punch: Record medan loopen spelar stoppar inspelningen direkt** (Rikard 2026-12-22): arm släcks, tomt klipp över loopen, tyst inspelning nästa varv, krasch; även med Auto Disarm Off. disarm_tick ser räknarna på 0 innan M7 satt dem. Rättas i steg 99. Medhörningen stängs inte av när arm släcks: kolla efter steg 99.
+- [ ] **Loop + Punch: Record medan loopen spelar stoppar inspelningen direkt** (Rikard 2026-12-22): arm släcks, tomt klipp över loopen, tyst inspelning nästa varv, krasch; även med Auto Disarm Off. disarm_tick såg räknarna på 0 innan M7 satt dem. (steg 99, testa på lådan) Medhörningen stängs inte av när arm släcks: kolla efter steg 99.
 - [x] (steg 97, testa på lådan) SLIP tänkt om: mitten = ingen förskjutning oavsett START/END/MOVE, +/−-värde, ingen gul markör.
 - [x] (steg 95, testa på lådan) Masterinspelningen (13-Main) i tagningslistan för spåret man stod på när inspelningen startade, på rätt position och inaktiv.
 - [x] Krasch och pip vid tung belastning finns också i originalfirmwaren 1.5.2 med den vanliga 2,5 A-adaptern; med Xiaomi 3 A och kort kabel ingen krasch (2026-12-22). Använd den.

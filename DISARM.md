@@ -76,3 +76,6 @@ Stockens inspelningsstopp sparar tagningslistan (0x08123454, vid 0x0812614c), oc
 
 ## Masterinspelningen till tagningslistan (steg 95)
 Stock spelar in huvudutgången (kanal 12, mastern armad) till `13-Main-...wav` med en tagning i assets.xml: Track ID 12, rätt starttid, Play 0. Ingen spårlista visar Track ID 12. `disarm_tick` noterar spåret som är valt (session+0x7398) när inspelningen startar (backup-SRAM 0x38800fdc bit 8–15, +1); `disarm_rec_stop` (både Stop och klar punch-tagning) flyttar masterns tagningar dit efter stockens stopp: Track ID = det spåret, Play 0, start och slut som stock satte. Sparas direkt, eller vid Stop om transporten spelar vidare (steg 93).
+
+## Record medan loopen spelar (steg 99)
+Rapporterat på lådan: med Loop + Punch och Record tryckt medan loopen spelar släcktes arm direkt, ett tomt klipp lades över hela loopen, nästa varv tändes inspelningen men blev tyst, och lådan kunde krascha; även med Auto Disarm Off. Inspelningsflaggan sätts innan M7 hunnit sätta räknarna till PUNCH IN/OUT, så `disarm_tick` såg båda på 0 och körde stockens inspelningsstopp direkt. Nu räknas en tagning som klar först när räknarna setts > 0 i den här inspelningen (backup-SRAM 0x38800fdc bit 1, nollas när inspelningen slutar).

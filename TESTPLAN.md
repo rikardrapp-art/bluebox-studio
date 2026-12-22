@@ -759,3 +759,8 @@ Samma test som steg 89, punkt 2–4: en vanlig tagning (inte bara vid klippgrän
 1. LOOP och PUNCH på: linjerna vid IN och OUT är röda, bandet överst turkost.
 2. Arma ett spår, tryck Record före IN: linjerna blinkar tills IN nås, sedan lyser de fast.
 3. Efter OUT (väntar på nästa varv): de blinkar igen.
+
+## Steg 99: Record medan loopen spelar
+1. Loop + Punch på, ett spår armat, Auto Disarm Off. Starta uppspelningen, tryck Record mitt i loopen: arm står kvar, inget tomt klipp, linjerna blinkar.
+2. Nästa varv spelas in (ljud, inte tystnad), och efter Punch Out spelar loopen vidare utan inspelning.
+3. Samma med Auto Disarm On: arm släcks vid Punch Out, inte när du trycker Record. Kolla att medhörningen av ingången stängs av då.
