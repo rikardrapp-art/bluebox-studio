@@ -122,3 +122,6 @@ precis så mycket som behövs och den krymper när markören går tillbaka.
 
 ## Masterpluppen (steg 96)
 Längst ner till vänster, i linjalen under sista spårraden och bredvid takt 1:s siffra: huvudutgångens (kanal 12, session+0xe78) plupp. Ljusgrå, röd när mastern är armad, ihålig när den är mutad. Synkas varje bild i `tl_sync` (bit 28 armad, bit 29 mutad i tl_mute).
+
+## Punch-linjerna (steg 98)
+Med både LOOP och PUNCH är linjerna vid IN och OUT röda (PUNCH) och bandet överst turkost (LOOP); förut tvärtom, och det tunna röda bandet var svårt att se. När en inspelning väntar på IN (PUNCH på, uppspelningen före IN eller efter OUT, alltså nästa varv) blinkar de röda linjerna (300 ms). `tl_recording` ligger i edit4:s tredje kodyta.

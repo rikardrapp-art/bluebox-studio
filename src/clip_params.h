@@ -111,7 +111,7 @@ typedef int (*clip_text)(void *surface,int x,int y,const char *t,int z,unsigned 
  * acceleration (last event in ms, direction, speed in raw units per ms). */
 struct edit_state {uint32_t page;char play_title[32];struct clip_copy copy;struct clip_store *store;
     uint32_t zoom,turn_last;int32_t turn_dir;float turn_rate;uint32_t tl_mute;   /* tl_mute: muted tracks (bits 0..11), soloed (16..27) */
-    int32_t rec[3];     /* timeline while recording: start, last x drawn, on */
+    int32_t rec[3];     /* timeline while recording: start, last x drawn, on (bit 0; bit 1, step 98: the PUNCH lines hidden, blinking) */
     uint32_t label,message;  /* a word on the timeline until this time (ms, 0: none): TL_MSG_* or the zoom */
     int32_t whole,shown;     /* ticks of the whole song view; the cursor position last drawn (stopped) */
     struct clip_view cv;

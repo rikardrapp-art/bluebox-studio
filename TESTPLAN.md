@@ -754,3 +754,8 @@ Samma test som steg 89, punkt 2–4: en vanlig tagning (inte bara vid klippgrän
 4. Dubbeltryck på SLIP: tillbaka till 0.
 5. UNDO efter en SLIP: värdet kommer tillbaka. SPLIT och COPY/PASTE behåller SLIP.
 6. Spara, ladda om projektet: SLIP är kvar.
+
+## Steg 98: röda punch-linjer som blinkar
+1. LOOP och PUNCH på: linjerna vid IN och OUT är röda, bandet överst turkost.
+2. Arma ett spår, tryck Record före IN: linjerna blinkar tills IN nås, sedan lyser de fast.
+3. Efter OUT (väntar på nästa varv): de blinkar igen.

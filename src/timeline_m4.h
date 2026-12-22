@@ -19,7 +19,8 @@
  * Drawn after the stock picture (draw slot 1, 0x0814b950):
  * - the IN-OUT range: a 3 px band along the top and 2 px lines at IN and OUT,
  *   cyan while LOOP is on, red while PUNCH is on, light grey otherwise; with
- *   both the lines are cyan and the band is red;
+ *   both the lines are red and the band is cyan (step 98; the lines blink
+ *   while a recording waits for IN);
  * - START while it is on: a green flag at the top, under a marker's there;
  * - for a moment after a zoom, its width in bars;
  * - markers: a yellow line with a flag at the top with the marker's number
@@ -45,6 +46,7 @@
 #define TL_TOUCH    ((int (*)(uint8_t *,const int *))0x0812f9a5u)
 #define TL_FILL     ((void (*)(const int *,unsigned,void *))0x0813647fu)
 #define TL_SEC __attribute__((section(".cave2"),noinline))
+#define TL_SEC3 __attribute__((section(".cave3"),noinline))   /* step 98: edit4's third area */
 #define C_GREY 9u
 #define C_CYAN 5u
 #define C_RED 6u
@@ -230,7 +232,7 @@ TL_SEC static void tl_follow(uint8_t *tl) {
  * the play position (or OUT with Punch Out on). Stock adds the take only at
  * the stop. Drawn again when its end moves a pixel, not every frame. */
 static int32_t tl_clamp(int64_t v) {return v<0 ? 0 : v>0x3fffffff ? 0x3fffffff : (int32_t)v;}
-TL_SEC static int tl_recording(uint8_t *tl,const struct tl_geo *g,int32_t *a,int32_t *b) {
+TL_SEC3 static int tl_recording(uint8_t *tl,const struct tl_geo *g,int32_t *a,int32_t *b) {
     int32_t *r=tl_rec();
     if(!r)return 0;
     int32_t pos=tl_clamp(markers_position());
@@ -243,6 +245,11 @@ TL_SEC static int tl_recording(uint8_t *tl,const struct tl_geo *g,int32_t *a,int
     *a=from;*b=to;
     int x=g ? tl_x(g,to) : -1;
     if(x!=r[1]){r[1]=x;tl_redraw(tl);}
+    /* step 98: recording with PUNCH on, before IN or past OUT (it starts on
+     * the next lap): the red PUNCH lines blink (bit 1 of r[2]: hidden now) */
+    int wait=MK_SESSION[0x7401] && MK_SESSION[0x7402] && (pos<tl_clamp(*(const int64_t *)(MK_SESSION+0x73f0u)) || pos>=tl_clamp(*(const int64_t *)(MK_SESSION+0x73f8u)));
+    int32_t hide=wait && (TL_NOW/300u&1u) ? 2 : 0;
+    if((r[2]&2)!=hide){r[2]=(r[2]&~2)|hide;tl_redraw(tl);}
     return to>from;
 }
 /* The IN-OUT range on the screen: its first and last x; 0 when outside. */
@@ -388,10 +395,15 @@ TL_SEC void edit_timeline_draw(uint8_t *tl,uint8_t *ctx) {
     else if(tl_range(&g,&a,&b)) {
         int64_t in=*(const int64_t *)(MK_SESSION+0x73f0u),out=*(const int64_t *)(MK_SESSION+0x73f8u);
         int loop=tl_loop_on(),punch=tl_punch_on();
-        unsigned c=loop ? C_CYAN : punch ? C_RED : C_LIGHT;
-        tl_rect(surface,a,g.top-2,b-a+1,3,punch ? C_RED : c);   /* both: cyan lines, a red band */
-        if(in>=g.start)tl_rect(surface,a,g.bottom,2,h,c);
-        if(tl_x(&g,out)>=0)tl_rect(surface,b-1,g.bottom,2,h,c);
+        /* step 98: PUNCH red lines (also with LOOP: then a cyan band), easier
+         * to see; they blink while a recording waits for IN */
+        int32_t *rr=tl_rec();
+        unsigned c=punch ? C_RED : loop ? C_CYAN : C_LIGHT;
+        tl_rect(surface,a,g.top-2,b-a+1,3,loop ? C_CYAN : c);
+        if(!(punch && rr && rr[2]&2)) {
+            if(in>=g.start)tl_rect(surface,a,g.bottom,2,h,c);
+            if(tl_x(&g,out)>=0)tl_rect(surface,b-1,g.bottom,2,h,c);
+        }
     } else {
         /* no range yet (OUT not after IN): each point that is set, as a
          * bracket open towards where the range will be. 0 = not set. */

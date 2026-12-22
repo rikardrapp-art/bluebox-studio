@@ -435,7 +435,15 @@ for lo in (0,1):
   call(u,0x8120264,SET,0x17d,lo);u.mem_write(APP+0x7401,bytes([pu,pu]));f=points(4,9);seen[lo,pu]=ends(f);tops[lo,pu]=px(f,bx(7)+3,r[1]+r[3]-2);picture(f,'range%d%d'%(lo,pu))
   ground=ground or inner(f);check(inner(f)==ground and not {0xbb2222,0x444444}&ground,'nothing is filled between IN and OUT (LOOP %d, PUNCH %d)'%(lo,pu))
 cy,rd,gr=0x09d7f5,0xff0000,0xaaaaaa
-check(seen[1,0][0][0]==seen[1,0][1][1]==cy and seen[0,1][0][0]==seen[0,1][1][1]==rd and seen[0,0][0][0]==seen[0,0][1][1]==gr and seen[1,1]==seen[1,0] and tops=={(0,0):gr,(0,1):rd,(1,0):cy,(1,1):rd},'the IN and OUT lines: LOOP cyan, PUNCH red, neither grey; with both the lines are cyan and the band at the top red: '+str({k:[[hex(x) for x in q] for q in v] for k,v in seen.items()}))
+check(seen[1,0][0][0]==seen[1,0][1][1]==cy and seen[0,1][0][0]==seen[0,1][1][1]==rd and seen[0,0][0][0]==seen[0,0][1][1]==gr and seen[1,1]==seen[0,1] and tops=={(0,0):gr,(0,1):rd,(1,0):cy,(1,1):cy},'the IN and OUT lines: LOOP cyan, PUNCH red, neither grey; with both (step 98) the lines are red and the band at the top cyan: '+str({k:[[hex(x) for x in q] for q in v] for k,v in seen.items()}))
+# step 98: recording with PUNCH on and the play position before IN: the red lines blink
+call(u,0x8120264,SET,0x17d,1);u.mem_write(APP+0x7401,b'\1\1')
+u.mem_write(APP+0x73d7,b'\1');at(0);bl=[]
+for ms in (0,300,600):
+ w32(u,0x3001eb3c,ms);f=points(4,9);bl.append(px(f,bx(4),r[1]+r[3]//2))
+u.mem_write(APP+0x73d7,b'\0');w32(u,0x3001eb3c,300);f=points(4,9);after=px(f,bx(4),r[1]+r[3]//2)
+check(bl[0]==bl[2]==rd and bl[1]!=rd and after==rd,'step 98: waiting for IN while recording the red lines blink (300 ms); not recording: they stay: '+str([hex(x) for x in bl+[after]]))
+call(u,0x8120264,SET,0x17d,0);u.mem_write(APP+0x7401,b'\0\0')
 sel=u32(u,APP+0x7398)&0xffff;box=lambda f,i:{px(f,x,y) for x in range(r[0]+1,r[0]+9) for y in range(r[1]+r[3]-1-(i+1)*(u32(u,TL+0x30dc)+2)+1,r[1]+r[3]-1-(i+1)*(u32(u,TL+0x30dc)+2)+1+u32(u,TL+0x30dc))}
 other=(sel+1)%6;got=[]
 for arm in (0,1):
