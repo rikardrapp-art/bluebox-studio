@@ -1,7 +1,7 @@
 /* Rec Source Post Bypass (REC_BYPASS.md): a take holds the track's EQ,
  * built-in insert, gate, compressor, external insert and level, not its
  * pan; it plays back past all of them except level and pan, so nothing is
- * heard twice. Five hooks:
+ * heard twice. Six hooks:
  * - rb_voice, from the track player's two direct renders of a voice into
  *   the track's bus (0x08057590, 0x0805759e: one voice playing, the usual
  *   case; the player cleared the bus first), and rb_play_hook, from its add
@@ -30,6 +30,7 @@ struct rb_bank {
     uint16_t played,saved;      /* tracks with a side bus / a copy this block */
     uint16_t pad2;
     struct rb_bus side[12],save[12];
+    struct rb_bus *track[12];   /* the track's bus the player rendered for this block */
     float buf[24][2][RB_FRAMES];
 };
 /* The link: the last word of the external insert's backup-SRAM line. */
@@ -62,6 +63,7 @@ void rb_allocate(void) {
         s->cap=RB_FRAMES;s->l=b->buf[i][0];s->r=b->buf[i][1];
         rb_clear(s);
     }
+    for(unsigned ch=0;ch<12u;ch++)b->track[ch]=0;
     b->magic=RB_MAGIC;
     RB_LINK=b;
 }
@@ -70,30 +72,31 @@ void rb_mode(int32_t value) {
     if(!b)return;
     b->on=value==RB_POST_BYPASS;
     if(!b->on) {
-        for(unsigned ch=0;ch<12u;ch++){rb_clear(&b->side[ch]);rb_clear(&b->save[ch]);}
+        for(unsigned ch=0;ch<12u;ch++){rb_clear(&b->side[ch]);rb_clear(&b->save[ch]);b->track[ch]=0;}
         b->played=b->saved=0;
     }
 }
 /* The side bus of the player's track in Post Bypass, or 0. An empty side
  * bus takes the block's length as its capacity: the renderer marks a bus
  * full (0x0804ce64: n = cap), and the add to the track needs equal lengths. */
-static struct rb_bus *rb_side(uint8_t *player,unsigned frames) {
+static struct rb_bus *rb_side(uint8_t *player,struct rb_bus *bus) {
     struct rb_bank *b=rb_bank();
-    unsigned ch=*(const uint16_t *)(player+30);
+    unsigned ch=*(const uint16_t *)(player+30),frames=rb_frames(bus);
     if(!b || !b->on || ch>=12u || !frames || frames>RB_FRAMES)return 0;
     struct rb_bus *s=&b->side[ch];
     if(s->silent){s->cap=frames;s->n=0;}
     b->played|=(uint16_t)(1u<<ch);
+    b->track[ch]=bus;
     return s;
 }
 /* One voice: the player renders it straight into the track's bus. */
 void rb_voice(uint8_t *player,uint8_t *voice,struct rb_bus *bus,void *ctx) {
-    struct rb_bus *s=voice[0] ? rb_side(player,rb_frames(bus)) : 0;
+    struct rb_bus *s=voice[0] ? rb_side(player,bus) : 0;
     rb_render(player,voice,s ? s : bus,ctx);
 }
 /* Two voices: r0 the track's bus, r1 the voice, r2 the player (r5 at the call). */
 void rb_play(struct rb_bus *dst,struct rb_bus *voice,uint8_t *player) {
-    struct rb_bus *s=rb_side(player,rb_frames(dst));
+    struct rb_bus *s=rb_side(player,dst);
     if(s) {
         rb_add(s,voice);
         return;
@@ -102,6 +105,29 @@ void rb_play(struct rb_bus *dst,struct rb_bus *voice,uint8_t *player) {
 }
 __attribute__((naked)) void rb_play_hook(void) {
     __asm volatile("mov r2, r5\n\tb.w rb_play");
+}
+/* Step 92: an armed track hears its input in place of the take (stopped,
+ * playing, or inside the punch while recording): after the voices the
+ * player copies the input it kept over that part of the track's bus
+ * (0x080575e6 left, 0x08057600 right; 0x08055c5c(src, n, dst)). In Post
+ * Bypass the take is on the side bus, so the same part of it is silenced. */
+static void rb_hush(float *side,const float *tl,const float *dst,unsigned cap,unsigned n) {
+    if(!side || !tl || dst<tl || dst>=tl+cap)return;
+    for(unsigned i=(unsigned)(dst-tl);n && i<cap;i++,n--)side[i]=0.f;
+}
+void rb_input_copy(const float *src,unsigned n,float *dst,uint8_t *player) {
+    ((void (*)(const float *,unsigned,float *))0x08055c5du)(src,n,dst);
+    struct rb_bank *b=rb_bank();
+    unsigned ch=*(const uint16_t *)(player+30);
+    if(!b || !b->on || ch>=12u || !(b->played>>ch&1u))return;
+    struct rb_bus *s=&b->side[ch],*t=b->track[ch];
+    if(!t || s->silent)return;
+    unsigned cap=rb_frames(s);
+    rb_hush(s->l,t->l,dst,cap,n);
+    if(s->stereo)rb_hush(s->r,t->r,dst,cap,n);
+}
+__attribute__((naked)) void rb_input_hook(void) {   /* r4: the player */
+    __asm volatile("mov r3, r4\n\tb.w rb_input_copy");
 }
 static float rb_peak(struct rb_bus *s) {
     float p=0.f;

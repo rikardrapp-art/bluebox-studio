@@ -88,6 +88,8 @@ add('Post Fader take of a mono track: both sides',0x0804fb8a,branch(0x0804fb8a,0
 add('Post Bypass: takes past the track effects',0x080573c0,branch(0x080573c0,0x0804ce80),branch(0x080573c0,dks['rb_play_hook']))
 for at in (0x08057590,0x0805759e):   # one voice: rendered straight into the track's bus
     add('Post Bypass: one voice past the track effects '+hex(at),at,branch(at,0x08057098),branch(at,dks['rb_voice']))
+for at in (0x080575e6,0x08057600):   # an armed track's input over the take: the side bus too
+    add('Post Bypass: input in place of the take '+hex(at),at,branch(at,0x08055c5c),branch(at,dks['rb_input_hook']))
 add('Post Bypass: the level before pan',0x0804f81a,branch(0x0804f81a,0x08052198),branch(0x0804f81a,dks['rb_fader']))
 add('Post Bypass: stereo take before pan',0x0804fa38,branch(0x0804fa38,0x0804ce18),branch(0x0804fa38,dks['rb_stereo']))
 add('Rec Source: Post Bypass',0x08135bf8,branch(0x08135bf8,0x08134c38),branch(0x08135bf8,symbols(4)['rec_source_def']))

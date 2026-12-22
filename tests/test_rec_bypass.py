@@ -14,9 +14,10 @@ def bl_target(img,at):
  return (at+4+(off-(1<<25) if s else off))&0xffffffff
 for at,old,new in ((0x080573c0,0x0804ce80,D7['rb_play_hook']),(0x0804f81a,0x08052198,D7['rb_fader']),
                    (0x08057590,0x08057098,D7['rb_voice']),(0x0805759e,0x08057098,D7['rb_voice']),
-                   (0x0804fa38,0x0804ce18,D7['rb_stereo']),(0x0804fb8a,0x0804cd5c,D7['ext_post_mono']),(0x08135bf8,0x08134c38,C4['rec_source_def'])):
+                   (0x0804fa38,0x0804ce18,D7['rb_stereo']),(0x0804fb8a,0x0804cd5c,D7['ext_post_mono']),(0x08135bf8,0x08134c38,C4['rec_source_def']),
+                   (0x080575e6,0x08055c5c,D7['rb_input_hook']),(0x08057600,0x08055c5c,D7['rb_input_hook'])):
  if not(bl_target(stock,at)==old and bl_target(patched,at)==new&~1):raise AssertionError(hex(at))
-check(True,'seven calls patched: the player\'s two direct voice renders and its voice add, the strip\'s fader and its two Post Fader takes, the Rec Source definition')
+check(True,'nine calls patched: the player\'s two direct voice renders, its voice add and its two copies of an armed track\'s input, the strip\'s fader and its two Post Fader takes, the Rec Source definition')
 
 # The names: the stock definition call, captured.
 u=machine();seen=[]
@@ -85,6 +86,26 @@ b.bus(T,None);one(b,3);b.mix();t=b.read(T)
 check(t and close(t[0],[.3]*32),'every block: on a silent track too')
 b.bus(T,None);one(b,3,on=0);b.mix()
 check(b.read(T) is None,'a voice that is off: nothing on either bus')
+
+# Step 92: an armed track hears its input in place of the take. After the
+# voices the player copies the input it kept over part of the track's bus
+# (the real stock copy, 0x08055c5c(src, n, dst), r4 = the player); in Post
+# Bypass the same part of the side bus goes silent.
+INP=0x2407d000;Y=[.05]*32
+def armed(b,ch,first,n):
+ T=MAIN+20*ch;b.bus(T,None);one(b,ch)
+ cap,_,l,r=struct.unpack('<IIII',b.u.mem_read(T,16));b.u.mem_write(T+4,struct.pack('<I',32));b.u.mem_write(T+16,b'\0\1')   # 0x0804ce64: the bus full
+ b.u.mem_write(INP,struct.pack('<32f',*Y))
+ for dst in (l,r):b.u.reg_write(UC_ARM_REG_R4,PLAYER);call(b.u,D7['rb_input_hook'],INP,n,dst+4*first)
+ b.mix();return b.read(T)
+b=Box();stub(b.u,0x8057098,render);b.mode(2)
+t=armed(b,3,16,16)
+check(t and close(t[0],[.3]*16+Y[:16]) and close(t[1],[-.3]*16+Y[:16]),'Post Bypass, armed, inside the punch: the input in place of the take, before it the take')
+t=armed(b,3,0,32)
+check(t and close(t[0],Y) and close(t[1],Y),'Post Bypass, armed and stopped or playing: only the input, as stock')
+b=Box();stub(b.u,0x8057098,render);b.mode(1)
+t=armed(b,3,16,16)
+check(t and close(t[0],[.3]*16+Y[:16]) and close(t[1],[-.3]*16+Y[:16]),'Post Fader: the stock copy alone, as before')
 
 # Post Fader: the voice goes on the track's bus, as stock.
 b=Box();b.mode(1);T=MAIN+20*3

@@ -31,3 +31,6 @@ Ett tredje val i **Rec Source** (SETTINGS, gäller hela projektet): Pre Fader, P
 - M4: `rec_source_def` (cm4) ersätter stockens definitionsanrop vid 0x08135bf8 med tre namn.
 
 Test: `tests/test_rec_bypass.py`.
+
+## Armat spår (steg 92)
+Ett armat spår hör sin ingång i stället för tagningen: stillastående, under uppspelning, och inom punch-fönstret vid inspelning. Stocken kopierar ingången över spårets buss efter rösterna (0x080575e6 vänster, 0x08057600 höger, 0x08055c5c(src, n, dst)). I Post Bypass ligger tagningen på sidobussen, så `rb_input_copy` tystar samma del av den. Annars hördes både ingång och tagning.

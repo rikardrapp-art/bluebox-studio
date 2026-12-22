@@ -1,10 +1,13 @@
 # Att göra (Rikards lista, 2026-12-20)
 
-Senast byggt: steg 91 (`~/bluebox/steg/91-block-i-dtcm/BLUEBOX.BIN`, innehåller 78–90).
+Senast byggt: steg 92 (`~/bluebox/steg/92-armat-och-klocka/BLUEBOX.BIN`, innehåller 78–91).
 
 
 ## Från test 2026-12-21/22
-- [x] (steg 91, testa på lådan) **Lådan kraschar** (frysning, digitala pip, sedan svart) när man väljer ingångar, slår kanaler av/på och växlar till MIXER. Kom med steg 86 (84 och 85 kraschar inte). Blocken ligger nu i DTCM i stället för SDRAM-arenan.
+- [x] (steg 91, testa på lådan) **Lådan kraschar** (frysning, digitala pip, sedan svart) när man väljer ingångar, slår kanaler av/på och växlar till MIXER. Kom med steg 86 (84 och 85 kraschar inte). Blocken ligger nu i DTCM i stället för SDRAM-arenan. Steg 91 testat: verkar fixat.
+- [x] (steg 92, testa på lådan) FX Duck med Src = klocka duckar inte.
+- [x] (steg 92, testa på lådan) Post Bypass: ingången hörs samtidigt som tagningen på samma spår.
+- [ ] Digitalt pip (0,5–1 s) ibland vid uppspelning från tidslinjen, samma som när USB sätts i/dras ur.
 ## Från test av steg 77 på lådan (2026-12-20)
 - [x] (steg 78, testa på lådan) **Bounce kraschar maskinen.** (allvarligast)
 - [x] (steg 78, testa på lådan) Bounce med ALL på, markören på ett tomt spår: säger "nothing to bounce" trots data på andra spår.

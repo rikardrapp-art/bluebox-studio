@@ -74,7 +74,8 @@ static void frz_clock_timed(struct spectral_freeze *f,void *ctx,unsigned n) {
     f->gate_closed=0;f->auto_on=0;
     if(!f->time || f->time>=(int)F_TIMES)return;
     uint32_t t0=*(uint32_t *)ctx;
-    if(!((t0>=0x20000000u && t0<0x2001ffc0u) || (t0>=0x24000000u && t0<0x2407ffc0u) || (t0>=0x30000000u && t0<0x30047fc0u)))return;
+    if(!((t0>=0x20000000u && t0<0x2001ffc0u) || (t0>=0x24000000u && t0<0x2407ffc0u) || (t0>=0x30000000u && t0<0x30047fc0u) ||
+         (t0>=0x38000000u && t0<0x3800ffc0u) || (t0>=0xc0000000u && t0<0xc3ffffc0u)))return;   /* step 92: SRAM4 and SDRAM too, as the clock out (clk_ram) */
     uint8_t *tr=(uint8_t *)t0;
     f->auto_on=1;                        /* Time set: runs on its own, no press needed */
     int64_t pos=*(const int64_t *)(tr+0x30);

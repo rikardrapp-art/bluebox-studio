@@ -99,7 +99,8 @@ static inline unsigned duck_mod(int64_t pos,unsigned step) {
 }
 static __attribute__((noinline,unused)) void duck_clock(struct duck_fx *d,void *ctx,unsigned n) {
     uint32_t t0=*(uint32_t *)ctx;
-    if(!((t0>=0x20000000u && t0<0x2001ffc0u) || (t0>=0x24000000u && t0<0x2407ffc0u) || (t0>=0x30000000u && t0<0x30047fc0u)))return;
+    if(!((t0>=0x20000000u && t0<0x2001ffc0u) || (t0>=0x24000000u && t0<0x2407ffc0u) || (t0>=0x30000000u && t0<0x30047fc0u) ||
+         (t0>=0x38000000u && t0<0x3800ffc0u) || (t0>=0xc0000000u && t0<0xc3ffffc0u)))return;   /* step 92: SRAM4 and SDRAM too, as the clock out (clk_ram) */
     uint8_t *tr=(uint8_t *)t0;
     if(!tr[0x38]){d->trig_tick=0xffffffffu;return;}
     int64_t pos=*(const int64_t *)(tr+0x30);

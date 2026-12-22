@@ -721,3 +721,9 @@ Samma test som steg 89, punkt 2–4: en vanlig tagning (inte bara vid klippgrän
 2. FX Duck med Src = ett spår duckar fortfarande.
 3. Extern insert (OUT2 Insert på ett spår): ljudet går ut och kommer tillbaka som förut.
 4. Rec Source Post Bypass: tagningen spelas utan EQ/insert en gång till (steg 90-testet).
+
+## Steg 92: armat spår i Post Bypass, duck och Stasis med klocka
+1. Post Bypass, armat spår med en tagning: under uppspelning hörs bara ingången, inte tagningen samtidigt (som i Post Fader).
+2. Samma spår avarmat: tagningen hörs, utan ingången.
+3. FX1/FX2 Duck med Src = klocka (t.ex. 1/4): duckar i takt medan transporten spelar.
+4. FX1 Stasis med Time satt: tar nya ögonblicksbilder i takt medan transporten spelar.

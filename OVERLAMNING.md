@@ -18,7 +18,7 @@ Officiell firmware: `~/bluebox/BLUEBOX.BIN` (committas aldrig). Värdtestet för
 
 - **Branch `duck`**, cirka 70 commits före `origin/duck`, inte pushad (pusha bara om Rikard ber om det).
   Commit direkt på `duck`. Commit-raden slutar med `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
-- **Senaste steg: 91** (`~/bluebox/steg/91-block-i-dtcm/BLUEBOX.BIN`). **Lådan har steg 91** (flashad 2026-12-22).
+- **Senaste steg: 92** (`~/bluebox/steg/92-armat-och-klocka/BLUEBOX.BIN`). **Lådan har steg 91** (flashad 2026-12-22).
   Steg 78–90 är inte färdigtestade på lådan än: testplan i `TESTPLAN.md`.
 - **Att göra:** `TODO.md` (Rikards lista, hålls aktuell; bocka av när något committas).
 - **Arbetssätt:**
@@ -57,6 +57,7 @@ Officiell firmware: `~/bluebox/BLUEBOX.BIN` (committas aldrig). Värdtestet för
   | 89 | Rec Source **Post Bypass** (REC_BYPASS.md): tagningarna förbi spårets effekter (spelarens röst till en egen buss, tillbaka före mixern), inspelningen efter fadern före pan. 12 800 byte SDRAM (steg 91: 6 600 byte DTCM), länk 0x3880065c |
   | 90 | Post Bypass med en röst: spelaren renderar en ensam röst direkt i spårets buss (0x08057590/0x0805759e), nu till den egna bussen (`rb_voice`). Steg 89 tog bara övertoningen; på lådan fick tagningarna dubbla effekter |
   | 91 | krasch vid byte av ingångar/mixer (sedan steg 86): insert-, duck- och Post Bypass-blocken ur stockens DTCM-pool (`block_take`) i stället för SDRAM-arenan; Post Bypass-bussarna 32 samplingar |
+  | 92 | Post Bypass: ett armat spår hör ingången i stället för tagningen (inte båda); FX Duck och Stasis Time med klocka: transporten godtas i SRAM4/SDRAM som klockutgången (`clk_ram`) |
 
 - **Minne och adresser:**
   - `cue4` är full (2046 av 2048 byte).
