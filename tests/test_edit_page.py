@@ -456,6 +456,14 @@ for i in (sel,other):chan(i,0x161,0);chan(i,0x160,0);chan(i,0x162,0)
 cy=0x09d7f5
 check(got[0]==({cy},{cy}) and got[1][0]=={0xffffff} and got[1][1]=={0x666666} and got[2][1]=={cy} and got[3]==({0xff0000},{0xff0000}),
       'step 70, the dots: solo cyan; muted hollow (an edge); solo and muted a cyan edge; armed red before solo: '+str(got))
+# step 96: the Main output's dot in the ruler, under the last row, left of bar 1's number
+e=0x2401a100;u.mem_write(e,struct.pack('<HHiHHi',0x162,0,0,0x160,0,0));c=APP+0xe78;w32(u,c+4,e);u.mem_write(c+10,struct.pack('<HH',2,2))
+mh=min(u32(u,TL+0x30dc),9);mdot=lambda f:{px(f,x,y) for x in range(r[0]+3,r[0]+7) for y in range(r[1]+(13-mh)//2,r[1]+(13-mh)//2+mh)}
+got=[]
+for arm,mute in ((0,0),(1,0),(0,1),(1,1)):
+ call(u,0x8120264,c,0x162,arm);call(u,0x8120264,c,0x160,mute);f=paint();got.append(mdot(f));picture(f,'main%d%d'%(arm,mute))
+call(u,0x8120264,c,0x162,0);call(u,0x8120264,c,0x160,0)
+check(got[0]=={0xaaaaaa} and got[1]=={0xff0000} and got[2]=={0xaaaaaa,0} and got[3]=={0xff0000,0},'step 96, the Main dot: light grey, red when armed, hollow when muted: '+str([sorted(hex(v) for v in g) for g in got]))
 # reported on hardware (steps 29-34): markers work but never show. The screen is
 # two layers: the lower drawn with ctx {1,0}, then the upper, cleared, with {0,1}
 KN_AT=ST+0xf8   # edit_state.knobs (clip_params.h)

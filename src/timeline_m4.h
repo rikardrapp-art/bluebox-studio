@@ -130,6 +130,9 @@ TL_SEC static void tl_sync(uint8_t *tl) {
         if(MK_GET(ch,0x161u))m|=1u<<(16+i);      /* step 70: solo, for the dots (bits 16..27) */
         if(tl[TL_ARM+i]!=arm){tl[TL_ARM+i]=arm;tl_redraw(tl);}
     }
+    uint8_t *main=MK_SESSION+0xe78u;             /* step 96: the Main output (channel 12): armed bit 28, muted bit 29 */
+    if(MK_GET(main,0x162u))m|=1u<<28;
+    if(MK_GET(main,0x160u))m|=1u<<29;
     if(mask && *mask!=m){*mask=m;tl_redraw(tl);}
 }
 /* Zoomed in, the view follows the play position (or the cursor, stopped):
@@ -307,6 +310,13 @@ TL_SEC void edit_timeline_under(uint8_t *tl,uint8_t *ctx) {
             int big=i==sel;
             tl_rect(surface,g.x0-7-2*big,y-big,4+4*big,g.row_h+2*big,c);
             if(ms>>i&1u && g.row_h>2)tl_rect(surface,g.x0-6-2*big,y+1-big,2+4*big,g.row_h-2+2*big,C_BLACK);
+        }
+        {   /* step 96: the Main output's dot, in the ruler under the last row, left of
+             * bar 1's number: red when armed, else light grey; hollow when muted */
+            uint32_t ms=tl_mute_mask() ? *tl_mute_mask() : 0u;
+            int mh=g.row_h<TL_RULER-4 ? g.row_h : TL_RULER-4,my=g.bottom+(TL_RULER-mh)/2;
+            tl_rect(surface,g.x0-7,my,4,mh,ms>>28&1u ? C_RED : C_LIGHT);
+            if(ms>>29&1u && mh>2)tl_rect(surface,g.x0-6,my+1,2,mh-2,C_BLACK);
         }
         uint32_t *muted=tl_mute_mask();
         if(v)clip_view_paint(surface,&g,v,tl_text);

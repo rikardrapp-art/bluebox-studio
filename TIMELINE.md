@@ -119,3 +119,6 @@ Stock visar minst 30 takter, och `tl_whole` lade på 16 takter när markören gi
 förbi slutet utan att ta bort dem igen. Nu slutar ALL vid den sista tagning som
 spelar (upp till hela 4 takter, minst 8); markören efter slutet breddar vyn
 precis så mycket som behövs och den krymper när markören går tillbaka.
+
+## Masterpluppen (steg 96)
+Längst ner till vänster, i linjalen under sista spårraden och bredvid takt 1:s siffra: huvudutgångens (kanal 12, session+0xe78) plupp. Ljusgrå, röd när mastern är armad, ihålig när den är mutad. Synkas varje bild i `tl_sync` (bit 28 armad, bit 29 mutad i tl_mute).

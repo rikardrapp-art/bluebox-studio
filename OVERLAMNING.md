@@ -18,7 +18,7 @@ Officiell firmware: `~/bluebox/BLUEBOX.BIN` (committas aldrig). Värdtestet för
 
 - **Branch `duck`**, cirka 70 commits före `origin/duck`, inte pushad (pusha bara om Rikard ber om det).
   Commit direkt på `duck`. Commit-raden slutar med `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
-- **Senaste steg: 95** (`~/bluebox/steg/95-master-till-spar/BLUEBOX.BIN`). **Lådan har steg 94** (flashad igen 2026-12-22 efter pip-test med originalet: originalet pep inte med nya kortet och 3 A-adaptern).
+- **Senaste steg: 96** (`~/bluebox/steg/96-masterplupp/BLUEBOX.BIN`). **Lådan har steg 94** (flashad igen 2026-12-22 efter pip-test med originalet: originalet pep inte med nya kortet och 3 A-adaptern).
   Steg 78–90 är inte färdigtestade på lådan än: testplan i `TESTPLAN.md`.
 - **Att göra:** `TODO.md` (Rikards lista, hålls aktuell; bocka av när något committas).
 - **Arbetssätt:**
@@ -61,6 +61,7 @@ Officiell firmware: `~/bluebox/BLUEBOX.BIN` (committas aldrig). Värdtestet för
   | 93 | en klar punch-tagning under uppspelning sparar tagningslistan en gång vid Stop i stället för två gånger mitt i uppspelningen (pip efter inspelning) |
   | 94 | FX2 Duck: proxyn länkas aldrig till sig själv (krasch med 8 stereospår och duck på, där lådan annars bara pep) |
   | 95 | masterinspelningen (13-Main) hamnar i tagningslistan för spåret som var valt när inspelningen startade: rätt position, inaktiv |
+  | 96 | masterpluppen vid tidslinjen: röd när mastern är armad, ihålig när den är mutad |
 
 - **Minne och adresser:**
   - `cue4` är full (2046 av 2048 byte).

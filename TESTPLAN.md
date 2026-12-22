@@ -742,3 +742,7 @@ Samma test som steg 89, punkt 2–4: en vanlig tagning (inte bara vid klippgrän
 2. EDIT → B på det spåret: masterinspelningen finns i tagningslistan, inaktiv. Välj den: den spelar i takt med originalet, på rätt plats.
 3. Byt spår mitt i en masterinspelning: den hamnar ändå på spåret som var valt när inspelningen startade.
 4. Loop + Punch med mastern armad: efter varvet ligger den i listan; Stop sparar.
+
+## Steg 96: masterpluppen
+1. EDIT: längst ner till vänster, under spår 8 bredvid 1:an, en ljusgrå plupp.
+2. Arma mastern i mixern: pluppen blir röd. Muta mastern: den blir ihålig.
