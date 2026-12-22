@@ -21,7 +21,7 @@
 #include "shared.h"
 #include "rec_bypass_m7.h"
 #include "duck_m7.h"
-#define RB_FRAMES 64u
+#define RB_FRAMES 32u   /* the audio block; a longer one plays and records as without Post Bypass */
 #define RB_MAGIC 0x52425031u
 struct rb_bus {uint32_t cap,n;float *l,*r;uint8_t silent,stereo,pad[2];};
 struct rb_bank {
@@ -42,16 +42,19 @@ struct rb_bank {
 #define rb_stereo_native ((int (*)(struct rb_bus *,float **,float **))0x0804ce19u)
 #define rb_bus_at ((struct rb_bus *(*)(void *,unsigned))0x0805331du)
 #define rb_render ((void (*)(uint8_t *,uint8_t *,struct rb_bus *,void *))0x08057099u)
-void *sdram_take(unsigned bytes);   /* duck_engine_m7.c, same payload */
+void *block_take(unsigned bytes,unsigned spare);   /* duck_engine_m7.c, same payload */
+/* Post Bypass is the largest of the small blocks: it is taken only while
+ * 16 KB of the DTCM pool stay free for stock after it (the rule Freeze keeps). */
+#define RB_SPARE 0x4000u
 
 static struct rb_bank *rb_bank(void) {
     struct rb_bank *b=RB_LINK;
-    if((uint32_t)b<0xc0000000u || (uint32_t)b>=0xc3400000u)return 0;
+    if(!block_ok(b))return 0;
     return b->magic==RB_MAGIC ? b : 0;
 }
 void rb_allocate(void) {
     RB_LINK=0;
-    struct rb_bank *b=sdram_take(sizeof *b);
+    struct rb_bank *b=block_take(sizeof *b,RB_SPARE);
     if(!b)return;
     b->on=0;b->played=b->saved=0;
     for(unsigned i=0;i<24u;i++) {

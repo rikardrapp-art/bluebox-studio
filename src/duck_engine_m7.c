@@ -51,20 +51,18 @@ static __attribute__((noinline,unused)) void duck_fill(struct duck_bank *b,int k
     duck_keys(b);
     duck_publish(b);
 }
-/* A block from the SDRAM arena itself. Not through the stock allocator
- * 0x080412a4: it puts requests up to 17 KB in DTCM (0x20000000) while there
- * is room, and the users of these blocks accept SDRAM addresses only, so the
- * ducks and the external insert never ran on the box. The limit word is
- * 0xc4000000 at boot, but stock asserts past 0xc3400000 as well: the lower
- * one counts. 0 without room. */
-void *sdram_take(unsigned bytes) {
-    volatile uint32_t *at=(volatile uint32_t *)0x24000004u;
-    uint32_t cursor=(*at+31u)&~31u,limit=*(volatile uint32_t *)0x24000000u;
-    bytes=(bytes+31u)&~31u;
-    if(limit>0xc3400000u)limit=0xc3400000u;
-    if(*at<0xc0000000u || cursor>limit || bytes>limit-cursor)return 0;
-    *at=cursor+bytes;
-    return (void *)cursor;
+/* A block from the stock DTCM pool, through the stock allocator (0x080412a4),
+ * which serves requests up to 17100 bytes there while the pool has room; 0
+ * when it hasn't, or when less than spare bytes would be left after it. The
+ * allocator is called only when it will answer from the pool: past it, it
+ * would fall back to the heap and then the shared SDRAM arena (step 91: a
+ * block in that arena made the box crash later). */
+#define BLOCK_USED (*(volatile uint32_t *)0x240006c0u)
+void *block_take(unsigned bytes,unsigned spare) {
+    uint32_t used=BLOCK_USED,size=(bytes+15u)&~15u;
+    if(!bytes || bytes>17100u || used>=BLOCK_POOL || spare>BLOCK_POOL || size+spare>=BLOCK_POOL-used)return 0;
+    void *p=((void *(*)(unsigned))0x080412a5u)(bytes);
+    return block_ok(p) ? p : 0;
 }
 void ext_allocate(void);   /* ext_insert_m7.c, same payload */
 void duck_allocate(void) {
@@ -72,7 +70,7 @@ void duck_allocate(void) {
     volatile struct duck_link *k=DUCK_LINK;
     int kept=k->magic==DUCK_LINK_MAGIC;
     k->magic=0;k->bank=0;k->flags=0;
-    struct duck_bank *b=sdram_take(sizeof *b);
+    struct duck_bank *b=block_take(sizeof *b,0);
     if(!b)return;
     duck_fill(b,kept);
     if(!kept)for(unsigned f=0;f<2;f++)for(unsigned i=0;i<DUCK_IDS;i++)duck_keep(f,i,b->fx[f].p[i]);
@@ -84,7 +82,7 @@ static struct duck_bank *duck_bank_checked(void) {
     volatile struct duck_link *k=DUCK_LINK;
     if(k->magic!=DUCK_LINK_MAGIC)return 0;
     struct duck_bank *b=k->bank;
-    if((uint32_t)b<0xc0000000u || (uint32_t)b>=0xc3400000u)return 0;
+    if(!block_ok(b))return 0;
     if(b->magic!=DUCK_BANK_MAGIC)duck_fill(b,1);
     return b;
 }

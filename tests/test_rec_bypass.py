@@ -130,6 +130,6 @@ check(close(take_mono(),[1.5]*32),'no pan: the strip\'s own bus, nothing copied'
 fade(.5,0,(A,));check(close(take_mono(),[1.5]*32),'not armed: nothing copied')
 b.mode(1);fade(.5,1,(A,));check(close(take_mono(),[1.5]*32),'Post Fader: the take has pan, as stock')
 check(b.faded==5,'the stock fader runs every time')
-b=Box();b.u.mem_write(0x38800648,bytes(24));w32(b.u,0x24000000,BANK+600);w32(b.u,0x24000004,BANK);call(b.u,D7['ext_allocate'])
+b=Box();b.u.mem_write(0x38800648,bytes(24));w32(b.u,0x240006c0,0x1f800-0x4000);call(b.u,D7['ext_allocate'])   # room for the insert, not for Post Bypass and 16 KB after it
 b.mode(2);b.play(3,T,(A,));check(close(b.read(T)[0],A) and u32(b.u,0x3880065c)==0,'no room at boot: Post Bypass plays as Post Fader')
 print('Post Bypass checks:',H.checks)

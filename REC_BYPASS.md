@@ -26,7 +26,7 @@ Ett tredje val i **Rec Source** (SETTINGS, gäller hela projektet): Pre Fader, P
   när spåret är armat (remsa+9) och pannat. De två inspelningsanropen tar kopian.
 - Rec Source är id 0x18b på kanal 12. Stockens M7 sparar `värde != 0` (mixer +0xe65, inspelarnod +0x54), så 2 är Post
   Fader för stocken. Cobalt läser värdet i utgångsnodens kö (`ext_event`).
-- Minne: 12 800 byte i SDRAM-arenan vid start, efter den externa insertens block. Länken i backup-SRAM 0x3880065c
+- Minne: cirka 6 600 byte ur stockens DTCM-pool vid start (steg 91, 32 samplingar per buss), efter den externa insertens block, och bara om 16 kB av poolen blir kvar efteråt. Annars spelar Post Bypass som Post Fader. Länken i backup-SRAM 0x3880065c
   (sista ordet i insertens rad). Utan plats spelar Post Bypass som Post Fader.
 - M4: `rec_source_def` (cm4) ersätter stockens definitionsanrop vid 0x08135bf8 med tre namn.
 

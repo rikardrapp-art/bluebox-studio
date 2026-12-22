@@ -18,7 +18,7 @@ Officiell firmware: `~/bluebox/BLUEBOX.BIN` (committas aldrig). Värdtestet för
 
 - **Branch `duck`**, cirka 70 commits före `origin/duck`, inte pushad (pusha bara om Rikard ber om det).
   Commit direkt på `duck`. Commit-raden slutar med `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
-- **Senaste steg: 90** (`~/bluebox/steg/90-post-bypass-en-rost/BLUEBOX.BIN`). **Lådan har steg 85** (flashad 2026-12-22 för att felsöka en krasch i input-val/mixer; 86 kraschade, 84 inte).
+- **Senaste steg: 91** (`~/bluebox/steg/91-block-i-dtcm/BLUEBOX.BIN`). **Lådan har steg 85** (flashad 2026-12-22 för att felsöka en krasch i input-val/mixer; 86 kraschade, 84 inte).
   Steg 78–90 är inte färdigtestade på lådan än: testplan i `TESTPLAN.md`.
 - **Att göra:** `TODO.md` (Rikards lista, hålls aktuell; bocka av när något committas).
 - **Arbetssätt:**
@@ -54,12 +54,13 @@ Officiell firmware: `~/bluebox/BLUEBOX.BIN` (committas aldrig). Värdtestet för
   | 86 | samma fel, andra halvan: gränsordet 0x24000000 är 0xc4000000 på lådan, koden krävde högst 0xc3400000 och tog inget minne. Testet startar nu med stockens egna startvärden |
   | 87 | insertens retur: INS i ingångsväljaren (TRACK B, `ext_input_tap`/`ext_input_event`), spår med returen som Source tystas i M7 medan inserten kör. Extern insert OK på lådan (steg 86) |
   | 88 | stockens knob-väg (0x08124b44) skickar id 501/502 som specialfall utan att spara: FX1 Duck Release (0x1f5) och FX2 Duck Src (0x1f6) sparas nu av `pc_fx_knob`. FX-ducking OK på lådan |
-  | 89 | Rec Source **Post Bypass** (REC_BYPASS.md): tagningarna förbi spårets effekter (spelarens röst till en egen buss, tillbaka före mixern), inspelningen efter fadern före pan. 12 800 byte SDRAM, länk 0x3880065c |
+  | 89 | Rec Source **Post Bypass** (REC_BYPASS.md): tagningarna förbi spårets effekter (spelarens röst till en egen buss, tillbaka före mixern), inspelningen efter fadern före pan. 12 800 byte SDRAM (steg 91: 6 600 byte DTCM), länk 0x3880065c |
   | 90 | Post Bypass med en röst: spelaren renderar en ensam röst direkt i spårets buss (0x08057590/0x0805759e), nu till den egna bussen (`rb_voice`). Steg 89 tog bara övertoningen; på lådan fick tagningarna dubbla effekter |
+  | 91 | krasch vid byte av ingångar/mixer (sedan steg 86): insert-, duck- och Post Bypass-blocken ur stockens DTCM-pool (`block_take`) i stället för SDRAM-arenan; Post Bypass-bussarna 32 samplingar |
 
 - **Minne och adresser:**
   - `cue4` är full (2046 av 2048 byte).
-  - Små minnesblock på M7: använd `sdram_take` (`duck_engine_m7.c`). Testernas låtsasallokerare ger alltid SDRAM, lådans gör det inte. Lådans startvärden (`booted()` i `test_ext_insert.py`): arena 0xc0000000, gräns 0xc4000000, DTCM tom.
+  - Små minnesblock på M7: använd `block_take` (`duck_engine_m7.c`, stockens DTCM-pool). **Ta inget ur SDRAM-arenan efter start:** steg 86–90 gjorde det och lådan kraschade (frysning, digitala pip, svart) när man bytte ingångar och mixer; 84–85 utan det gick bra. Testernas låtsasallokerare ger alltid SDRAM, lådans gör det inte. Lådans startvärden (`booted()` i `test_ext_insert.py`): arena 0xc0000000, gräns 0xc4000000, DTCM tom.
   - Clip4-områdena är nästan fulla (cirka 7,9 kB av 8 kB vardera).
   - Lediga parameter-id: `tools/duck_free_ids.py`. Undvik 501–520 (0x1f5–0x208): stockens knob-väg sparar dem inte. 0x18d–0x19a, 0x1c1–0x1cf, 0x1d7–0x1dd är nu använda av MIDI Controls och CC Echo, 0x1bf, 0x1d1–0x1d3, 0x1da och 0x1db av den externa inserten.
   - Inställningsminnet använder 191 av 200 platser.

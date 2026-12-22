@@ -14,13 +14,13 @@ Q12=CTX+12*0x604+4;Q24=CTX+24*0x604+4
 check(u32(machine(stock),VT+12)==0x804dc81 and u32(machine(patched),VT+12)==D7['ext_duck_process']|1,'the sidechain duck node (after EQ and gate) runs the insert first')
 def close(a,b,e=1e-5):return len(a)==len(b) and all(abs(x-y)<=e for x,y in zip(a,b))
 class Box:
- def __init__(s,stereo,limit=0x100000):
+ def __init__(s,stereo,limit=0x100000,full=False):
   u=s.u=machine(patched,double=True);s.out=None;s.duck=[]
   stub(u,0x804dc80,lambda u:(s.duck.append(u.reg_read(UC_ARM_REG_R0)),u.reg_write(UC_ARM_REG_R0,1)))
   stub(u,0x804e21c,lambda u:u.reg_write(UC_ARM_REG_R0,1))
-  w32(u,0x240006c0,0)   # the stock allocator's DTCM pool has room, as on the box; the allocator itself is not stubbed
+  w32(u,0x240006c0,0x1f800-64 if full else 0)   # the stock allocator's DTCM pool: room, as on the box, or full; the allocator itself is not stubbed
   w32(u,0x24000004,BANK);w32(u,0x24000000,BANK+limit)
-  u.mem_write(BANK,b'\xa5'*4096);u.mem_write(LINK,b'\x5a'*24)
+  u.mem_write(BANK,b'\xa5'*4096);u.mem_write(0x20000000,b'\xa5'*0x8000);u.mem_write(LINK,b'\x5a'*24)
   u.mem_write(0x38800400,b'\x77'*0x248);u.mem_write(0x38800680,b'\x77'*64)
   call(u,D7['ext_allocate'])
   w32(u,OUT+0x18,12);w32(u,CTX,TRP);s.mode(stereo)
@@ -201,32 +201,36 @@ b.bus(MAIN,A);p=call(u,D7['ext_post_mono'],MAIN);check(close(struct.unpack('<32f
 b.bus(MAIN,None);p=call(u,D7['ext_post_mono'],MAIN);check(struct.unpack('<32f',u.mem_read(p,128))==(0.,)*32,'Post Fader, a silent track: silence')
 src={5:(X,Y)}
 
-# No room in the arena, and cleared settings.
-b=Box(1,limit=64);t,o,_=b.settle({0:(A,B)},src,evs=[(TR2,1)])
-check(u32(b.u,0x24000004)==BANK and close(t[0][0],A) and close(o[0],DC[0]),'no room at boot: nothing allocated, the insert stays Off')
-b=Box(1);b.settle({0:(A,B)},src,evs=[(TR2,1)]);size=u32(b.u,0x24000004)-BANK
-b.u.mem_write(BANK,bytes(size));t,_,_=b.settle({0:(A,B)},src)
-check(size<=640+12800 and close(t[0][0],X),'a cleared block (%d bytes) starts again from the settings'%size)
+# No room in the DTCM pool, and cleared settings.
+b=Box(1,full=True);t,o,_=b.settle({0:(A,B)},src,evs=[(TR2,1)])
+check(u32(b.u,0x240006c0)==0x1f800-64 and u32(b.u,0x24000004)==BANK and close(t[0][0],A) and close(o[0],DC[0]),'no room at boot: nothing allocated, the insert stays Off')
+b=Box(1);b.settle({0:(A,B)},src,evs=[(TR2,1)]);size=u32(b.u,0x240006c0)
+check(u32(b.u,0x24000004)==BANK,'the shared SDRAM arena is left alone')
+b.u.mem_write(0x20000000,bytes(size));t,_,_=b.settle({0:(A,B)},src)
+check(size<=640+7000 and close(t[0][0],X),'a cleared block (%d bytes) starts again from the settings'%size)
 
-# The stock allocator gives small blocks DTCM while it has room; the insert and
-# the FX ducks need SDRAM ones (they never ran on the box before step 85).
-# Memory as the stock start code leaves it (its copy table at 0x08040520): the
-# limit is 0xc4000000, which step 85 refused; DTCM is empty.
+# Step 91: the insert, Post Bypass and FX duck blocks come from the stock
+# DTCM pool (the stock allocator serves small blocks there); the shared SDRAM
+# arena is left to stock: a block taken from it at boot (steps 86-90) made the
+# box crash later, when inputs were changed. Memory as the stock start code
+# leaves it (its copy table at 0x08040520): arena 0xc0000000..0xc4000000, DTCM empty.
 data0,ram0,ram1=struct.unpack_from('<3I',stock,0x520)
 def booted():
  u=machine(patched,double=True);u.mem_map(0xc2000000,0x2000000);u.mem_write(ram0,bytes(u.mem_read(data0,ram1-ram0)));return u   # all 64 MB of SDRAM
 u=booted();check((u32(u,0x24000000),u32(u,0x24000004),u32(u,0x240006c0))==(0xc4000000,0xc0000000,0),'boot: arena 0xc0000000..0xc4000000, DTCM pool empty')
-for used,cursor in ((0,0xc0000000),(0x8000,0xc0010010),(0x1f700,0xc33ffc00)):
- u=booted();w32(u,0x240006c0,used);w32(u,0x24000004,cursor);call(u,D7['duck_allocate'])
- e,d,top=u32(u,LINK+4),u32(u,0x38800e64),u32(u,0x24000004)
- check(u32(u,LINK)==0x45494e31 and u32(u,0x38800e60)==0x4455434b and cursor<=e<d<top<=0xc3400000 and e%32==0 and d%32==0 and u32(u,0x240006c0)==used,'boot with the arena at %#x: insert and FX duck blocks in SDRAM'%cursor)
-u=booted();w32(u,0x24000004,0xc33fffe0);call(u,D7['duck_allocate'])
-check(u32(u,LINK)==0 and u32(u,0x38800e60)==0 and u32(u,0x24000004)==0xc33fffe0,'past 0xc3400000, where stock asserts: nothing allocated')
+for used in (0,0x8000,0x1f800-0x4000-0x2000):
+ u=booted();w32(u,0x240006c0,used);call(u,D7['duck_allocate'])
+ e,d,r,top=u32(u,LINK+4),u32(u,0x38800e64),u32(u,0x3880065c),u32(u,0x240006c0)
+ check(u32(u,LINK)==0x45494e31 and u32(u,0x38800e60)==0x4455434b and 0x20000000+used<=e<r<d<0x20000000+top<=0x2001f800-0x4000 and u32(u,0x24000004)==0xc0000000,'boot with %#x of the DTCM pool used: insert, Post Bypass and FX duck blocks there, the arena untouched'%used)
+u=booted();w32(u,0x240006c0,0x1f800-0x4000-0x1000);call(u,D7['duck_allocate'])
+check(u32(u,LINK)==0x45494e31 and u32(u,0x38800e60)==0x4455434b and u32(u,0x3880065c)==0 and u32(u,0x240006c0)<0x1f800 and u32(u,0x24000004)==0xc0000000,'less than 16 KB would be left after Post Bypass: it is not taken; the insert and the ducks are')
+u=booted();w32(u,0x240006c0,0x1f800-0x40);call(u,D7['duck_allocate'])
+check(u32(u,LINK)==0 and u32(u,0x38800e64)==0 and u32(u,0x240006c0)==0x1f800-0x40 and u32(u,0x24000004)==0xc0000000,'a full DTCM pool: nothing allocated, nothing from the arena')
 
 # The whole start: the real delay constructor with every block before ours, the real allocator, then the insert.
 u=booted();stub(u,0x8052478,lambda u:u.reg_write(UC_ARM_REG_R0,42));call(u,M['symbols']['delay7']['dly_construct'],0xc1800000,count=200000000)
 e=struct.unpack('<2I',u.mem_read(LINK,8))
-check(e[0]==0x45494e31 and 0xc0000000<e[1]<0xc3400000 and u32(u,0x38800e60)==0x4455434b and u32(u,0x38800e64)>e[1],'after the real delay constructor from boot: insert block at %#x, FX duck linked'%e[1])
+check(e[0]==0x45494e31 and 0x20000000<=e[1]<0x2001f800 and u32(u,0x38800e60)==0x4455434b and u32(u,0x38800e64)>e[1],'after the real delay constructor from boot: insert block at %#x in DTCM, FX duck linked'%e[1])
 b=Box(1);b.u.mem_write(LINK,bytes(24));w32(b.u,0x24000000,0xc4000000);w32(b.u,0x24000004,BANK);call(b.u,D7['ext_allocate'])
 t,o,_=b.settle({0:(A,B),1:(B,)},src,evs=[(TR2,1),(RET2,P6),(POS2,1)])
 check(close(o[0],A) and close(o[1],B) and close(t[0][0],X) and close(t[0][1],Y) and close(t[1][0],B),'with the limit of the box: the track leaves on Out 2 in place of the sends, In6 replaces it')

@@ -28,7 +28,7 @@ def dsetup(image=patched,chain=True,double=False):
   w32(u,DOBJ+8,NEXT);w32(u,NEXT,VT);w32(u,VT+12,NEXT_FN|1)
   def nextnode(u):nodes.append(u32(u,DOBJ+8));u.reg_write(UC_ARM_REG_R0,7)
   stub(u,NEXT_FN,nextnode)
- return u,nodes,u32(u,0x24000004)   # the arena after boot: sdram_take moves it without the allocator
+ return u,nodes,u32(u,0x24000004)   # the arena after boot
 def devents(u,evs):
  for i,(pid,v) in enumerate(evs):
   t=2 if pid=='on' else 3 if pid=='off' else 0x39;pid=0 if isinstance(pid,str) else pid

@@ -12,8 +12,8 @@
  *   (the scan it already does for the Gate), once per block.
  * - the stock MIDI parser's call to its mappings (duck_midi_dispatch, in
  *   the engine payload) counts note-ons per MIDI channel.
- * State: one SDRAM block from the stock boot-time bump allocator (taken in
- * the delay constructor, as Granular, Gazer and Freeze do). The link and a
+ * State: one block from the stock DTCM pool (block_take, taken in the delay
+ * constructor). The link and a
  * copy of the twelve settings live in the M7-only backup-SRAM line
  * 0xe60..0xe7f (free: the delay state ends at 0xe60, the Freeze link starts
  * at 0xe80), so a cleared block is set up again with the last settings. */
@@ -42,10 +42,16 @@ static_assert(sizeof(struct duck_link)==32,"duck link fills the 0xe60 line");
 #else
 _Static_assert(sizeof(struct duck_link)==32,"duck link fills the 0xe60 line");
 #endif
+/* Step 91: the M7's small blocks (FX duck, external insert, Post Bypass) live
+ * in the stock DTCM pool, as small stock blocks do; the shared SDRAM arena
+ * is left to stock (a block taken from it at boot made the box crash later,
+ * when inputs were changed). M7 only: the M4 never reads these blocks. */
+#define BLOCK_POOL 0x1f800u
+static inline int block_ok(const void *p){return (uint32_t)p>=0x20000000u && (uint32_t)p<0x20000000u+BLOCK_POOL;}
 static inline struct duck_bank *duck_bank(void) {
     volatile struct duck_link *k=DUCK_LINK;
     struct duck_bank *b=k->magic==DUCK_LINK_MAGIC?k->bank:0;
-    if((uint32_t)b<0xc0000000u || (uint32_t)b>=0xc3400000u)return 0;   /* SDRAM arena only */
+    if(!block_ok(b))return 0;   /* the DTCM pool only */
     return b->magic==DUCK_BANK_MAGIC?b:0;
 }
 /* Settings are kept as int16: Thresh in centi-dB (-6000..0). */

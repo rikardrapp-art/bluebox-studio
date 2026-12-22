@@ -18,9 +18,7 @@ for remaining,expected in [(768000,True),(767999,False),(0,False)]:
  sg_expected=remaining-used>=205056
  sg=205056 if sg_expected else 0
  frz=140480 if remaining-used-sg>=140480 else 0 # the FX1 Freeze state + G30 Spiral's 864 B (small blocks like the shifter bank come from DTCM)
- rest=remaining-used-sg-frz;small=0   # external insert, Post Bypass and FX duck, in that order (sdram_take)
- for size in (544,12800,256):
-  if rest>=size:small+=size;rest-=size
+ small=0   # external insert, Post Bypass and FX duck: the DTCM pool (block_take, step 91), not the arena
  check(u32(u,0x24000004)==0xc0010000+used+sg+frz+small,'arena cursor accounts only for preflighted granular, Shoegaze, Freeze, insert and duck buffers '+str(remaining))
  check(bool(u32(u,0x38800104))==sg_expected,'independent Shoegaze allocation follows its own preflight '+str(remaining))
  check(u32(u,GS+GVALID)==0 and u32(u,GS+12)==0,'constructor resets grain history and starts in Normal '+str(remaining))
@@ -28,7 +26,11 @@ for remaining,expected in [(768000,True),(767999,False),(0,False)]:
 for cursor,limit in [(0,0xc2000000),(0x24001000,0xc2000000),(0xc0100000,0xc00fffff),(0xc33ffff0,0xc4000000)]:
  u=machine();stub(u,0x8052478,lambda u:u.reg_write(UC_ARM_REG_R0,42))
  w32(u,0x24000004,cursor);w32(u,0x24000000,limit)
- stub(u,0x80412a4,lambda u:(_ for _ in ()).throw(AssertionError('unsafe arena allocation')))
+ def dtcm_only(u):   # the small blocks may come from the DTCM pool (block_take); nothing from the arena
+  n=u.reg_read(UC_ARM_REG_R0);used=u32(u,0x240006c0);size=(n+15)&~15
+  if n>17100 or used+size>=0x1f800:raise AssertionError('unsafe arena allocation')
+  w32(u,0x240006c0,used+size);u.reg_write(UC_ARM_REG_R0,0x20000000+used)
+ stub(u,0x80412a4,dtcm_only)
  call(u,SYMS['dly_construct'],DOBJ)
  check(u32(u,GS+8)==0 and u32(u,0x24000004)==cursor,'unsafe arena range safely refused '+hex(cursor)+'/'+hex(limit))
 # Read/write instrumentation checks the actual ARM engine at a cold start.

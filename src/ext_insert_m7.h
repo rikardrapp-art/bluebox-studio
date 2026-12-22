@@ -6,7 +6,7 @@
  * the node context is graph+0x50c8): nonzero Stereo, bus 16 to Out 2 L/R;
  * zero Mono, (L+R)/2 of bus 16 to Out 2 left and of bus 17 to the right. */
 #define EI_OUT2_STEREO(ctx) (*((const volatile uint8_t *)(ctx)+0x16552u)!=0)
-void *sdram_take(unsigned bytes);   /* duck_engine_m7.c, same payload */
+void *block_take(unsigned bytes,unsigned spare);   /* duck_engine_m7.c, same payload */
 void ext_event(unsigned id,int32_t value);
 void ext_output(void *ctx,unsigned clocks);
 #endif

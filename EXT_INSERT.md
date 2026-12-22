@@ -72,7 +72,7 @@ Tagningen i läget Input:
 - `ext_post_mono` (från 0x0804fb8a): Post Fader på ett monospår.
 - `ext_output` skriver sändningen över buss 16 (och 17 i Mono) i utgångsnodens omslag, före klockan och stockens nivå.
 - Värdena kommer på kö 12, som alla huvudkanalens inställningar. OUT2 Mode läses där stockens utgångskod läser det (ctx+0x16552).
-- Minne: inställningar i backup-SRAM 0x38800648–0x3880065f, 544 byte i SDRAM-arenan vid start. Utan plats: alltid Off.
+- Minne: inställningar i backup-SRAM 0x38800648–0x3880065f, 544 byte ur stockens DTCM-pool vid start (steg 91; i SDRAM-arenan kraschade lådan senare). Utan plats: alltid Off.
 
 ## Klockan i OUT2 Mode Mono (rättad i samma steg)
 

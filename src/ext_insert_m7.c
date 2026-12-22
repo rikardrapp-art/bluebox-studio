@@ -46,7 +46,7 @@ typedef unsigned (*ei_node_fn)(uint8_t *,void *);
 static struct ei_bank *ei_bank(void) {
     if(EI->magic!=EI_MAGIC)return 0;
     struct ei_bank *b=EI->bank;
-    return (uint32_t)b>=0xc0000000u && (uint32_t)b<0xc3400000u ? b : 0;
+    return (uint32_t)b>=0x20000000u && (uint32_t)b<0x2001f800u ? b : 0;   /* the DTCM pool (block_take) */
 }
 /* At boot, with the other blocks of the arena (duck_allocate). Off until the
  * project sends its settings; without room the inserts stay Off. */
@@ -54,7 +54,7 @@ void ext_allocate(void) {
     EI->magic=0;EI->bank=0;EI->track[0]=EI->track[1]=0;
     EI->ret[0]=EI_RET2_DEFAULT;EI->ret[1]=EI_RET3_DEFAULT;EI->mask=0;
     EI->pos[0]=EI->pos[1]=EI_POS_INPUT;EI->typed[0]=EI->typed[1]=0;EI->input=0;EI->rec_bypass=0;
-    uint32_t *b=sdram_take(sizeof(struct ei_bank));
+    uint32_t *b=block_take(sizeof(struct ei_bank),0);
     if(!b)return;
     for(unsigned i=0;i<sizeof(struct ei_bank)/4u;i++)b[i]=0;
     EI->bank=(struct ei_bank *)b;EI->magic=EI_MAGIC;

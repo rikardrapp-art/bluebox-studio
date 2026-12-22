@@ -715,3 +715,9 @@ Ett monospår med EQ (tydlig, t.ex. mycket bas), insert (Drive) och kompressor. 
 ## Steg 90: Post Bypass med en röst
 Steg 89 kopplade bara om spelarens väg med två röster (övertoning). Med en röst gick tagningen genom EQ och insert igen.
 Samma test som steg 89, punkt 2–4: en vanlig tagning (inte bara vid klippgränser) spelas förbi EQ, insert, gate och komp.
+
+## Steg 91: blocken i DTCM (krasch vid byte av ingångar)
+1. Två live-input-spår: välj ingångar, slå kanaler av och på, växla mellan input-valet och MIXER en lång stund. Ingen krasch, inga digitala pip.
+2. FX Duck med Src = ett spår duckar fortfarande.
+3. Extern insert (OUT2 Insert på ett spår): ljudet går ut och kommer tillbaka som förut.
+4. Rec Source Post Bypass: tagningen spelas utan EQ/insert en gång till (steg 90-testet).

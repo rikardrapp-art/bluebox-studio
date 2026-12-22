@@ -19,7 +19,7 @@ All inside functions Cobalt already owns:
 
 - `dly_process` (delay7): FX1 duck events; `duck_fx1` before the node calls its next node (both the plain Delay path and the full path).
 - `delay_reverb_process` (delay7): `duck_reverb` reads FX2 duck events and, while FX2 ducks, links a proxy node in the reverb's `obj+8` so the reverb's bus is ducked after the reverb (stock styles and Gazer).
-- `dly_construct` (delay7): `duck_allocate`, one block straight from the SDRAM arena (`sdram_take`; the stock allocator gives small blocks DTCM, which the code refuses).
+- `dly_construct` (delay7): `duck_allocate`, one block from the stock DTCM pool (`block_take`, step 91; in the shared SDRAM arena, steps 86–90, it made the box crash later when inputs were changed).
 - `gate_process` (gate7): measures a key track's peak (the Gate's scan).
 - `duck_midi_dispatch` (duck7, hooked at 0x0804f5dc in front of the stock MIDI mappings): counts note-ons per channel.
 - `learn_m7.h`: MIDI learn ranges for the twelve ids.
@@ -55,8 +55,8 @@ the key itself), Cobalt while idle. Clock and MIDI sources not measured.
 
 ## Memory
 
-- Backup SRAM line 0xe60..0xe7f (M7 only): link + a copy of the twelve settings, so a cleared SDRAM block is set up again.
-- SDRAM: `struct duck_bank`, about 250 bytes.
+- Backup SRAM line 0xe60..0xe7f (M7 only): link + a copy of the twelve settings, so a cleared block is set up again.
+- DTCM pool: `struct duck_bank`, about 250 bytes.
 - Flash: engine in its own cave 0x0808A100..0x0808C000 (zero in stock), about 3 KB; delay7 and gate7 grow by about 30 and 330 bytes (clang estimate). The cm7 payload is untouched (tests pin it).
 
 ## To check on the official image / hardware
