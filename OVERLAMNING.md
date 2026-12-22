@@ -18,7 +18,7 @@ Officiell firmware: `~/bluebox/BLUEBOX.BIN` (committas aldrig). Värdtestet för
 
 - **Branch `duck`**, cirka 70 commits före `origin/duck`, inte pushad (pusha bara om Rikard ber om det).
   Commit direkt på `duck`. Commit-raden slutar med `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
-- **Senaste steg: 94** (`~/bluebox/steg/94-duck-proxy/BLUEBOX.BIN`). **Lådan har steg 94** (flashad 2026-12-22).
+- **Senaste steg: 94** (`~/bluebox/steg/94-duck-proxy/BLUEBOX.BIN`). **Lådan har steg 94** (flashad 2026-12-22; nytt SD-kort samma dag).
   Steg 78–90 är inte färdigtestade på lådan än: testplan i `TESTPLAN.md`.
 - **Att göra:** `TODO.md` (Rikards lista, hålls aktuell; bocka av när något committas).
 - **Arbetssätt:**
@@ -26,7 +26,7 @@ Officiell firmware: `~/bluebox/BLUEBOX.BIN` (committas aldrig). Värdtestet för
   - Hela testsviten (`python3 tests/run_checks.py ~/bluebox/BLUEBOX.BIN`, 7–10 min) före varje commit.
     Kontrollera att sista raden är "All ... passed". Kör den i bakgrunden, och ändra inte i `src/` medan den kör.
   - Firmware per steg: `python3 patch_bluebox.py ~/bluebox/BLUEBOX.BIN --output ~/bluebox/steg/NN-namn/BLUEBOX.BIN`.
-  - Flasha med `tools/flash.sh <steg> /run/media/rikard/3735-3262` när lådan är i Disk Mode
+  - Flasha med `tools/flash.sh <steg> /run/media/rikard/3766-6532` när lådan är i Disk Mode (nytt 128 GB-kort sedan 2026-12-22; gamla 64 GB-kortet 3735-3262, kopia i `~/bluebox/sd-backup-2026-12-22/`)
     (TOOLS → DiskMode → Yes). Ingen projektbackup behövs.
   - Borttagningar ska vara helt rena, inklusive gränssnittet.
 - **Senaste stegen:**
