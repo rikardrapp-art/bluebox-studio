@@ -748,6 +748,18 @@ B2 static void laps(void *surface,const struct tl_geo *g,int32_t st,int32_t e,in
     }
 }
 B3 static void fade_lines(void *surface,const struct tl_geo *g,int32_t st,int32_t e,int32_t f,int y,int h,int xl,int xr);
+/* step 100: take i is being recorded (a stock recording slot, session+0x5f00
+ * + k*276: [0] on, +8 its take). Not drawn as a clip then: stock makes it at
+ * Record, over the punch range before anything is written; the timeline
+ * draws what is recorded in red instead. */
+B4 static int recording_take(unsigned i) {
+    if(!SESSION[0x73d7])return 0;
+    for(unsigned k=0;k<19u;k++) {
+        const uint8_t *sl=SESSION+0x5f00u+k*276u;
+        if(sl[0] && *(const uint16_t *)(sl+8)==i)return 1;
+    }
+    return 0;
+}
 B2 void clip_paint(void *surface,const struct tl_geo *g,uint32_t muted) {
     struct clip_store *s=store();
     if(!s)return;
@@ -756,6 +768,7 @@ B2 void clip_paint(void *surface,const struct tl_geo *g,uint32_t muted) {
     int cur=SELECTED<CLIP_TRACKS ? heard_at(SELECTED,(int32_t)*(const int64_t *)(SESSION+0x73e0u),&u) : -1;
     for(unsigned k=0;k<n;k++) {
         const struct clip_box *b=&s->boxes[k];
+        if(recording_take(b->i))continue;
         uint8_t *a=ASSET(b->i);
         int32_t st=GET(a,A_START),e=GET(a,A_END),len=loop_of(b->i);
         int y=g->top-(b->t+1)*(g->row_h+2),w=b->b-b->a,mute=(int)(muted>>b->t&1u),me=(int)b->i==cur;

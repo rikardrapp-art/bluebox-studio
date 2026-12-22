@@ -18,7 +18,7 @@ Officiell firmware: `~/bluebox/BLUEBOX.BIN` (committas aldrig). Värdtestet för
 
 - **Branch `duck`**, cirka 70 commits före `origin/duck`, inte pushad (pusha bara om Rikard ber om det).
   Commit direkt på `duck`. Commit-raden slutar med `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
-- **Senaste steg: 99** (`~/bluebox/steg/99-punch-record/BLUEBOX.BIN`). **Lådan har steg 99** (flashad 2026-12-22).
+- **Senaste steg: 100** (`~/bluebox/steg/100-punch-vantar/BLUEBOX.BIN`). **Lådan har steg 99** (flashad 2026-12-22).
   Steg 78–90 är inte färdigtestade på lådan än: testplan i `TESTPLAN.md`.
 - **Att göra:** `TODO.md` (Rikards lista, hålls aktuell; bocka av när något committas).
 - **Arbetssätt:**
@@ -65,6 +65,7 @@ Officiell firmware: `~/bluebox/BLUEBOX.BIN` (committas aldrig). Värdtestet för
   | 97 | SLIP visar bara förskjutningen i klippet: 0 i mitten oavsett START/END/MOVE, +/- värde, inget gult streck (nytt fält trackslip) |
   | 98 | punch-linjerna röda (bandet turkost med loop) och blinkar när inspelningen väntar på nästa varv |
   | 99 | Record medan loopen spelar (Loop + Punch): stoppades direkt, tyst inspelning och krasch; nu väntar den på räknarna |
+  | 100 | blinkar även när Record trycks mitt i loopen; inget tomt klipp över loopen under inspelningen |
 
 - **Minne och adresser:**
   - `cue4` är full (2046 av 2048 byte).

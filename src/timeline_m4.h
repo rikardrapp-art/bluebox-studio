@@ -238,6 +238,16 @@ TL_SEC3 static int tl_recording(uint8_t *tl,const struct tl_geo *g,int32_t *a,in
     int32_t pos=tl_clamp(markers_position());
     if(!MK_SESSION[0x73d7]){if(r[2]){r[2]=0;tl_redraw(tl);}return 0;}
     if(!r[2]){r[2]=1;r[0]=pos;r[1]=-1;}
+    /* step 100: the M7 transport's count to PUNCH IN (T = engine+0x7880,
+     * DISARM.md) is ahead while the take waits: before IN, or Record pressed
+     * inside the loop (it waits for the next lap). Then nothing is drawn as
+     * recorded (it starts at IN), and the red PUNCH lines blink. */
+    uint8_t *eng=*(uint8_t *volatile *)0x3000a894u;
+    const volatile uint8_t *T=eng ? eng+0x7880u : 0;
+    int wait=T && T[0x17b] && *(const volatile int32_t *)(T+0x180)>0;
+    int32_t hide=wait && (TL_NOW/300u&1u) ? 2 : 0;
+    if((r[2]&2)!=hide){r[2]=(r[2]&~2)|hide;tl_redraw(tl);}
+    if(wait){r[0]=tl_clamp(*(const int64_t *)(MK_SESSION+0x73f0u));*a=*b=r[0];return 0;}
     int32_t from=r[0],to=pos;
     if(MK_SESSION[0x7401]){int32_t in=tl_clamp(*(const int64_t *)(MK_SESSION+0x73f0u));if(in>from)from=in;}
     if(MK_SESSION[0x7402]){int32_t out=tl_clamp(*(const int64_t *)(MK_SESSION+0x73f8u));if(out<to)to=out;}
@@ -245,11 +255,6 @@ TL_SEC3 static int tl_recording(uint8_t *tl,const struct tl_geo *g,int32_t *a,in
     *a=from;*b=to;
     int x=g ? tl_x(g,to) : -1;
     if(x!=r[1]){r[1]=x;tl_redraw(tl);}
-    /* step 98: recording with PUNCH on, before IN or past OUT (it starts on
-     * the next lap): the red PUNCH lines blink (bit 1 of r[2]: hidden now) */
-    int wait=MK_SESSION[0x7401] && MK_SESSION[0x7402] && (pos<tl_clamp(*(const int64_t *)(MK_SESSION+0x73f0u)) || pos>=tl_clamp(*(const int64_t *)(MK_SESSION+0x73f8u)));
-    int32_t hide=wait && (TL_NOW/300u&1u) ? 2 : 0;
-    if((r[2]&2)!=hide){r[2]=(r[2]&~2)|hide;tl_redraw(tl);}
     return to>from;
 }
 /* The IN-OUT range on the screen: its first and last x; 0 when outside. */

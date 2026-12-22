@@ -436,13 +436,22 @@ for lo in (0,1):
   ground=ground or inner(f);check(inner(f)==ground and not {0xbb2222,0x444444}&ground,'nothing is filled between IN and OUT (LOOP %d, PUNCH %d)'%(lo,pu))
 cy,rd,gr=0x09d7f5,0xff0000,0xaaaaaa
 check(seen[1,0][0][0]==seen[1,0][1][1]==cy and seen[0,1][0][0]==seen[0,1][1][1]==rd and seen[0,0][0][0]==seen[0,0][1][1]==gr and seen[1,1]==seen[0,1] and tops=={(0,0):gr,(0,1):rd,(1,0):cy,(1,1):cy},'the IN and OUT lines: LOOP cyan, PUNCH red, neither grey; with both (step 98) the lines are red and the band at the top cyan: '+str({k:[[hex(x) for x in q] for q in v] for k,v in seen.items()}))
-# step 98: recording with PUNCH on and the play position before IN: the red lines blink
+# step 98/100: recording with PUNCH on while the M7's count to IN is ahead (before IN, or Record pressed in the loop): the red lines blink
 call(u,0x8120264,SET,0x17d,1);u.mem_write(APP+0x7401,b'\1\1')
-u.mem_write(APP+0x73d7,b'\1');at(0);bl=[]
-for ms in (0,300,600):
- w32(u,0x3001eb3c,ms);f=points(4,9);bl.append(px(f,bx(4),r[1]+r[3]//2))
+ENG=0x24060000;w32(u,0x3000a894,ENG);u.mem_write(ENG+0x7880+0x17b,b'\1')
+def counts(i,o):u.mem_write(ENG+0x7880+0x180,struct.pack('<ii',i,o))
+u.mem_write(APP+0x73d7,b'\1')
+def blink():
+ out=[]
+ for ms in (0,300,600):w32(u,0x3001eb3c,ms);f=points(4,9);out.append(px(f,bx(4),r[1]+r[3]//2))
+ return out
+counts(4800,96000);at(0);before=blink()
+counts(0x7fffffff,0x7fffffff);at(6*BAR);inside=blink()
+counts(0,9600);rec=blink()
 u.mem_write(APP+0x73d7,b'\0');w32(u,0x3001eb3c,300);f=points(4,9);after=px(f,bx(4),r[1]+r[3]//2)
-check(bl[0]==bl[2]==rd and bl[1]!=rd and after==rd,'step 98: waiting for IN while recording the red lines blink (300 ms); not recording: they stay: '+str([hex(x) for x in bl+[after]]))
+ok=lambda b:b[0]==b[2]==rd and b[1]!=rd
+check(ok(before) and ok(inside) and rec==[rd]*3 and after==rd,'step 100: the red lines blink while the take waits for IN (before it, or Record pressed inside the loop: next lap); recording or not recording: they stay: '+str([[hex(x) for x in b] for b in (before,inside,rec)]))
+counts(0,0);w32(u,0x3000a894,0)
 call(u,0x8120264,SET,0x17d,0);u.mem_write(APP+0x7401,b'\0\0')
 sel=u32(u,APP+0x7398)&0xffff;box=lambda f,i:{px(f,x,y) for x in range(r[0]+1,r[0]+9) for y in range(r[1]+r[3]-1-(i+1)*(u32(u,TL+0x30dc)+2)+1,r[1]+r[3]-1-(i+1)*(u32(u,TL+0x30dc)+2)+1+u32(u,TL+0x30dc))}
 other=(sel+1)%6;got=[]
@@ -509,6 +518,10 @@ w32(u,ST+108,28*BAR);u.mem_write(TL+0x30c0,struct.pack('<qq',0,28*BAR));bx=lambd
 f,up=layers();picture(f,'takes');mid0=rowy(0)+rh//2;row=lambda f,a,b,i=0:{px(f,x,rowy(i)+rh//2) for x in range(a,b)}
 check(row(f,bx(8)+3,bx(12)-1)=={0x56565a} and px(f,bx(8),mid0)==0 and row(f,bx(8)+1,bx(8)+3)=={0x9455fa} and px(f,bx(12)-1,mid0)==0x9455fa,'a newer take covers the one under it: plain fill, only its own frame; it starts with a gap and a thick line')
 under={px(f,x,y) for x in range(bx(8)+3,bx(12)-2) for y in range(rowy(0)+1,rowy(0)+rh-1)};check(under=={0x56565a},'nothing of the lower frame shows through')
+# step 100: a take being recorded (a stock recording slot) is not drawn as a clip (stock makes it at Record, over the punch range)
+shown=row(f,bx(24)+3,bx(26)-3);sl=APP+0x5f00;u.mem_write(sl,b'\1');u.mem_write(sl+8,struct.pack('<H',3));u.mem_write(APP+0x73d7,b'\1')
+f2,_=layers();hid=row(f2,bx(24)+3,bx(26)-3);u.mem_write(APP+0x73d7,b'\0');f3,_=layers();back=row(f3,bx(24)+3,bx(26)-3);u.mem_write(sl,b'\0')
+check(0 not in shown and hid=={0} and back==shown,'step 100: the take in a recording slot is hidden while recording, drawn again after: '+str((shown,hid,back)))
 check(px(f,bx(26)-1,mid0)==px(f,bx(26)+1,mid0)==px(f,bx(26)+2,mid0)==0x9455fa and px(f,bx(26),mid0)==0,'a split shows: the edges of both pieces, a gap between')
 check([px(f,bx(b),rowy(1)+rh//2) for b in (8,12,16,20,24)]==[0]*5 and [px(f,bx(b),rowy(1)+rh//2) for b in (6,10,14,18,22,26)]==[0x56565a,0x2b2b2b]*3,'a line at each lap of a looping clip, and every other lap darker')
 stub(u,0x813a414,lambda q:None)

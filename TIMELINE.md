@@ -125,3 +125,6 @@ Längst ner till vänster, i linjalen under sista spårraden och bredvid takt 1:
 
 ## Punch-linjerna (steg 98)
 Med både LOOP och PUNCH är linjerna vid IN och OUT röda (PUNCH) och bandet överst turkost (LOOP); förut tvärtom, och det tunna röda bandet var svårt att se. När en inspelning väntar på IN (PUNCH på, uppspelningen före IN eller efter OUT, alltså nästa varv) blinkar de röda linjerna (300 ms). `tl_recording` ligger i edit4:s tredje kodyta.
+
+## Väntar på IN (steg 100)
+Steg 98 blinkade bara när spelpositionen låg utanför IN–OUT, men Record mitt i loopen väntar också (på nästa varv). Nu läses M7-transportens räknare till PUNCH IN (motorn+0x7880+0x180, DISARM.md): > 0 medan tagningen väntar. Då blinkar de röda linjerna, och inget ritas som inspelat förrän IN (den röda stapeln börjar vid IN). Tagningen som spelas in (stockens inspelningsplatser session+0x5f00+k·276) ritas inte som klipp under inspelningen: stock skapar den vid Record över punch-området innan något skrivits, vilket såg ut som ett tomt klipp över hela loopen.

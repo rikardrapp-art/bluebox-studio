@@ -1,6 +1,6 @@
 # Att göra (Rikards lista, 2026-12-20)
 
-Senast byggt: steg 99 (`~/bluebox/steg/99-punch-record/BLUEBOX.BIN`, innehåller 78–98).
+Senast byggt: steg 100 (`~/bluebox/steg/100-punch-vantar/BLUEBOX.BIN`, innehåller 78–99).
 
 
 ## Från test 2026-12-21/22
@@ -9,6 +9,7 @@ Senast byggt: steg 99 (`~/bluebox/steg/99-punch-record/BLUEBOX.BIN`, innehåller
 - [x] (steg 92, testa på lådan) Post Bypass: ingången hörs samtidigt som tagningen på samma spår.
 - [ ] Digitalt pip (0,5–1 s) ibland vid uppspelning från tidslinjen, samma som när USB sätts i/dras ur. Mest direkt efter inspelning (loop/punch) och vid start av uppspelning; CPU-stapeln inte röd. Steg 93: tagningslistan sparas vid Stop i stället för två gånger under uppspelning. Rikard provar ett snabbare SD-kort.
 - [x] (steg 96, testa på lådan) Masterplupp vid tidslinjen: armad röd, mutad ihålig.
+- [x] (steg 100, testa på lådan) Ingen blinkning och tomt klipp över loopen när Record trycks mitt i loopen (steg 99 på lådan).
 - [ ] **Medhörningen följer inte arm direkt** (Rikard 2026-12-22): när arm stängs av hörs ingången ibland en stund till; ska direkt gå tillbaka till det inspelade. Med arm på ska bara ingången höras. Kolla om stock gör likadant (Rec Source Post Fader och Post Bypass).
 - [x] (steg 98, testa på lådan) Punch-linjerna röda och blinkande när inspelningen väntar på nästa varv; bandet turkost med loop.
 - [ ] **Loop + Punch: Record medan loopen spelar stoppar inspelningen direkt** (Rikard 2026-12-22): arm släcks, tomt klipp över loopen, tyst inspelning nästa varv, krasch; även med Auto Disarm Off. disarm_tick såg räknarna på 0 innan M7 satt dem. (steg 99, testa på lådan) Medhörningen stängs inte av när arm släcks: kolla efter steg 99.
