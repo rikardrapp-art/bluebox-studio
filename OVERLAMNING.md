@@ -18,7 +18,7 @@ Officiell firmware: `~/bluebox/BLUEBOX.BIN` (committas aldrig). Värdtestet för
 
 - **Branch `duck`**, cirka 70 commits före `origin/duck`, inte pushad (pusha bara om Rikard ber om det).
   Commit direkt på `duck`. Commit-raden slutar med `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
-- **Senaste steg: 99** (`~/bluebox/steg/99-punch-record/BLUEBOX.BIN`). **Lådan har steg 94** (flashad igen 2026-12-22 efter pip-test med originalet: originalet pep inte med nya kortet och 3 A-adaptern).
+- **Senaste steg: 99** (`~/bluebox/steg/99-punch-record/BLUEBOX.BIN`). **Lådan har steg 99** (flashad 2026-12-22).
   Steg 78–90 är inte färdigtestade på lådan än: testplan i `TESTPLAN.md`.
 - **Att göra:** `TODO.md` (Rikards lista, hålls aktuell; bocka av när något committas).
 - **Arbetssätt:**
