@@ -237,7 +237,7 @@ static struct clip_store *store(void) {
         unsigned i=0;
         for(;i<sizeof s->project-1u && name[i];i++)s->project[i]=name[i];
         s->project[i]=0;
-        s->board_n=0;s->undo_n=0;s->redo_n=0;s->names_n=0;s->mark_on=0;
+        s->board_n=0;s->undo_n=0;s->redo_n=0;s->names_n=0;
         for(i=0;i<32u;i++)s->marks[i]=0;
         if(s->bounce)((struct bounce *)s->bounce)->gone=1;
     }
@@ -1511,18 +1511,14 @@ static unsigned marks_files(struct clip_store *s) {
     }
     return busy;
 }
-static void mark_show(uint8_t *view,const struct clip_store *s) {
-    char t[12];
-    t[0]='*';t[1]=' ';t[2]=0;
-    if(s->mark_on)put_number(t+2,mark_count(s));
-    BUTTON_TEXT(view+B_FILE,s->mark_on ? t : "File");
+static void mark_show(uint8_t *view,const struct clip_store *s) {   /* the File button as stock (step 113: no Mark) */
+    (void)s;
+    BUTTON_TEXT(view+B_FILE,"File");
 }
 int b_notify(uint8_t *view,const uint8_t *ev) {
     unsigned type=*(const uint16_t *)ev;
     struct clip_store *s=store();
-    if(s)s->mark_knob=type==50u;                 /* the selection moves by a knob: no mark */
     int r=B_STOCK_NOTIFY(view,ev);
-    if(s)s->mark_knob=0;
     if(s && type==B_LAYOUT_EV)mark_show(view,s);
     return r;
 }
@@ -1530,18 +1526,16 @@ int b_notify(uint8_t *view,const uint8_t *ev) {
 /* ---- B page File menu (stock: Add 17, Remove 0x12a, Rename 0x129, Delete
  * 0x128, added with 0x0813dd90; picks reach the event handler 0x08129790,
  * vtable slot 0x0814b540, as event 2 with the id at +12) ----
- * After Delete: "Mark" (below), "Clean" and "Bounce" (Bounce sel). */
+ * After Delete: "Clean", "Bounce" (Bounce sel) and "Reverse". */
 #define MENU_ADD     ((void (*)(void *,const char *,unsigned,int))0x0813dd91u)
 #define MENU_SHOW    ((void (*)(void *,int))0x0813dc67u)
 #define PANEL_SHOW   ((void (*)(void *,int))0x08138221u)
 #define B_STOCK_EVENT ((int (*)(uint8_t *,const uint8_t *))0x08129791u)
 #define B_MENU_REMOVE 0x12au
 #define B_MENU_DELETE 0x128u
-#define B_MENU_MARK  0x12bu
 #define B_DELETE_YES 301u              /* the Delete question answered */
 #define B_DIALOG_CLOSE 293u            /* the question box closed without Yes */
 enum {INFO_NONE,INFO_NOTICE,INFO_REMOVE,INFO_DELETE};
-#define B_ROW_EV     326u              /* a row selected: its take at +16 */
 #define DIALOG_TEXT  ((void (*)(uint8_t *,const char *))0x081386f9u)
 #define B_MENU_CLEAN 0x1b3u
 #define B_MENU_FLAT  0x1b5u
@@ -1550,7 +1544,6 @@ static void marks_clear(struct clip_store *s);
 B2 static void drop_marked(struct clip_store *s,int del);
 B2 void b_menu(void *menu,const char *label,unsigned id,int c) {
     MENU_ADD(menu,label,id,c);
-    MENU_ADD(menu,"Mark",B_MENU_MARK,c);
     MENU_ADD(menu,"Clean",B_MENU_CLEAN,c);
     MENU_ADD(menu,"Bounce",B_MENU_FLAT,c);   /* step 70: "Bounce sel" did not fit the button */
     MENU_ADD(menu,"Reverse",B_MENU_REV,c);
@@ -1583,10 +1576,10 @@ B2 void b_build(uint8_t *view) {
     }
 }
 
-/* ---- Mark (File menu): taps on rows mark them, Mark again ends it ---- */
+/* ---- the marks: the files a Remove, Delete or Clean takes (step 113: the
+ * Mark menu item, marking rows by hand, is gone) ---- */
 static void marks_clear(struct clip_store *s) {
     for(unsigned i=0;i<32u;i++)s->marks[i]=0;
-    s->mark_on=0;
 }
 /* ---- Bounce (File menu): what is heard between IN and OUT, as one file ----
  * Without a range, from the first to the last take. ALL off: the selected
@@ -1995,17 +1988,7 @@ B3 int b_event(uint8_t *view,const uint8_t *ev) {
         view[B_VIEW_STALE]=1;
         return r;
     }
-    if(s && type==B_ROW_EV && s->mark_on && !s->mark_knob) {     /* a tap on a row */
-        int r=B_STOCK_EVENT(view,ev);
-        uint32_t i=*(const uint32_t *)(ev+16);
-        if(i<ASSETS && used(i)){s->marks[i/32u]^=1u<<(i%32u);view[B_VIEW_STALE]=1;mark_show(view,s);}
-        return r;
-    }
-    if(s && type==2u && id==B_MENU_MARK) {
-        int on=!s->mark_on;
-        marks_clear(s);
-        s->mark_on=(uint32_t)on;
-    } else if(s && type==2u && id==B_MENU_REMOVE) {   /* the file out of the project, kept on the card */
+    if(s && type==2u && id==B_MENU_REMOVE) {   /* the file out of the project, kept on the card */
         int32_t i=b_selected(view);
         int one=!mark_count(s);
         if(one && i>=0)s->marks[(unsigned)i/32u]|=1u<<((unsigned)i%32u);
@@ -2045,7 +2028,7 @@ B3 int b_event(uint8_t *view,const uint8_t *ev) {
         DIALOG_TEXT(view+0x1804u,t);
         return r;
     } else {
-        if(s && type==2u && !s->mark_on)marks_clear(s);   /* a Clean not answered */
+        if(s && type==2u)marks_clear(s);   /* a Clean not answered */
         unsigned n=0;
         if(s && type==2u && id==B_MENU_DELETE) {
             int32_t i=b_selected(view);
@@ -2134,7 +2117,7 @@ void clip_del(uint8_t *session,const uint32_t *asset) {
     if(s->info==INFO_DELETE)marks_whole(s);      /* asked with its clips */
     else marks_files(s);                         /* the file with all its takes */
     if(mark_count(s) && !PLAYING && !RECORDING)drop_marked(s,1);
-    else if(!s->mark_on)marks_clear(s);
+    else marks_clear(s);
 }
 void clip_delete(void *fs,const char *path,const uint32_t *asset) {
     unsigned i=*asset;

@@ -45,7 +45,7 @@ struct clip_store {uint32_t magic;char project[64];
     char names[CLIP_NAMES][CLIP_NAME];
     /* hold: an edit is running, its saves wait (2: one is due); bounce: the
      * struct bounce (clip_m4.c), 0: not made; mark_*: rows marked on the B page */
-    uint32_t hold,bounce,mark_on,mark_knob,marks[32];
+    uint32_t hold,bounce,spare_m[2],marks[32];   /* spare_m: Mark's state until step 113 */
     struct clip_box boxes[1024];                      /* clip_paint: the takes on the screen */
     /* REDO: what UNDO took back, the same way; a new edit empties it. rec:
      * 1 recording, 2 just stopped (rec_time), 0 noted; active: the takes with

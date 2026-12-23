@@ -314,7 +314,7 @@ den andra CUT inte tog förrän OUT flyttats. Orsaken är inte hittad.
   0x081263f4): stock sparade assets.xml för varje släppt tagning, så UNDO
   av ett delat klipp sparade tre gånger. Trolig orsak till att ett tryck på
   CUT direkt efter UNDO försvann; inte bekräftat på maskinen.
-- **File → Mark** (0x12b, förut Sort): tryck på rader markerar dem ("* ",
+- (borttaget i steg 113, Rikard 2026-12-23) **File → Mark** (0x12b, förut Sort): tryck på rader markerade dem ("* ",
   rosa; File-knappen visar antalet). Remove och Delete gäller alla markerade,
   Mark igen avslutar. Remove går att ångra, Delete inte.
 - **File → Merge** (0x1b5, förut Flatten): markerade tagningar per spår till
@@ -656,3 +656,6 @@ SLIP visar bara hur mycket ljudet är förskjutet inuti klippet. Nytt klippfält
 
 ## SLIP (steg 109)
 Rikard: START och END framflyttade och SLIP lika mycket tillbaka blir samma som MOVE, då ska SLIP visa ursprungsläget. SLIP visar nu hur långt in i inspelningen klippets START ligger: `0` = inspelningens början spelas vid START, annars `+1/16`, `+2 BEATS` osv. Ratten står till vänster vid 0, till höger vid inspelningens slut (minus klippets längd). START flyttad ensam visar alltså `+` (ljudet låg kvar); MOVE ändrar inte SLIP. Dubbeltryck: tillbaka till 0. Fältet `0x8a` från steg 97 ändras inte längre (finns kvar för gamla projekt).
+
+## Steg 113: Mark borta
+Rikard behöver inte Mark. File-menyn: Add, Remove, Rename, Delete, Clean, Bounce, Reverse. Remove och Delete gäller den valda filen (med frågan om dess klipp), Clean alla oanvända. Markeringarna finns kvar internt för Remove, Delete och Clean; fälten `mark_on` och `mark_knob` heter nu `spare_m`.
