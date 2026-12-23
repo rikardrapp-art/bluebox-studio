@@ -69,6 +69,7 @@ void disarm_rec_stop(uint8_t *session) {
     }
     REC_STOP(session);
     main_takes_move(session,m,n);
+    disarm_save()[1]|=DISARM_RELOAD;             /* step 105: sent from disarm_tick once it plays */
     disarm_reload();
     if(!SET_GET(SETTINGS,DISARM_ID))return;
     for(unsigned ch=0;ch<15u;ch++) {
@@ -163,6 +164,7 @@ void disarm_tick(void) {
     }
     else if(d[1]&~DISARM_KEEP)d[1]&=DISARM_KEEP;   /* stopped another way (a load, an SD error) */
     if(!PLAYING){disarm_flush(SESSION);return;}   /* stopped some other way */
+    disarm_reload();                             /* step 105: an owed reload */
     if(!RECORDING)return;
     uint8_t *e=ENGINE;
     if(!e)return;
@@ -201,16 +203,23 @@ void disarm_tick(void) {
  * at a jump: the old one (or the input) played one more lap. A jump to the
  * place it would be at anyway, at the next bar (the marker jump, MARKERS.md),
  * makes the new take heard from there. */
+/* Step 105 (the diagnosis on the box, 3101: "not playing"): the loop's own
+ * record stop comes as a play-state change, the M7 not playing for that
+ * moment. So it is owed (DISARM_RELOAD) and sent from disarm_tick as soon as
+ * both the M4 and the M7 play again; a transport that stays stopped clears
+ * it at the next play's start, harmless (a jump to where it is). */
 D2 static void disarm_reload(void) {
+    volatile uint32_t *d=disarm_save();
+    if(!(d[1]&DISARM_RELOAD))return;
     uint8_t *e=ENGINE;
     if(!e){diag(28u,2u);return;}
     volatile uint8_t *T=e+T_OF_ENGINE;
-    if(!T[0x38]){diag(28u,3u);return;}           /* not playing */
+    if(!T[0x38] || !PLAYING){diag(28u,3u);return;}   /* not playing (yet): later */
     int64_t tick=*(volatile int64_t *)(T+0x30);
-    if(tick<0 || tick>0x3fffffff){diag(28u,4u);return;}
-    disarm_save();                               /* backup SRAM writable */
+    if(tick<0 || tick>0x3fffffff){d[1]&=~DISARM_RELOAD;diag(28u,4u);return;}
     volatile struct loop_line *l=LOOP_LINE;
     if(l->magic!=LOOP_MAGIC || l->jump_to){diag(28u,5u);return;}
+    d[1]&=~DISARM_RELOAD;
     diag(28u,1u);
     uint32_t bar=(uint32_t)tick/LOOP_BAR;
     l->jump_from=bar;

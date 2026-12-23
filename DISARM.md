@@ -98,3 +98,6 @@ Steg 103:s omladdning hördes inte på lådan (ingen hack vid nästa takt: hoppe
 - 3:e: antal stopp från disarm_tick (klar punch-tagning).
 - 4:e: antal stopp från transporten (play/stop-ändringen).
 Räknarna går 0–F och börjar om. Nollas vid start.
+
+## Steg 105: omladdningen skickas när den spelar igen
+Diagnosen på lådan (steg 104) gav `3101`: väntestoppet och den klara tagningens stopp kom båda, den senare via play/stop-ändringen, och omladdningen avbröts med "spelar inte": loopens eget stopp ser ut som att M7 står still just då. Nu blir omladdningen skyldig (backup-SRAM 0x38800fdc bit 2) och `disarm_tick` skickar markörhoppet så fort både M4 och M7 spelar. Diagnoskoden finns kvar; efter en loop-tagning ska första tecknet vara 1.
