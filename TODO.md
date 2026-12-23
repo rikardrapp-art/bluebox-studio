@@ -119,7 +119,7 @@ Bekräftat på lådan: Bounce, extern insert, Post Bypass, FX Duck med spår som
 - [x] (2026-12-23: mutade spår kom ändå med; Rikard: ta bort Bounce, masterinspelningen ersätter den) Steg 78 p. 2–5: Bounce med ALL och tomt spår, mutat spår, avbryt, REV/Reverse utan omstart; MIDI Play/Rec/Stop; PROJ B utan Loop/Markers/Snap/Sort.
 - [x] (fungerar efter ny inlärning 2026-12-23) Steg 79/83/84 (nanoKONTROL2): Select 1-12 en knapp per spår och lampan följer, Play/Rec/Cycle lyser, lampor medan knappar hålls in, finns kvar efter omstart.
 - [x] (fixat 2026-12-23) Steg 75: mono-ingång i båda öronen (pip i ena kanalen rapporterat 2026-12-18).
-- [x] **Manual (Rikard 2026-12-23):** `INSPELNING.md` (svenska): Rec Source, ingång, arm och lyssning, punch och loop, master, extern insert, klippen, felsökning.
+- [x] **Manual (Rikard 2026-12-23):** `BRUKSANVISNING.md` (svenska): hela modden mot stock (EDIT, tidslinjen, klippen, fillistan, inspelning, extern insert, ducking, MIDI), och Cobalts delar för sig.
 - [ ] Rensa kortet: kopian "New Project 2 ORIGTEST".
 
 ## (gammalt, ersatt av listan ovan) Testa på lådan (steg 67–76, TESTPLAN 67–76)
