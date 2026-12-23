@@ -1,6 +1,6 @@
 # Att göra (Rikards lista, 2026-12-20)
 
-Senast byggt: steg 114 (`~/bluebox/steg/114-mute/BLUEBOX.BIN`, innehåller 78–113).
+Senast byggt: steg 115 (`~/bluebox/steg/115-touch-insert/BLUEBOX.BIN`, innehåller 78–114).
 
 
 ## Från test 2026-12-21/22
@@ -103,6 +103,7 @@ Senast byggt: steg 114 (`~/bluebox/steg/114-mute/BLUEBOX.BIN`, innehåller 78–
 ## Inte testat på lådan (genomgång 2026-12-23)
 Bekräftat på lådan: Bounce, extern insert, Post Bypass, FX Duck med spår som Src, Auto Disarm och Loop+Punch, masterpluppen, SLIP (109), mixerns acceleration (110), touch en fjärdedel (110, för fort).
 - [ ] (steg 114, testa på lådan) **Bounce, Reverse och REV borta** (Rikard 2026-12-23): File-menyn Add, Remove, Rename, Delete, Clean; File → Add fungerar som förut.
+- [ ] (steg 115, testa på lådan) **Touch på insert-rattarna**: dra och vänd, ratten vänder direkt.
 - [ ] (steg 114, testa på lådan) **MUTE i klippvyn**: tyst klipp, grått i timelinen och klippvyn, knappen tänd; UNDO; även medan det spelar; SPLIT och COPY/PASTE behåller muten; kvar efter omstart.
 - [ ] Steg 113: File-menyn utan Mark; Remove/Delete på den valda filen, Clean.
 - [ ] Steg 111/112: touch på gate/insert en åttondel; FX1-sidans rattar (gick svinsakta med steg 110) som stock igen.
