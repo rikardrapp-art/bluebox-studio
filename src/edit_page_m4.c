@@ -85,8 +85,8 @@ static int knob_event(uint8_t *w,const uint8_t *ev);
 #define V_BUSY 0x4537u          /* stock: recording (from the transport block, 0x081300a2) */
 #define EV_BUTTON 2u
 #define EV_KNOB 50u
-enum {B_LOOP,B_PUNCH,B_PREV,B_MARK,B_NEXT,B_RANGE,B_SNAP,B_COPY,B_CUT,B_PASTE,B_UNDO,B_SPLIT,B_ALL,B_REDO,B_RIPL,B_REV,B_SOLO,B_COUNT};
-_Static_assert(B_REV==EB_REV && B_SOLO==EB_SOLO,"clip4 sets REV and SOLO");
+enum {B_LOOP,B_PUNCH,B_PREV,B_MARK,B_NEXT,B_RANGE,B_SNAP,B_COPY,B_CUT,B_PASTE,B_UNDO,B_SPLIT,B_ALL,B_REDO,B_RIPL,B_MUTE,B_SOLO,B_COUNT};
+_Static_assert(B_MUTE==EB_MUTE && B_SOLO==EB_SOLO,"clip4 sets MUTE and SOLO");
 #define EV_PLAY_VALUE 0x170u      /* stock value buttons: PLAY FROM, IN, OUT */
 #define EV_OUT_VALUE  0x172u
 /* struct edit_state (clip_params.h) follows the buttons in the same block */
@@ -224,7 +224,7 @@ E3 static void set_page(uint8_t *view,unsigned page) {
 #define BOTH (1u<<B_RANGE|1u<<B_SNAP|1u<<B_UNDO|1u<<B_REDO)
     static const uint32_t shown[4]={0,BOTH|1u<<B_LOOP|1u<<B_PUNCH|1u<<B_PREV|1u<<B_MARK|1u<<B_NEXT,
         BOTH|1u<<B_ALL|1u<<B_RIPL|1u<<B_COPY|1u<<B_CUT|1u<<B_PASTE|1u<<B_SPLIT,
-        1u<<B_PREV|1u<<B_NEXT|1u<<B_REV|1u<<B_SOLO|1u<<B_SNAP};   /* the clip view: knobs, and stock buttons in the third field (step 64) */
+        1u<<B_PREV|1u<<B_NEXT|1u<<B_MUTE|1u<<B_SOLO|1u<<B_SNAP};   /* the clip view: knobs, and stock buttons in the third field (step 64) */
     static const uint16_t cols[3]={COL_PLAY,COL_IN,COL_OUT};
     struct edit_state *s=state();
     if(!s)return;
@@ -319,7 +319,7 @@ int edit_timeline_press(uint8_t *tl,const int *point) {
 }
 
 E3 void *edit_page_build(uint8_t *view) {
-    static const char *const text[B_COUNT]={"LOOP","PUNCH","<","M",">","<CLP>","BAR","COPY","CUT","PASTE","UNDO","SPLIT","ALL","REDO","RIPL","REV","SOLO"};
+    static const char *const text[B_COUNT]={"LOOP","PUNCH","<","M",">","<CLP>","BAR","COPY","CUT","PASTE","UNDO","SPLIT","ALL","REDO","RIPL","MUTE","SOLO"};
     LOOP_LINE->ui_button=0;
     LOOP_LINE->spare[0]=0;
     STOCK_BUILD(view);
@@ -362,7 +362,7 @@ E3 void *edit_page_build(uint8_t *view) {
     s->redraw=(uint32_t)edit_redraw;
     struct clip_store *cs=(struct clip_store *)ALLOC(sizeof(struct clip_store),1);   /* SDRAM */
     if(cs) {
-        cs->magic=CLIP_MAGIC;cs->project[0]=0;cs->board_n=cs->group=cs->redo_n=cs->rec=cs->rec_last=cs->undo_n=cs->names_n=cs->touched=cs->b_view=cs->b_page=cs->b_last=cs->add_buf=cs->info=0;cs->all=cs->ripl=cs->board_all=cs->hold=cs->bounce=cs->spare_m[0]=cs->spare_m[1]=0;
+        cs->magic=CLIP_MAGIC;cs->project[0]=0;cs->board_n=cs->group=cs->redo_n=cs->rec=cs->rec_last=cs->undo_n=cs->names_n=cs->touched=cs->b_view=cs->b_page=cs->b_last=cs->add_buf=cs->info=0;cs->all=cs->ripl=cs->board_all=cs->hold=cs->spare_j=cs->spare_m[0]=cs->spare_m[1]=0;
         for(unsigned n=0;n<32u;n++)cs->marks[n]=cs->active[n]=0;
         for(unsigned t=0;t<CLIP_TRACKS;t++)cs->b_heard[t]=CLIP_NONE;
         s->store=cs;
@@ -426,7 +426,7 @@ E3 void edit_page_layout(uint8_t *view) {
         int bx=x+(ROW_W-(int)CV_COLS*CV_CELL)/2+4*CV_CELL;
         int r1=(ROWS_H+2)/3,r2=2*r1;                 /* step 66: they cover the field whole (clip_view_paint leaves it to them) */
         place(button(B_PREV),bx,bottom+r2,CV_CELL,ROWS_H-r2);place(button(B_NEXT),bx+CV_CELL,bottom+r2,CV_CELL,ROWS_H-r2);
-        place(button(B_REV),bx,bottom+r1,CV_CELL,r1);place(button(B_SOLO),bx+CV_CELL,bottom+r1,CV_CELL,r1);
+        place(button(B_MUTE),bx,bottom+r1,CV_CELL,r1);place(button(B_SOLO),bx+CV_CELL,bottom+r1,CV_CELL,r1);
         place(button(B_SNAP),bx,bottom,2*CV_CELL,r1);
     }
 }
@@ -529,8 +529,8 @@ int edit_page_event(uint8_t *view,const uint8_t *ev) {
         break;
     }
     case B_MARK: markers_toggle(markers_position(),markers_grid(snap()));break;
-    case B_REV: case B_SOLO:                         /* step 60: on/off (step 64: no group of their own) */
-        clip_view_op(&state()->cv,id-EV_FIRST==B_REV ? CV_REV : CV_SOLO,0);
+    case B_MUTE: case B_SOLO:                         /* step 60: on/off (step 64: no group of their own) */
+        clip_view_op(&state()->cv,id-EV_FIRST==B_MUTE ? CV_MUTE : CV_SOLO,0);
         tl_redraw(view+TL_OFFSET);
         break;
     case B_RANGE: if(!clip_view_op(&state()->cv,CV_RANGE,tl_clamp(markers_position())))tl_say(TL_MSG_NOTHING);break;

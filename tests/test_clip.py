@@ -396,4 +396,16 @@ check(press(u,COPY)==1 and press(u,PASTE)==1 and [x[:5] for x in takes(u,0)]==[(
 check(press(u,CUT)==1 and [x[1:3] for x in takes(u,0) if x[0]=='R2.WAV']==[(10,14)],'CUT takes it away: '+str(takes(u,0)))
 check(press(u,UNDO)==1 and len(takes(u,0))==3,'UNDO '+str(takes(u,0)))
 take(u,3,1,0,8*BAR,9,'R4.WAV');select(u,1);check(press(u,CUT)==1 and [x[1:3] for x in takes(u,1)]==[(0,2),(6,8)] and len(takes(u,0))==3,'another track: CUT takes the same bars there: '+str(takes(u,1)))
+# step 114: MUTE in the clip view (REV's place): the clip stays, the track does not play it
+u=machine_with(patched);V=HEAP[0];HEAP[0]+=256;u.mem_write(V,bytes(256));w32(u,NOW,10000)
+stub(u,0x8125440,lambda q:None)
+take(u,0,0,0,4*BAR,1,'M1.WAV');take(u,1,0,4*BAR,8*BAR,2,'M2.WAV');select(u,0)
+check(build(u,0)==[(0,4,0),(4,8,0)],'two clips play: '+str(build(u,0)))
+op(OPEN,5*BAR);MUTE=KNOB+4;FADE=0x89
+check(op(MUTE)==1 and get(u,1,FADE)&0x40000000 and get(u,1,0x16d)==1 and build(u,0)==[(0,4,0)],'MUTE: the clip is still there (Play on, on the timeline) but not played: '+str(build(u,0)))
+check([x[:3] for x in takes(u,0)]==[('M1.WAV',0,4),('M2.WAV',4,8)],'nothing else changes: '+str(takes(u,0)))
+check(press(u,UNDO)==1 and not get(u,1,FADE)&0x40000000 and build(u,0)==[(0,4,0),(4,8,0)],'UNDO: heard again')
+check(press(u,REDO)==1 and build(u,0)==[(0,4,0)],'REDO: muted again')
+op(MUTE);check(build(u,0)==[(0,4,0),(4,8,0)] and get(u,1,FADE)==0,'MUTE again: on, no fade left behind')
+op(MUTE);transport(u,6*BAR,6*BAR,6*BAR);check(press(u,SPLIT)==1 and all(get(u,i,FADE)&0x40000000 for i in range(40) if name(u,i)=='M2.WAV' and get(u,i,0x16d)) and build(u,0)==[(0,4,0)],'SPLIT of a muted clip: both parts muted')
 print(H.checks,'pointer clip checks passed; sound at clip edges and the B page need hardware.')

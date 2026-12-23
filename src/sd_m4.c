@@ -1,14 +1,10 @@
 /* Our card work on PcmThread (sd_m4.h). Own M4 payload (src/sd4.ld,
- * 0x080CB800). clip_m4.c calls sd_mix_step, sd_mix_stop and sd_wav_ticks
- * under the names mix_step, mix_stop and wav_ticks (build.sh links them so);
- * the real ones (wav_m4.c) run here, on PcmThread. */
+ * 0x080CB800). clip_m4.c calls sd_wav_ticks under the name wav_ticks
+ * (build.sh links it so); the real one (wav_m4.c) runs here, on PcmThread.
+ * (Until step 114 file jobs ran here too, a part every idle pass.) */
 #include "sd_m4.h"
-struct wav_mix;
-int mix_step(struct wav_mix *m);                                  /* wav4, --defsym */
-void mix_stop(struct wav_mix *m);
-int32_t wav_ticks(const char *name,int32_t bpm,uint8_t *work);
+int32_t wav_ticks(const char *name,int32_t bpm,uint8_t *work);    /* wav4, --defsym */
 #define MS_NOW (*(volatile uint32_t *)0x3001eb3cu)
-#define PART_MS 20u      /* bounce per idle pass; then PcmThread waits up to 10 ms for a message, and the screen runs */
 #define WAIT_MS 4000u    /* for PcmThread to take a short job (it finishes stock's work first) */
 #define ALIVE ((void (*)(void *))0x08105b81u)   /* the main loop's mark for the stock watchdog (8 s) */
 #define BARRIER() __asm volatile("dmb":::"memory")
@@ -26,19 +22,10 @@ void sd_idle(void *files) {
     if(b->state==SD_POSTED) {
         b->state=SD_RUNNING;
         BARRIER();
-        if(b->job==SD_STOP)mix_stop(b->a);
-        else b->result=wav_ticks(b->name,b->bpm,b->a);
+        b->result=wav_ticks(b->name,b->bpm,b->a);
         BARRIER();
         b->state=SD_DONE;
-        return;
     }
-    struct wav_mix *m=b->mix;
-    if(!m || b->mixed<=0)return;
-    uint32_t from=MS_NOW;
-    int r;
-    do r=mix_step(m);while(r>0 && MS_NOW-from<PART_MS && b->state!=SD_POSTED);
-    BARRIER();
-    b->mixed=r;
 }
 /* A short job, from the screen thread: posted, then waited for. PcmThread
  * has the higher priority, so it runs while we loop. The result is 0 if it
@@ -63,19 +50,5 @@ static int32_t sd_call(unsigned job,void *a,const char *name,int32_t bpm) {
     b->state=SD_IDLE;
     BARRIER();
     return b->result;
-}
-/* 1: going on (PcmThread makes it), 0 done, -1 failed; never waits. */
-int sd_mix_step(struct wav_mix *m) {
-    struct sd_box *b=box();
-    if(!b)return -1;
-    if(b->mix!=m){b->mixed=1;BARRIER();b->mix=m;return 1;}
-    int r=b->mixed;
-    if(r<=0)b->mix=0;
-    return r;
-}
-void sd_mix_stop(struct wav_mix *m) {
-    struct sd_box *b=box();
-    if(b)b->mix=0;                               /* no more parts; one that runs ends before the job below */
-    sd_call(SD_STOP,m,0,0);
 }
 int32_t sd_wav_ticks(const char *name,int32_t bpm,uint8_t *work) {return sd_call(SD_TICKS,work,name,bpm);}

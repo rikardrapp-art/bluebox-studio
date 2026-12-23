@@ -17,19 +17,17 @@ for core in 7 4; do
   "$OBJCOPY" -O binary -j .cave "build/cm$core.elf" "build/cm$core.bin"
   "$NM" "build/cm$core.elf" > "build/cm$core.symbols"
 done
-# Make WAV and Bounce (POINTER_CLIPS.md): own M4 payload at 0x0809C800; clip4 calls it.
+# File -> Add's file length (POINTER_CLIPS.md): own M4 payload at 0x0809C800.
 "$CC" -mcpu=cortex-m4 -mfpu=fpv4-sp-d16 -mthumb -mfloat-abi=hard -Os \
   -ffreestanding -nostdlib -fno-builtin -fno-unwind-tables -fno-asynchronous-unwind-tables \
   -Wall -Wextra -Werror -Wl,--build-id=none,-e,0 -T src/wav4.ld -o build/wav4.elf src/wav_m4.c
 "$OBJCOPY" -O binary -j .cave build/wav4.elf build/wav4.bin
 "$NM" build/wav4.elf > build/wav4.symbols
 # Card work on PcmThread (sd_m4.h): own M4 payload at 0x080CB800; clip4 gets its
-# mix_step, mix_stop and wav_ticks, which run wav4's on that thread.
+# wav_ticks, which runs wav4's on that thread.
 "$CC" -mcpu=cortex-m4 -mfpu=fpv4-sp-d16 -mthumb -mfloat-abi=hard -Os \
   -ffreestanding -nostdlib -fno-builtin -fno-unwind-tables -fno-asynchronous-unwind-tables \
   -Wall -Wextra -Werror -Wl,--build-id=none,-e,0 \
-  -Wl,--defsym=mix_step=0x$(awk '$3=="mix_step"{print $1}' build/wav4.symbols) \
-  -Wl,--defsym=mix_stop=0x$(awk '$3=="mix_stop"{print $1}' build/wav4.symbols) \
   -Wl,--defsym=wav_ticks=0x$(awk '$3=="wav_ticks"{print $1}' build/wav4.symbols) \
   -T src/sd4.ld -o build/sd4.elf src/sd_m4.c
 "$OBJCOPY" -O binary -j .cave build/sd4.elf build/sd4.bin
@@ -38,11 +36,7 @@ done
 "$CC" -mcpu=cortex-m4 -mfpu=fpv4-sp-d16 -mthumb -mfloat-abi=hard -Os \
   -ffreestanding -nostdlib -fno-builtin -fno-unwind-tables -fno-asynchronous-unwind-tables \
   -Wall -Wextra -Werror -Wl,--build-id=none,-e,0 \
-  -Wl,--defsym=mix_step=0x$(awk '$3=="sd_mix_step"{print $1}' build/sd4.symbols) \
-  -Wl,--defsym=mix_stop=0x$(awk '$3=="sd_mix_stop"{print $1}' build/sd4.symbols) \
   -Wl,--defsym=wav_ticks=0x$(awk '$3=="sd_wav_ticks"{print $1}' build/sd4.symbols) \
-  -Wl,--defsym=mix_gain=0x$(awk '$3=="mix_gain"{print $1}' build/wav4.symbols) \
-  -Wl,--defsym=mix_why=0x$(awk '$3=="mix_why"{print $1}' build/wav4.symbols) \
   -Wl,--defsym=theme_knob_pixel=0x$(awk '$3=="theme_knob_pixel"{print $1}' build/cm4.symbols) \
   -T src/clip4.ld -o build/clip4.elf src/clip_m4.c
 "$OBJCOPY" -O binary -j .cave build/clip4.elf build/clip4.bin

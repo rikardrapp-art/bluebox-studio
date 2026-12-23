@@ -659,3 +659,13 @@ Rikard: START och END framflyttade och SLIP lika mycket tillbaka blir samma som 
 
 ## Steg 113: Mark borta
 Rikard behöver inte Mark. File-menyn: Add, Remove, Rename, Delete, Clean, Bounce, Reverse. Remove och Delete gäller den valda filen (med frågan om dess klipp), Clean alla oanvända. Markeringarna finns kvar internt för Remove, Delete och Clean; fälten `mark_on` och `mark_knob` heter nu `spare_m`.
+
+## Steg 114: Bounce, Reverse och REV borta, MUTE i klippvyn
+Rikard 2026-12-23: Bounce behövs inte, masterinspelningen (13-Main till spåret, steg 95) gör samma sak. REV i klippvyn gav tyst ljud på lådan, och File → Reverse behövs inte.
+
+- Borta: File → Bounce och File → Reverse, klippvyns REV, hela filskrivaren (`wav_m4.c` läser nu bara filens längd åt File → Add, `wav_mix.h` heter `wav_ticks.h`) och filjobben på PcmThread (`sd_m4.c` har bara `wav_ticks` kvar). UNDO-posten för spårets volym och pan (`CLIP_LEVEL`) finns inte längre.
+- File-menyn: Add, Remove, Rename, Delete, Clean.
+- **MUTE** på REV:s plats i klippvyn. Bit 30 i `trackfade` (`CLIP_MUTE`) betyder att klippet ligger kvar men inte spelas: `clip_list` hoppar över det, och spåret går då genom klipplistan. Klippet ritas grått i timelinen och i klippvyn, på samma sätt som ett mutat spår.
+  - MUTE fungerar även medan transporten går, men inte under inspelning.
+  - Det blir ett UNDO-steg.
+  - SPLIT, COPY och PASTE behåller muten. FADE-ratten nollar den inte.

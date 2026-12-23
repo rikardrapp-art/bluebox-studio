@@ -1316,7 +1316,7 @@ static void sc_boot(void) {
     struct sc_bank *b=SC_ALLOC(sizeof(struct sc_bank),1);
     if(!pc_ram((uint32_t)b,sizeof *b))return;
     b->n=0;b->used=0;b->current=0;b->recall=0;b->cursor=0;b->want=0;b->spare=0;
-    b->sd.state=SD_IDLE;b->sd.mix=0;b->mc_pick=0;b->light_known=0;b->light_on=0;b->mc_sel_n=0;
+    b->sd.state=SD_IDLE;b->sd.spare[0]=0;b->mc_pick=0;b->light_known=0;b->light_on=0;b->mc_sel_n=0;
     for(unsigned i=0;i<12u;i++)b->mc_sel[i]=0;
     b->sel_scene=1;b->sel_save=1;b->sel_bank=0;b->bank_hash=0;b->page=0;
     b->abtn=0;b->held_since=0;b->hold_done=0;b->toast=0;b->toast_until=0;

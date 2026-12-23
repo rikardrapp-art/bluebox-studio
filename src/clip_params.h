@@ -14,7 +14,7 @@
 /* fade: FADE_PACK of its take's fades that reach it; lead: FADE_PACK of how
  * far the piece starts after its take's start and ends before its take's end
  * (inside the fades; step 65). PASTE gives a fade only where the lead is 0;
- * Bounce renders the curve as heard. */
+ * (Bounce, which rendered the curve, went in step 114.) */
 struct clip_piece {int32_t at,len,ofs,loop,phase;uint16_t name,track;int32_t fade,lead,slip;};
 /* UNDO: the takes an edit changed, as they were before it (group = the
  * edit). name CLIP_NONE: the take did not exist (the edit made it). */
@@ -23,7 +23,6 @@ struct clip_piece {int32_t at,len,ofs,loop,phase;uint16_t name,track;int32_t fad
 #define CLIP_MARKS 0xfffeu           /* asset: the markers (start, end, take, play) and START (ofs) */
 struct clip_undo {uint16_t asset,name;uint32_t group;int32_t track,start,end,take,play,ofs,loop,phase,fade,slip;};
 /* File names the clipboard and UNDO need (a cut take loses its own). */
-#define CLIP_LEVEL 0xfffdu           /* asset: volume (start) and pan (end) of a track */
 #define CLIP_NAMES 512u
 #define CLIP_NAME  128u
 /* The EDIT timeline on the screen: x of its start, width, y of its bottom and
@@ -43,9 +42,10 @@ struct clip_store {uint32_t magic;char project[64];
     uint32_t ripl;int32_t board_len;                  /* RIPL: CUT closes the gap, PASTE makes room; ticks of the copied range */
     struct clip_piece board[CLIP_BOARD];struct clip_undo undo[CLIP_UNDO];
     char names[CLIP_NAMES][CLIP_NAME];
-    /* hold: an edit is running, its saves wait (2: one is due); bounce: the
-     * struct bounce (clip_m4.c), 0: not made; mark_*: rows marked on the B page */
-    uint32_t hold,bounce,spare_m[2],marks[32];   /* spare_m: Mark's state until step 113 */
+    /* hold: an edit is running, its saves wait (2: one is due); marks: the
+     * files a Remove, Delete or Clean takes; spare_j: the Bounce/Reverse job
+     * until step 114, spare_m: Mark's state until step 113 */
+    uint32_t hold,spare_j,spare_m[2],marks[32];
     struct clip_box boxes[1024];                      /* clip_paint: the takes on the screen */
     /* REDO: what UNDO took back, the same way; a new edit empties it. rec:
      * 1 recording, 2 just stopped (rec_time), 0 noted; active: the takes with
@@ -64,7 +64,8 @@ struct clip_copy {uint32_t valid,track;int64_t in,out;};
  * in its own colour). Takes with the same file name share the file.
  * CLIP_ID_PHASE, "trackphase": how far into a lap a looping take starts.
  * CLIP_ID_FADE, "trackfade": the take's fade in (bits 0..14) and fade out
- * (bits 15..29) in units of 15 ticks, at most 16 bars each (FADE.md).
+ * (bits 15..29) in units of 15 ticks, at most 16 bars each (FADE.md); bit
+ * 30 (CLIP_MUTE, step 114): the clip is muted, drawn grey, not played.
  * CLIP_ID_SLIP, "trackslip" (step 97): how far SLIP has moved the sound in
  * the clip, in ticks, bit 29 set when negative (0: as recorded, whatever
  * START, END and MOVE did). Only the clip view reads it. */
@@ -81,6 +82,7 @@ struct clip_copy {uint32_t valid,track;int64_t in,out;};
 #define FADE_IN(f)    ((int32_t)((uint32_t)(f)&0x7fffu)*FADE_UNIT)
 #define FADE_OUT(f)   ((int32_t)((uint32_t)(f)>>15&0x7fffu)*FADE_UNIT)
 #define FADE_PACK(i,o) ((int32_t)((uint32_t)((i)/FADE_UNIT)|(uint32_t)((o)/FADE_UNIT)<<15))
+#define CLIP_MUTE     0x40000000         /* step 114: bit 30 of CLIP_ID_FADE, the clip is muted (MUTE in the clip view) */
 #define CLIP_LOOP_LEN 0x3fffffffu
 #define CLIP_POINTER  0x40000000u
 /* What the EDIT page buttons ask (clip_button). */
@@ -90,7 +92,7 @@ enum {CLIP_B_COPY,CLIP_B_CUT,CLIP_B_PASTE,CLIP_B_UNDO,CLIP_B_SPLIT,CLIP_B_REDO,C
 #define EDIT_BUTTONS 17u
 /* step 60: the clip view's REV and SOLO are stock buttons (the last two);
  * step 64: with < > and SNAP in the third field, which has no knobs */
-#define EB_REV  15u
+#define EB_MUTE 15u
 #define EB_SOLO 16u
 #define EDIT_BUTTON_BYTES 160u
 /* The clip view (EDIT page 3): the take shown and where it was, the knob
@@ -104,7 +106,7 @@ struct clip_view {uint32_t clip;int32_t pos;uint32_t set,zoom;int32_t start,span
     uint32_t changed;int32_t was_a,was_b;};
 enum {CV_OPEN,CV_NEXT,CV_FIT,CV_RANGE,CV_CLOSE,CV_PICK,CV_KNOB};          /* clip_view_op; CV_KNOB + the knob */
 #define CV_HOME 0x4000         /* SLIP, steps: back to 0, the sound as recorded in the clip (step 97) */
-#define CV_REV  (CV_KNOB+4u)   /* step 64: the REV and SOLO buttons (d: 1 on, -1 off, 0 flip) */
+#define CV_MUTE (CV_KNOB+4u)   /* step 64: the MUTE (REV until step 114) and SOLO buttons */
 #define CV_SOLO (CV_KNOB+5u)
 typedef int (*clip_text)(void *surface,int x,int y,const char *t,int z,unsigned color);
 /* zoom: timeline level (0 = the whole song, as stock); turn_*: knob
@@ -124,7 +126,7 @@ struct edit_state {uint32_t page;char play_title[32];struct clip_copy copy;struc
     /* when MOVE was turned (ms, direction: its arrow lights), and edit4's
      * redraw (clip4 cannot link to it) */
     uint32_t move_ms;int32_t move_dir;uint32_t redraw;
-    uint32_t rev_shown;};                         /* REV's text: 0 "REV", else 1 + the percent shown */
+    uint32_t spare_rev;};                         /* REV's text until step 114 */
 #define CLIP_KNOBS 8u        /* step 64: two groups of four (A switches them) */
 #define CV_GROUPS 2u
 #define CV_COLS 6u           /* columns of CV_CELL: the knobs' four, then the buttons' two */

@@ -8,19 +8,19 @@
  * the screen thread while PcmThread uses the card takes the other's answer,
  * waits 5 s at a time, and after 8 s the stock watchdog restarts the box
  * (Bounce, step 77 on the box). So no f_* call on the screen thread.
+ * Since step 114 the only one is File -> Add's wav_ticks.
  *
  * The mailbox is in the scene bank (heap, made once per boot by sc_boot in
  * pc_m4.c, before the threads run), SD_BOX_AT bytes in. */
 #include <stdint.h>
 enum {SD_IDLE,SD_POSTED,SD_RUNNING,SD_DONE};
-enum {SD_MIX,SD_STOP,SD_TICKS};
+enum {SD_TICKS=2};                       /* the job (0, 1: file job parts until step 114) */
 struct sd_box {
     volatile uint32_t state;             /* a short job: SD_* */
     uint32_t job;
     void *a;const char *name;int32_t bpm;
     int32_t result;
-    void *volatile mix;                  /* the bounce being made, a part every idle pass; 0 none */
-    volatile int32_t mixed;              /* its last mix_step: 1 going on, 0 done, -1 failed */
+    uint32_t spare[2];                   /* the file job and its last step until step 114 (the scene bank keeps its layout) */
 };
 #define SD_BANK_MAGIC 0x53434e31u   /* SC_MAGIC, pc_m4.c */
 #define SD_BOX_AT 53480u   /* its last part; pc_m4.c checks it */

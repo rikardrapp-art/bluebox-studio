@@ -7,7 +7,7 @@ Fades räknas i realtid i ljudkärnan (M7). Inga nya filer skapas, och WAV-filer
 
 | id | nyckel | värde |
 |---|---|---|
-| 0x89 | `trackfade` | bit 0–14 fade in, bit 15–29 fade out, i steg om 15 ticks (1/64 not) |
+| 0x89 | `trackfade` | bit 0–14 fade in, bit 15–29 fade out, i steg om 15 ticks (1/64 not); bit 30 klippet mutat (steg 114) |
 
 Högst 16 takter vardera (ljudkärnan tar 16 bitar ticks). Ledigt i stock och Cobalt.
 Tagningarna har nu plats för 9 fält (`0x0811e1aa`, `0x0811e2b4`, `0x08126d20`; 8 byte per
@@ -25,9 +25,9 @@ Bara när transporten står still.
 - COPY och PASTE (steg 60): en kopierad bit tar med fade in om den börjar där klippet börjar, och
   fade out om den slutar där klippet slutar, högst bitens längd (`struct clip_piece.fade`). CUT +
   PASTE flyttar alltså ett klipp med sina fades.
-- Bounce (steg 65): fadesen renderas in i filen som de hörs, raka linjer över alla varv, även när
-  IN eller OUT ligger mitt i en fade (`struct clip_piece.lead`: var biten ligger i klippets fades).
-  Den nya tagningen får inga egna fades. PASTE ger som förut bara fades som börjar/slutar med biten.
+- Bounce renderade fadesen i filen (steg 65); Bounce är borta sedan steg 114. `struct clip_piece.lead`
+  (var biten ligger i klippets fades) används fortfarande av PASTE, som bara ger fades som börjar
+  eller slutar med biten.
 
 ## M4: till ljudkärnan
 
