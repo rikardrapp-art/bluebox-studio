@@ -122,6 +122,20 @@ for col,(gain,th,left,label) in enumerate([(1.,-60000,amp,'OPEN'),(.4,-48000,amp
  telemetry(ch,th,gain,left,left,104+col*2);control(1,4,w)
  k=P+0xbe0+ch*0xd98+0x8f0;call(u,0x8127b84,k,0x1ae,th&0xffffffff,1)
  u.mem_write(k+4,struct.pack('<4i',3+col*79,90,71,19));control(1,4,k)
+# Step 110: the shared acceleration ceiling is stock's 6x again; the Gate holds the native one at 1x
+check(u.mem_read(0x0813b86e,6)==bytes.fromhex('0628a8bf0620'),'step 110: the shared encoder acceleration ceiling is stock 6x')
+setup(1,0,-60000);seen=[]
+h=stub(u,0x8127d50,lambda q:(seen.append([u32(q,q.reg_read(UC_ARM_REG_R0)+0x38+8*i) for i in range(8)]),q.reg_write(UC_ARM_REG_R0,1)))
+clock[0]+=1;w32(u,0x3001eb3c,clock[0]);call(u,S['gate_turn'],k,400)
+check(seen and set(seen[0])=={clock[0]},'step 110: the Gate turn sets all eight history times to now (native factor 1)')
+u.hook_del(h)
+# Step 110: a drag on a Cobalt knob goes a quarter as far; a stock knob as stock
+got=[]
+h=stub(u,0x8127e00,lambda q:got.append(q.reg_read(UC_ARM_REG_R1)))
+call(u,S['knob_drag'],k,200);old=struct.unpack('<H',u.mem_read(k+0x94,2))[0]
+u.mem_write(k+0x94,struct.pack('<H',0x150));call(u,S['knob_drag'],k,200);u.mem_write(k+0x94,struct.pack('<H',old))
+check(got==[50,200],'step 110: drag 200 px on the Gate knob moves as 50, on a stock knob as 200: '+str(got))
+u.hook_del(h)
 img=Image.frombytes('RGBA',(320,240),bytes(u.mem_read(FB,320*240*4)),'raw','BGRA').convert('RGB')
 img.resize((960,720),Image.Resampling.NEAREST).save(ROOT/'tests/gate-ui-preview.png')
 print(str(H.checks)+' Gate UX/fine-travel/native-routing/audio-readback/ruler/pixel-scope checks passed; physical retest remains required.')

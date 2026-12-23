@@ -131,7 +131,6 @@ add('FX2 Shoegaze title',0x0812ac1c,branch(0x0812ac1c,0x0813fe4a),branch(0x0812a
 add('FX2 Shoegaze defaults',0x0812092c,branch(0x0812092c,0x0812028e),branch(0x0812092c,symbols(4)['sg_defaults_ui']))
 add('Density drawing fraction',0x08128224,branch(0x08128224,0x08127308),branch(0x08128224,symbols(4)['dly_knob_fraction']))
 add('Tools mod version label',0x081314a0,branch(0x081314a0,0x0813820c),branch(0x081314a0,symbols(4)['dly_tools_version']))
-add('shared encoder acceleration ceiling 2x',0x0813b86e,bytes.fromhex('0628a8bf0620'),bytes.fromhex('0228a8bf0220'))
 for slot,rgb in [(1,0x56565a),(2,0x141414),(3,0xfcfcfc),(5,0x09d7f5),(31,0x09d7f5),(10,0x09d7f5),(27,0x09d7f5)]:
  word=struct.pack('<I',0xff000000|rgb)
  add('theme palette slot '+str(slot),0x0814d230+4*slot,word,word)
@@ -169,6 +168,7 @@ for at in [0x0804303e,0x08050c88,0x08051056]:
  add('EQ allocation with insert sidecar '+hex(at),at,bytes.fromhex('4ff4e670'),bytes.fromhex('40f24020')) # movw r0,#0x240
 add('EQ deleting destructor sized-delete hint',0x08042e4e,bytes.fromhex('4ff4e671'),bytes.fromhex('40f24021')) # movw r1,#0x240
 add('TRACK Gate fine encoder',0x08133248,branch(0x08133248,0x08127d50),branch(0x08133248,C4['gate_turn']))
+add('knob drag on the screen (step 110: Cobalt knobs a quarter)',0x08127f48,branch(0x08127f48,0x08127e00),branch(0x08127f48,C4['knob_drag']))
 add('Gate knob Off formatting',0x08127a08,branch(0x08127a08,0x081403c4),branch(0x08127a08,symbols(4)['gate_db_shim']))
 add('channel defaults append gate',0x08120534,branch(0x08120534,0x0812028e),branch(0x08120534,C4['gate_default']))
 for at in (0x0812390e,0x0812391a):

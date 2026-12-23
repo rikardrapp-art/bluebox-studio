@@ -1,4 +1,4 @@
-"""Shared native acceleration is capped at 2x; slow precision stays native.
+"""Shared native acceleration is stock's again (step 110: up to 6x; Cobalt had capped it at 2x).
 Actual history update, clock arithmetic and numeric-knob input execute.
 """
 from firmware_harness import *
@@ -13,9 +13,9 @@ def accel(image,delta,dt,start=10000):
  return call(u,0x813b804,HISTORY)
 for delta,dt in [(1,1000),(1,10),(20,20),(80,20),(160,10),(1000,1),(-80,20),(-1000,1),(0,0)]:
  old=accel(stock,delta,dt);new=accel(patched,delta,dt)
- check(new==min(old,2) and 1<=new<=2,'shared acceleration follows native speed with a 2x ceiling '+str((delta,dt)))
-check(accel(stock,160,10)==6 and accel(patched,160,10)==2,'fast encoder motion drops from the native 6x multiplier to 2x')
-check(accel(patched,80,20,0xfffffff0)<=2,'native clock rollover keeps bounded acceleration')
+ check(new==old and 1<=new<=6,'step 110: shared acceleration as stock (up to 6x) '+str((delta,dt,new)))
+check(accel(patched,160,10)==6,'step 110: fast encoder motion gets stock 6x again (Rikard: volumes, pan, sends)')
+check(accel(patched,80,20,0xfffffff0)<=6,'native clock rollover keeps bounded acceleration')
 def knob(image,pid,slot,initial,fast):
  u=machine(image);heap=[0xc0010000]
  def alloc(q):a=heap[0];heap[0]=(a+q.reg_read(UC_ARM_REG_R0)+15)&~15;q.reg_write(UC_ARM_REG_R0,a)
@@ -38,7 +38,7 @@ for pid,slot,initial in [(4,0,-30000),(0x43,12,100),(0x33,20,100),(0x1af,21,100)
  new,after,before=knob(patched,pid,slot,initial,True)
  check(all(a<=b for a,b in zip(new,new[1:])) and after<before,'accelerated native knob remains monotonic and reverses promptly '+hex(pid))
  old,_,_=knob(reference,pid,slot,initial,True)
- check(new[-1]-initial<old[-1]-initial,'rapid native turns produce smaller value jumps '+hex(pid))
+ check(new==old,'step 110: rapid native turns as stock '+hex(pid))
 u=machine();heap=[0xc0010000]
 def alloc(q):
  a=heap[0];heap[0]=(a+q.reg_read(UC_ARM_REG_R0)+15)&~15;q.reg_write(UC_ARM_REG_R0,a)

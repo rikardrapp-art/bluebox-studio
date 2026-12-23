@@ -67,6 +67,10 @@ unsigned gate_turn(uint8_t *w,int delta) {
     }
     s->saved=value;
     unsigned result=0;
+    /* Step 110: the shared acceleration ceiling is stock's 6x again; the
+     * threshold has its own above, so the native one is held at 1x: all eight
+     * history times equal (0x0813B804 returns 1 for no elapsed time). */
+    for(unsigned k=0;k<8u;k++)*(volatile uint32_t *)(w+0x38+k*8u)=UI_NOW;
     if(step)result=((unsigned (*)(void *,int))0x08127d51u)(w,step);
     s->saved=*(int *)(w+0x98);
     if((s->saved<=-96000 && delta<0)||(s->saved>=-12000 && delta>0))s->fraction=0;
@@ -202,4 +206,12 @@ void gate_ux_tick(uint8_t *pages) {
 void insert_caption_tick(uint8_t *pages); /* F4: SPEC knob captions back after a turn (insert_m4.h) */
 void gate_ui_tick(uint8_t *pages,uint8_t *flags) {
     gate_ux_tick(pages);gr_tick(pages,flags);insert_caption_tick(pages);
+}
+/* Step 110: a drag on the screen moves stock's knob by its distance (0x08127E00:
+ * 400 positions per +0x80 pixels). Cobalt's own knobs (ids 0x1ae..0x1ff: Gate,
+ * insert) have fine positions and raced; there a drag goes a quarter as far. */
+void knob_drag(uint8_t *w,int d) {
+    unsigned id=*(uint16_t *)(w+0x94);
+    if(id>=0x1aeu && id<0x200u)d/=4;
+    ((void (*)(void *,int))0x08127e01u)(w,d);
 }
