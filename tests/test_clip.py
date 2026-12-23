@@ -292,24 +292,25 @@ while kn(3,-1) and len(z)<40:z.append(struct.unpack('<i',u.mem_read(V+20,4))[0]/
 check(z[:5]==[192,128,96,64,48] and z[-1]==.25 and len(z)==20,'ZOOM of 32 bars: opens at 48 bars (the closest it fits in), turned left down to a sixteenth: '+str(z))
 while kn(3,1):pass
 check(struct.unpack('<i',u.mem_read(V+20,4))[0]==256*BAR,'turned right out to 256 bars (reported on the box: 6 bars was not enough, and it turned the other way than the timeline)')
-# step 97: SLIP is how far the sound moved in the clip: 0 as recorded, whatever START, END and MOVE did
-SLIP=0x8a
-def slip():v=get(u,u32(u,V),SLIP);return -(v&0x1fffffff) if v&0x20000000 else v
+# step 109: SLIP is how far into the recording START is: 0 its start (Rikard: START and END moved and SLIP as much back = a MOVE: 0)
+OFS_=OFS
+def slip():return get(u,u32(u,V),OFS_)
 for i in range(SLOTS):
  if name(u,i):call(u,0x81202b8,APP+0xef8+i*20,0x24010000);nb=HEAP[0];HEAP[0]+=256;u.mem_write(nb,bytes(256));w32(u,APP+0xef8+i*20+16,nb)
-take(u,0,0,100,32*BAR,1,'R1.WAV');take(u,1,0,8*BAR,10*BAR,2,'R1.WAV',ofs=9*BAR,loop=PTR)
+take(u,0,0,100,32*BAR,1,'R1.WAV');take(u,1,0,8*BAR,10*BAR,2,'R1.WAV',loop=PTR)
 op(OPEN,9*BAR);at_set(1)
-check(slip()==0,'a clip as made: SLIP 0')
-at_set(0);kn(0,2,3000);kn(2,-1,3000);at_set(1)
-check(slip()==0 and get(u,u32(u,V),OFS)!=9*BAR,'START and END moved (the place in the file too): SLIP still 0')
-o=get(u,u32(u,V),OFS);kn(1,-1,3000);kn(1,-1,3000)
-check(slip()==get(u,u32(u,V),OFS)-o and slip()<0,'SLIP left: negative, by as much as the sound moved: '+str(slip()))
+check(slip()==0,'a clip from the start of its recording: SLIP 0')
+st0=get(u,u32(u,V),0x166);at_set(0);kn(0,1,3000);kn(2,1,3000)
+d=get(u,u32(u,V),0x166)-st0
+check(d>0 and slip()==d,'START and END moved forward: SLIP shows how far (the sound stayed): '+str((d,slip())))
+at_set(1);n=0
+while slip()>0 and n<64:kn(1,-1,3000);n+=1
+check(slip()==0 and get(u,u32(u,V),0x166)==st0+d,'SLIP back as much: 0, as a MOVE (the clip later, its recording from the start)')
+check(kn(1,-1,3000)==0,'not before the start of the recording')
+kn(1,1,3000);kn(1,1,3000);check(slip()>0,'SLIP right: + '+str(slip()))
 sl=slip();st=get(u,u32(u,V),0x166);kn(0,3,3000)
-check(slip()==sl and get(u,u32(u,V),0x166)!=st,'MOVE: SLIP unchanged: '+str((slip(),sl,get(u,u32(u,V),0x166)/BAR,st/BAR)))
-seen=[]
-for k in range(4):kn(1,1,3000);seen.append(slip())
-check(seen[1]==0 and seen[2]>0 and seen[3]>seen[2] and slip()==get(u,u32(u,V),OFS)-o,'SLIP right: it stops at 0 on the way, then goes on: '+str(seen))
-kn(1,0x4000,3000);check(slip()==0 and get(u,u32(u,V),OFS)==o,'a double tap: SLIP back to 0, the sound as recorded in the clip')
+check(slip()==sl and get(u,u32(u,V),0x166)!=st,"MOVE: SLIP unchanged")
+kn(1,0x4000,3000);check(slip()==0,'a double tap: SLIP back to 0')
 check(kn(1,0x4000)==0,'and nothing more there')
 press(u,UNDO);op(FIT);check(slip()!=0,'UNDO brings the SLIP back: '+str(slip()))
 at_set(0)

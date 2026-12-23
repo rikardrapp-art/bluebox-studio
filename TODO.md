@@ -1,6 +1,6 @@
 # Att göra (Rikards lista, 2026-12-20)
 
-Senast byggt: steg 108 (`~/bluebox/steg/108-utan-diagnos/BLUEBOX.BIN`, innehåller 78–107).
+Senast byggt: steg 109 (`~/bluebox/steg/109-slip-fran-start/BLUEBOX.BIN`, innehåller 78–108).
 
 
 ## Från test 2026-12-21/22
@@ -59,7 +59,7 @@ Senast byggt: steg 108 (`~/bluebox/steg/108-utan-diagnos/BLUEBOX.BIN`, innehåll
       FX2 Duck Src och FX1 Duck Release skickades till ljudet men sparades inte, och var Off/gamla efter omladdning.
 
 ## Framtida önskemål
-- [ ] **Bränn in effekter på spår i efterhand:** rendera ett spår med EQ, insert, volym med mera till en ny tagning (som Bounce, men med ljudkedjan).
+- [-] (överflödigt: spela in mastern, Rikard 2026-12-23) **Bränn in effekter på spår i efterhand:** rendera ett spår med EQ, insert, volym med mera till en ny tagning (som Bounce, men med ljudkedjan).
 - [x] (steg 90, testa på lådan; steg 89: inspelningen OK, uppspelningen fick dubbla effekter) **Spela upp utan effekter:** Rec Source **Post Bypass**, för hela projektet (REC_BYPASS.md).
       Inspelningen tar EQ, insert, gate, komp och volym, inte pan. Tagningarna spelas förbi effekterna; fadern och pan gäller.
 
@@ -90,14 +90,14 @@ Senast byggt: steg 108 (`~/bluebox/steg/108-utan-diagnos/BLUEBOX.BIN`, innehåll
       2026-12-20, borttaget. Rikard har inte testat de inbyggda inserterna än.
 
 ## Kvar sedan tidigare
-- [ ] PUNCH + LOOP: exakt ett varv (kontrollera på lådan).
+- [x] PUNCH + LOOP: exakt ett varv (testat intensivt på lådan 2026-12-23).
 - [x] (steg 75, testa på lådan) Mono-ingång i båda öronen.
-- [ ] Bounce som knapp på EDIT.
-- [ ] **FX1/FX2 som insert på ett spår** (bara om det blir utan krångel): spårets ljud går in i FX och returen tillbaka
+- [-] Bounce som knapp på EDIT (Rikard 2026-12-23: behövs inte).
+- [-] (överflödigt: spela in mastern, Rikard 2026-12-23) **FX1/FX2 som insert på ett spår** (bara om det blir utan krångel): spårets ljud går in i FX och returen tillbaka
       till spåret före fadern, så Post / Post Bypass spelar in effekten. Ett block (0,67 ms) fördröjning på det våta ljudet,
       som den externa inserten. FX:en är då upptagen av det spåret. Bedöms efter inbränningen.
 - [ ] Kolla om SPEC kostar något när den inte används.
-- [ ] Fadelinjer på tidslinjen med tolv spår är svåra att se: se efter på lådan med steg 69 (1 px).
+- [x] Fadelinjer på tidslinjen med tolv spår: ok som de är (Rikard 2026-12-23).
 
 ## Testa på lådan (steg 67–76, inte flashade än, TESTPLAN 67–76)
 - Räknarna: takt:slag:sextondel överallt, den gula räknaren borta (TESTPLAN 67).

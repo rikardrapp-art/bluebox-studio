@@ -981,9 +981,9 @@ B2 static int cv_edit(struct clip_view *v,unsigned what,int32_t d) {
         } else if(what==E_SOUND) {
             /* the take stays in its file: one using all of it has nowhere to go */
             int32_t to=on_grid(ofs,g,dir),most=file ? file-(len ? len : e-st) : 0x3fffffff;
-            int32_t home=ofs0-SLIP_VAL(GET(a,CLIP_ID_SLIP));   /* step 97: SLIP 0, the sound as recorded in the clip */
-            if(d==CV_HOME){if(home==ofs)break;to=home;dir=home>ofs ? 1 : -1;}
-            else if(dir>0 ? ofs<home && to>home : ofs>home && to<home)to=home;
+            /* step 109: SLIP 0 = the recording's start at START (Rikard: START
+             * and END moved and SLIP as much back is a MOVE, so 0) */
+            if(d==CV_HOME){if(!ofs)break;to=0;dir=-1;}
             if(to>most)to=most;
             if(to<0)to=0;
             if(dir>0 ? to<=ofs : to>=ofs)break;
@@ -1013,7 +1013,6 @@ B2 static int cv_edit(struct clip_view *v,unsigned what,int32_t d) {
     v->knob=what;v->time=now;v->group=s->group;
     if(!v->changed){v->changed=1;v->was_a=st0;v->was_b=e0;}
     fields(i,st,e,ofs,(int32_t)CLIP_POINTER|len,ph);
-    if(what==E_SOUND)PUT(ASSET(i),CLIP_ID_SLIP,SLIP_PACK(SLIP_VAL(GET(ASSET(i),CLIP_ID_SLIP))+ofs-ofs0));
     lift(s,t,i,st0,e0);
     uint16_t tr=(uint16_t)t;
     TRACK_BUILD(SESSION,&tr);
@@ -1301,12 +1300,12 @@ B2 void clip_view_paint(void *surface,const struct tl_geo *g,struct clip_view *v
             int32_t f=GET(a,CLIP_ID_FADE);
             val=what==E_FIN ? FADE_IN(f) : FADE_OUT(f);of=e-st<FADE_MAX ? e-st : FADE_MAX;
             if(val)cv_len(t,val);else{t[0]='O';t[1]='F';t[2]='F';t[3]=0;}
-        } else {                                 /* step 97: SLIP, 0 in the middle: +/- how far it moved the sound */
-            int32_t sl=SLIP_VAL(GET(a,CLIP_ID_SLIP)),hi=sl+(file ? file-(len ? len : e-st)-ofs : 0),r=sl-ofs<0 ? ofs-sl : sl-ofs;
-            if(hi>r)r=hi;
-            if(r<CV_BAR)r=CV_BAR;
-            if(!sl){t[0]='0';t[1]=0;}else{t[0]=sl<0 ? '-' : '+';cv_len(t+1,sl<0 ? -sl : sl);}
-            val=sl+r;of=2*r;
+        } else {                                 /* step 109: SLIP, how far into the recording START is: 0 its start */
+            int32_t most=file ? file-(len ? len : e-st) : ofs;
+            if(most<ofs)most=ofs;
+            if(most<CV_BAR)most=CV_BAR;
+            if(!ofs){t[0]='0';t[1]=0;}else{t[0]='+';cv_len(t+1,ofs);}
+            val=ofs;of=most;
         }
         if(what==E_MOVE) {                       /* two arrows; the one turned lights a moment */
             int lit=es && es->move_ms && MS_NOW-es->move_ms<CV_LIT_MS ? es->move_dir : 0;
