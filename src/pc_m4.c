@@ -557,6 +557,7 @@ void pc_tools_append(void *list,unsigned id,int value) {
     if(id>=PC_TAG0 && id<=PC_LAST_TAG && id!=PC_MIDI_ROW)return; /* Bank # slots, MIDI and User Settings page settings */
     if(id==PC_TRACK_KNOB8 || id==PC_HIDE_TEMPLATE || id==DISARM_ID || id==PC_CC_ECHO || id==PC_MCTRL_ROW)return; /* User Settings and MIDI pages */
     if(id==0x117u)return; /* MIDIStopRcv: moved to the MIDI page */
+    if(mc_index(id)>=0 || MC_IS_HEAD(id))return; /* step 118: the MIDI Controls at ids below PC_TAG0 (step 74) showed on Tools too */
     ((void (*)(void *,unsigned,int))0x08138547u)(list,id,value);
 }
 

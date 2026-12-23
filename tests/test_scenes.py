@@ -266,8 +266,8 @@ check(after(0x10a)[0]==2 and after(0x11e)[0]==2,'keyboard/keypad overlay pages f
 
 # Tools panel: PC slots never become rows.
 rows=[];stub(u,0x8138546,lambda u:rows.append(u.reg_read(UC_ARM_REG_R1)))
-for tag in (0x80,0x81,0x117,TAG0,TAG0+127,0x28b,0x28f,0x290,0x291,0x292,0x293,0x294,0x1e8,0x1e9,0x157,0x204):call(u,PC['pc_tools_append'],0x24070000,tag,0)
-check(rows==[0x80,0x81,0x291,0x1e9,0x204],'Tools rows: Bank # slots, MIDI and User settings and MIDIStopRcv hidden (Auto Disarm too); the MIDI and User Settings rows shown (S25)')
+for tag in (0x80,0x81,0x117,TAG0,TAG0+127,0x28b,0x28f,0x290,0x291,0x292,0x293,0x294,0x1e8,0x1e9,0x157,0x204,0x18d,0x19a,0x1c1,0x1cb,0x1cd,0x1d7,0x1d9,0x2a2,0x2a5):call(u,PC['pc_tools_append'],0x24070000,tag,0)
+check(rows==[0x80,0x81,0x291,0x1e9,0x204],'Tools rows: Bank # slots, MIDI and User settings and MIDIStopRcv hidden (Auto Disarm too), the MIDI Controls rows and headings too (step 118: they showed on Tools); the MIDI and User Settings rows shown (S25)')
 
 
 # ---------------------------------------------------------------- Scenes
