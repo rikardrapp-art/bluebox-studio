@@ -101,3 +101,6 @@ Räknarna går 0–F och börjar om. Nollas vid start.
 
 ## Steg 105: omladdningen skickas när den spelar igen
 Diagnosen på lådan (steg 104) gav `3101`: väntestoppet och den klara tagningens stopp kom båda, den senare via play/stop-ändringen, och omladdningen avbröts med "spelar inte": loopens eget stopp ser ut som att M7 står still just då. Nu blir omladdningen skyldig (backup-SRAM 0x38800fdc bit 2) och `disarm_tick` skickar markörhoppet så fort både M4 och M7 spelar. Diagnoskoden finns kvar; efter en loop-tagning ska första tecknet vara 1.
+
+## Steg 106: vilken flagga säger "står still"
+Steg 105 på lådan: fortfarande 3101 efter inspelningen (0100 under). Omladdningen skickas nu när M4:s spelflagga (session+0x7408) är på, oavsett M7:s T+0x38, eftersom det är M4:s flagga som rensar markörhoppet. Första tecknet i koden: 1 skickad, 3 skickad fast M7:s T+0x38 var 0, 6 M4 säger stopp (M7 spelar), 7 båda säger stopp.

@@ -214,13 +214,17 @@ D2 static void disarm_reload(void) {
     uint8_t *e=ENGINE;
     if(!e){diag(28u,2u);return;}
     volatile uint8_t *T=e+T_OF_ENGINE;
-    if(!T[0x38] || !PLAYING){diag(28u,3u);return;}   /* not playing (yet): later */
+    /* step 106 (the box still showed 3101 after step 105): which one says
+     * stopped. The M4's playing flag decides (the loop line's marker jump is
+     * cleared by the M4 when it is off); the M7's T+0x38 only shows as 3. */
+    if(!PLAYING){diag(28u,T[0x38] ? 6u : 7u);return;}
+    if(!T[0x38])diag(28u,3u);
     int64_t tick=*(volatile int64_t *)(T+0x30);
     if(tick<0 || tick>0x3fffffff){d[1]&=~DISARM_RELOAD;diag(28u,4u);return;}
     volatile struct loop_line *l=LOOP_LINE;
     if(l->magic!=LOOP_MAGIC || l->jump_to){diag(28u,5u);return;}
     d[1]&=~DISARM_RELOAD;
-    diag(28u,1u);
+    if(T[0x38])diag(28u,1u);
     uint32_t bar=(uint32_t)tick/LOOP_BAR;
     l->jump_from=bar;
     l->jump_to=bar+2u;                           /* the next bar, + 1 */
