@@ -42,7 +42,7 @@ fil={}
 paths=[]
 def f_open(q):
  fp,path,mode=q.reg_read(UC_ARM_REG_R0),cstr(q,q.reg_read(UC_ARM_REG_R1)),q.reg_read(UC_ARM_REG_R2)
- paths.append(path);path='.\\'+path.split('\\')[-1]     # the card: Projects\<project>\<file>, kept by file name
+ paths.append(path);path=path if path.startswith('Samples\\') else '.\\'+path.split('\\')[-1]     # the card: Projects\<project>\<file>, kept by file name; Samples\ from the root
  if mode&2:
   if path in card and mode&4:q.reg_write(UC_ARM_REG_R0,8);return   # FR_EXIST
   card[path]=bytearray();fil[fp]=[path,0,True]
@@ -110,7 +110,14 @@ call(u,L['clip_added'],APP+0xef8+9*20,0x16d,1)
 check((G(9,0x166),G(9,0x167),G(9,0x16d))==(5*BAR+960,8*BAR+960,1),'Add: at the cursor (bar 6 beat 2), 3 bars long as the file: '+str((G(9,0x166)/BAR,G(9,0x167)/BAR)))
 call(u,L['clip_button'],3,0);check(not cstr(u,u32(u,APP+0xef8+9*20+16)) or not G(9,0x16d),'UNDO takes it away')
 take(10,0,0,0,1,'.\\nothing.wav');call(u,L['clip_added'],APP+0xef8+10*20,0x16d,1)
-check((G(10,0x166),G(10,0x167),G(10,0x16d))==(0,0,1),'a file it cannot read: as stock')
+check((G(10,0x166),G(10,0x167),G(10,0x16d))==(5*BAR+960,5*BAR+960,1),'a file it cannot read, no length: at the cursor (step 117)')
+# step 117: a file from outside the project (stock keeps its path from the card's root)
+paths.clear();card['Samples\\Kick.wav']=wavf(m1);take(11,0,0,0,1,'Samples\\Kick.wav');u.mem_write(APP+0x73e0,struct.pack('<q',2*BAR))
+call(u,L['clip_added'],APP+0xef8+11*20,0x16d,1)
+check(paths==['Samples\\Kick.wav'] and (G(11,0x166),G(11,0x167))==(2*BAR,5*BAR),'Add of a file outside the project: opened from the card root as stock names it, at the cursor, as long as the file (reported on the box: at the start): '+str((paths,G(11,0x166)/BAR,G(11,0x167)/BAR)))
+take(8,0,0,BAR,1,'Samples\\Gone.wav');call(u,L['clip_added'],APP+0xef8+8*20,0x16d,1)
+check((G(8,0x166),G(8,0x167))==(2*BAR,3*BAR),'a file it cannot read: at the cursor all the same, as long as stock made it: '+str((G(8,0x166)/BAR,G(8,0x167)/BAR)))
+paths[:]=['Projects\\P\\x']
 check(paths and all(p.startswith('Projects\\') and '\\.\\' not in p and p.count('\\')==2 for p in paths),'files are opened from the card root, Projects\\<project>\\<file>, as stock opens them (reported on the box: No file): '+paths[-1])
 check(not onscreen and waits[0]>0,'every file call was made on PcmThread, none on the screen thread (step 78, the box restarted): %d waits, %s'%(waits[0],onscreen[:3]))
 check(bl_at(stock,0x810bd06)==0x811fc2c and bl_at(patched,0x810bd06)==SD['sd_idle'],'the stock idle pass of PcmThread goes through sd_idle')

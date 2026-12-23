@@ -672,3 +672,6 @@ Rikard 2026-12-23: Bounce behövs inte, masterinspelningen (13-Main till spåret
 
 ## Steg 116: SOLO borta ur klippvyn
 Rikard 2026-12-23: MUTE (klippet) bredvid SOLO (hela spåret) lurade, och orden gick nästan ihop. SOLO är borta ur klippvyn (solo finns i mixern), och MUTE har fått båda knapparnas plats. EDIT-sidan har 16 knappar (`EDIT_BUTTONS`).
+
+## Steg 117: Add vid markören, även utanför projektet
+Rikard: Add lade klippet i början. `card_path` lade alla namn i projektmappen, men stock sparar en fil utanför projektet (vald i Add-bläddraren) med sökväg från kortets rot, så `wav_ticks` hittade den inte och `clip_added` gav upp (stockens 0). Nu: bara `.\\namn` läggs i projektmappen, andra namn används som de är. Går filen inte att läsa läggs tagningen ändå vid markören, med den längd stock gav.

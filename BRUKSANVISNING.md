@@ -34,7 +34,7 @@ EDIT har två sidor med knappar under tidslinjen. **A** byter sida och
 ```
  båda sidorna   [ IN  ][<CLP>][ OUT ][ BAR  ]
  1 inspelning   [PUNCH][ LOOP][ UNDO][ REDO ]
-                [  <  ][START][  M  ][  >   ]
+                [  <  ][  S  ][  M  ][  >   ]
  2 redigering   [ ALL ][ RIPL][ UNDO][ REDO ]
                 [SPLIT][ COPY][ CUT ][PASTE ]
 ```
@@ -48,7 +48,7 @@ EDIT har två sidor med knappar under tidslinjen. **A** byter sida och
 
 **Sida 1: inspelning och platser**
 - **PUNCH** och **LOOP:** se avsnitt 6. Båda använder IN och OUT.
-- **START:** stockens Play From, alltså platsen där uppspelningen börjar.
+- **S** (START): stockens Play From, alltså platsen där uppspelningen börjar.
   Tryck för att sätta den vid markören. Två snabba tryck ger tidsrutan.
 - **M:** sätter en marker vid markören, eller tar bort den som står där.
   Högst 8 per projekt.

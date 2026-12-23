@@ -19,19 +19,23 @@
 #define NAME_MAX  128u
 #define PROJ_NAME ((void (*)(void *,char *))0x08122459u)            /* the loaded project's name */
 #define PROJ_DIR  ((char *(*)(char *,void *,const char *))0x0811f0e1u) /* "Projects\\<name>", as stock opens it */
-/* Where a file the takes call ".\\01-1-00003.wav" is on the card: stock
- * opens files from the card's root, "Projects\\<project>\\01-1-00003.wav"
- * (the relative name failed on the box, step 49: "No file"). out: 256. */
+/* Where a take's file is on the card, as stock's path builder (0x0811f0fc)
+ * finds it: ".\\01-1-00003.wav" is in the project folder, from the card's
+ * root "Projects\\<project>\\01-1-00003.wav" (the relative name failed on
+ * the box, step 49: "No file"); any other name is a path from the card's
+ * root as it is (File -> Add of a file outside the project; step 117: it
+ * was put in the project folder, not found, and the take stayed at 0). */
 static const char *card_path(char *out,const char *name) {
-    char proj[256];
-    proj[0]=0;
-    PROJ_NAME((void *)0x300173d0u,proj);
-    PROJ_DIR(out,0,proj);
     unsigned k=0;
-    while(out[k] && k<200u)k++;
-    if(k && out[k-1]!='\\')out[k++]='\\';
-    if(name[0]=='.' && (name[1]=='\\' || name[1]=='/'))name+=2;
-    while(*name=='\\' || *name=='/')name++;
+    if(name[0]=='.' && (name[1]=='\\' || name[1]=='/')) {
+        char proj[256];
+        proj[0]=0;
+        PROJ_NAME((void *)0x300173d0u,proj);
+        PROJ_DIR(out,0,proj);
+        while(out[k] && k<200u)k++;
+        if(k && out[k-1]!='\\')out[k++]='\\';
+        name+=2;
+    }
     while(*name && k<255u)out[k++]=*name++;
     out[k]=0;
     return out;

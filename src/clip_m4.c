@@ -1793,7 +1793,8 @@ B3 void clip_added(uint8_t *set,unsigned id,int v) {
     struct clip_store *s=store();
     if(!s || (!s->add_buf && !(s->add_buf=(uint32_t)ALLOC(WAV_WORK,1))))return;
     int32_t len=wav_ticks(*(const char *const *)(set+16),GET(SESSION+0xe68u,0x85u),(uint8_t *)s->add_buf);
-    if(len<=0)return;
+    if(len<=0)len=GET(set,A_END)-GET(set,A_START);   /* step 117: a file it cannot read still goes to the cursor, as long as stock made it */
+    if(len<0)len=0;
     int64_t c=*(const int64_t *)(SESSION+0x73e0u);
     int32_t at=c<0 ? 0 : c>0x3f000000 ? 0x3f000000 : (int32_t)c;
     unsigned i=(unsigned)(set-ASSET(0))/20u;
