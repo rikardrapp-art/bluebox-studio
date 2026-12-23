@@ -207,13 +207,3 @@ void insert_caption_tick(uint8_t *pages); /* F4: SPEC knob captions back after a
 void gate_ui_tick(uint8_t *pages,uint8_t *flags) {
     gate_ux_tick(pages);gr_tick(pages,flags);insert_caption_tick(pages);
 }
-/* Step 110: a drag on the screen moves stock's knob by its distance (0x08127E00:
- * 400 positions per +0x80 pixels). Cobalt's own knobs (ids 0x1ae..0x1ff: Gate,
- * insert) raced; there a drag goes an eighth as far. */
-void knob_drag(uint8_t *w,int d) {
-    unsigned id=*(uint16_t *)(w+0x94);
-    /* step 112: only the TRACK page's Gate and insert knobs (FX1's Tape Lo/Hi
-     * and the like, ids in the same range, crawled on the box) */
-    if(id==0x1aeu || (id>=0x1bbu && id<=0x1beu))d/=8;   /* step 111: a quarter was still too fast */
-    ((void (*)(void *,int))0x08127e01u)(w,d);
-}

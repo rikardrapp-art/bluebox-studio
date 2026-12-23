@@ -124,16 +124,18 @@ void insert_track_bind(uint8_t *p,uint8_t *info) {
     /* Step 115: each turn or drag of an insert knob rebinds the page (native
      * first, then ours), which set the knob's position (w+0x84) from its value
      * again. A screen drag adds all it has gone since the touch to that
-     * position, so the knob ran on after the finger turned. A knob whose value
-     * is unchanged gets its position back. */
-    struct {int64_t at;int32_t pos,value;unsigned id,ch;} was[5];
+     * position, so the knob ran on after the finger turned. A knob being
+     * touched (w+0x2d4, stock's event 0x168) whose value is unchanged gets
+     * its position and touch back; stock's release then settles it. */
+    struct {int64_t at;int32_t pos,value;unsigned id,ch,touched;} was[5];
     for(unsigned i=0;i<5;i++) {
         uint8_t *w=insert_knob(p,i);
         was[i].at=*(int64_t *)(w+0x78);was[i].pos=*(int32_t *)(w+0x84);was[i].value=*(int *)(w+0x98);
-        was[i].id=*(uint16_t *)(w+0x94);was[i].ch=*(uint16_t *)(w+0x32);
+        was[i].id=*(uint16_t *)(w+0x94);was[i].ch=*(uint16_t *)(w+0x32);was[i].touched=w[0x2d4] && !w[0x30];
     }
     if(ui->rendered)for(unsigned i=0;i<8;i++) {
-        uint8_t *w=insert_knob(p,i);w[0x30]=w[0x2d4]=0;
+        uint8_t *w=insert_knob(p,i);
+        if(w[0x30])w[0x30]=w[0x2d4]=0;   /* hidden ones shown again; step 116: a touched one keeps its touch (Gate's below) */
     }
     /* Native VOL/GAIN/PAN override captions are set once by construction,
      * not recreated by native binding. Restore them before normal binding. */
@@ -180,9 +182,9 @@ void insert_track_bind(uint8_t *p,uint8_t *info) {
             unsigned id=INS_MODE+i;
             int value=fw_get((uint8_t *)0x300173d0u+0xc08+ch*0x30,id);
             ((void (*)(void *,unsigned,int,unsigned))0x08127b85u)(w,id,value,1);
-            int edge=i>=1 && i<=3 && (value<=0 || value>=1000),same=!edge && was[i].id==id && was[i].ch==ch && was[i].value==value;   /* at an end: as before, below */
+            int edge=i>=1 && i<=3 && (value<=0 || value>=1000),same=!edge && was[i].touched && was[i].id==id && was[i].ch==ch && was[i].value==value;   /* at an end: as before, below */
             if(same){*(int64_t *)(w+0x78)=was[i].at;*(int32_t *)(w+0x84)=was[i].pos;}   /* step 115: where it was */
-            *(uint16_t *)(w+0x32)=(uint16_t)ch;w[0x30]=w[0x2d4]=0;
+            *(uint16_t *)(w+0x32)=(uint16_t)ch;w[0x30]=0;w[0x2d4]=(uint8_t)same;
             /* The type knob is not offered: a CC would sweep raw stored modes
              * across both groups, past the type order and INSRT rules. */
             learn_bind(w,ch,i?id:0,0);

@@ -89,11 +89,10 @@ struct clip_copy {uint32_t valid,track;int64_t in,out;};
 enum {CLIP_B_COPY,CLIP_B_CUT,CLIP_B_PASTE,CLIP_B_UNDO,CLIP_B_SPLIT,CLIP_B_REDO,CLIP_B_COUNT};
 /* The EDIT page's state follows its buttons in one arena block, whose
  * address is LOOP_LINE->ui_button (loop_params.h). */
-#define EDIT_BUTTONS 17u
+#define EDIT_BUTTONS 16u
 /* step 60: the clip view's REV and SOLO are stock buttons (the last two);
  * step 64: with < > and SNAP in the third field, which has no knobs */
 #define EB_MUTE 15u
-#define EB_SOLO 16u
 #define EDIT_BUTTON_BYTES 160u
 /* The clip view (EDIT page 3): the take shown and where it was, the knob
  * group, what the timeline shows (zoom 0: all of it, then halves around the
@@ -106,8 +105,7 @@ struct clip_view {uint32_t clip;int32_t pos;uint32_t set,zoom;int32_t start,span
     uint32_t changed;int32_t was_a,was_b;};
 enum {CV_OPEN,CV_NEXT,CV_FIT,CV_RANGE,CV_CLOSE,CV_PICK,CV_KNOB};          /* clip_view_op; CV_KNOB + the knob */
 #define CV_HOME 0x4000         /* SLIP, steps: back to 0, the sound as recorded in the clip (step 97) */
-#define CV_MUTE (CV_KNOB+4u)   /* step 64: the MUTE (REV until step 114) and SOLO buttons */
-#define CV_SOLO (CV_KNOB+5u)
+#define CV_MUTE (CV_KNOB+4u)   /* the MUTE button (REV until step 114; SOLO beside it until step 116) */
 typedef int (*clip_text)(void *surface,int x,int y,const char *t,int z,unsigned color);
 /* zoom: timeline level (0 = the whole song, as stock); turn_*: knob
  * acceleration (last event in ms, direction, speed in raw units per ms). */

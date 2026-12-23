@@ -129,16 +129,7 @@ h=stub(u,0x8127d50,lambda q:(seen.append([u32(q,q.reg_read(UC_ARM_REG_R0)+0x38+8
 clock[0]+=1;w32(u,0x3001eb3c,clock[0]);call(u,S['gate_turn'],k,400)
 check(seen and set(seen[0])=={clock[0]},'step 110: the Gate turn sets all eight history times to now (native factor 1)')
 u.hook_del(h)
-# Step 110: a drag on a Cobalt knob goes a quarter as far; a stock knob as stock
-got=[]
-h=stub(u,0x8127e00,lambda q:got.append(q.reg_read(UC_ARM_REG_R1)))
-call(u,S['knob_drag'],k,200);old=struct.unpack('<H',u.mem_read(k+0x94,2))[0]
-u.mem_write(k+0x94,struct.pack('<H',0x150));call(u,S['knob_drag'],k,200)
-for pid in (0x1bb,0x1be,0x1b3,0x1c0):u.mem_write(k+0x94,struct.pack('<H',pid));call(u,S['knob_drag'],k,200)
-u.mem_write(k+0x94,struct.pack('<H',old))
-check(got==[25,200,25,25,200,200],'step 112: Gate and insert Drive/Output an eighth; FX1 and Gazer knobs (0x1b3, 0x1c0) as stock: '+str(got))
-check(got[:2]==[25,200],'step 111: drag 200 px on the Gate knob moves as 25 (an eighth), on a stock knob as 200: '+str(got))
-u.hook_del(h)
+check(u.mem_read(0x08127f48,4)==stock[0x08127f48-0x8040000:0x08127f48-0x8040000+4],'step 116: a drag on the screen moves every knob as stock (the eighth of steps 110-112 is gone: the rebind made them run on)')
 img=Image.frombytes('RGBA',(320,240),bytes(u.mem_read(FB,320*240*4)),'raw','BGRA').convert('RGB')
 img.resize((960,720),Image.Resampling.NEAREST).save(ROOT/'tests/gate-ui-preview.png')
 print(str(H.checks)+' Gate UX/fine-travel/native-routing/audio-readback/ruler/pixel-scope checks passed; physical retest remains required.')

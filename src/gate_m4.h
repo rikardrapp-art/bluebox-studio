@@ -190,13 +190,21 @@ static unsigned gate_out3_live(void) {
 }
 static unsigned gate_knob8_gate(unsigned extra) {return !gate_out3_live() || gate_track_out3()==(extra!=0);}
 static void gate_track_bind_page(uint8_t *p,uint8_t *info,unsigned extra) {
+    /* Step 115: a turn or drag of the knob rebinds the page, which set its
+     * position (w+0x84) again, and a screen drag adds all it has gone since
+     * the touch to it: the knob ran on after the finger turned. Touched
+     * (w+0x2d4) with its value unchanged, it keeps position and touch. */
+    uint8_t *w=p+0xde48;
+    int64_t at=*(int64_t *)(w+0x78);int32_t pos=*(int32_t *)(w+0x84),was=*(int *)(w+0x98);
+    unsigned id=*(uint16_t *)(w+0x94),wch=*(uint16_t *)(w+0x32),touched=w[0x2d4] && !w[0x30];
     ((void (*)(void *,void *))0x081328f9u)(p,info);
     unsigned ch=*(uint16_t *)(info+4);if(ch>=12)return;
     if(!gate_knob8_gate(extra)){gd_ui()->track_knob=0;return;} /* native OUT3 stays */
-    uint8_t *w=p+0xde48;
     int value=fw_get((uint8_t *)0x300173d0u+0xc08+ch*0x30,NG_ID4);
     gate_knob_bind(w,ch,value);
-    w[0x2d4]=0;w[0x30]=0;
+    int same=touched && id==NG_ID4 && wch==ch && was==value && value>-96000;
+    if(same){*(int64_t *)(w+0x78)=at;*(int32_t *)(w+0x84)=pos;}
+    w[0x2d4]=(uint8_t)same;w[0x30]=0;
     gd_track_bind(w,ch);
 }
 void gate_track_bind(uint8_t *p,uint8_t *info) {gate_track_bind_page(p,info,0);}

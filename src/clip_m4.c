@@ -53,10 +53,6 @@
 #define A_END   0x167u
 #define A_TAKE  0x169u
 #define A_PLAY  0x16du
-/* a track's mixer settings; KNOB sets one as a turn of its knob does */
-#define CHANNEL(t) (SESSION+0xc08u+(unsigned)(t)*0x30u)
-#define C_SOLO  0x161u
-#define KNOB ((void (*)(uint8_t *,uint16_t *,unsigned,int,int))0x08124b45u)
 #define SELECTED (*(volatile uint16_t *)(SESSION+0x7398u))
 #define PLAYING (SESSION[0x7408])
 #define RECORDING (SESSION[0x73d7])
@@ -1118,13 +1114,6 @@ B2 int clip_view_op(struct clip_view *v,unsigned op,int32_t d) {
         v->clip=(uint32_t)best;v->zoom=CV_FITS;v->knob=99;
         cursor_to(bs);                           /* B and <-> mean this one then */
     }
-    if(op==CV_SOLO) {                            /* step 60: the track's own solo, as the mixer's SOLO */
-        if(SELECTED>=CLIP_TRACKS)return 0;
-        uint16_t tr=SELECTED;
-        int on=GET(CHANNEL(tr),C_SOLO)!=0,want=d ? d>0 : !on;
-        if(want!=on){KNOB(SESSION,&tr,C_SOLO,want,0);SESSION[0x73a1]=1;}
-        return 1;
-    }
     if(op==CV_MUTE)return cv_mute(v);
     if(op>=CV_KNOB) {
         unsigned what=cv_map[v->set%CV_GROUPS][(op-CV_KNOB)&3u];
@@ -1404,17 +1393,15 @@ void b_color(uint8_t *table,int row,int height) {
 /* From the M4 main loop (pc_m4.c): while the B page shows, 10 times a second
  * the take heard on each track; when one changes, the list is built again
  * (stock rebuild flag), which colours it. */
-/* Step 60: the clip view's MUTE (REV until step 114) and SOLO are stock
- * buttons (edit4 makes and places them): on when the clip is muted / the
- * track is soloed. Stock's state call only redraws a change. */
-#define BUTTON_TEXT  ((void (*)(uint8_t *,const char *))0x0813820du)
+/* The clip view's MUTE (REV until step 114; SOLO beside it until step 116)
+ * is a stock button (edit4 makes and places it): on when the clip is muted.
+ * Stock's state call only redraws a change. */
 #define BUTTON_STATE ((void (*)(uint8_t *,unsigned))0x08138221u)
 B3 static void cv_buttons(struct edit_state *es) {
     uint8_t *base=(uint8_t *)es-EDIT_BUTTONS*EDIT_BUTTON_BYTES;
     struct clip_store *s=store();
     int on=s && cv_find(&es->cv) && clip_muted(es->cv.clip);
     BUTTON_STATE(base+EB_MUTE*EDIT_BUTTON_BYTES,(unsigned)on);
-    BUTTON_STATE(base+EB_SOLO*EDIT_BUTTON_BYTES,SELECTED<CLIP_TRACKS && GET(CHANNEL(SELECTED),C_SOLO));
 }
 void clip_tick(void) {
     uint32_t b=LOOP_LINE->ui_button;

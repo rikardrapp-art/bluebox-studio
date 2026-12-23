@@ -18,7 +18,7 @@ Officiell firmware: `~/bluebox/BLUEBOX.BIN` (committas aldrig). Värdtestet för
 
 - **Branch `duck`**, cirka 70 commits före `origin/duck`, inte pushad (pusha bara om Rikard ber om det).
   Commit direkt på `duck`. Commit-raden slutar med `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
-- **Senaste steg: 115** (`~/bluebox/steg/115-touch-insert/BLUEBOX.BIN`). **Lådan har steg 115** (flashad 2026-12-23).
+- **Senaste steg: 116** (`~/bluebox/steg/116-touch-solo/BLUEBOX.BIN`). **Lådan har steg 115** (flashad 2026-12-23).
   Det som inte är testat på lådan står under "Inte testat på lådan" i `TODO.md` (genomgång 2026-12-23).
 - **Att göra:** `TODO.md` (Rikards lista, hålls aktuell; bocka av när något committas).
 - **Arbetssätt:**
@@ -81,6 +81,7 @@ Officiell firmware: `~/bluebox/BLUEBOX.BIN` (committas aldrig). Värdtestet för
   | 113 | Mark borta ur File-menyn på B-sidan |
   | 114 | Bounce, File → Reverse och klippvyns REV borta (filskrivaren med); MUTE i klippvyn, ett mutat klipp grått i timelinen |
   | 115 | Touch på insert-rattarna: läget behålls när sidan binds om (ratten rusade vidare när fingret vände) |
+  | 116 | Touch på insert- och Gate-rattarna: läget behålls bara medan fingret är kvar (steg 115 började om från det gamla läget), stockens fart (ingen åttondel); SOLO borta ur klippvyn, MUTE ensam |
 
 - **Minne och adresser:**
   - `cue4` är full (2046 av 2048 byte).

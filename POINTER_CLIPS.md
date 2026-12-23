@@ -669,3 +669,6 @@ Rikard 2026-12-23: Bounce behövs inte, masterinspelningen (13-Main till spåret
   - MUTE fungerar även medan transporten går, men inte under inspelning.
   - Det blir ett UNDO-steg.
   - SPLIT, COPY och PASTE behåller muten. FADE-ratten nollar den inte.
+
+## Steg 116: SOLO borta ur klippvyn
+Rikard 2026-12-23: MUTE (klippet) bredvid SOLO (hela spåret) lurade, och orden gick nästan ihop. SOLO är borta ur klippvyn (solo finns i mixern), och MUTE har fått båda knapparnas plats. EDIT-sidan har 16 knappar (`EDIT_BUTTONS`).
