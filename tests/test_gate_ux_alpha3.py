@@ -133,8 +133,11 @@ u.hook_del(h)
 got=[]
 h=stub(u,0x8127e00,lambda q:got.append(q.reg_read(UC_ARM_REG_R1)))
 call(u,S['knob_drag'],k,200);old=struct.unpack('<H',u.mem_read(k+0x94,2))[0]
-u.mem_write(k+0x94,struct.pack('<H',0x150));call(u,S['knob_drag'],k,200);u.mem_write(k+0x94,struct.pack('<H',old))
-check(got==[25,200],'step 111: drag 200 px on the Gate knob moves as 25 (an eighth), on a stock knob as 200: '+str(got))
+u.mem_write(k+0x94,struct.pack('<H',0x150));call(u,S['knob_drag'],k,200)
+for pid in (0x1bb,0x1be,0x1b3,0x1c0):u.mem_write(k+0x94,struct.pack('<H',pid));call(u,S['knob_drag'],k,200)
+u.mem_write(k+0x94,struct.pack('<H',old))
+check(got==[25,200,25,25,200,200],'step 112: Gate and insert Drive/Output an eighth; FX1 and Gazer knobs (0x1b3, 0x1c0) as stock: '+str(got))
+check(got[:2]==[25,200],'step 111: drag 200 px on the Gate knob moves as 25 (an eighth), on a stock knob as 200: '+str(got))
 u.hook_del(h)
 img=Image.frombytes('RGBA',(320,240),bytes(u.mem_read(FB,320*240*4)),'raw','BGRA').convert('RGB')
 img.resize((960,720),Image.Resampling.NEAREST).save(ROOT/'tests/gate-ui-preview.png')

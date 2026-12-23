@@ -18,7 +18,7 @@ Officiell firmware: `~/bluebox/BLUEBOX.BIN` (committas aldrig). Värdtestet för
 
 - **Branch `duck`**, cirka 70 commits före `origin/duck`, inte pushad (pusha bara om Rikard ber om det).
   Commit direkt på `duck`. Commit-raden slutar med `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
-- **Senaste steg: 111** (`~/bluebox/steg/111-touch-attondel/BLUEBOX.BIN`). **Lådan har steg 110** (flashad 2026-12-23).
+- **Senaste steg: 112** (`~/bluebox/steg/112-touch-bara-track/BLUEBOX.BIN`). **Lådan har steg 110** (flashad 2026-12-23).
   Det som inte är testat på lådan står under "Inte testat på lådan" i `TODO.md` (genomgång 2026-12-23).
 - **Att göra:** `TODO.md` (Rikards lista, hålls aktuell; bocka av när något committas).
 - **Arbetssätt:**
@@ -77,6 +77,7 @@ Officiell firmware: `~/bluebox/BLUEBOX.BIN` (committas aldrig). Värdtestet för
   | 109 | SLIP räknas från inspelningens början vid klippets START (0 = början; START+END fram och SLIP lika mycket bak = 0) |
   | 110 | rattarnas acceleration som stock igen (upp till 6x; Cobalt hade 2x), gate-ratten utan dubbel acceleration; touch-dragning på Cobalts rattar (gate, insert, id 0x1ae–0x1ff) en fjärdedel så långt |
   | 111 | touch-dragning på Cobalts rattar en åttondel så långt (en fjärdedel gick fortfarande för fort på lådan) |
+  | 112 | touch en åttondel bara på TRACK-sidans gate och insert (0x1ae, 0x1bb–0x1be); FX1-rattar (Tape Lo/Hi m.fl.) som stock igen |
 
 - **Minne och adresser:**
   - `cue4` är full (2046 av 2048 byte).

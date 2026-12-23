@@ -1,6 +1,6 @@
 # Att göra (Rikards lista, 2026-12-20)
 
-Senast byggt: steg 111 (`~/bluebox/steg/111-touch-attondel/BLUEBOX.BIN`, innehåller 78–110).
+Senast byggt: steg 112 (`~/bluebox/steg/112-touch-bara-track/BLUEBOX.BIN`, innehåller 78–111).
 
 
 ## Från test 2026-12-21/22
@@ -102,18 +102,18 @@ Senast byggt: steg 111 (`~/bluebox/steg/111-touch-attondel/BLUEBOX.BIN`, innehå
 
 ## Inte testat på lådan (genomgång 2026-12-23)
 Bekräftat på lådan: Bounce, extern insert, Post Bypass, FX Duck med spår som Src, Auto Disarm och Loop+Punch, masterpluppen, SLIP (109), mixerns acceleration (110), touch en fjärdedel (110, för fort).
-- [ ] Steg 111: touch på gate/insert en åttondel.
-- [ ] Steg 95: masterinspelningen hamnar i tagningslistan för spåret (TESTPLAN 95).
-- [ ] Steg 92: FX1/FX2 Duck med Src = klocka (rapporterat trasigt, rättat, ej bekräftat); Stasis med Time i takt.
-- [ ] Steg 93: Stop efter punch-tagning, ladda om: tagningen finns och slutar vid Punch Out.
-- [ ] Steg 88: FX2 Duck Src står kvar när Depth/Thresh ändras (rapporterat: blev Off), sparas i projekt och scen.
-- [ ] Steg 87: insertens returingång visar INS i ingångsväljaren och går inte att välja; spår med samma ingång tyst.
+- [ ] Steg 111/112: touch på gate/insert en åttondel; FX1-sidans rattar (gick svinsakta med steg 110) som stock igen.
+- [ ] Steg 95: masterinspelningen hamnar på spåret (fungerar), men ska få samma timing som ursprungsloopen, inte där pekaren står (Rikard 2026-12-23; detaljer frågade).
+- [x] (bekräftat 2026-12-23) Steg 92: FX1/FX2 Duck med Src = klocka (rapporterat trasigt, rättat, ej bekräftat); Stasis med Time i takt.
+- [x] (bekräftat 2026-12-23: tagningarna ligger kvar efter omstart) Steg 93: Stop efter punch-tagning.
+- [x] (bekräftat 2026-12-23) Steg 88: FX2 Duck Src står kvar när Depth/Thresh ändras (rapporterat: blev Off), sparas i projekt och scen.
+- [x] (bekräftat 2026-12-23) Steg 87: insertens returingång visar INS i ingångsväljaren och går inte att välja; spår med samma ingång tyst.
 - [ ] Steg 89 p. 5–9: duck på tagningen, Post Fader/Pre Fader, Rec Source sparas, stereobalans, extern insert i tagningen.
 - [ ] Steg 82: dubbeltryck på rattarna ger originalvärdet (mixer, TRACK, EQ, FX, OUT); BPM påverkas inte.
-- [ ] Steg 80: takträknaren tre siffror, spårplupparna utan vit ring, rubrikerna FX1/FX2 DUCK.
+- [x] (ok 2026-12-23) Steg 80: takträknaren tre siffror, spårplupparna utan vit ring, rubrikerna FX1/FX2 DUCK.
 - [ ] Steg 78 p. 2–5: Bounce med ALL och tomt spår, mutat spår, avbryt, REV/Reverse utan omstart; MIDI Play/Rec/Stop; PROJ B utan Loop/Markers/Snap/Sort.
-- [ ] Steg 79/83/84 (nanoKONTROL2): Select 1-12 en knapp per spår och lampan följer, Play/Rec/Cycle lyser, lampor medan knappar hålls in, finns kvar efter omstart.
-- [ ] Steg 75: mono-ingång i båda öronen (pip i ena kanalen rapporterat 2026-12-18).
+- [ ] Steg 79/83/84 (nanoKONTROL2, funkade förut men inte nu 2026-12-23; binda om först): Select 1-12 en knapp per spår och lampan följer, Play/Rec/Cycle lyser, lampor medan knappar hålls in, finns kvar efter omstart.
+- [x] (fixat 2026-12-23) Steg 75: mono-ingång i båda öronen (pip i ena kanalen rapporterat 2026-12-18).
 - [ ] Rensa kortet: kopian "New Project 2 ORIGTEST".
 
 ## (gammalt, ersatt av listan ovan) Testa på lådan (steg 67–76, TESTPLAN 67–76)
