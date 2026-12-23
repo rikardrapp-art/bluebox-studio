@@ -1,6 +1,6 @@
 # Att göra (Rikards lista, 2026-12-20)
 
-Senast byggt: steg 106 (`~/bluebox/steg/106-loop-flagga/BLUEBOX.BIN`, innehåller 78–105).
+Senast byggt: steg 107 (`~/bluebox/steg/107-loop-slut/BLUEBOX.BIN`, innehåller 78–106).
 
 
 ## Från test 2026-12-21/22
@@ -11,7 +11,7 @@ Senast byggt: steg 106 (`~/bluebox/steg/106-loop-flagga/BLUEBOX.BIN`, innehålle
 - [x] (steg 96, testa på lådan) Masterplupp vid tidslinjen: armad röd, mutad ihålig.
 - [x] (steg 100, testa på lådan) Ingen blinkning och tomt klipp över loopen när Record trycks mitt i loopen (steg 99 på lådan).
 - [x] (steg 103, testa på lådan) Efter en loop-tagning spelades ett varv till med det gamla klippet eller ingången; ingen blinkning när loopen väntar (steg 102 på lådan: arm står kvar och klippet hörs).
-- [ ] Nya loop-tagningen väntar fortfarande ett varv (steg 103 på lådan, ingen hack: hoppet sker inte). Steg 104 gav 3101 (spelar inte vid stoppet). Steg 105: fortfarande 3101. (steg 106, testa på lådan; ta bort diagnoskoden när det fungerar)
+- [ ] Nya loop-tagningen väntar fortfarande ett varv (steg 103 på lådan, ingen hack: hoppet sker inte). Steg 104 gav 3101 (spelar inte vid stoppet). Steg 105/106: fortfarande 3101; markörhopp fungerar. Orsak: tagningens slut sattes inte till Punch Out via play/stop-vägen. (steg 107, testa på lådan; ta bort diagnoskoden när det fungerar)
 - [ ] **Medhörningen följer inte arm direkt** (Rikard 2026-12-22): när arm stängs av hörs ingången ibland en stund till; ska direkt gå tillbaka till det inspelade. Med arm på ska bara ingången höras. Post Fader, arm och plupp släckta, hjälper inte att stoppa. Bara vid ett visst klipp; spola till klippet innan så fungerar det: troligen en felaktig tagning från det för tidiga stoppet (steg 94–100). Ta bort den; steg 101 ska hindra nya.
 - [x] (steg 98, testa på lådan) Punch-linjerna röda och blinkande när inspelningen väntar på nästa varv; bandet turkost med loop.
 - [ ] **Loop + Punch: Record medan loopen spelar stoppar inspelningen direkt** (Rikard 2026-12-22): arm släcks, tomt klipp över loopen, tyst inspelning nästa varv, krasch; även med Auto Disarm Off. Steg 99/101 rättade fel ställe (steg 101 på lådan: samma fel). Orsak: loopen stänger av inspelningen vid REC inuti fönstret och slår på den nästa varv; M4 tog det som ett stopp. (steg 102, testa på lådan) Medhörningen stängs inte av när arm släcks: kolla efter steg 99.

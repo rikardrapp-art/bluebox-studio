@@ -104,3 +104,6 @@ Diagnosen på lådan (steg 104) gav `3101`: väntestoppet och den klara tagninge
 
 ## Steg 106: vilken flagga säger "står still"
 Steg 105 på lådan: fortfarande 3101 efter inspelningen (0100 under). Omladdningen skickas nu när M4:s spelflagga (session+0x7408) är på, oavsett M7:s T+0x38, eftersom det är M4:s flagga som rensar markörhoppet. Första tecknet i koden: 1 skickad, 3 skickad fast M7:s T+0x38 var 0, 6 M4 säger stopp (M7 spelar), 7 båda säger stopp.
+
+## Steg 107: loop-tagningens slut vid Punch Out även via play/stop-vägen
+Steg 106 på lådan: koden 3101 (omladdningen begärdes; M7:s T+0x38 såg 0 ut från M4) och markörhopp fungerar, ändå hördes den nya tagningen ett varv för sent. Orsak: varvets tagning stoppas via play/stop-ändringen (koden: 4:e tecknet), inte `disarm_tick`, så slutet sattes aldrig till Punch Out. Stock sätter slutet vid spelpositionen, strax efter IN efter hoppet: tagningen var några ms lång tills en senare ombyggnad. Nu (`lap_end_fix`): med Loop på, båda punch-punkterna på och positionen högst en fjärdedels takt efter IN slutar tagningarna vid Punch Out och spåren byggs om. Ett Stop mitt i varvet påverkas inte.

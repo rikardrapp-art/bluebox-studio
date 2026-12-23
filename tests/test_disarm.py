@@ -161,4 +161,19 @@ w32(u,0x3000a894,0)
 # Step 104 (diagnosis): the code shown on EDIT counts the stops by path and the last reload
 dg=u32(u,0x38800fdc)>>16
 check(dg>>12==1 and dg&0xfff!=0,'step 104: the diagnosis code: last reload asked (1), stops counted: '+hex(dg))
+# Step 107: the lap take stops through the play-state change (diagnosis 3101): its end set to PUNCH OUT there too
+u,log=session();built=[];stub(u,0x8124030,lambda q:built.append(struct.unpack('<H',q.mem_read(q.reg_read(UC_ARM_REG_R1),2))[0]))
+stub(u,0x8125fe8,lambda q:(log.append('stop'),q.mem_write(APP+0x73d7,b'\0')))
+ENG=0x24060000;w32(u,0x3000a894,ENG);TT=ENG+0x7880;LL=0x38800ee0;w32(u,LL,0x4c4f4f51);w32(u,LL+4,1);w32(u,LL+16,0)
+u.mem_write(APP+0x73f0,struct.pack('<qq',4*BAR,8*BAR));u.mem_write(APP+0x7401,b'\1\1')
+a=APP+0xef8+7*20;u.mem_write(TMP,b'\x06');call(u,0x81202b8,a,TMP)
+for k,v in ((0x164,2),(0x166,4*BAR),(0x167,0)):call(u,0x8120264,a,k,v)
+sl=APP+0x5f00+2*276
+def lapstop(pos):
+ u.mem_write(sl,b'\1');u.mem_write(sl+8,struct.pack('<H',7));u.mem_write(APP+0x73d7,b'\1');built.clear()
+ u.mem_write(TT+0x30,struct.pack('<q',pos));call(u,0x8120264,a,0x167,pos);w32(u,0x388000fc,0);call(u,D['disarm_rec_stop'],APP)   # stock ends it at the play position
+ return call(u,0x8120234,a,0x167)
+check(lapstop(4*BAR+90)==8*BAR and built==[2],'step 107: stopped just past PUNCH IN with Loop on (the lap done, the loop jumped): the take ends at PUNCH OUT, its track built: '+str(built))
+check(lapstop(6*BAR)==6*BAR,'stopped mid lap (Stop pressed): the take ends where it stopped')
+w32(u,LL+4,0);check(lapstop(4*BAR+90)==4*BAR+90,'Loop off: as stock');w32(u,0x3000a894,0)
 print(H.checks,'Auto Disarm checks passed; the hardware stop path and the punch take end are untested.')

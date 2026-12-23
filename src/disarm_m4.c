@@ -31,6 +31,7 @@ static void *channel_set(unsigned ch) {
 static unsigned main_takes(uint16_t *out);
 static void main_takes_move(uint8_t *session,const uint16_t *takes,unsigned n);
 static void disarm_reload(void);
+static void lap_end_fix(uint8_t *session,const uint32_t *took,unsigned c);
 static volatile uint32_t *disarm_save(void);
 /* Step 102: REC pressed inside the loop with punch on: the M7 loop turns
  * recording off at once and on again at the next lap, so that the take
@@ -51,13 +52,13 @@ void disarm_rec_stop(uint8_t *session) {
     uint16_t m[3];
     unsigned n=main_takes(m);
     diag(LAP_STATE==LAP_WAIT ? 24u : disarm_save()[1]&DISARM_DEFER ? 20u : 16u,16u);
+    uint32_t took[19];
+    unsigned c=0;
+    for(unsigned k=0;k<19u;k++) {
+        uint8_t *sl=session+0x5f00u+k*276u;
+        if(sl[0])took[c++]=*(uint16_t *)(sl+8);
+    }
     if(LAP_STATE==LAP_WAIT) {
-        uint32_t took[19];
-        unsigned c=0;
-        for(unsigned k=0;k<19u;k++) {
-            uint8_t *sl=session+0x5f00u+k*276u;
-            if(sl[0])took[c++]=*(uint16_t *)(sl+8);
-        }
         REC_STOP(session);
         for(unsigned k=0;k<c;k++) {
             if(took[k]>=1024u)continue;
@@ -68,6 +69,7 @@ void disarm_rec_stop(uint8_t *session) {
         return;
     }
     REC_STOP(session);
+    lap_end_fix(session,took,c);
     main_takes_move(session,m,n);
     disarm_save()[1]|=DISARM_RELOAD;             /* step 105: sent from disarm_tick once it plays */
     disarm_reload();
@@ -228,4 +230,26 @@ D2 static void disarm_reload(void) {
     uint32_t bar=(uint32_t)tick/LOOP_BAR;
     l->jump_from=bar;
     l->jump_to=bar+2u;                           /* the next bar, + 1 */
+}
+/* Step 107: the loop's lap take stops through the play-state change (the
+ * diagnosis: 3101), not disarm_tick, so its end was not set to PUNCH OUT:
+ * stock ends it at the play position, just past PUNCH IN after the jump. The
+ * take was a few ms long until a later rebuild: the old one played a lap
+ * more. With Loop and both punch points on and the position within a
+ * sixteenth... a quarter bar past IN, the takes end at PUNCH OUT. */
+D2 static void lap_end_fix(uint8_t *session,const uint32_t *took,unsigned c) {
+    volatile struct loop_line *l=LOOP_LINE;
+    uint8_t *e=ENGINE;
+    if(!e || l->magic!=LOOP_MAGIC || !l->on || !session[0x7401] || !session[0x7402])return;
+    int64_t in=*(const int64_t *)(session+0x73f0u),out=*(const int64_t *)(session+0x73f8u);
+    int64_t pos=*(volatile int64_t *)(e+T_OF_ENGINE+0x30u);
+    if(out<=in || out>0x3fffffff || pos<in || pos>=in+LOOP_BAR/4)return;
+    for(unsigned k=0;k<c;k++) {
+        if(took[k]>=1024u)continue;
+        int32_t s=SET_GET(ASSET(took[k]),0x166),x=SET_GET(ASSET(took[k]),0x167);
+        if(s>=(int32_t)out || x>=(int32_t)out)continue;
+        SET_PUT(ASSET(took[k]),0x167,(int32_t)out);
+        uint16_t t=(uint16_t)SET_GET(ASSET(took[k]),0x164);
+        if(t<12u)TRACK_BUILD(session,&t);
+    }
 }
