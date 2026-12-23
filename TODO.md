@@ -1,6 +1,6 @@
 # Att göra (Rikards lista, 2026-12-20)
 
-Senast byggt: steg 110 (`~/bluebox/steg/110-ratt-acceleration/BLUEBOX.BIN`, innehåller 78–109).
+Senast byggt: steg 111 (`~/bluebox/steg/111-touch-attondel/BLUEBOX.BIN`, innehåller 78–110).
 
 
 ## Från test 2026-12-21/22
@@ -11,7 +11,7 @@ Senast byggt: steg 110 (`~/bluebox/steg/110-ratt-acceleration/BLUEBOX.BIN`, inne
 - [x] (steg 96, testa på lådan) Masterplupp vid tidslinjen: armad röd, mutad ihålig.
 - [x] (steg 100, testa på lådan) Ingen blinkning och tomt klipp över loopen när Record trycks mitt i loopen (steg 99 på lådan).
 - [x] (steg 103, testa på lådan) Efter en loop-tagning spelades ett varv till med det gamla klippet eller ingången; ingen blinkning när loopen väntar (steg 102 på lådan: arm står kvar och klippet hörs).
-- [ ] (steg 110, testa på lådan) **Acceleration på alla rattar** (Rikard 2026-12-23): mixerns volymer, pan, cue, sends m.fl. ska kunna vridas snabbt; Cobalts rattar på TRACK (gate, allt på insert) går för fort med touch. Steg-rattar (få värden) utan acceleration. DJ EQ: inte tillbaka.
+- [ ] (steg 110: mixern bekräftad; steg 111: touch en åttondel, testa) **Acceleration på alla rattar** (Rikard 2026-12-23): mixerns volymer, pan, cue, sends m.fl. ska kunna vridas snabbt; Cobalts rattar på TRACK (gate, allt på insert) går för fort med touch. Steg-rattar (få värden) utan acceleration. DJ EQ: inte tillbaka. Kvar (önskemål, inte viktigt): vridning på gate ska kännas exakt som originalets rattar (gate har Cobalts egen acceleration; insertens rattar går redan som originalets).
 - [ ] **ERROR-räknaren** (stock: inspelat ljud utan ledigt buffertblock, M7 0x805a73c, +0x362c, nollas vid inspelningsstart) visade 7.1k på steg 107 under loop- och vanliga inspelningar efter en lång session. Efter omstart: ingen ERROR, varken vanlig eller loop följd av vanlig (2026-12-23). Rikard håller utkik i daglig användning och rapporterar; vid återkomst: jämför steg 108 mot 106 med samma förlopp.
 - [x] Nya loop-tagningen hörs från nästa takt (steg 107, bekräftat på lådan 2026-12-23, inget hack; väntan till nästa takt behålls). Diagnoskoden borttagen i steg 108.
 - [x] **Medhörningen följer inte arm direkt** (löst: felaktiga tagningar; fungerar på lådan sedan steg 102) (Rikard 2026-12-22): när arm stängs av hörs ingången ibland en stund till; ska direkt gå tillbaka till det inspelade. Med arm på ska bara ingången höras. Post Fader, arm och plupp släckta, hjälper inte att stoppa. Bara vid ett visst klipp; spola till klippet innan så fungerar det: troligen en felaktig tagning från det för tidiga stoppet (steg 94–100). Ta bort den; steg 101 ska hindra nya.
@@ -100,7 +100,23 @@ Senast byggt: steg 110 (`~/bluebox/steg/110-ratt-acceleration/BLUEBOX.BIN`, inne
 - [ ] Kolla om SPEC kostar något när den inte används.
 - [x] Fadelinjer på tidslinjen med tolv spår: ok som de är (Rikard 2026-12-23).
 
-## Testa på lådan (steg 67–76, inte flashade än, TESTPLAN 67–76)
+## Inte testat på lådan (genomgång 2026-12-23)
+Bekräftat på lådan: Bounce, extern insert, Post Bypass, FX Duck med spår som Src, Auto Disarm och Loop+Punch, masterpluppen, SLIP (109), mixerns acceleration (110), touch en fjärdedel (110, för fort).
+- [ ] Steg 111: touch på gate/insert en åttondel.
+- [ ] Steg 95: masterinspelningen hamnar i tagningslistan för spåret (TESTPLAN 95).
+- [ ] Steg 92: FX1/FX2 Duck med Src = klocka (rapporterat trasigt, rättat, ej bekräftat); Stasis med Time i takt.
+- [ ] Steg 93: Stop efter punch-tagning, ladda om: tagningen finns och slutar vid Punch Out.
+- [ ] Steg 88: FX2 Duck Src står kvar när Depth/Thresh ändras (rapporterat: blev Off), sparas i projekt och scen.
+- [ ] Steg 87: insertens returingång visar INS i ingångsväljaren och går inte att välja; spår med samma ingång tyst.
+- [ ] Steg 89 p. 5–9: duck på tagningen, Post Fader/Pre Fader, Rec Source sparas, stereobalans, extern insert i tagningen.
+- [ ] Steg 82: dubbeltryck på rattarna ger originalvärdet (mixer, TRACK, EQ, FX, OUT); BPM påverkas inte.
+- [ ] Steg 80: takträknaren tre siffror, spårplupparna utan vit ring, rubrikerna FX1/FX2 DUCK.
+- [ ] Steg 78 p. 2–5: Bounce med ALL och tomt spår, mutat spår, avbryt, REV/Reverse utan omstart; MIDI Play/Rec/Stop; PROJ B utan Loop/Markers/Snap/Sort.
+- [ ] Steg 79/83/84 (nanoKONTROL2): Select 1-12 en knapp per spår och lampan följer, Play/Rec/Cycle lyser, lampor medan knappar hålls in, finns kvar efter omstart.
+- [ ] Steg 75: mono-ingång i båda öronen (pip i ena kanalen rapporterat 2026-12-18).
+- [ ] Rensa kortet: kopian "New Project 2 ORIGTEST".
+
+## (gammalt, ersatt av listan ovan) Testa på lådan (steg 67–76, TESTPLAN 67–76)
 - Räknarna: takt:slag:sextondel överallt, den gula räknaren borta (TESTPLAN 67).
 - Duck-sidornas första rad: "FX1 Duck Src" / "FX2 Duck Src" (TESTPLAN 68).
 - Fadelinje 1 px, FADE OUT-ratten speglad, acceleration med touch (TESTPLAN 69).

@@ -18,8 +18,8 @@ Officiell firmware: `~/bluebox/BLUEBOX.BIN` (committas aldrig). Värdtestet för
 
 - **Branch `duck`**, cirka 70 commits före `origin/duck`, inte pushad (pusha bara om Rikard ber om det).
   Commit direkt på `duck`. Commit-raden slutar med `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
-- **Senaste steg: 110** (`~/bluebox/steg/110-ratt-acceleration/BLUEBOX.BIN`). **Lådan har steg 110** (flashad 2026-12-23).
-  Steg 78–90 är inte färdigtestade på lådan än: testplan i `TESTPLAN.md`.
+- **Senaste steg: 111** (`~/bluebox/steg/111-touch-attondel/BLUEBOX.BIN`). **Lådan har steg 110** (flashad 2026-12-23).
+  Det som inte är testat på lådan står under "Inte testat på lådan" i `TODO.md` (genomgång 2026-12-23).
 - **Att göra:** `TODO.md` (Rikards lista, hålls aktuell; bocka av när något committas).
 - **Arbetssätt:**
   - Ett steg i taget.
@@ -76,6 +76,7 @@ Officiell firmware: `~/bluebox/BLUEBOX.BIN` (committas aldrig). Värdtestet för
   | 108 | den gula diagnoskoden på EDIT borttagen (steg 107 fungerade: ny loop-tagning hörs från nästa takt) |
   | 109 | SLIP räknas från inspelningens början vid klippets START (0 = början; START+END fram och SLIP lika mycket bak = 0) |
   | 110 | rattarnas acceleration som stock igen (upp till 6x; Cobalt hade 2x), gate-ratten utan dubbel acceleration; touch-dragning på Cobalts rattar (gate, insert, id 0x1ae–0x1ff) en fjärdedel så långt |
+  | 111 | touch-dragning på Cobalts rattar en åttondel så långt (en fjärdedel gick fortfarande för fort på lådan) |
 
 - **Minne och adresser:**
   - `cue4` är full (2046 av 2048 byte).

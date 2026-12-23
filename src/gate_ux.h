@@ -209,9 +209,9 @@ void gate_ui_tick(uint8_t *pages,uint8_t *flags) {
 }
 /* Step 110: a drag on the screen moves stock's knob by its distance (0x08127E00:
  * 400 positions per +0x80 pixels). Cobalt's own knobs (ids 0x1ae..0x1ff: Gate,
- * insert) have fine positions and raced; there a drag goes a quarter as far. */
+ * insert) have fine positions and raced; there a drag goes an eighth as far. */
 void knob_drag(uint8_t *w,int d) {
     unsigned id=*(uint16_t *)(w+0x94);
-    if(id>=0x1aeu && id<0x200u)d/=4;
+    if(id>=0x1aeu && id<0x200u)d/=8;   /* step 111: a quarter was still too fast on the box */
     ((void (*)(void *,int))0x08127e01u)(w,d);
 }
