@@ -248,8 +248,6 @@ TL_SEC3 static int tl_recording(uint8_t *tl,const struct tl_geo *g,int32_t *a,in
     int wait=*(const volatile uint32_t *)0x388000fcu==2u || (rec && T && T[0x17b] && *(const volatile int32_t *)(T+0x180)>0);
     int32_t hide=wait && (TL_NOW/300u&1u) ? 2 : 0;
     if((r[2]&2)!=hide){r[2]=(r[2]&~2)|hide;tl_redraw(tl);}
-    int32_t dg=(int32_t)(*(const volatile uint32_t *)0x38800fdcu>>16);   /* step 104: the diagnosis code */
-    if((r[2]>>16&0xffff)!=dg){r[2]=(r[2]&0xffff)|dg<<16;tl_redraw(tl);}
     if(!rec){if(r[2]&1){r[2]&=~1;tl_redraw(tl);}return 0;}
     if(!(r[2]&1)){r[2]|=1;r[0]=pos;r[1]=-1;}
     if(wait){r[0]=tl_clamp(*(const int64_t *)(MK_SESSION+0x73f0u));*a=*b=r[0];return 0;}
@@ -458,15 +456,6 @@ TL_SEC void edit_timeline_draw(uint8_t *tl,uint8_t *ctx) {
         tl_text(surface,sx+2,sy+2,"S",1,C_BLACK);
     }
     if(st->label)tl_label_draw(&g,surface,st->message);
-    {   /* step 104 (diagnosis): Auto Disarm's code, 4 hex digits, top right */
-        uint32_t dg=*(const volatile uint32_t *)0x38800fdcu>>16;
-        if(dg){
-        char t[5];
-        for(int i=0;i<4;i++){unsigned v=dg>>(12-4*i)&15u;t[i]=(char)(v<10u ? '0'+v : 'A'+v-10u);}
-        t[4]=0;
-        tl_text(surface,g.x0+g.width-34,g.top-12,t,1,C_YELLOW);
-        }
-    }
 }
 
 /* A touch on a row selects that track; the stock touch then moves the cursor. */

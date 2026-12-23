@@ -18,7 +18,7 @@ Officiell firmware: `~/bluebox/BLUEBOX.BIN` (committas aldrig). Värdtestet för
 
 - **Branch `duck`**, cirka 70 commits före `origin/duck`, inte pushad (pusha bara om Rikard ber om det).
   Commit direkt på `duck`. Commit-raden slutar med `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
-- **Senaste steg: 107** (`~/bluebox/steg/107-loop-slut/BLUEBOX.BIN`). **Lådan har steg 107** (flashad 2026-12-23, med diagnoskoden).
+- **Senaste steg: 108** (`~/bluebox/steg/108-utan-diagnos/BLUEBOX.BIN`). **Lådan har steg 107** (flashad 2026-12-23, med diagnoskoden).
   Steg 78–90 är inte färdigtestade på lådan än: testplan i `TESTPLAN.md`.
 - **Att göra:** `TODO.md` (Rikards lista, hålls aktuell; bocka av när något committas).
 - **Arbetssätt:**
@@ -73,6 +73,7 @@ Officiell firmware: `~/bluebox/BLUEBOX.BIN` (committas aldrig). Värdtestet för
   | 105 | omladdningen efter en loop-tagning skickas när uppspelningen syns igen (diagnosen 3101: "spelar inte") |
   | 106 | omladdningen går på M4:s spelflagga; diagnoskoden skiljer på vilken flagga som säger stopp |
   | 107 | loop-tagningens slut sätts till Punch Out även när stoppet kommer via play/stop (den nya tagningen var några ms lång) |
+  | 108 | den gula diagnoskoden på EDIT borttagen (steg 107 fungerade: ny loop-tagning hörs från nästa takt) |
 
 - **Minne och adresser:**
   - `cue4` är full (2046 av 2048 byte).

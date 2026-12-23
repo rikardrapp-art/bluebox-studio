@@ -107,3 +107,6 @@ Steg 105 på lådan: fortfarande 3101 efter inspelningen (0100 under). Omladdnin
 
 ## Steg 107: loop-tagningens slut vid Punch Out även via play/stop-vägen
 Steg 106 på lådan: koden 3101 (omladdningen begärdes; M7:s T+0x38 såg 0 ut från M4) och markörhopp fungerar, ändå hördes den nya tagningen ett varv för sent. Orsak: varvets tagning stoppas via play/stop-ändringen (koden: 4:e tecknet), inte `disarm_tick`, så slutet sattes aldrig till Punch Out. Stock sätter slutet vid spelpositionen, strax efter IN efter hoppet: tagningen var några ms lång tills en senare ombyggnad. Nu (`lap_end_fix`): med Loop på, båda punch-punkterna på och positionen högst en fjärdedels takt efter IN slutar tagningarna vid Punch Out och spåren byggs om. Ett Stop mitt i varvet påverkas inte.
+
+## Steg 108: diagnoskoden borta från skärmen
+Steg 107 fungerade på lådan: den nya loop-tagningen hörs från nästa takt, inget hack (Rikard behåller väntan till nästa takt). Den gula koden på EDIT är borttagen; räknarna i 0x38800fdc bit 16–31 finns kvar.
