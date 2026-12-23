@@ -106,9 +106,9 @@ Bekräftat på lådan: Bounce, extern insert, Post Bypass, FX Duck med spår som
 - [ ] (steg 116, testa på lådan) **Touch på insert- och Gate-rattarna**: vänder direkt, nästa drag fortsätter där förra slutade, fart som stockens rattar.
 - [ ] (steg 116, testa på lådan) **Klippvyn utan SOLO**: MUTE ensam, bred.
 - [x] (steg 114) **MUTE i klippvyn** (Rikard: funkar): tyst klipp, grått i timelinen och klippvyn, knappen tänd; UNDO; även medan det spelar; SPLIT och COPY/PASTE behåller muten; kvar efter omstart.
-- [ ] Steg 113: File-menyn utan Mark; Remove/Delete på den valda filen, Clean.
-- [ ] Steg 111/112: touch på gate/insert en åttondel; FX1-sidans rattar (gick svinsakta med steg 110) som stock igen.
-- [ ] Steg 95: masterinspelningen hamnar på spåret (fungerar), men ska få samma timing som ursprungsloopen, inte där pekaren står (Rikard 2026-12-23; detaljer frågade).
+- [x] Steg 113: File-menyn utan Mark (Rikard: ser bra ut); Remove/Delete på den valda filen, Clean.
+- [x] (ersatt av steg 116) Steg 111/112: touch på gate/insert en åttondel; FX1-sidans rattar (gick svinsakta med steg 110) som stock igen.
+- [x] (Rikard 2026-12-23: funkar som den ska) Steg 95: masterinspelningen hamnar på spåret (fungerar), men ska få samma timing som ursprungsloopen, inte där pekaren står (Rikard 2026-12-23; detaljer frågade).
 - [x] (bekräftat 2026-12-23) Steg 92: FX1/FX2 Duck med Src = klocka (rapporterat trasigt, rättat, ej bekräftat); Stasis med Time i takt.
 - [x] (bekräftat 2026-12-23: tagningarna ligger kvar efter omstart) Steg 93: Stop efter punch-tagning.
 - [x] (bekräftat 2026-12-23) Steg 88: FX2 Duck Src står kvar när Depth/Thresh ändras (rapporterat: blev Off), sparas i projekt och scen.
