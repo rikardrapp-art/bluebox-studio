@@ -102,7 +102,7 @@ Senast byggt: steg 116 (`~/bluebox/steg/116-touch-solo/BLUEBOX.BIN`, innehåller
 
 ## Inte testat på lådan (genomgång 2026-12-23)
 Bekräftat på lådan: Bounce, extern insert, Post Bypass, FX Duck med spår som Src, Auto Disarm och Loop+Punch, masterpluppen, SLIP (109), mixerns acceleration (110), touch en fjärdedel (110, för fort).
-- [ ] (steg 114, testa på lådan) **Bounce, Reverse och REV borta** (Rikard 2026-12-23): File-menyn Add, Remove, Rename, Delete, Clean; File → Add fungerar som förut.
+- [x] (steg 114; Add rättad i steg 117, bekräftad 2026-12-23: vid markören på spåret valt i fillistan) **Bounce, Reverse och REV borta** (Rikard 2026-12-23): File-menyn Add, Remove, Rename, Delete, Clean; File → Add fungerar som förut.
 - [ ] (steg 116, testa på lådan) **Touch på insert- och Gate-rattarna**: vänder direkt, nästa drag fortsätter där förra slutade, fart som stockens rattar.
 - [ ] (steg 116, testa på lådan) **Klippvyn utan SOLO**: MUTE ensam, bred.
 - [x] (steg 114) **MUTE i klippvyn** (Rikard: funkar): tyst klipp, grått i timelinen och klippvyn, knappen tänd; UNDO; även medan det spelar; SPLIT och COPY/PASTE behåller muten; kvar efter omstart.
