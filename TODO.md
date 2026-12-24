@@ -2,7 +2,7 @@
 
 Senast byggt: steg 119 (`~/bluebox/steg/119-cc-buttons/BLUEBOX.BIN`, innehåller 78–118).
 
-- [ ] (steg 119, testa på lådan) **Två tryck på nanoKONTROL2** för mute/arm efter en ändring på lådan (samma på USB och TRS): nanon i Toggle
+- [x] (steg 119, bekräftad på lådan 2026-12-24) **Två tryck på nanoKONTROL2** för mute/arm efter en ändring på lådan (samma på USB och TRS): nanon i Toggle
       flyttar lampan men inte knappens eget läge. MIDI Settings → **CC Buttons: Toggle**, nanons S/M/R på Momentary 0–127.
 - Lampor via TRS (Behringer GO MIDI HOST): Map CC Sync = MIDI Out, CC Echo = On (fungerar, Rikard 2026-12-24).
 
