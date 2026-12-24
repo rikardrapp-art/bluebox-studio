@@ -390,6 +390,13 @@ Also in TOOLS > **MIDI Settings**:
   The controller must listen on the channel and CC it sends (the usual
   default). If the values can't get out, a band says `MAP CC SYNC: USB OUT
   STUCK` or `MAP CC SYNC: MIDI OUT STUCK`.
+- **CC Buttons:** how a CC mapped to a Mute, Solo or Arm is taken. `Value`
+  (default, stock): 127 is on, 0 is off. `Toggle`: each press (any value over
+  0) flips what the bluebox has and the release is ignored. Use it with
+  buttons set to Momentary, 0–127: a controller in Toggle keeps an on/off of
+  its own, which goes out of step when the track is changed on the box (on a
+  nanoKONTROL2 the light follows but the button does not), so the first press
+  does nothing. Faders and knobs are not affected; MIDI Learn works as usual.
 - **Clock Src:** which input is followed when more than one sends clock.
   `MIDI In` (default): MIDI in, then the computer (USB-B), then the USB-A
   controller. `USB`: USB-B, USB-A, then MIDI in. The preferred input takes

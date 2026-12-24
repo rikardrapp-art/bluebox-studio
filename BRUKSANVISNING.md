@@ -296,7 +296,11 @@ nanoKONTROL2. Inställningen är global, så kontrollern lärs in en gång.
 - **Lampor:** med **CC Echo** On och Map CC Sync på USB tänds kontrollerns
   lampor: valt spår, Play, Rec, Loop, Punch, Metronome och Mute / Solo /
   Arm. Knapparna lyser också medan du håller in dem. På en nanoKONTROL2
-  måste LED Mode vara External (Korg Kontrol Editor).
+  måste LED Mode vara External (Korg Kontrol Editor). På vanliga MIDI-kablar
+  (TRS): sätt Map CC Sync på MIDI Out.
+- **CC Buttons:** för knappar som är mappade till ett spårs Mute, Solo eller
+  Arm. **Toggle**: varje tryck växlar från läget på bluebox. Ställ knapparna
+  på Momentary, 0–127. **Value** (förval): 127 är på och 0 är av.
 
 ### Övrigt
 

@@ -18,7 +18,7 @@ Officiell firmware: `~/bluebox/BLUEBOX.BIN` (committas aldrig). Värdtestet för
 
 - **Branch `duck`**, cirka 70 commits före `origin/duck`, inte pushad (pusha bara om Rikard ber om det).
   Commit direkt på `duck`. Commit-raden slutar med `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
-- **Senaste steg: 118** (`~/bluebox/steg/118-tools-midi/BLUEBOX.BIN`). **Lådan har steg 118** (flashad 2026-12-23).
+- **Senaste steg: 119** (`~/bluebox/steg/119-cc-buttons/BLUEBOX.BIN`). **Lådan har steg 118** (flashad 2026-12-23).
   Det som inte är testat på lådan står under "Inte testat på lådan" i `TODO.md` (genomgång 2026-12-23).
 - **Att göra:** `TODO.md` (Rikards lista, hålls aktuell; bocka av när något committas).
 - **Arbetssätt:**
@@ -84,6 +84,7 @@ Officiell firmware: `~/bluebox/BLUEBOX.BIN` (committas aldrig). Värdtestet för
   | 116 | Touch på insert- och Gate-rattarna: läget behålls bara medan fingret är kvar (steg 115 började om från det gamla läget), stockens fart (ingen åttondel); SOLO borta ur klippvyn, MUTE ensam |
   | 117 | File → Add: en fil utanför projektmappen (till exempel `Samples\`) läses från kortets rot som stock namnger den, så tagningen hamnar vid markören med filens längd (den hamnade i början); en fil som inte går att läsa hamnar ändock vid markören |
   | 118 | TOOLS: MIDI Controls-raderna från steg 74 (id under PC_TAG0) och rubrikerna visades också direkt på TOOLS; nu bara på MIDI Controls-sidan |
+  | 119 | MIDI Settings **CC Buttons** (id 0x2a7, Value / Toggle): med Toggle växlar varje tryck på ett CC mappat till Mute, Solo eller Arm lådans läge (`cb_main`, `cb_irq` i `mo_next`), släppet släpps inte vidare; vilar medan stockens Learn är på (session+0x73b3). Definitionstabellen 0x2a8 poster. 0x15b, 0x16c och 0x16f ser lediga ut men är händelser/meddelanden i stocken |
 
 - **Minne och adresser:**
   - `cue4` är full (2046 av 2048 byte).

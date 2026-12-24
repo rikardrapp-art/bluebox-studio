@@ -67,7 +67,8 @@ static int mc_index(unsigned id) {for(unsigned k=0;k<MC_COUNT;k++)if(mc_id(k)==i
  * other: three to a setting, 9 bits each (as the rows' values), not shown. */
 #define MC_SEL_REST 0x2a3u
 #define MC_SEL_RESTS 4u
-#define PC_LAST_TAG 0x2a6u
+#define PC_CC_BTN 0x2a7u /* step 119 MIDI page "CC Buttons" (key ccbuttons): 0 Value (default, as stock), 1 Toggle: a mapped CC on a Mute, Solo or Arm flips it at each press (cb_main) */
+#define PC_LAST_TAG 0x2a7u
 #define PC_USER_ROW 0x1e9u /* S25 Tools row "User Settings" (key usermenu): a tap, or B with the row
                             selected, opens the User Settings page (Dim No Input, Track Knob 8) */
 #define PC_CELL_USER 0x1cu /* S25: User Settings page cell, like PC_CELL_MIDI */
@@ -222,6 +223,8 @@ void pc_defs_hook(void *table,unsigned id,unsigned type,const char *label,int mi
     def_enum(table,PC_CC_SYNC,"Map CC Sync:",cc_sync,4,"ccsync");
     static const char *const cc_echo[2]={"Off","On"};
     def_enum(table,PC_CC_ECHO,"CC Echo:",cc_echo,2,"ccecho");
+    static const char *const cc_btn[2]={"Value","Toggle"};
+    def_enum(table,PC_CC_BTN,"CC Buttons:",cc_btn,2,"ccbuttons");
     static const char *const clk_src[2]={"MIDI In","USB"};
     def_enum(table,PC_CLK_SRC,"Clock Src:",clk_src,2,"clksrc");
     static const char *const usb_clk[3]={"Off","Port 1","Port 2"};
@@ -292,6 +295,7 @@ void pc_settings_defaults(void *set,unsigned id,int value) {
     for(unsigned i=0;i<MC_COUNT;i++)STOCK_ADD(set,mc_id(i),0); /* controls Off */
     for(unsigned i=0;i<MC_SEL_RESTS;i++)STOCK_ADD(set,MC_SEL_REST+i,0);   /* step 83 */
     STOCK_ADD(set,PC_USB_CLK,0);     /* MIDI page: no clock on USB-A, as stock */
+    STOCK_ADD(set,PC_CC_BTN,0);      /* MIDI page: Value, as stock */
 }
 
 /* MIDI poll (TIM4 IRQ) at 0x0810341a: r0=status, r4=message (data1 at +1).
@@ -643,7 +647,7 @@ static unsigned pc_menu_row(unsigned id) {return id==PC_MIDI_ROW || id==PC_USER_
  * +0x14) that stock leaves empty, full width. The scene page labels it
  * "Select" at the right, where the browser's Load button sits; a tap posts
  * event 2 with the id (caught in pc_edit_event). */
-#define PC_SELECT_ID 0x2b0u  /* a button id, past the definition table (0x2a7 records) */
+#define PC_SELECT_ID 0x2b0u  /* a button id, past the definition table (0x2a8 records) */
 static void pc_select_button(const char *on) {   /* step 73: "Select" (scenes), "Learn" (MIDI Controls) or none */
     uint8_t *edit=pc_app_view(0x1e978u,PC_EDIT_VT);
     if(!edit)return;
@@ -670,7 +674,7 @@ int pc_page_rows(void *session,uint16_t *cell,void *list) {
         return 1;
     }
     if(*cell==PC_CELL_MIDI){
-        static const uint16_t ids[]={PC_BANK_CC,PC_CH,0x117,PC_DIN_OUT,PC_CC_SYNC,PC_CC_ECHO,PC_CLK_SRC,PC_USB_CLK,PC_MCTRL_ROW};
+        static const uint16_t ids[]={PC_BANK_CC,PC_CH,0x117,PC_DIN_OUT,PC_CC_SYNC,PC_CC_ECHO,PC_CC_BTN,PC_CLK_SRC,PC_USB_CLK,PC_MCTRL_ROW};
         *(uint32_t *)list=0;
         for(unsigned i=0;i<sizeof ids/sizeof ids[0];i++)append(list,ids[i],fw_get(PC_SETTINGS,ids[i]));
         return 1;
@@ -1209,6 +1213,7 @@ void pc_delete(void *session,const char *name) {
 #define SC_CELL_MAX 64u
 struct sc_item {uint8_t cell,pad;uint16_t id;};
 struct sc_entry {uint16_t id,pad;int32_t value;}; /* native tag-table entry */
+#define CB_MAX 48u /* 12 tracks x 3, the master and 6 aux mutes: 43, one CC each */
 struct sc_bank {
     uint32_t magic,n,used,current,recall,cursor,want,spare;   /* spare: F_DUCK, the Duck page the FX button left (step 66) */
     struct sc_item item[SC_MAX];
@@ -1258,6 +1263,9 @@ struct sc_bank {
     volatile uint32_t mc_pick;   /* step 79: the track (1..12) a Select press chose, set in the IRQ; 0 none */
     uint64_t light_known,light_on;   /* step 79: the lights last sent (mc_lights), if any */
     uint32_t mc_sel[12],mc_sel_n;    /* step 83: the Select buttons (0 none), and how many Learn has taken so far (not saved yet) */
+    /* step 119, CC Buttons Toggle: the mapped Mute / Solo / Arm CCs and the value a press gives, for the TIM4 IRQ */
+    struct cb_item {uint8_t chan,ctrl,send;} cb[CB_MAX];
+    uint32_t cb_n,cb_at;
 };
 static void mc_learn_set(unsigned id) {struct sc_bank *b=sc_bank();if(b)b->mc_learn=id;}
 struct sc_ptr {uint32_t magic;struct sc_bank *bank;};
@@ -1317,7 +1325,7 @@ static void sc_boot(void) {
     struct sc_bank *b=SC_ALLOC(sizeof(struct sc_bank),1);
     if(!pc_ram((uint32_t)b,sizeof *b))return;
     b->n=0;b->used=0;b->current=0;b->recall=0;b->cursor=0;b->want=0;b->spare=0;
-    b->sd.state=SD_IDLE;b->sd.spare[0]=0;b->mc_pick=0;b->light_known=0;b->light_on=0;b->mc_sel_n=0;
+    b->sd.state=SD_IDLE;b->sd.spare[0]=0;b->mc_pick=0;b->light_known=0;b->light_on=0;b->mc_sel_n=0;b->cb_n=0;b->cb_at=0;
     for(unsigned i=0;i<12u;i++)b->mc_sel[i]=0;
     b->sel_scene=1;b->sel_save=1;b->sel_bank=0;b->bank_hash=0;b->page=0;
     b->abtn=0;b->held_since=0;b->hold_done=0;b->toast=0;b->toast_until=0;
@@ -1719,6 +1727,19 @@ static void mc_irq(struct sc_bank *b,const uint8_t *msg) {
         }
     for(unsigned t=0;on && !own && t<12u;t++)if(b->mc_sel[t]==v)b->mc_pick=t+1u;             /* a number with its own row does only that */
 }
+/* Step 119, CC Buttons Toggle, in the IRQ: a CC mapped to a Mute, Solo or Arm
+ * (cb_main's list) is a button: a press (value > 0) goes on as the value that
+ * flips it, its release goes nowhere. 1: drop the message. */
+static int cb_irq(const struct sc_bank *b,uint8_t *msg) {
+    if((msg[0]&0xf0u)!=0xb0u || msg[4]!=3u)return 0;
+    for(unsigned i=0;i<b->cb_n;i++)
+        if(b->cb[i].ctrl==msg[1] && b->cb[i].chan==(msg[0]&0x0fu)) {
+            if(!msg[2])return 1;
+            msg[2]=b->cb[i].send;
+            return 0;
+        }
+    return 0;
+}
 int mo_next(uint8_t *port,uint8_t *msg,uint8_t *src) {
     struct sc_bank *b=mo_irq_bank();
     for(;;){
@@ -1740,6 +1761,7 @@ int mo_next(uint8_t *port,uint8_t *msg,uint8_t *src) {
         if(msg[4] && mo_clock(msg[0]) && !mo_clock_ok(b,from))continue;
         mo_thru(b,msg,from>=3u);
         mc_irq(b,msg);
+        if(cb_irq(b,msg))continue;
         return 1;
     }
 }
@@ -2035,9 +2057,38 @@ PC2 static void mc_lights(struct sc_bank *b,uint32_t att) {
     if(usb)mo_push(&q);
     if(din)mo_din_push(&q);
 }
+/* Step 119, CC Buttons (MIDI page). Stock takes a mapped CC as the value (127
+ * on, 0 off), so a controller button that keeps its own on/off (a
+ * nanoKONTROL2 in Toggle: a CC sent to it moves the light, not that state) is
+ * out of step once the box changes the track, and the next press does
+ * nothing. Toggle: the controller only says "pressed" (Momentary) and the box
+ * flips what it has. Here, every 20 ms: the list for the IRQ. Empty with
+ * Value, and while the stock MIDI Learn is on (session+0x73b3): the M7 learns
+ * a CC from two different values, the press and its release. */
+PC2 static void cb_main(struct sc_bank *b,uint32_t now) {
+    if(now-b->cb_at<MO_LIVE_MS)return;
+    b->cb_at=now;
+    struct cb_item l[CB_MAX];unsigned n=0;
+    if(fw_get(PC_SETTINGS,PC_CC_BTN)==1 && !*(volatile uint8_t *)(PC_SESSION+0x73b3u)) {
+        volatile struct mo_map *map=MO_MAP;
+        struct mo_item *items=map->items;
+        unsigned count=map->count<=128u && pc_ram((uint32_t)items,128u*sizeof *items) ? map->count : 0u;
+        for(unsigned i=0;i<count && n<CB_MAX;i++) {
+            unsigned cc;
+            if(items[i].param<0x160u || items[i].param>0x162u || !mo_cc(&items[i],&cc))continue;
+            l[n].chan=(uint8_t)items[i].chan;l[n].ctrl=(uint8_t)items[i].ctrl;l[n++].send=cc ? 0u : 127u;
+        }
+    }
+    uint32_t primask;
+    __asm volatile("mrs %0,primask\ncpsid i":"=r"(primask)::"memory");
+    for(unsigned i=0;i<n;i++)b->cb[i]=l[i];
+    b->cb_n=n;
+    __asm volatile("msr primask,%0"::"r"(primask):"memory");
+}
 static void mo_main(uint32_t now) {
     struct sc_bank *b=sc_bank();
     if(!b)return;
+    cb_main(b,now);
     b->mo_din=(uint32_t)fw_get(PC_SETTINGS,PC_DIN_OUT); /* read by mo_thru in the IRQ */
     b->mo_clk_usb=fw_get(PC_SETTINGS,PC_CLK_SRC)==1; /* read by mo_clock_ok in the IRQ */
     uint32_t out=(uint32_t)fw_get(PC_SETTINGS,PC_USB_CLK); /* read by mo_clock_out and mo_next in the IRQ */

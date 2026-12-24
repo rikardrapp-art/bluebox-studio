@@ -785,3 +785,13 @@ Samma test som steg 89, punkt 2–4: en vanlig tagning (inte bara vid klippgrän
 1. Loop + Punch, tryck Record mitt i loopen: de röda linjerna blinkar tills nästa varv börjar.
 2. Efter varvet med inspelning: den nya tagningen hörs från nästa takt (högst en takt med det gamla), inte ett helt varv senare.
 3. Utan klipp innan: ingen hel loop med ingången efter inspelningen.
+
+## Steg 119: CC Buttons (mappade Mute, Solo, Arm)
+
+Förberedelse: nanoKONTROL2:s S-, M- och R-knappar på Momentary, 0–127, LED Mode External. MIDI Settings:
+CC Echo = On, Map CC Sync = MIDI Out (TRS) eller USB.
+1. Raden "CC Buttons" efter CC Echo, Value från början. Sätt Toggle.
+2. Muta spår 1 från nanon, av på skärmen, tryck på nanon: mutas med ett tryck, lampan följer. Släppet gör inget.
+3. Samma för Arm och Solo, och efter scenbyte.
+4. Faders och rattar på nanon som förut. MIDI Learn på en Mute-knapp fungerar som förut.
+5. Starta om: Toggle är kvar.

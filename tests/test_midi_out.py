@@ -349,6 +349,25 @@ for k in (0xf7,0xf6,0xf5):u.mem_write(0x24061800,struct.pack('<H22x',k));call(u,
 check([c for c,_ in sent]==[0x79,0x7b,0x7a] and sent[2][1]==0,'stock key events: 0xf7 sends 0x79 (PLAY), 0xf6 0x7b (STOP, as LoadBank stops), 0xf5 0x7a 0 (REC let go): '+str(sent))
 check(b'\x7b\x21' in stock[0x8125b38-0x8040000:0x8125b3a-0x8040000] and stock[0x8051b68-0x8040000]==0x57 and stock[0x805174c-0x8040000]==0x58,'the M7 sends MIDI Start (0x57) on 0x79 and Stop (0x58) on 0x7b')
 u.hook_del(hk);u.hook_del(h2)
+# step 119: CC Buttons Toggle: a press of a mapped Mute / Solo / Arm flips what the box has, the release goes nowhere
+raw=lambda:[bytes(m[:3]) for m,s in drain(u,PC['mo_next'])]
+def btn(c,v,chan=0):host_in([0xb0|chan,c,v,0,3]);return raw()
+BT=[(0,0xb0,48+t,0x160,t) for t in range(12)]+[(0,0xb0,64+t,0x162,t) for t in range(12)]+[(0,0xb0,32+t,0x161,t) for t in range(12)]+[(0,0xb0,60,0x160,0x0c),(0,0xb0,7,0x4,0)]
+setmap(BT);tset(0,0x160,1);tset(1,0x160,0);tset(2,0x162,0);tset(11,0x161,0);tset(0x0c,0x160,0);main(50)
+check(call(u,0x8120234,SETTINGS,0x2a7)==0 and btn(48,127)==[b'\xb0\x30\x7f'] and btn(48,0)==[b'\xb0\x30\x00'],'CC Buttons Value (default): press and release as they come (stock)')
+setting(0x2a7,1);main(50)
+check(btn(48,127)==[b'\xb0\x30\x00'] and btn(48,0)==[],'Toggle, track 1 muted: a press gives 0 (off), its release nothing')
+tset(0,0x160,0);main(50)
+check(btn(48,127)==[b'\xb0\x30\x7f'] and btn(48,0)==[],'unmuted on the box in between: the next press mutes (127), one press')
+tset(0,0x160,1);main(50);check(btn(48,127)==[b'\xb0\x30\x00'],'and the next one unmutes')
+check((btn(66,127),btn(43,127),btn(60,127))==([b'\xb0\x42\x7f'],[b'\xb0\x2b\x7f'],[b'\xb0\x3c\x7f']),'Arm of track 3, Solo of track 12 and the main Mute too')
+tset(2,0x162,1);main(50);check(btn(66,127)==[b'\xb0\x42\x00'],'an armed track: off')
+check(btn(7,64)==[b'\xb0\x07\x40'] and btn(7,0)==[b'\xb0\x07\x00'] and btn(48,0,1)==[b'\xb1\x30\x00'] and btn(90,0)==[b'\xb0\x5a\x00'],'a mapped level, another channel and an unmapped CC are untouched')
+din_in([0xb0,48,127,48,0]);check(raw()==[b'\xb0\x30\x00'],'the same from the MIDI in, with running status')
+u.mem_write(SESSION+0x73b3,b'\1');main(50);check(btn(48,127)==[b'\xb0\x30\x7f'] and btn(48,0)==[b'\xb0\x30\x00'],'while MIDI Learn is on: as they come (the M7 learns from the two values)')
+u.mem_write(SESSION+0x73b3,b'\0');main(50);check(btn(48,0)==[],'Learn off: a button again')
+setting(0x2a7,0);main(50);check(btn(48,0)==[b'\xb0\x30\x00'],'back to Value: stock again')
+tset(0,0x160,0);tset(2,0x162,0);tset(0x0c,0x160,1);setmap(MAPPED)   # back as the tests below expect
 # MIDI Controls (MIDI_CONTROLS.md): CC / notes on Ctrl Ch trigger the keys, the
 # track selection and the EDIT actions; the MIDI page learns a press.
 EA=M['symbols']['edit4']['edit_action']
@@ -356,7 +375,7 @@ keys=[];stub(u,0x8123c04,lambda q:keys.append(struct.unpack('<H',q.mem_read(q.re
 acts=[];stub(u,EA,lambda q:acts.append((q.reg_read(UC_ARM_REG_R0),struct.unpack('<i',struct.pack('<I',q.reg_read(UC_ARM_REG_R1)))[0])))
 sels=[];stub(u,0x8121c90,lambda q:sels.append(struct.unpack('<H',q.mem_read(q.reg_read(UC_ARM_REG_R1),2))[0]))
 check(all(call(u,0x8120234,SETTINGS,t)==0 for t in range(0x295,0x2a1)),'MIDI Controls in settings.tml, all Off and Ctrl Ch All by default')
-check(call(u,0x8136134,0x2a6)!=0 and call(u,0x8136134,0x2a7)==0,'the definition table holds 0x2a7 records: the controls 0x295..0x2a0 USB Clock 0x2a1 and Select 1-12 0x2a2..0x2a6 have names, nothing past them')
+check(call(u,0x8136134,0x2a7)!=0 and call(u,0x8136134,0x2a8)==0,'the definition table holds 0x2a8 records (CC Buttons 0x2a7, step 119): the controls 0x295..0x2a0 USB Clock 0x2a1 and Select 1-12 0x2a2..0x2a6 have names, nothing past them')
 for tag,v in ((0x295,2),(0x296,1+41),(0x297,1+42),(0x298,129+36),(0x29a,1+59),(0x29b,1+46),(0x2a0,1+44)):call(u,0x8120264,SETTINGS,tag,v)
 main(300)
 def press(m):host_in(m+[0,3]);got();main()
