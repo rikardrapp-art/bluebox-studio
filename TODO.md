@@ -89,7 +89,7 @@ Senast byggt: steg 119 (`~/bluebox/steg/119-cc-buttons/BLUEBOX.BIN`, innehåller
       även OUT3 Insert/Return, under OUT2 Mode på huvudkanalens sida. 1 stereo eller 2 mono, fri retur.
 - [x] (steg 77, testa på lådan) **Inserten inspelad**: Ins Pos Input/Track, retur L+R, stereotagning vid
       stereoretur, Post Fader på monospår = (L+R)/2.
-- [ ] (kanske senare) Extern insert även på Out 1 + In5: totalt 2 stereo eller 4 mono. Mixen hörs då
+- [-] (Rikard 2026-12-24: behövs inte) Extern insert även på Out 1 + In5: totalt 2 stereo eller 4 mono. Mixen hörs då
       bara i hörlurarna.
 - [ ] (kanske, inte efterfrågat) Inbyggda SPRD och resonatorerna i stereo på monospår: prövat
       2026-12-20, borttaget. Rikard har inte testat de inbyggda inserterna än.
@@ -137,4 +137,4 @@ Bekräftat på lådan: Bounce, extern insert, Post Bypass, FX Duck med spår som
       överskrivning, glesning av punkter, vem vinner mot ratten, undo/split/bounce.
 
 Lagt åt sidan: scener på tidslinjen (för många knappar; i så fall en SCN-knapp på EDIT).
-- [ ] **Hemsida** (Rikard 2026-12-23): sida för folk, kanske gjord av vanliga Claude; ett paraply för flera moddar (bluebox Cobalt, monotribe, Model:Cycles, Model:Samples).
+- [ ] (utkast 2026-12-25 i `~/mods-hemsida/`: startsida, bluebox med patcher, acidtribe med filgenerator, engelska; inte publikt än) **Hemsida** (Rikard 2026-12-23): sida för folk, kanske gjord av vanliga Claude; ett paraply för flera moddar (bluebox Cobalt, monotribe, Model:Cycles, Model:Samples).
