@@ -142,6 +142,8 @@ Lagt åt sidan: scener på tidslinjen (för många knappar; i så fall en SCN-kn
 ## Automation, sedan LFO (Rikard 2026-12-25: automationen är viktigast, "en grundbult"; LFO bara ibland, t.ex. pan)
 - [ ] Steg 120: gemensam grund, volymen styrs mjukt efter fadern (tagningen förblir ren). Provas med en enkel LFO på spårvolym (MAIN, B: LFO Vol, Depth, Rate, Shape).
 - [ ] Steg 121: volymautomation, inspelning och uppspelning; skriver bara över där ratten rörs. Sparas i projektet.
+  Rikard 2026-12-25: **latch** både för uppspelning och inspelning (ratten behåller sitt läge tills Stop, skriver över fram till dess).
+  Förslag: ett fast antal parametrar per spår, bundna (Learn), styrs lika från vyn, den vanliga ratten och mappad MIDI-CC.
 - [ ] Steg 122: automationsvy (Rikards idé): B på EDIT växlar till automation för ett spår, tidslinjen kvar överst, nederdelen spårets automatiserbara rattar och inställningar.
 - [ ] Steg 123: pan, sends och fler parametrar; undo, split, ripple och copy/paste tar med automationen.
 - [ ] Senare: LFO-sida (4 LFO:er, mål med Learn, pan m.m.).
