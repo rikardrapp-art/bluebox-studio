@@ -52,6 +52,18 @@ done
 "$OBJCOPY" -O binary -j .cave2 build/disarm4.elf build/disarm4b.bin
 "$NM" build/disarm4.elf > build/disarm4.symbols
 # PC map experiment: separate M4 payload so Cobalt's cm4 layout is unchanged.
+# Automation (AUTOMATION.md): own M4 payload at 0x080CC000; before the EDIT page and the PC map, which call it.
+"$CC" -mcpu=cortex-m4 -mfpu=fpv4-sp-d16 -mthumb -mfloat-abi=hard -Os \
+  -ffreestanding -nostdlib -fno-builtin -fno-unwind-tables -fno-asynchronous-unwind-tables \
+  -Wall -Wextra -Werror -Wl,--build-id=none,-e,0 -T src/auto4.ld -o build/auto4.elf src/auto_m4.c
+"$OBJCOPY" -O binary -j .cave build/auto4.elf build/auto4.bin
+"$NM" build/auto4.elf > build/auto4.symbols
+AUTO_SYMS=""
+for s in auto_main auto_is_on auto_toggle auto_button auto_clear auto_boot auto_save auto_load; do
+  a=$(awk -v s=$s '$3==s{print $1}' build/auto4.symbols)
+  [ -n "$a" ] || { echo "auto4: symbol $s missing" >&2; exit 1; }
+  AUTO_SYMS="$AUTO_SYMS -Wl,--defsym=$s=0x$a"
+done
 # EDIT page (needs clip4); before the PC map, which calls edit_action.
 "$CC" -mcpu=cortex-m4 -mfpu=fpv4-sp-d16 -mthumb -mfloat-abi=hard -Os \
   -ffreestanding -nostdlib -fno-builtin -fno-unwind-tables -fno-asynchronous-unwind-tables \
@@ -61,6 +73,7 @@ done
   -Wl,--defsym=clip_view_paint=0x$(awk '$3=="clip_view_paint"{print $1}' build/clip4.symbols) \
   -Wl,--defsym=clip_view_op=0x$(awk '$3=="clip_view_op"{print $1}' build/clip4.symbols) \
   -Wl,--defsym=clip_edge=0x$(awk '$3=="clip_edge"{print $1}' build/clip4.symbols) \
+  $AUTO_SYMS \
   -T src/edit4.ld -o build/edit4.elf src/edit_page_m4.c
 "$OBJCOPY" -O binary -j .cave build/edit4.elf build/edit4.bin
 "$OBJCOPY" -O binary -j .cave2 build/edit4.elf build/edit4b.bin
@@ -77,6 +90,7 @@ done
   -Wl,--defsym=clip_tick=0x$(awk '$3=="clip_tick"{print $1}' build/clip4.symbols) \
   -Wl,--defsym=disarm_tick=0x$(awk '$3=="disarm_tick"{print $1}' build/disarm4.symbols) \
   -Wl,--defsym=edit_action=0x$(awk '$3=="edit_action"{print $1}' build/edit4.symbols) \
+  $AUTO_SYMS \
   -T src/pcm4.ld -o build/pcm4.elf src/pc_m4.c
 "$OBJCOPY" -O binary -j .cave build/pcm4.elf build/pcm4.bin
 "$OBJCOPY" -O binary -j .cave2 build/pcm4.elf build/pcm4b.bin
@@ -93,9 +107,13 @@ done
 "$NM" build/gr7.elf > build/gr7.symbols
 "$CC" $M7_FLAGS -Os -c -o build/delay7_main.o src/delay_m7.c
 "$CC" $M7_FLAGS -O2 -fno-tree-loop-distribute-patterns -c -o build/delay7_fast.o src/dsp_fast_m7.c
+# Automation playback (AUTOMATION.md): own M7 payload at 0x080CF000, called by duck7's rb_mix.
+"$CC" $M7_FLAGS -O2 -Wl,--build-id=none,-e,0 -T src/auto7.ld -o build/auto7.elf src/auto_m7.c
+"$OBJCOPY" -O binary -j .cave build/auto7.elf build/auto7.bin
+"$NM" build/auto7.elf > build/auto7.symbols
 # FX duck engine (duck_engine_m7.c) and external insert (ext_insert_m7.c): their own M7 payload (src/duck7.ld), built
 # before the delay, which calls it.
-"$CC" $M7_FLAGS -Os -Wl,--build-id=none,-e,0 -T src/duck7.ld -o build/duck7.elf src/duck_engine_m7.c src/ext_insert_m7.c src/rec_bypass_m7.c src/lfo_m7.c
+"$CC" $M7_FLAGS -Os -Wl,--build-id=none,-e,0 -Wl,--defsym=auto_block=0x$(awk '$3=="auto_block"{print $1}' build/auto7.symbols) -T src/duck7.ld -o build/duck7.elf src/duck_engine_m7.c src/ext_insert_m7.c src/rec_bypass_m7.c src/lfo_m7.c
 "$OBJCOPY" -O binary -j .cave build/duck7.elf build/duck7.bin
 "$NM" build/duck7.elf > build/duck7.symbols
 DUCK_SYMS=""

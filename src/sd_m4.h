@@ -23,6 +23,6 @@ struct sd_box {
     uint32_t spare[2];                   /* the file job and its last step until step 114 (the scene bank keeps its layout) */
 };
 #define SD_BANK_MAGIC 0x53434e31u   /* SC_MAGIC, pc_m4.c */
-#define SD_BOX_AT 53480u   /* its last part; pc_m4.c checks it */
+#define SD_BOX_AT 53488u   /* its last part; pc_m4.c checks it */
 #define SD_PTR ((volatile uint32_t *)0x38800fd0u)   /* struct sc_ptr: magic, bank */
 #endif

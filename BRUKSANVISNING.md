@@ -34,7 +34,7 @@ EDIT har två sidor med knappar under tidslinjen. **A** byter sida och
 ```
  båda sidorna   [ IN  ][<CLP>][ OUT ][ BAR  ]
  1 inspelning   [PUNCH][ LOOP][ UNDO][ REDO ]
-                [  <  ][  S  ][  M  ][  >   ]
+                [ <  ][ S  ][ M  ][ >  ][ AUTO ]
  2 redigering   [ ALL ][ RIPL][ UNDO][ REDO ]
                 [SPLIT][ COPY][ CUT ][PASTE ]
 ```
@@ -249,6 +249,26 @@ inte att välja i ingångsväljaren. OUT2/OUT3-volymen styr nivån in i
 effekten. Clk Out på samma sida går före insert. Insertens inställningar går
 inte att ändra medan du spelar in.
 
+### Volymautomation
+
+Spelar in ett spårs Level medan låten går, och spelar upp den igen.
+
+- **AUTO** sitter på EDIT, sida 1, nere till höger. Den går också att lära in
+  på en MIDI-knapp: MIDI Controls, **Auto**. Den är av efter start och när ett
+  projekt laddats.
+- **AUTO på:** från första rörelsen skrivs faderns läge till Stop, över det
+  gamla. Spår du inte rör spelar sin automation. I en loop slutar skrivningen
+  när loopen börjar om; rör igen för att fortsätta.
+- **AUTO av:** en rörelse tar över fadern till Stop, inget skrivs. Vid nästa
+  Play gäller automationen igen.
+- Ratten i mixern, skärmen och en mappad MIDI-CC fungerar likadant. En scen
+  som ändrar Level räknas också som en rörelse.
+- **Två snabba tryck på AUTO** tömmer det valda spårets automation, två till
+  tar tillbaka den.
+- Automationen är fadern, så tagningar i Post Fader och Post Bypass spelas in
+  med den. Den ligger kvar på sin plats i låten när klipp flyttas.
+- Sparas i projektet.
+
 ### LFO på spårvolym
 
 Längst ned på huvudkanalens inställningssida, under OUT2-raderna:
@@ -292,7 +312,7 @@ nanoKONTROL2. Inställningen är global, så kontrollern lärs in en gång.
 - **Raderna:**
   - Play, Stop, Rec
   - Track − / +, Select 1–12
-  - Loop, Punch, Metronome
+  - Loop, Punch, Metronome, Auto (volymautomationen på/av)
   - Marker − / +, Set Marker
   - Rewind och Forward: håll knappen för att spola
   - Mute / Solo / Arm för valt spår

@@ -22,6 +22,7 @@
 #include "rec_bypass_m7.h"
 #include "duck_m7.h"
 #include "lfo_m7.h"
+#include "auto_m7.h"
 #define RB_FRAMES 32u   /* the audio block; a longer one plays and records as without Post Bypass */
 #define RB_MAGIC 0x52425031u
 struct rb_bus {uint32_t cap,n;float *l,*r;uint8_t silent,stereo,pad[2];};
@@ -141,6 +142,8 @@ static float rb_peak(struct rb_bus *s) {
     return p;
 }
 void rb_mix(void *ctx) {
+    struct auto_m7 *a=auto_state();
+    if(a && a->box)auto_block(ctx,a,RB_CUE_MIXER);   /* before the strips take their level */
     lfo_block(ctx);
     struct rb_bank *b=rb_bank();
     if(!b)return;

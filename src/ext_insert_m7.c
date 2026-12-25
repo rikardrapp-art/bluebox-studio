@@ -19,13 +19,14 @@
 #include "ext_insert_m7.h"
 #include "rec_bypass_m7.h"
 #include "lfo_m7.h"
+#include "auto_m7.h"
 #define EI_FRAMES 32u
 #define EI_FADE 240.f
 #define EI_MAGIC 0x45494e31u
 /* cur/want: 0 none, else track (1..12) | return<<8 | kind<<16 | pos<<24 */
 enum {EI_LEFT=1,EI_RIGHT,EI_STEREO};
 struct ei_slot {uint32_t cur,want,fresh;float w;float send[2][EI_FRAMES];};
-struct ei_bank {struct ei_slot slot[2];struct lfo lfo;};
+struct ei_bank {struct ei_slot slot[2];struct lfo lfo;struct auto_m7 autom;};
 /* Settings and the link to the SDRAM block, in the M7-only gap between the
  * gate bank (ends at 0x648) and the cue state (0x660). mask: tracks with a
  * Track insert running, so all other tracks cost one test. input: an Input
@@ -50,6 +51,7 @@ static struct ei_bank *ei_bank(void) {
     return (uint32_t)b>=0x20000000u && (uint32_t)b<0x2001f800u ? b : 0;   /* the DTCM pool (block_take) */
 }
 struct lfo *lfo_state(void) {struct ei_bank *b=ei_bank();return b ? &b->lfo : 0;}
+struct auto_m7 *auto_state(void) {struct ei_bank *b=ei_bank();return b ? &b->autom : 0;}
 /* At boot, with the other blocks of the arena (duck_allocate). Off until the
  * project sends its settings; without room the inserts stay Off. */
 void ext_allocate(void) {
@@ -68,6 +70,7 @@ void ext_event(unsigned id,int32_t value) {
     else if(id==EI_POS2 || id==EI_POS3)EI->pos[id==EI_POS3]=value==EI_POS_TRACK;
     else if(id==RB_REC_SOURCE)rb_mode(value);
     else if(LFO_IS(id))lfo_event(id,value);
+    else if(id==AUTO_LINK)auto_event(value);
 }
 static void ei_run(struct ei_slot *s,struct ei_bus *bus,void *ctx) {
     unsigned n=ei_frames(bus),ret=s->cur>>8&255u,kind=s->cur>>16&255u,part=EI_RET_PART(ret);

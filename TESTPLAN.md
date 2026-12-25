@@ -796,6 +796,20 @@ CC Echo = On, Map CC Sync = MIDI Out (TRS) eller USB.
 4. Faders och rattar på nanon som förut. MIDI Learn på en Mute-knapp fungerar som förut.
 5. Starta om: Toggle är kvar.
 
+## Steg 121: volymautomation
+
+EDIT, sida 1: AUTO nere till höger. Prova i ett projekt med några spår.
+1. AUTO på, Play, dra i ett spårs fader i några takter, Stop. Play från början: fadern på MIXER rör sig och det låter likadant.
+2. Play igen med AUTO på, rör samma fader kort mitt i: läget ligger kvar till Stop. Spela upp: före och efter är som förut.
+3. Loopa några takter med AUTO på: rör i ett varv, släpp. Nästa varv spelar upp det du gjorde.
+4. AUTO av, Play, rör fadern: den stannar där du ställde den. Stop, Play: automationen igen.
+5. Samma sak med en fader på nanoKONTROL2 (mappad till Level).
+6. MIDI Controls, Auto, Learn: tryck på en knapp på kontrollern. Den slår av och på AUTO, även utanför EDIT.
+7. Två snabba tryck på AUTO: valt spårs automation är borta ("AUTO CLEARED"). Två till: tillbaka.
+8. Långsam och snabb fade: inga klick, inget raspande. CPU-stapeln med automation på många spår.
+9. Spara, starta om, ladda: automationen är kvar, AUTO är av. Nytt projekt: ingen automation.
+10. EDIT sida 1: går knapparna på nedersta raden bra att träffa nu när de är fem?
+
 ## Steg 120: LFO på spårvolym (grunden för automationen)
 
 MAIN, B, längst ned under OUT2-raderna.

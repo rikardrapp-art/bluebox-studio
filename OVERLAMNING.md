@@ -86,13 +86,14 @@ Officiell firmware: `~/bluebox/BLUEBOX.BIN` (committas aldrig). Värdtestet för
   | 118 | TOOLS: MIDI Controls-raderna från steg 74 (id under PC_TAG0) och rubrikerna visades också direkt på TOOLS; nu bara på MIDI Controls-sidan |
   | 119 | MIDI Settings **CC Buttons** (id 0x2a7, Value / Toggle): med Toggle växlar varje tryck på ett CC mappat till Mute, Solo eller Arm lådans läge (`cb_main`, `cb_irq` i `mo_next`), släppet släpps inte vidare; vilar medan stockens Learn är på (session+0x73b3). Definitionstabellen 0x2a8 poster. 0x15b, 0x16c och 0x16f ser lediga ut men är händelser/meddelanden i stocken |
   | 120 | LFO på spårvolym (MAIN B: LFO Vol, Depth, Rate, Shape; id 0x2a8–0x2ab i huvudsetet), grunden för automationen: `lfo_m7.c` räknar en gång per block i `rb_mix`, `rb_fader` lägger rampen efter fadern, tagningen kopieras före (aldrig LFO i tagningen). Fasen följer låtens position. Tillståndet ligger i den externa insertens DTCM-block. **Ny definitionsgräns 0x2ac: ändra även slutet av namnsökningen (0x08136180), annars sparas värdena men läses inte tillbaka.** Id över 0x20a går inte att MIDI-lära (M7:s tabell slutar där) |
+  | 121 | **Volymautomation** (AUTOMATION.md): AUTO på EDIT sida 1 (`B_AUTO`, 17 knappar) och `Auto:` i MIDI Controls (id 0x2ac), latch till Stop. `auto_m4.c` (0x080CC000) spelar in och sparar, `auto_m7.c` (0x080CF000) sätter fadern per block. Punkterna i M4-heapen, M7 läser med DCIMVAC. Definitionstabellen 0x2ad poster; nollställningen av den gick 2 byte för långt sedan flera steg, rättad. Händelse 0x2ad = blockets adress |
 
 - **Minne och adresser:**
   - `cue4` är full (2046 av 2048 byte).
   - Små minnesblock på M7: använd `block_take` (`duck_engine_m7.c`, stockens DTCM-pool). **Ta inget ur SDRAM-arenan efter start:** steg 86–90 gjorde det och lådan kraschade (frysning, digitala pip, svart) när man bytte ingångar och mixer; 84–85 utan det gick bra. Testernas låtsasallokerare ger alltid SDRAM, lådans gör det inte. Lådans startvärden (`booted()` i `test_ext_insert.py`): arena 0xc0000000, gräns 0xc4000000, DTCM tom.
   - Clip4-områdena är nästan fulla (cirka 7,9 kB av 8 kB vardera).
   - Lediga parameter-id: `tools/duck_free_ids.py`. Undvik 501–520 (0x1f5–0x208): stockens knob-väg sparar dem inte. 0x18d–0x19a, 0x1c1–0x1cf, 0x1d7–0x1dd är nu använda av MIDI Controls och CC Echo, 0x1bf, 0x1d1–0x1d3, 0x1da och 0x1db av den externa inserten.
-  - Inställningsminnet använder 191 av 200 platser.
+  - Inställningsminnet använder 192 av 200 platser.
 
 ## Läge (gammalt, 2026-12-06)
 

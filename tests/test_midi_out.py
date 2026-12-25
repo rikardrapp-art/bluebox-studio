@@ -375,7 +375,7 @@ keys=[];stub(u,0x8123c04,lambda q:keys.append(struct.unpack('<H',q.mem_read(q.re
 acts=[];stub(u,EA,lambda q:acts.append((q.reg_read(UC_ARM_REG_R0),struct.unpack('<i',struct.pack('<I',q.reg_read(UC_ARM_REG_R1)))[0])))
 sels=[];stub(u,0x8121c90,lambda q:sels.append(struct.unpack('<H',q.mem_read(q.reg_read(UC_ARM_REG_R1),2))[0]))
 check(all(call(u,0x8120234,SETTINGS,t)==0 for t in range(0x295,0x2a1)),'MIDI Controls in settings.tml, all Off and Ctrl Ch All by default')
-check(call(u,0x8136134,0x2a7)!=0 and call(u,0x8136134,0x2ac)==0,'the definition table holds 0x2ac records (CC Buttons 0x2a7, step 119; LFO 0x2a8..0x2ab, step 120): the controls 0x295..0x2a0 USB Clock 0x2a1 and Select 1-12 0x2a2..0x2a6 have names, nothing past them')
+check(call(u,0x8136134,0x2a7)!=0 and call(u,0x8136134,0x2ac)!=0 and call(u,0x8136134,0x2ad)==0,'the definition table holds 0x2ad records (Auto 0x2ac, step 121; CC Buttons 0x2a7, step 119; LFO 0x2a8..0x2ab, step 120): the controls 0x295..0x2a0 USB Clock 0x2a1 and Select 1-12 0x2a2..0x2a6 have names, nothing past them')
 for tag,v in ((0x295,2),(0x296,1+41),(0x297,1+42),(0x298,129+36),(0x29a,1+59),(0x29b,1+46),(0x2a0,1+44)):call(u,0x8120264,SETTINGS,tag,v)
 main(300)
 def press(m):host_in(m+[0,3]);got();main()

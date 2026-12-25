@@ -19,6 +19,7 @@ projekt, så en kontroller lärs in en gång.
 | Rewind / Forward | markören en takt; hålls knappen spolar det (efter 300 ms, var 80:e ms; 4 takter per steg efter 1,5 s) |
 | Punch | PUNCH av/på (som EDIT-knappen) |
 | Metronome | projektets Metronome: Off → Rec → Play |
+| Auto | volymautomationen på / av (AUTOMATION.md, id 0x2ac); lampan lyser när den är på |
 | Mute / Solo / Arm Sel | valt spår av/på (som dess knappar) |
 | Undo / Redo / Split / Copy / Paste | som EDIT-knapparna (valt spår, ALL och RIPL som på EDIT) |
 | To Start / To IN / To OUT | markören dit |

@@ -89,7 +89,7 @@ check(t[-1]==.5 and max(abs(y-x) for x,y in zip(t,t[1:]))<.003 and min(o)<.3 and
 b.set((TRACK,0));b.run(20,4);check(near(b.run(2,4),[1.]*64),'Off: back at the fader')
 n=[0];h=b.u.hook_add(UC_HOOK_CODE,lambda *a:n.__setitem__(0,n[0]+1));b.u.reg_write(UC_ARM_REG_R0,0);call(b.u,D7['rb_mix'],CTX);b.u.hook_del(h);off=n[0]
 b.set((TRACK,3),(SHAPE,0));b.run(40);n[0]=0;h=b.u.hook_add(UC_HOOK_CODE,lambda *a:n.__setitem__(0,n[0]+1));b.tick();mv=n[0];b.u.hook_del(h)
-check(off<60 and mv<500,'cost per block: %d instructions Off, %d running (plus the gain on 32 samples)'%(off,mv))
+check(off<80 and mv<500,'cost per block: %d instructions Off, %d running (plus the gain on 32 samples)'%(off,mv))
 # Takes: the level, never the LFO (it plays on the take too).
 A=[.4]*32;B=[-.2]*32
 def low():

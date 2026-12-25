@@ -25,8 +25,8 @@ def take(i,track,start,end,num,name,ofs=0,loop=0,play=1):
  for k,v in ((0x164,track),(0x166,start),(0x167,end),(0x169,num),(0x16d,play),(OFS,ofs),(LOOP,loop)):call(u,0x8120264,a,k,v)
 G=lambda i,k:call(u,0x8120234,APP+0xef8+i*20,k)
 # the store, as the EDIT page makes it
-LINE=0x38800ee0;blk=HEAP[0];HEAP[0]+=16*160+512;w32(u,LINE+12,blk)
-st=HEAP[0];HEAP[0]+=262144;u.mem_write(st,struct.pack('<I',0x50494c43)+bytes(262140));w32(u,blk+16*160+64,st)
+LINE=0x38800ee0;blk=HEAP[0];HEAP[0]+=17*160+512;w32(u,LINE+12,blk)
+st=HEAP[0];HEAP[0]+=262144;u.mem_write(st,struct.pack('<I',0x50494c43)+bytes(262140));w32(u,blk+17*160+64,st)
 stub(u,0x8122458,lambda q:q.mem_write(q.reg_read(UC_ARM_REG_R1),b'P\0'))
 for a in (0x813dc66,0x8138220,0x8123454):stub(u,a,lambda q:None)
 built=[];stub(u,0x8124030,lambda q:built.append(1))
@@ -63,7 +63,7 @@ def f_close(q):
  fp=q.reg_read(UC_ARM_REG_R0);closed.append(fil.pop(fp,[None])[0]);q.reg_write(UC_ARM_REG_R0,0)
 # Two threads (sd_m4.h, step 78): the scene bank with the mailbox; PcmThread's
 # idle pass runs between ticks, and while the screen thread waits for a job.
-BANK=HEAP[0];BOX=BANK+53480;HEAP[0]+=53736;w32(u,BANK,0x53434e31);u.mem_write(BOX,bytes(64));w32(u,0x38800fd0,0x53434e31);w32(u,0x38800fd4,BANK)
+BANK=HEAP[0];BOX=BANK+53488;HEAP[0]+=53752;w32(u,BANK,0x53434e31);u.mem_write(BOX,bytes(64));w32(u,0x38800fd0,0x53434e31);w32(u,0x38800fd4,BANK)
 pcm=[0];onscreen=[];waits=[0];ends=set()
 def sd_in(q,a,n,d):
  pcm[0]=1;lr=q.reg_read(UC_ARM_REG_LR)&~1

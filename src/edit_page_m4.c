@@ -4,7 +4,7 @@
  *
  *   both         [  IN   ][<CLP>][ OUT  ][ BAR  ]
  *   1 recording  [ PUNCH ][ LOOP ][ UNDO ][ REDO ]
- *                [   <   ][  S   ][  M   ][  >   ]
+ *                [ <  ][ S  ][ M  ][ >  ][ AUTO ]
  *   2 editing    [  ALL  ][ RIPL ][ UNDO ][ REDO ]
  *                [ SPLIT ][ COPY ][ CUT  ][ PASTE ]
  *
@@ -65,6 +65,9 @@ static struct edit_state *state(void);
 #include "timeline_m4.h"
 int clip_button(unsigned which,struct clip_copy *cb);   /* clip4, --defsym */
 int clip_view_op(struct clip_view *v,unsigned op,int32_t d);
+int auto_button(void);                                   /* auto4, --defsym */
+void auto_toggle(void);
+int auto_is_on(void);
 int32_t clip_edge(int32_t p,int dir);
 static void knob_touch(uint8_t *view,const uint8_t *ev);
 static int knob_event(uint8_t *w,const uint8_t *ev);
@@ -85,7 +88,7 @@ static int knob_event(uint8_t *w,const uint8_t *ev);
 #define V_BUSY 0x4537u          /* stock: recording (from the transport block, 0x081300a2) */
 #define EV_BUTTON 2u
 #define EV_KNOB 50u
-enum {B_LOOP,B_PUNCH,B_PREV,B_MARK,B_NEXT,B_RANGE,B_SNAP,B_COPY,B_CUT,B_PASTE,B_UNDO,B_SPLIT,B_ALL,B_REDO,B_RIPL,B_MUTE,B_COUNT};   /* step 116: SOLO gone from the clip view (MUTE was taken for the track's) */
+enum {B_LOOP,B_PUNCH,B_PREV,B_MARK,B_NEXT,B_RANGE,B_SNAP,B_COPY,B_CUT,B_PASTE,B_UNDO,B_SPLIT,B_ALL,B_REDO,B_RIPL,B_MUTE,B_AUTO,B_COUNT};   /* step 116: SOLO gone from the clip view (MUTE was taken for the track's) */
 _Static_assert(B_MUTE==EB_MUTE,"clip4 sets MUTE");
 #define EV_PLAY_VALUE 0x170u      /* stock value buttons: PLAY FROM, IN, OUT */
 #define EV_OUT_VALUE  0x172u
@@ -207,6 +210,7 @@ static void edit_show(void) {
     static const char *const names[SNAP_COUNT]={"OFF","1/16","1/8","1/4","BAR"};
     tl_redraw(EDIT_VIEW+TL_OFFSET);
     BUTTON_STATE(button(B_LOOP),loop_is_on());
+    BUTTON_STATE(button(B_AUTO),auto_is_on());
     BUTTON_STATE(button(B_ALL),state()->store && state()->store->all);
     BUTTON_STATE(button(B_RIPL),state()->store && state()->store->ripl);
     BUTTON_STATE(button(B_PUNCH),SESSION[0x7401] || SESSION[0x7402]);
@@ -222,7 +226,7 @@ static void edit_show(void) {
 /* Show page 1, 2 or 3 (the clip view): link its controls, unlink the others. */
 E3 static void set_page(uint8_t *view,unsigned page) {
 #define BOTH (1u<<B_RANGE|1u<<B_SNAP|1u<<B_UNDO|1u<<B_REDO)
-    static const uint32_t shown[4]={0,BOTH|1u<<B_LOOP|1u<<B_PUNCH|1u<<B_PREV|1u<<B_MARK|1u<<B_NEXT,
+    static const uint32_t shown[4]={0,BOTH|1u<<B_LOOP|1u<<B_PUNCH|1u<<B_PREV|1u<<B_MARK|1u<<B_NEXT|1u<<B_AUTO,
         BOTH|1u<<B_ALL|1u<<B_RIPL|1u<<B_COPY|1u<<B_CUT|1u<<B_PASTE|1u<<B_SPLIT,
         1u<<B_PREV|1u<<B_NEXT|1u<<B_MUTE|1u<<B_SNAP};   /* the clip view: knobs, and stock buttons in the third field (step 64) */
     static const uint16_t cols[3]={COL_PLAY,COL_IN,COL_OUT};
@@ -319,7 +323,7 @@ int edit_timeline_press(uint8_t *tl,const int *point) {
 }
 
 E3 void *edit_page_build(uint8_t *view) {
-    static const char *const text[B_COUNT]={"LOOP","PUNCH","<","M",">","<CLP>","BAR","COPY","CUT","PASTE","UNDO","SPLIT","ALL","REDO","RIPL","MUTE"};
+    static const char *const text[B_COUNT]={"LOOP","PUNCH","<","M",">","<CLP>","BAR","COPY","CUT","PASTE","UNDO","SPLIT","ALL","REDO","RIPL","MUTE","AUTO"};
     LOOP_LINE->ui_button=0;
     LOOP_LINE->spare[0]=0;
     STOCK_BUILD(view);
@@ -384,7 +388,7 @@ E3 void *edit_page_build(uint8_t *view) {
 struct cell {uint16_t x;uint8_t w,b,row;};
 static const struct cell cells[]={
 #define TOP {0,72,33,0},{73,72,B_RANGE,0},{146,72,34,0},{219,71,B_SNAP,0},{146,72,B_UNDO,1},{219,71,B_REDO,1}
-    TOP,{0,72,B_PUNCH,1},{73,72,B_LOOP,1},{0,72,B_PREV,2},{73,72,32,2},{146,72,B_MARK,2},{219,71,B_NEXT,2},{0,0,0,0},
+    TOP,{0,72,B_PUNCH,1},{73,72,B_LOOP,1},{0,53,B_PREV,2},{54,53,32,2},{108,53,B_MARK,2},{162,53,B_NEXT,2},{216,74,B_AUTO,2},{0,0,0,0},
     TOP,{0,72,B_ALL,1},{73,72,B_RIPL,1},{0,72,B_SPLIT,2},{73,72,B_COPY,2},{146,72,B_CUT,2},{219,71,B_PASTE,2},{0,0,0,0},
     {0,0,0,0}};
 static void place(uint8_t *b,int x,int y,int w,int h) {
@@ -401,7 +405,7 @@ E3 void edit_page_layout(uint8_t *view) {
     int r[4]={x,bottom+ROWS_H+1,ROW_W,220-ROWS_H-1};
     CHILD_RECT(view+TL_OFFSET+0x3038u,r);            /* the frame, then the timeline, as stock */
     for(unsigned i=0;i<4u;i++)((int *)(view+TL_OFFSET+4u))[i]=r[i];
-    const struct cell *c=cells+(s->page==3u ? 26 : s->page==2u ? 13 : 0);
+    const struct cell *c=cells+(s->page==3u ? 27 : s->page==2u ? 14 : 0);
     for(;c->w;c++) {
         int y=bottom+(2-c->row)*(h+1);
         uint8_t *b=button(c->b);
@@ -476,7 +480,7 @@ int edit_page_event(uint8_t *view,const uint8_t *ev) {
         return STOCK_EVENT(view,ev);
     /* stock locks the page while recording; LOOP can still be turned off
      * (reported on the box, step 49: the loop could not be left) */
-    if(view[V_BUSY] && id!=EV_FIRST+B_LOOP)return 0;
+    if(view[V_BUSY] && id!=EV_FIRST+B_LOOP && id!=EV_FIRST+B_AUTO)return 0;
     if(value) {                     /* the play position, on the grid */
         struct transport t;
         struct edit_state *s=state();
@@ -528,6 +532,11 @@ int edit_page_event(uint8_t *view,const uint8_t *ev) {
         if(set){MK_PUT(set,SNAP_ID,(int)((snap()+1u)%SNAP_COUNT));DIRTY=1;}
         break;
     }
+    case B_AUTO: {                                   /* step 121; twice quickly: the track's points gone, or back */
+        int r=auto_button();
+        if(r)tl_say(r==1 ? (unsigned)TL_MSG_AUTO_CLR : r==2 ? (unsigned)TL_MSG_AUTO_BACK : (unsigned)TL_MSG_NOTHING);
+        break;
+    }
     case B_MARK: markers_toggle(markers_position(),markers_grid(snap()));break;
     case B_MUTE:                                     /* step 114: the clip on/off */
         clip_view_op(&state()->cv,CV_MUTE,0);
@@ -558,7 +567,8 @@ E3 void edit_action(unsigned which,int bars) {
         uint8_t *view=EDIT_VIEW;
         static const uint8_t ed[5]={0,0,4,0,2};      /* UNDO 3, REDO, SPLIT 4, COPY 0, PASTE 2 */
         read_t(&t);
-        if(which==5u){uint8_t on=!(t.in_on || t.out_on);t.in_on=t.out_on=on;T_WRITE(SESSION,&t);}
+        if(which==18u)auto_toggle();                 /* step 121 */
+        else if(which==5u){uint8_t on=!(t.in_on || t.out_on);t.in_on=t.out_on=on;T_WRITE(SESSION,&t);}
         else if(which==6u)edit(view,3u);
         else if(which==7u)edit(view,CLIP_B_REDO);
         else if(which<=10u)edit(view,ed[which-6u]);

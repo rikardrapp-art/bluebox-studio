@@ -89,7 +89,7 @@ struct clip_copy {uint32_t valid,track;int64_t in,out;};
 enum {CLIP_B_COPY,CLIP_B_CUT,CLIP_B_PASTE,CLIP_B_UNDO,CLIP_B_SPLIT,CLIP_B_REDO,CLIP_B_COUNT};
 /* The EDIT page's state follows its buttons in one arena block, whose
  * address is LOOP_LINE->ui_button (loop_params.h). */
-#define EDIT_BUTTONS 16u
+#define EDIT_BUTTONS 17u
 /* step 60: the clip view's REV and SOLO are stock buttons (the last two);
  * step 64: with < > and SNAP in the third field, which has no knobs */
 #define EB_MUTE 15u

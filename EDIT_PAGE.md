@@ -21,7 +21,7 @@
 ```
  båda         [  IN   ][<CLP>][ OUT  ][ BAR  ]
  1 inspelning [ PUNCH ][ LOOP ][ UNDO ][ REDO ]
-              [   <   ][  S   ][  M   ][  >   ]
+              [ <  ][ S  ][ M  ][ >  ][ AUTO ]
  2 redigering [  ALL  ][ RIPL ][ UNDO ][ REDO ]
               [ SPLIT ][ COPY ][ CUT  ][ PASTE ]
 ```

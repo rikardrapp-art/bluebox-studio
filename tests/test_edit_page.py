@@ -38,7 +38,7 @@ check([bl_target(stock,a) for a in (0x8134a98,0x8130f20)]==[0x8130bbc,0x8130e24]
 check(struct.unpack('<II',stock[0x814b9fc-0x8040000:0x814ba04-0x8040000])==(0x813041d,0x8130ed9) and struct.unpack('<II',patched[0x814b9fc-0x8040000:0x814ba04-0x8040000])==(L['edit_page_event']|1,L['edit_page_notify']|1),'EDIT view vtable: button, knob and refresh methods go through the page')
 s=view(stock,0x8130bbc);u=view(patched,L['edit_page_build'])
 base=u32(u,LINE+12);B=[base+i*160 for i in range(5)]  # LOOP PUNCH < MARK >
-RNG=base+5*160;ALL=base+12*160;ST=base+16*160            # |-|; ALL; struct edit_state
+RNG=base+5*160;ALL=base+12*160;ST=base+17*160;AU=base+16*160            # |-|; ALL; struct edit_state
 kids=[];c=u32(u,V+28)
 while c:kids.append(c);c=u32(u,c+36)
 check(base and all(b in kids for b in B) and [txt(u,b+0x34) for b in B]==['LOOP','PUNCH','<','M','>'] and [u32(u,b+0x14) for b in B]==[0x178,0x179,0x17a,0x17b,0x17c],'five buttons: children of the EDIT view, events 0x178..0x17c')
@@ -46,13 +46,13 @@ t0=rect(s,V+COL[0]+0x34);bottom=rect(s,V+COL[0]+0x164)[1]
 STARTB=V+COL[0]+0xc4;INB=V+COL[1]+0xc4;OUTB=V+COL[2]+0xc4;SN=base+6*160
 E=[base+i*160 for i in range(7,12)]   # COPY CUT PASTE UNDO SPLIT
 UN=E[3];RE=base+13*160;RI=base+14*160;TOP=[INB,RNG,OUTB,SN]
-PAGE1=[TOP,[B[1],B[0],UN,RE],[B[2],STARTB,B[3],B[4]]];PAGE2=[TOP,[ALL,RI,UN,RE],[E[4],E[0],E[1],E[2]]]
-W1=[['IN','<CLP>','OUT','BAR'],['PUNCH','LOOP','UNDO','REDO'],['<','S','M','>']];W2=[W1[0],['ALL','RIPL','UNDO','REDO'],['SPLIT','COPY','CUT','PASTE']]
+PAGE1=[TOP,[B[1],B[0],UN,RE],[B[2],STARTB,B[3],B[4],AU]];PAGE2=[TOP,[ALL,RI,UN,RE],[E[4],E[0],E[1],E[2]]]
+W1=[['IN','<CLP>','OUT','BAR'],['PUNCH','LOOP','UNDO','REDO'],['<','S','M','>','AUTO']];W2=[W1[0],['ALL','RIPL','UNDO','REDO'],['SPLIT','COPY','CUT','PASTE']]
 def look(rows,words,n):
  r=[[rect(u,b) for b in row] for row in rows]
  check([[txt(u,b+0x34) for b in row] for row in rows]==words,'page %d: %s'%(n,words))
  check(all(len({(x[1],x[3]) for x in q})==1 for q in r) and all(q[0][0]==0 and q[-1][0]+q[-1][2]==290 and all(a[0]+a[2]+1==b[0] for a,b in zip(q,q[1:])) for q in (r[0],r[2])),'page %d: rows over the whole width, 1 px between: %s'%(n,r))
- check(all(x[3]>=38 and x[2]>=71 and x[2]>=12*len(txt(u,b+0x34))+2 for row,q in zip(rows,r) for b,x in zip(row,q)),'page %d: every button at least 71 x 38 px (16 x 8.5 mm) and wider than its word'%n)
+ check(all(x[3]>=38 and x[2]>=53 and x[2]>=12*len(txt(u,b+0x34))+2 for row,q in zip(rows,r) for b,x in zip(row,q)),'page %d: every button at least 53 x 38 px (12 x 8.5 mm) and wider than its word'%n)
  return r
 R=look(PAGE1,W1,1);undo1=rect(u,UN)
 tlr=rect(u,V+0x98);ys=sorted((r[0][1],r[0][3]) for r in R)
@@ -366,7 +366,7 @@ u.mem_write(APP+0x73d7,b'\0');u.mem_write(CTX,b'\0');u.mem_write(TL+0x30d0,b'\0\
 check(u.mem_read(TL+0x30d0,2)==b'\1\1','record stopped: drawn again (stock adds the take)')
 # after a zoom the cursor stands at its bar on the new scale (stock left it
 # where it had been until it moved)
-u=view(patched,L['edit_page_build']);ST=u32(u,LINE+12)+16*160;w32(u,TL+0x30d8,6)
+u=view(patched,L['edit_page_build']);ST=u32(u,LINE+12)+17*160;w32(u,TL+0x30d8,6)
 stub(u,0x8122458,lambda q:q.mem_write(q.reg_read(UC_ARM_REG_R1),b'\0'))
 asset(0,0,0,29*BAR,1);u.mem_write(0x24015000,struct.pack('<qq',0,30*BAR));at(9*BAR);u.mem_write(0x24015020,struct.pack('<q',9*BAR));call(u,0x812fe0c,TL,0x24015020)
 def cursor_x():return struct.unpack('<i',u.mem_read(TL+0x3078+4,4))[0]
@@ -689,7 +689,7 @@ knob(3,400)
 gs=lambda:call(u,0x8120234,SET,0x180)
 call(u,0x8120264,SET,0x180,0);g0=u32(u,CV+8);button(0x17e);s1=gs();button(0x17e);s2=gs()
 check(page()==3 and (s1,s2)==(1,2) and u32(u,CV+8)==g0,'SNAP button in the clip view: steps as on EDIT (Off, 1/16, 1/8), the knob frame stays: '+str((s1,s2)))
-check(u32(u,LINE+12)+16*160==ST,'step 116: no SOLO in the clip view (16 buttons; the mixer has SOLO): MUTE is the clip\'s alone')
+check(u32(u,LINE+12)+17*160==ST,'step 116: no SOLO in the clip view (17 buttons with AUTO, step 121; the mixer has SOLO): MUTE is the clip\'s alone')
 refresh=[];stub(u,0x81305cc,lambda q:refresh.append(1));nr=0
 hit[0]=1;button(0x182);check(page()==3 and msg()[0]==9,'UNDO there: it stays open')
 u.mem_write(APP+0x739a,bytes([29]));call(u,L['edit_page_flip'],1);kp=children(u,V)

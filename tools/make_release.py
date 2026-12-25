@@ -93,6 +93,14 @@ for at in (0x080575e6,0x08057600):   # an armed track's input over the take: the
 add('Post Bypass: the level before pan',0x0804f81a,branch(0x0804f81a,0x08052198),branch(0x0804f81a,dks['rb_fader']))
 add('Post Bypass: stereo take before pan',0x0804fa38,branch(0x0804fa38,0x0804ce18),branch(0x0804fa38,dks['rb_stereo']))
 add('Rec Source: Post Bypass',0x08135bf8,branch(0x08135bf8,0x08134c38),branch(0x08135bf8,symbols(4)['rec_source_def']))
+# Automation (AUTOMATION.md): the interface core's part, and playback on the audio core.
+if stock[0x080cc000-0x08040000:0x080d0000-0x08040000]!=bytes(0x4000):raise ValueError('automation caves are not zero flash')
+autoy={}
+for name,at,room,what in (('auto4',0x080cc000,0x3000,'M4 automation code'),('auto7',0x080cf000,0x1000,'M7 automation playback')):
+    blob=(ROOT/'build'/(name+'.bin')).read_bytes()
+    if len(blob)>room:raise ValueError(what+' too large')
+    autoy[name]={f[2]:int(f[0],16) for line in (ROOT/'build'/(name+'.symbols')).read_text().splitlines() if len(f:=line.split())==3}
+    add(what,at,bytes(len(blob)),blob)
 # Channel count of a new take, 2 when (Source-1)%3 is 0: r0 = ext_channels(r4 track, r6 Source).
 code=bytes.fromhex('20463146')+branch(0x08124916,symbols(4)['ext_channels'])+bytes.fromhex('0390')
 add('take channels: stereo for a stereo return',0x08124912,stock[0x08124912-0x08040000:0x0812492c-0x08040000],code+bytes.fromhex('00bf')*((26-len(code))//2))
@@ -395,12 +403,12 @@ for at,reg in ((0x0811e164,0x26),(0x0811e174,0x24),(0x0811e186,0x24),(0x0811e198
 for at,old,new in ((0x0811e1aa,'0626','0a26'),(0x0811e2b4,'0626','0a26'),(0x08126d20,'4ff00609','4ff00a09')):
  add('take field capacity 6 to 10 '+hex(at),at,bytes.fromhex(old),bytes.fromhex(new))
 add('PC map settings capacity 68 to 200',0x08120a56,bytes.fromhex('4421'),bytes.fromhex('c821'))  # S27: 144 was full with User Settings; 200 since MIDI Controls (158 used)
-for at,old,new in ((0x08134cce,'43f63410','44f6d020'),(0x08134ce0,'43f63412','44f6d222')):  # 0x2ac records (LFO 0x2a8..0x2ab; CC Buttons 0x2a7; Bank # slots + scene/MIDI tags + DIN Out/Sync + Clock Src + MIDI Controls 0x295..0x2a0 + USB Clock 0x2a1 + Select 1-12 0x2a2..0x2a6)
+for at,old,new in ((0x08134cce,'43f63410','44f6ec20'),(0x08134ce0,'43f63412','44f6ec22')):  # 0x2ad records (Auto 0x2ac; LFO 0x2a8..0x2ab; CC Buttons 0x2a7; Bank # slots + scene/MIDI tags + DIN Out/Sync + Clock Src + MIDI Controls 0x295..0x2a0 + USB Clock 0x2a1 + Select 1-12 0x2a2..0x2a6)
  add('PC map name table size '+hex(at),at,bytes.fromhex(old),bytes.fromhex(new))
-add('PC map name table bound 0x08134c06',0x08134c06,bytes.fromhex('40f20a23'),bytes.fromhex('40f2ab23'))
+add('PC map name table bound 0x08134c06',0x08134c06,bytes.fromhex('40f20a23'),bytes.fromhex('40f2ac23'))
 for at in (0x0813600c,0x0813603a,0x0813606c,0x0813609a,0x081360ca,0x081360fa,0x0813613c):
- add('PC map name table bound '+hex(at),at,bytes.fromhex('40f20a22'),bytes.fromhex('40f2ab22'))
-add('PC map name lookup end',0x08136180,bytes.fromhex('04f564553435'),bytes.fromhex('04f59445d035'))  # +0x4ad0
+ add('PC map name table bound '+hex(at),at,bytes.fromhex('40f20a22'),bytes.fromhex('40f2ac22'))
+add('PC map name lookup end',0x08136180,bytes.fromhex('04f564553435'),bytes.fromhex('04f59445ec35'))  # +0x4aec
 add('PC map rename follows name',0x0813e822,branch(0x0813e822,0x08122468),branch(0x0813e822,PC['pc_rename']))
 add('PC map delete clears slot',0x0813e5c0,branch(0x0813e5c0,0x08122f50),branch(0x0813e5c0,PC['pc_delete']))
 add('PC map Load page after PC',0x08125e2a,branch(0x08125e2a,0x08122508),branch(0x08125e2a,PC['pc_after_load']))
@@ -455,6 +463,7 @@ for at in (0x08127d06,0x08127de6,0x08127e8c,0x081325de,0x08132604,0x0813262a):
 manifest=dict(name='Cobalt for 1010music bluebox desktop',version='1.3.0',firmware='desktop 1.5.2',size=len(stock),stock_sha256=STOCK_HASH,patched_sha256=hashlib.sha256(patched).hexdigest(),patches=patches,symbols={str(c):symbols(c) for c in [7,4]})
 manifest['symbols']['gate7']=ngs
 manifest['symbols']['pcm4']=PC
+manifest['symbols'].update(autoy)
 baseline=json.loads((ROOT/'tests/references/cobalt-1.2.0-manifest.json').read_text())
 if baseline['patched_sha256']!='c28981e5bf1b511a6be70de3293d11f81533e6606fb9d5492f90c7d0a1ad4c88':raise ValueError('Unexpected Cobalt release baseline')
 # Spectral F3: the delay constructor also allocates the shifter bank, so the

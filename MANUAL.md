@@ -323,6 +323,26 @@ page, under **OUT2 Mode**:
 - Saved with the project, not in scenes. The way out and back adds at least
   1.3 ms, plus the converters and the effect.
 
+## Volume automation
+
+Records a track's Level while the song plays, and plays it back.
+
+- **AUTO** is on EDIT, page 1, bottom right. It can also be learnt to a MIDI
+  button: MIDI Controls, **Auto**. It is off after start and after a project
+  is loaded.
+- **AUTO on:** from the first move of a fader its position is written until
+  Stop, over what was there. Tracks you don't touch play their automation.
+  In a loop the writing ends when the loop starts over; move again to go on.
+- **AUTO off:** a move takes the fader over until Stop and nothing is
+  written. At the next Play the automation applies again.
+- The mixer's knob, the screen and a mapped MIDI CC all work the same. A scene
+  that changes a Level counts as a move too.
+- **Two quick taps on AUTO** clear the selected track's automation; two more
+  bring it back.
+- The automation is the fader, so Post Fader and Post Bypass takes are recorded
+  with it. It stays at its place in the song when clips are moved.
+- Saved in the project.
+
 ## Track volume LFO
 
 Moves one track's volume in time with the song. The settings are at the end
