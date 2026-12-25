@@ -89,7 +89,7 @@ struct clip_copy {uint32_t valid,track;int64_t in,out;};
 enum {CLIP_B_COPY,CLIP_B_CUT,CLIP_B_PASTE,CLIP_B_UNDO,CLIP_B_SPLIT,CLIP_B_REDO,CLIP_B_COUNT};
 /* The EDIT page's state follows its buttons in one arena block, whose
  * address is LOOP_LINE->ui_button (loop_params.h). */
-#define EDIT_BUTTONS 17u
+#define EDIT_BUTTONS 20u
 /* step 60: the clip view's REV and SOLO are stock buttons (the last two);
  * step 64: with < > and SNAP in the third field, which has no knobs */
 #define EB_MUTE 15u
@@ -124,7 +124,7 @@ struct edit_state {uint32_t page;char play_title[32];struct clip_copy copy;struc
     /* when MOVE was turned (ms, direction: its arrow lights), and edit4's
      * redraw (clip4 cannot link to it) */
     uint32_t move_ms;int32_t move_dir;uint32_t redraw;
-    uint32_t spare_rev;};                         /* REV's text until step 114 */
+    uint32_t auto_back;};                         /* step 122: the page B goes back to from the automation view */
 #define CLIP_KNOBS 8u        /* step 64: two groups of four (A switches them) */
 #define CV_GROUPS 2u
 #define CV_COLS 6u           /* columns of CV_CELL: the knobs' four, then the buttons' two */

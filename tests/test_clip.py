@@ -39,9 +39,9 @@ def machine_with(image):
  u.sent=[];stub(u,0x8108784,lambda q:u.sent.append((q.reg_read(UC_ARM_REG_R1),q.reg_read(UC_ARM_REG_R2),q.reg_read(UC_ARM_REG_R3))))
  u.mem_write(0x24010000,b'\x07');call(u,0x81202b8,APP+0xee8,0x24010000);call(u,0x8120264,APP+0xee8,0x165,3);u.mem_write(0x24010000,b'\x06')
  # EDIT page block: buttons, then struct edit_state {page, title[32], copy(24), store*}
- blk=HEAP[0];HEAP[0]+=17*160+512;w32(u,LINE+12,blk)
+ blk=HEAP[0];HEAP[0]+=20*160+512;w32(u,LINE+12,blk)
  st=HEAP[0];HEAP[0]+=262144;u.mem_write(st,struct.pack('<I',0x50494c43)+bytes(262140))
- w32(u,blk+17*160+64,st);u.store=st
+ w32(u,blk+20*160+64,st);u.store=st
  u.name='Proj'
  stub(u,0x8122458,lambda q:q.mem_write(q.reg_read(UC_ARM_REG_R1),u.name.encode()+b'\0'))
  return u
@@ -384,7 +384,7 @@ empty()
 take(u,3,1,0,4*BAR,9,'R4.WAV');call(u,0x8120264,APP+0xef8+3*20,0x166,-BAR&0xffffffff);select(u,1)
 check(op(OPEN,0)==1 and kn(0,-1,3000)==0 and kn(0,1)==1 and cur()==(0,4,1,0),'a recording with a count-in: START goes to 1:1, what was before it is cut: '+str(cur()))
 # the save waits for the knob to rest
-blk=u32(u,LINE+12)+17*160;w32(u,blk+116+40,u32(u,V+40));n=u.saves;w32(u,NOW,u32(u,V+40)+300);call(u,L['clip_tick']);a=u.saves;w32(u,NOW,u32(u,V+40)+800);call(u,L['clip_tick']);call(u,L['clip_tick'])
+blk=u32(u,LINE+12)+20*160;w32(u,blk+116+40,u32(u,V+40));n=u.saves;w32(u,NOW,u32(u,V+40)+300);call(u,L['clip_tick']);a=u.saves;w32(u,NOW,u32(u,V+40)+800);call(u,L['clip_tick']);call(u,L['clip_tick'])
 check((a-n,u.saves-n)==(0,1),'assets.xml is saved once, when the knob has rested')
 # <-> and then COPY, CUT: a whole take, with its laps
 for i in range(SLOTS):

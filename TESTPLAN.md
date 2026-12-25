@@ -796,6 +796,21 @@ CC Echo = On, Map CC Sync = MIDI Out (TRS) eller USB.
 4. Faders och rattar på nanon som förut. MIDI Learn på en Mute-knapp fungerar som förut.
 5. Starta om: Toggle är kvar.
 
+## Steg 122: READ, REC, OFF och automationsvyn på B
+
+1. EDIT sida 1: knappen säger READ. Ett tryck: REC (tänd). Ett till: READ. Två snabba: OFF. Ett tryck: READ.
+2. OFF med automation på ett spår: fadern rör sig inte av sig själv. READ mitt i låten: den börjar röra sig igen.
+3. Samma knapp från kontrollern (`Auto:`): samma lägen, texten visas på skärmen.
+4. B på EDIT: automationsvyn. Linjen över tidslinjen stämmer med det du spelat in. B igen: tillbaka.
+5. REC, Play, vrid Pan i vyn (ratten nere till vänster), Stop, Play: panoreringen hörs och ratten rör sig.
+6. Rör ratten uppe till höger, LEARN, gå till TRACK och vrid FX1. Tillbaka till B: den säger FX1. Spela in en sändning och lyssna: inga klick.
+7. Samma med en EQ-frekvens: svep under uppspelning utan raspande.
+8. LEARN och vrid ratten i vyn i stället: den stegar genom parametrarna.
+9. CLEAR, CLEAR: borta, tillbaka. CLIP: klippvyn, B tillbaka till automationen.
+10. Rör ratten för den mappade CC:n till Pan eller FX1 i REC: skrivs som ratten.
+11. Spara, starta om, ladda: allt är kvar, läget är READ. Ett projekt från steg 121 laddas med sin volymautomation.
+12. Många spår och effekter igång med automation på pan, sends och EQ: CPU-stapeln.
+
 ## Steg 121: volymautomation
 
 EDIT, sida 1: AUTO nere till höger. Prova i ett projekt med några spår.

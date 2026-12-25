@@ -191,6 +191,8 @@ static __attribute__((noinline)) unsigned ei_input(uint8_t *obj,void *ctx) {
     return next ? (*(ei_node_fn **)next)[3](next,ctx) : result;
 }
 unsigned ext_input_process(uint8_t *obj,void *ctx) {
+    struct auto_m7 *a=auto_state();
+    if(a && a->box)auto_events(ctx,a);           /* the graph's first node: the automation's other knobs */
     if(EI->magic==EI_MAGIC && (EI->input | EI->track[0] | EI->track[1] | EI->typed[0] | EI->typed[1]))return ei_input(obj,ctx);
     return ei_input_native(obj,ctx);
 }

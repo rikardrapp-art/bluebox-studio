@@ -26,7 +26,9 @@
               [ SPLIT ][ COPY ][ CUT  ][ PASTE ]
 ```
 
-- A byter sida, B är klippvyn, som på de andra skärmarna. I klippvyn byter A
+- Steg 122: B är automationsvyn (AUTOMATION.md); klippvyn öppnas med CLIP där,
+  eller med två snabba tryck på en tagning. AUTO heter READ, REC eller OFF.
+- A byter sida, B var klippvyn fram till steg 122. I klippvyn byter A
   rattgrupp (som SET). REDO finns från steg 45, RIPL från steg 46.
 - Rutnät 4 × 3, 72 × 38 px (16 × 8,5 mm). Knappytan är 116 px (135 i steg 43),
   tidslinjen 103 px (84).

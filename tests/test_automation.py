@@ -1,4 +1,4 @@
-"""Volume automation (AUTOMATION.md, step 121). Two emulated cores share the
+"""Automation (AUTOMATION.md, steps 121 and 122). Two emulated cores share the
 SDRAM: the interface core runs the patched main loop with stock's own knob
 path, MIDI report handler and project XML; the audio core runs rb_mix once per
 32-sample block and stock's own fader setter. The song position, events
@@ -76,7 +76,7 @@ def until(t,move=None,see=None):
   step(see=see)
 def mover(c,f,cc=0):
  m=lambda p:f(p);w=type('m',(),{'__call__':lambda s,p:f(p),'c':c,'cc':cc})();return w
-BOX=u32(u,u32(u,0x38800fd4)+53748);LANES=BOX+192
+BOX=u32(u,u32(u,0x38800fd4)+53748);LANES=BOX+288
 n=lambda c:struct.unpack('<H',u.mem_read(BOX+96+2*c,2))[0]
 def points(c):
  k=n(c);d=struct.unpack('<%di'%(2*k),u.mem_read(LANES+c*2048*8,16*k//2)) if k else ();return list(zip(d[::2],d[1::2]))
@@ -86,9 +86,10 @@ def at(c,t):
  for a,b in zip(p,p[1:]):
   if a[0]<=t<b[0]:return a[1]+(b[1]-a[1])*(t-a[0])/(b[0]-a[0])
  return p[-1][1]
-def auto():call(u,A4['auto_toggle'])
+def auto():clock[0]+=1000;w32(u,NOW,clock[0]);call(u,A4['auto_button'])   # one tap: READ, REC
+OFF,READ,REC=range(3);mode=lambda:call(u,A4['auto_mode'])
 on=lambda:call(u,A4['auto_is_on'])
-check(u32(u,BOX)==0x4155544f and not BOX&31 and all(n(c)==0 for c in range(48)) and not on(),'the block: made at boot, on a cache line, no points, AUTO off')
+check(u32(u,BOX)==0x4155544f and not BOX&31 and all(n(c)==0 for c in range(48)) and mode()==READ and not on(),'the block: made at boot, on a cache line, no points, READ')
 main(1100);A7=[a for a in range(0x20000000,0x20001000,4) if u32(a7,a)==BOX]
 check(len(A7)==1,'the audio core is told where the block is')
 for c in range(12):knob(c,-6000)
@@ -150,10 +151,10 @@ for c in range(12):
  w=[(i*77+c*13,-(i*7919+c)%60000-1000) for i in range(2048)];u.mem_write(LANES+c*16384,b''.join(struct.pack('<ii',t,-(v%60000)) for t,v in w));u.mem_write(BOX+96+2*c,struct.pack('<H',2048))
 u.mem_write(BOX+4+8,struct.pack('<H',0xfff));seqs=bytearray(u.mem_read(BOX+20,12));u.mem_write(BOX+20,bytes((s+2)&255 for s in seqs))
 clean=set();bad=[];count=[0]
-def wr(q,acc,a,s,v,d):clean.add(v&~31) if a==0xe000ef5c else bad.append(hex(a)) if BOX<=a<BOX+786624 else None
+def wr(q,acc,a,s,v,d):clean.add(v&~31) if a==0xe000ef5c else bad.append(hex(a)) if BOX<=a<BOX+288+786432 else None
 def rd(q,acc,a,s,v,d):
  if a&~31 not in clean:bad.append(hex(a))
-h=[a7.hook_add(UC_HOOK_MEM_WRITE,wr),a7.hook_add(UC_HOOK_MEM_READ,rd,begin=BOX,end=BOX+786624)]
+h=[a7.hook_add(UC_HOOK_MEM_WRITE,wr),a7.hook_add(UC_HOOK_MEM_READ,rd,begin=BOX,end=BOX+288+786432)]
 start();cost=[]
 hc=a7.hook_add(UC_HOOK_CODE,lambda q,a,s,d:count.__setitem__(0,count[0]+1))
 for i in range(900):clean.clear();count[0]=0;block();cost.append(count[0])
@@ -170,10 +171,11 @@ start(4*BAR);step();knob(3,-9000);step();until(5*BAR);check(n(3)<=2048 and db(3)
 # The button and the MIDI control.
 auto();L=lambda:n(4)
 u.mem_write(SES+0x7398,b'\4\0');start();until(BAR//2);knob(4,-7000);until(BAR);stop();auto();P4=points(4)
-def tap(ms):clock[0]+=ms;w32(u,NOW,clock[0]);return call(u,A4['auto_button'])
-check(P4 and tap(2000)==0 and on() and tap(2000)==0 and not on(),'the button: on, off')
-check(tap(2000)==0 and tap(200)==1 and not on() and points(4)==[],'twice quickly: AUTO as it was, the selected track is cleared')
-check(tap(2000)==0 and tap(200)==2 and points(4)==P4,'twice again: it is back')
+def tap(ms):clock[0]+=ms;w32(u,NOW,clock[0]);call(u,A4['auto_button']);return mode()
+check(P4 and (tap(2000),tap(2000),tap(2000))==(REC,READ,REC),'the button: one tap is READ or REC, never OFF')
+check((tap(2000),tap(200),tap(2000))==(READ,OFF,READ) and (tap(2000),tap(200),tap(2000))==(REC,OFF,READ),'two quick taps: OFF; the next tap: READ')
+start(0);until(BAR//4);x=db(4);tap(2000);tap(200);main();y=mode();knob(4,-11000);until(BAR);z=db(4);tap(2000);until(1.2*BAR);w=db(4);stop();tap(2000);tap(2000)
+check(x!=-11 and y==OFF and z==-11 and points(4)==P4 and abs(w-at(4,1.2*BAR)/1000)<.001,'OFF: the points are not played and the fader is an ordinary one; READ in the middle of the song plays them again')
 call(u,0x8120264,SETTINGS,0x2ac,1+59);main(300);bank=u32(u,0x38800fd4)
 u.mem_write(0x24012000,bytes([0xb0,59,127,0,3]));src=[[1]]
 def parse(q):
@@ -181,11 +183,77 @@ def parse(q):
  if src and port==0x30002c50:q.mem_write(m,bytes(src.pop(0)));q.reg_write(UC_ARM_REG_R0,1)
 stub(u,0x810329e,parse)
 def press(v):src[:]=[[0xb0,59,v,0,3]];call(u,PC['mo_next'],0x30002c50,0x24012100,0x24012200);main()
-press(127);x=on();press(0);y=on();press(127);z=on()
-check((x,y,z)==(1,1,0),'MIDI Controls "Auto:": each press of the learnt CC turns AUTO on or off')
+clock[0]+=2000;press(127);x=on();press(0);y=on();clock[0]+=2000;press(127);z=on()
+check((x,y,z)==(1,1,0),'MIDI Controls "Auto:": each press of the learnt CC is a tap')
+x=mode();clock[0]+=2000;press(0);press(127);press(0);press(127);check(mode()==OFF,'two quick presses: OFF');press(0);clock[0]+=2000;press(127);press(0);check(mode()==READ,'and READ again')
+
+# The other knobs (step 122): lanes 12.. are Pan until another parameter is learnt, 24.. and 36.. free.
+ident=lambda l:struct.unpack('<H',u.mem_read(BOX+192+2*l,2))[0]
+call(u,A4['auto_clear']);u.mem_write(SES+0x7398,b'\3\0')
+check([ident(l) for l in (0,3,12,15,24,39)]==[4,4,0x63,0x63,0,0],'each track: Level, Pan, two free')
+TURN,DRAG,TOUCH,HOME,LEARN,CLEAR,LEARNING=range(7);OK,NOTHING,FIRST,FIXED,CLEARED,BACK=range(6)
+op=lambda o,k=0,d=0:(call(u,A4['auto_view_op'],o,k,d&0xffffffff),deliver())[0]
+def get(c,id):return S(call(u,0x8120234,taddr(c),id))
+def say(n):
+ u.mem_write(0x24013000,bytes(40));call(u,A4['auto_text'],0x24013000,n);return bytes(u.mem_read(0x24013000,40)).split(b'\0')[0].decode()
+def turn(c,id,v):
+ u.mem_write(0x24011000,struct.pack('<H',c));u.reg_write(UC_ARM_REG_SP,0x2407f000);u.mem_write(0x2407f000,bytes(4));call(u,PC['pc_knob'],SES,0x24011000,id,v&0xffffffff);deliver()
+check(op(LEARN)==FIXED and op(TURN,2,1)==FIRST,'the first knob is always the Level; a free one asks for Learn')
+op(TOUCH,2);op(LEARN);main();check(op(LEARNING)==1,'Learn waits');turn(3,0xda,400);r=call(u,A4['auto_main'],0)
+check(ident(27)==0xda and op(LEARNING)==0 and say(r)=='AUTO KNOB 3: FX1','Learn, then any knob of the track: FX1 is on knob 3 ("%s")'%say(r))
+op(TOUCH,3);op(LEARN);turn(5,0xdb,100);main();check(op(LEARNING)==1 and ident(39)==0,"another track's knob is not it")
+u.mem_write(0x24011100,struct.pack('<B7xIHHi',0x39,3,0x11f,0,650));call(u,0x81252e0,SES,0x24011100);r=call(u,A4['auto_main'],0)
+check(ident(39)==0x11f and say(r)=='AUTO KNOB 4: EQ2 FREQ','a mapped CC teaches it too: "%s"'%say(r))
+op(TOUCH,3);op(LEARN);turn(3,0x63,-200);r=call(u,A4['auto_main'],0);check(ident(39)==0x11f and op(LEARNING)==0 and say(r)=='AUTO KNOB 2: PAN','one that already has a knob keeps it: that knob is chosen')
+op(TOUCH,3);op(LEARN);op(TURN,3,1);a=ident(39);op(TURN,3,-1);b=ident(39);op(LEARN);check((a,b)==(0x120,0x11f),'while Learn waits the knob itself steps through the parameters')
+v=get(3,0xda);op(TURN,2,3);x=get(3,0xda);op(TURN,2,-1000);y=get(3,0xda);op(TURN,2,1000);z=get(3,0xda);op(HOME,1);check((v,x,y,z,get(3,0x63))==(400,415,0,1000,0),'the knobs turn their parameters, within their range; two quick taps: 0')
+was=level(3);u.mem_write(0x24013100,bytes(4));[(call(u,A4['auto_view_drag'],0,1,0x24013100)) for _ in range(100)];deliver();check(level(3)-was==6600,'a drag of a tenth of the knob: a tenth of the range');knob(3,-6000)
+
+# Recorded and played: the audio core puts the values in the track's own event queue.
+stub(a7,0x804d1d8,lambda q:None);queue=[];got={};went=set()
+def first():
+ for c in range(56):w32(a7,CTX+4+c*0x604+0x600,0)
+ call(a7,D7['ext_input_process'],MIX+0x3000,CTX)
+ for c in range(13):
+  for i in range(u32(a7,CTX+4+c*0x604+0x600)):
+   k,cell,id,_,v=struct.unpack('<B7xIHHi',a7.mem_read(CTX+4+c*0x604+24*i,20));went.add((c,cell,id));got[cell,id]=v
+   if c==12:queue.append((pos[0],k,cell,id,v))
+ for c in range(13):w32(a7,CTX+4+c*0x604+0x600,0)
+native=block
+def block():
+ a7.mem_write(TR+0x30,struct.pack('<q',int(pos[0])));a7.mem_write(TR+0x38,bytes([play[0]]));first();native()
+sweep=lambda p:int(900*math.sin(p*2*math.pi/BAR))
+auto();turn(3,0x63,0);turn(3,0xda,0);turn(3,0x11f,300);start(0);until(BAR)
+while pos[0]<3*BAR:turn(3,0x63,sweep(pos[0]));turn(3,0xda,int((pos[0]-BAR)/BAR*400));step()
+stop();rec=points(15);check(n(15)>8 and n(27)<12 and n(39)==0 and n(3)==0,'REC: pan and FX1 of a track are written at the same time (%d and %d points)'%(n(15),n(27)))
+auto();queue.clear();got.clear();went.clear();turn(3,0x63,555);start(0);until(3*BAR)
+q=[e for e in queue if e[3]==0x63];e=max(abs(v-(sweep(p) if p>=BAR else 0)) for p,_,_,_,v in q if p<BAR or p>BAR+60)
+check({(k,c) for _,k,c,_,_ in queue}=={(0x39,3)} and {e[3] for e in queue}=={0x63,0xda} and e<=25,'played back into the track\'s event queue, as a knob\'s: pan within %d of the hand (of 1000)'%e)
+def routed(cell,id):   # stock's own router, for a knob
+ for c in range(56):w32(a7,CTX+4+c*0x604+0x600,0)
+ a7.mem_write(0x24020000,struct.pack('<B7xIHHi',0x39,cell,id,0,1));call(a7,0x8051a8c,CTX-0x50c8,0x24020000);return {(c,cell,id) for c in range(56) if u32(a7,CTX+4+c*0x604+0x600)}
+check(went==routed(3,0x63)|routed(3,0xda) and len(went)==4,'in the same queues as stock puts a knob\'s: the mixer\'s and the track\'s own')
+gap=min(b[0]-a[0] for a,b in zip(q,q[1:]));check(gap>=3.9*32*BPM*16/48000,'at most every fourth block')
+check(abs(get(3,0x63)-got[3,0x63])<=130 and abs(get(3,0xda)-got[3,0xda])<=30,'the screen follows (25 times a second)')
+turn(3,0x63,-777);step();queue.clear();until(3.5*BAR);check(not [e for e in queue if e[3]==0x63] and points(15)==rec and get(3,0x63)==-777,'READ: the hand has the pan until Stop');stop()
+hc=a7.hook_add(UC_HOOK_CODE,lambda q,a,s,d:count.__setitem__(0,count[0]+1));big=0
+for l in range(12,48):u.mem_write(LANES+l*16384,b''.join(struct.pack('<ii',i*7+l,(i*37+l)%1000) for i in range(2048)));u.mem_write(BOX+96+2*l,struct.pack('<H',2048));u.mem_write(BOX+192+2*l,struct.pack('<H',0xda));u.mem_write(BOX+20+l,bytes([(u.mem_read(BOX+20+l,1)[0]+2)&255]))
+u.mem_write(BOX+4+8,struct.pack('<4H',0,0xfff,0xfff,0xfff));play[0]=1;pos[0]=0.;cost=[]
+for i in range(400):count[0]=0;first();pos[0]+=32*BPM*16/48000;a7.mem_write(TR+0x30,struct.pack('<q',int(pos[0])));a7.mem_write(TR+0x38,b'\1');cost.append(count[0])
+a7.hook_del(hc);play[0]=0;print('36 more lanes: %d instructions per block on average, at most %d'%(sum(cost)/len(cost),max(cost)));check(max(cost)<20000,'their cost')
+block();call(u,A4['auto_clear']);main()
+
+# CLEAR.
+u.mem_write(SES+0x7398,b'\3\0');auto();start();turn(3,0x63,100);until(BAR//2);turn(3,0x63,300);step();turn(3,0x63,-300);until(BAR);stop();P=points(15);op(TOUCH,1)
+check(P and op(CLEAR)==CLEARED and points(15)==[] and op(CLEAR)==BACK and points(15)==P,"CLEAR: the chosen knob's automation goes; again: it is back")
+op(LEARN);turn(3,0x15d,500);main();check(ident(15)==0x15d and n(15)==0 and op(CLEAR)==BACK and ident(15)==0x63 and points(15)==P,'another parameter learnt over written automation: CLEAR brings both back')
+op(TOUCH,2);check(op(CLEAR)==NOTHING,'nothing to clear')
+auto()
 
 # The project.
-auto();start();until(3*BAR,mover(9,lambda p:-int(30000+29000*math.sin(p/700))//100*100));knob(0,-60000);until(3.2*BAR);knob(0,6000);until(3.5*BAR);stop();keep={c:points(c) for c in range(12)}
+auto();start();until(3*BAR,mover(9,lambda p:-int(30000+29000*math.sin(p/700))//100*100));knob(0,-60000);until(3.2*BAR);knob(0,6000);until(3.5*BAR);stop();op(TOUCH,2);op(LEARN);turn(3,0xdb,77);main();op(TOUCH,3);op(LEARN);turn(3,0x1bb,77);main()
+start();turn(3,0xdb,100);until(BAR//2);turn(3,0xdb,300);step();turn(3,0xdb,0);until(BAR);stop()
+keep={c:points(c) for c in range(48)};ids=[ident(l) for l in range(48)]
 STR=[0x24070000]
 def s(t):a=STR[0];u.mem_write(a,t+b'\0');STR[0]+=0x40;return a
 el=lambda x:call(u,u32(u,u32(u,x)),x) if x else 0
@@ -197,8 +265,11 @@ call(u,A4['auto_save'],sess,0x24060000,count=30000000)
 check(call(u,0x8106ae8,sess,s(b'autom'))!=0,'<autom> in the project')
 call(u,0x8120264,SETTINGS,0x2ac,0)
 call(u,A4['auto_load'],sess,count=30000000)
-if {c:points(c) for c in range(12)}!=keep:print([(c,len(keep[c]),len(points(c)),keep[c][:4],points(c)[:4]) for c in range(12) if keep[c]!=points(c)])
-check({c:points(c) for c in range(12)}==keep and sum(map(len,keep.values()))>60 and not on(),'all %d points of %d tracks come back exactly; AUTO is off after a load'%(sum(map(len,keep.values())),sum(1 for v in keep.values() if v)))
+if {c:points(c) for c in range(48)}!=keep:print([(c,len(keep[c]),len(points(c)),keep[c][:4],points(c)[:4]) for c in range(48) if keep[c]!=points(c)])
+check({c:points(c) for c in range(48)}==keep and sum(map(len,keep.values()))>60 and not on(),'all %d points of %d tracks come back exactly; READ after a load'%(sum(map(len,keep.values())),sum(1 for v in keep.values() if v)))
+check(mode()==READ and [ident(l) for l in range(48)]==ids and ids[27]==0xdb and ids[39]==0x1bb,'and what the knobs are, also without points')
+call(u,A4['auto_wipe']);check(not any(n(c) for c in range(48)) and [ident(l) for l in range(48)]==ids,'New from a template: the points go, the knobs stay')
+call(u,A4['auto_load'],sess,count=30000000)
 e2=newdoc(0x24064000);call(u,A4['auto_load'],e2);check(all(n(c)==0 for c in range(12)),'a project without automation has none')
 call(u,A4['auto_save'],e2,0x24064000);check(call(u,0x8106ae8,e2,s(b'autom'))==0,'and saves none')
 print('%d checks'%H.checks)

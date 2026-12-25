@@ -145,9 +145,10 @@ Lagt åt sidan: scener på tidslinjen (för många knappar; i så fall en SCN-kn
   Beslutat 2026-12-25: latch till Stop (i loop slutar skrivningen när loopen börjar om); AUTO av = ratten tar över till Stop utan inspelning; 4 parametrar per spår (Volym fast, Pan, 2 lediga, Learn); vy, ratt och MIDI likvärdiga; **AUTO på/av ska kunna läras in på en MIDI-CC** (MIDI Controls).
   Rikard 2026-12-25: **latch** både för uppspelning och inspelning (ratten behåller sitt läge tills Stop, skriver över fram till dess).
   Förslag: ett fast antal parametrar per spår, bundna (Learn), styrs lika från vyn, den vanliga ratten och mappad MIDI-CC.
-- [ ] Steg 122: automationsvy (Rikards idé): B på EDIT växlar till automation för ett spår, tidslinjen kvar överst, nederdelen spårets automatiserbara rattar och inställningar.
+- [ ] (byggt 2026-12-25, provas på lådan) Steg 122: tre lägen på AUTO, automationsvy (Rikards idé): B på EDIT växlar till automation för ett spår, tidslinjen kvar överst, nederdelen spårets automatiserbara rattar och inställningar.
   Rikard 2026-12-25: tre lägen på AUTO: REC, READ (latch) och OFF (automationen spelas inte). Förslag: tryck växlar READ/REC, två snabba tryck = OFF, READ efter laddning; tömning av ett spår flyttas till vyn.
   Rikard 2026-12-25: CPU-topp när låten startas första gången efter omladdning, troligen även före 121. Jämför med ett projekt utan automation.
-- [ ] Steg 123: pan, sends och fler parametrar; undo, split, ripple och copy/paste tar med automationen.
+- [x] Save As / Save Copy: struket (Rikard 2026-12-25: "skit i save as"). Template = projekt som heter DEFAULT + File → New.
+- [ ] Steg 123: undo, split, ripple och copy/paste tar med automationen (pan, sends, EQ m.m. kom med i 122).
 - [ ] På is (Rikard 2026-12-25: "vi kan strunta i LFO:n, inte jätteviktig"; raderna på MAIN B får ligga kvar): LFO-sida (4 LFO:er, mål med Learn, pan m.m.).
   Rikard 2026-12-25: steg 120 funkar på lådan. LFO:n hellre på MAIN, A, med det vanliga grafiska gränssnittet (rattar) i stället för rader på B. Förslag: kort tryck på A öppnar sidan (håll A = snabbspara scen, finns redan; kolla att kort tryck är ledigt), 4 gemensamma LFO:er som var och en binds till ett spår och en parameter. Per spår eller gemensamt är inte bestämt.

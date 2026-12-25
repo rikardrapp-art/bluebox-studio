@@ -1154,7 +1154,7 @@ B2 static void cv_len(char *p,int32_t t) {
 #define KNOB_COS  ((float (*)(float))0x081426f1u)
 #define KNOB_SIN  ((float (*)(float))0x08142c45u)
 void theme_knob_pixel(uint8_t *surface,unsigned x,unsigned y,unsigned index);   /* cm4 (knob_theme.h), --defsym */
-B3 static void cv_knob(void *surface,int cx,int cy,float f,float mark) {
+B3 void cv_knob(void *surface,int cx,int cy,float f,float mark) {
     for(int r=0;r<24;r++)
         for(int b=0;b<28;b++)
             if(KNOB_BITS[r*4+(b>>3)]&(0x80>>(b&7)))theme_knob_pixel(surface,(unsigned)(cx-14+b),(unsigned)(cy+18-r),15u);
@@ -1174,7 +1174,7 @@ B3 static void cv_knob(void *surface,int cx,int cy,float f,float mark) {
 #define STOCK_FRAME ((void (*)(const int *,unsigned,void *))0x081363f1u)
 #define STOCK_TEXT_W ((int (*)(const char *))0x08136781u)
 #define STOCK_TEXT ((void (*)(const char *,const int *,unsigned,void *))0x08136e8du)
-B3 static void stock_text(void *surface,int cx,int y,const char *t) {
+B3 void stock_text(void *surface,int cx,int y,const char *t) {
     int w=STOCK_TEXT_W(t);
     int r[4]={cx-(w<0 ? w+3 : w)/4,y,CV_CELL,8};
     STOCK_TEXT(t,r,3u,surface);

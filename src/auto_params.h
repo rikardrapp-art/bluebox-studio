@@ -3,8 +3,9 @@
 /* Automation (AUTOMATION.md, step 121). One block in the M4's heap (SDRAM),
  * written by the M4 only (auto_m4.c, no data cache) and read by the audio
  * core (auto_m7.c), which drops its cached copy of a line before it reads it.
- * A lane is one parameter of one track: lane = parameter*12 + track; so far
- * parameter 0, the volume. The rest are room for the next steps. */
+ * A track has four lanes, one for each knob of the automation view: lane =
+ * knob*12 + track. Knob 0 is always the Level; the others are learnt (step
+ * 122): id[lane] is the parameter. */
 #include <stdint.h>
 #define AUTO_TRACKS 12u
 #define AUTO_PARAMS 4u
@@ -15,17 +16,25 @@
 #define AUTO_LEVEL 0x4u            /* the track's Level, 1/1000 dB, -60000..6000 */
 #define AUTO_CTRL 0x2acu           /* MIDI Controls "Auto:" */
 struct auto_point {int32_t t,v;};  /* ticks (960 per quarter), value; sorted by t, two at one tick are a step */
+/* The piece of a lane being played (audio core only). */
+struct auto_seg {int32_t t0,t1,v0,v1;int32_t sent;uint8_t seq,ok;uint16_t id:15,set:1;};
+#define AUTO_MORE (AUTO_LANES-AUTO_TRACKS)
 struct auto_box {
     /* the line the audio core reads every block. hold: tracks whose fader
      * the hand has (bit per track); has: tracks with points. seq: odd while
      * the lane is being changed. */
     uint32_t magic;
     uint16_t hold[AUTO_PARAMS],has[AUTO_PARAMS];
-    uint8_t seq[12];
+    uint8_t seq[12];                /* seq[lane] goes on in seq_more */
     /* the second and later lines */
     uint8_t seq_more[AUTO_LANES-12u];uint8_t pad[28];
-    uint16_t n[AUTO_LANES];
+    uint16_t n[AUTO_LANES],id[AUTO_LANES];
     struct auto_point p[AUTO_LANES][AUTO_MAX];
+    /* on lines of its own, the audio core's only (cached there): where the
+     * lanes of the knobs 1..3 are. Not in DTCM: Post Bypass and Freeze need
+     * what is left of that. */
+    struct auto_seg play[AUTO_MORE] __attribute__((aligned(32)));
+    uint8_t play_end[0] __attribute__((aligned(32)));
 };
 _Static_assert(__builtin_offsetof(struct auto_box,seq_more)==32u && __builtin_offsetof(struct auto_box,n)==96u && !(__builtin_offsetof(struct auto_box,p)&31u),"the lines the audio core reads");
 /* The M4's own part, behind it: never read by the audio core. */
@@ -35,14 +44,26 @@ struct auto_write {                 /* a lane being written */
     float lo,hi;                    /* slopes from the anchor that pass every point left out */
     uint16_t i,a;                   /* where the next old point is; the anchor */
 };
+enum {AUTO_OFF,AUTO_READ,AUTO_REC};
+#define AUTO_CHOICES 40u            /* at most this many parameters can be learnt */
 struct auto_m4 {
     struct auto_box box;
-    uint32_t on,playing,sent,shown,tap,jump_to,jump_from,full;
+    uint32_t mode,playing,sent,shown,tap,jump_to,jump_from;
+    uint32_t say;                   /* a word for the message band (auto_text), 0 none */
+    uint32_t knob,learn;            /* the view: the knob last used; the one waiting for Learn + 1 */
+    uint32_t learn_at;              /* the track seen[] is of */
+    uint32_t painted,drawn,face;    /* the view: when it was drawn (ms), what it showed, what the buttons showed */
     int32_t pos;                    /* the last play position seen */
-    uint16_t writing,has_undo,undo_track,undo_n;
-    int32_t last[AUTO_TRACKS];      /* the level last seen or set here */
-    struct auto_write w[AUTO_TRACKS];
+    uint16_t writing[AUTO_PARAMS],has_undo,undo_lane,undo_n,undo_id;
+    int32_t last[AUTO_LANES];       /* the value last seen or set here */
+    int32_t seen[AUTO_CHOICES];     /* the track's parameters when Learn began */
+    struct auto_write w[AUTO_LANES];
     struct auto_point undo[AUTO_MAX];
 };
+/* The automation view on EDIT (auto_m4.c, called by edit_page_m4.c). */
+struct tl_geo;
+enum {AV_TURN,AV_DRAG,AV_TOUCH,AV_HOME,AV_LEARN,AV_CLEAR,AV_LEARNING};
+enum {AV_OK,AV_NOTHING,AV_LEARN_FIRST,AV_FIXED,AV_CLEARED,AV_BACK};   /* what came of it */
+struct auto_field {int x,y,w,h;uint8_t *format;};   /* where the knobs are; a stock knob widget that writes the values */
 #define AUTO_PTR_AT 53748u          /* where the scene bank keeps the pointer (pc_m4.c checks it) */
 #endif

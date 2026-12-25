@@ -284,6 +284,8 @@ void clip_paint(void *surface,const struct tl_geo *g,uint32_t muted);   /* clip4
 void clip_view_paint(void *surface,const struct tl_geo *g,struct clip_view *v,clip_text text);
 /* The children here in place of the stock loop: the cursor and the timeline's
  * frame; clip_paint draws the takes instead of the stock boxes. */
+static void tl_auto_paint(void *surface,const struct tl_geo *g);   /* step 122: edit_page_m4.c */
+static void tl_auto_due(uint8_t *tl);
 static void tl_child(uint8_t *child,uint8_t *ctx) {
     if(!child[0x30])(*(void (***)(uint8_t *,uint8_t *))child)[1](child,ctx);
 }
@@ -336,6 +338,7 @@ TL_SEC void edit_timeline_under(uint8_t *tl,uint8_t *ctx) {
         uint32_t *muted=tl_mute_mask();
         if(v)clip_view_paint(surface,&g,v,tl_text);
         else clip_paint(surface,&g,muted ? *muted : 0u);
+        tl_auto_paint(surface,&g);
     }
     tl_child(tl+0x3078u,ctx);
     tl_child(tl+0x3038u,ctx);
@@ -343,7 +346,7 @@ TL_SEC void edit_timeline_under(uint8_t *tl,uint8_t *ctx) {
 /* A word in the middle for TL_LABEL_MS: the width after a zoom, or what COPY,
  * CUT, PASTE or UNDO did. */
 #define TL_LABEL_MS 1200u
-enum {TL_MSG_COPY=6,TL_MSG_CUT,TL_MSG_PASTE,TL_MSG_UNDO,TL_MSG_SPLIT,TL_MSG_STOP,TL_MSG_NOTHING,TL_MSG_FULL,TL_MSG_REDO,TL_MSG_END,TL_MSG_AUTO_CLR,TL_MSG_AUTO_BACK,TL_MSG_COUNT};
+enum {TL_MSG_COPY=6,TL_MSG_CUT,TL_MSG_PASTE,TL_MSG_UNDO,TL_MSG_SPLIT,TL_MSG_STOP,TL_MSG_NOTHING,TL_MSG_FULL,TL_MSG_REDO,TL_MSG_END,TL_MSG_AUTO_LEARN,TL_MSG_AUTO_FIXED,TL_MSG_AUTO_CLR,TL_MSG_AUTO_BACK,TL_MSG_COUNT};
 #define TL_MSG_TIME 0x80000000u       /* bits 28, 29: S, IN or OUT; below: its ticks */
 static void tl_say(unsigned message) {
     struct edit_state *s=state();
@@ -352,7 +355,7 @@ static void tl_say(unsigned message) {
 }
 TL_SEC static void tl_label_draw(const struct tl_geo *g,void *surface,unsigned message) {
     static const char *const names[TL_MSG_COUNT]={"ALL","64 BARS","32 BARS","16 BARS","8 BARS","4 BARS",
-        "COPIED","CUT","PASTED","UNDONE","SPLIT","STOP FIRST","NOTHING","FULL","REDONE","NO MORE","AUTO CLEARED","AUTO UNDONE"};
+        "COPIED","CUT","PASTED","UNDONE","SPLIT","STOP FIRST","NOTHING","FULL","REDONE","NO MORE","LEARN FIRST","LEVEL IS FIXED","AUTO CLEARED","AUTO UNDONE"};
     const char *t=names[message<TL_MSG_COUNT ? message : 0u];
     char time[24],*p=time;
     if(message&TL_MSG_TIME) {
@@ -380,7 +383,7 @@ TL_SEC void edit_timeline_cursor(uint8_t *tl,const int64_t *beat) {
     TL_CURSOR_SET(tl,&at);
 }
 TL_SEC void edit_timeline_draw(uint8_t *tl,uint8_t *ctx) {
-    tl_follow(tl);
+    tl_follow(tl);tl_auto_due(tl);
     struct edit_state *st=state();
     if(!st){TL_DRAW(tl,ctx);return;}
     if(st->label && (int32_t)(TL_NOW-st->label)>=0){st->label=0;tl_redraw(tl);}

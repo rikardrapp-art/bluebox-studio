@@ -45,6 +45,8 @@ static void sc_boot(void);
 /* auto4 (auto_m4.c), --defsym */
 int auto_main(int busy);
 int auto_is_on(void);
+char *auto_text(char *d,unsigned what);
+void auto_wipe(void);
 void auto_clear(void);
 void *auto_boot(void);
 void auto_save(void *session,void *doc);
@@ -502,7 +504,8 @@ void pc_main(void *inputs) {
     ((void (*)(void *))0x08100731u)(inputs);
     loop_sync();
     clip_tick();                   /* B page: what is heard (POINTER_CLIPS.md) */
-    if(auto_main(pc_loading()))pc_toast(T_AUTO,2);
+    int said=auto_main(pc_loading());
+    if(said)pc_toast(T_AUTO,(unsigned)said);
     disarm_tick();                 /* a punch take done: record off, play on (DISARM.md) */
     volatile struct pc_state *s=pc_state();
     volatile struct pc_transport *t=PC_TRANSPORT;
@@ -1102,7 +1105,7 @@ static int pc_message(char *out,unsigned *fill) {
     case T_LEARNT: d=pc_cat(d,"LEARNT"); break;
     case T_SEL: d=pc_cat(pc_num(pc_cat(d,"PRESS TRACK "),n),n>1u ? " (LEARN: DONE)" : ""); break;
     case T_SELS: d=pc_cat(pc_num(pc_cat(d,"LEARNT: "),n),n>1u ? " TRACKS" : " TRACK"); break;
-    case T_AUTO: d=pc_cat(d,n==2u ? "AUTO FULL" : n ? "AUTO ON" : "AUTO OFF"); break;
+    case T_AUTO: d=auto_text(d,n); break;
     default: return 0;
     }
     return 1;
@@ -1956,8 +1959,8 @@ PC2 static void mc_main(uint32_t now) {
     if(p&MC_BIT(MC_PG_TRACK))mc_front(3);
     if(p&MC_BIT(MC_PG_FX))mc_front(4);
     if(p&MC_BIT(MC_PG_EDIT))mc_front(5);
-    if(p&MC_BIT(MC_CLIP) && !pc_edit_flip(1))PC_SHOW(PC_SESSION,PC_PAGE_EDIT,0,0);   /* the clip view on EDIT; elsewhere EDIT first */
-    if(p&MC_BIT(MC_AUTO)){edit_action(18,0);pc_toast(T_AUTO,(unsigned)auto_is_on());}
+    if(p&MC_BIT(MC_CLIP) && !pc_edit_flip(2))PC_SHOW(PC_SESSION,PC_PAGE_EDIT,0,0);   /* the clip view on EDIT; elsewhere EDIT first */
+    if(p&MC_BIT(MC_AUTO)){edit_action(18,0);pc_toast(T_AUTO,1);}
     if(p&MC_BIT(MC_METRO)) {                     /* the project's Metronome (0xce, cell 0x16): Off, Rec, Play */
         uint16_t c=0x16u;
         uint8_t *tb=sc_table(c);
@@ -2147,6 +2150,13 @@ static char *mo_message(char *d,unsigned n) {
 /* PROJ File > New (0x0813e8a2) and LoadBank with no projects (0x08125cfc)
  * create the project through 0x08122e3c without the project reader, so the
  * scene bank is cleared here: a new project starts at scene 1. */
+/* The stock "SaveAs Template" (0x08122e7c, its menu line 0x0813e85c and New
+ * from DEFAULT): it clears the clips, so the automation written over them
+ * goes too; what the knobs of the automation view are stays. */
+void pc_save_template(void *session,const char *name) {
+    auto_wipe();
+    ((void (*)(void *,const char *,unsigned))0x08122e7du)(session,name,0);
+}
 void pc_new_project(void *session,const char *name) {
     sc_clear();
     /* S27: a project named DEFAULT is the template for new projects: load
@@ -2184,7 +2194,7 @@ static void pc_template_done(void) {
     while(n<sizeof b->tpl_name && b->tpl_name[n]>=0x20 && b->tpl_name[n]<0x7f)n++;
     if(!n || n>=sizeof b->tpl_name || b->tpl_name[n])return; /* not a name: do nothing */
     sc_clear();
-    if(PC_SESSION[0x73a2])((void (*)(void *,const char *,unsigned))0x08122e7du)(PC_SESSION,b->tpl_name,0);
+    if(PC_SESSION[0x73a2])pc_save_template(PC_SESSION,b->tpl_name);
     else ((void (*)(void *,const char *))0x08122e3du)(PC_SESSION,b->tpl_name); /* not loaded: stock New */
 }
 /* Projects scan (0x0811f70c): its list clear (0x0811f726) and both appends

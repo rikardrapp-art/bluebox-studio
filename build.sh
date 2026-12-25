@@ -55,11 +55,14 @@ done
 # Automation (AUTOMATION.md): own M4 payload at 0x080CC000; before the EDIT page and the PC map, which call it.
 "$CC" -mcpu=cortex-m4 -mfpu=fpv4-sp-d16 -mthumb -mfloat-abi=hard -Os \
   -ffreestanding -nostdlib -fno-builtin -fno-unwind-tables -fno-asynchronous-unwind-tables \
-  -Wall -Wextra -Werror -Wl,--build-id=none,-e,0 -T src/auto4.ld -o build/auto4.elf src/auto_m4.c
+  -Wall -Wextra -Werror -Wl,--build-id=none,-e,0 \
+  -Wl,--defsym=cv_knob=0x$(awk '$3=="cv_knob"{print $1}' build/clip4.symbols) \
+  -Wl,--defsym=stock_text=0x$(awk '$3=="stock_text"{print $1}' build/clip4.symbols) \
+  -T src/auto4.ld -o build/auto4.elf src/auto_m4.c
 "$OBJCOPY" -O binary -j .cave build/auto4.elf build/auto4.bin
 "$NM" build/auto4.elf > build/auto4.symbols
 AUTO_SYMS=""
-for s in auto_main auto_is_on auto_toggle auto_button auto_clear auto_boot auto_save auto_load; do
+for s in auto_main auto_is_on auto_word auto_text auto_button auto_clear auto_wipe auto_boot auto_save auto_load auto_view_op auto_view_drag auto_view_due auto_view_paint; do
   a=$(awk -v s=$s '$3==s{print $1}' build/auto4.symbols)
   [ -n "$a" ] || { echo "auto4: symbol $s missing" >&2; exit 1; }
   AUTO_SYMS="$AUTO_SYMS -Wl,--defsym=$s=0x$a"
@@ -113,7 +116,7 @@ done
 "$NM" build/auto7.elf > build/auto7.symbols
 # FX duck engine (duck_engine_m7.c) and external insert (ext_insert_m7.c): their own M7 payload (src/duck7.ld), built
 # before the delay, which calls it.
-"$CC" $M7_FLAGS -Os -Wl,--build-id=none,-e,0 -Wl,--defsym=auto_block=0x$(awk '$3=="auto_block"{print $1}' build/auto7.symbols) -T src/duck7.ld -o build/duck7.elf src/duck_engine_m7.c src/ext_insert_m7.c src/rec_bypass_m7.c src/lfo_m7.c
+"$CC" $M7_FLAGS -Os -Wl,--build-id=none,-e,0 -Wl,--defsym=auto_block=0x$(awk '$3=="auto_block"{print $1}' build/auto7.symbols) -Wl,--defsym=auto_events=0x$(awk '$3=="auto_events"{print $1}' build/auto7.symbols) -T src/duck7.ld -o build/duck7.elf src/duck_engine_m7.c src/ext_insert_m7.c src/rec_bypass_m7.c src/lfo_m7.c
 "$OBJCOPY" -O binary -j .cave build/duck7.elf build/duck7.bin
 "$NM" build/duck7.elf > build/duck7.symbols
 DUCK_SYMS=""

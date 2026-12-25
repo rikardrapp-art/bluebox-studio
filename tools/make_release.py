@@ -70,6 +70,7 @@ for slot in (4,32):
 PC={f[2]:int(f[0],16) for line in (ROOT/'build'/'pcm4.symbols').read_text().splitlines() if len(f:=line.split())==3}
 add('parameter definitions final call',0x08135fec,branch(0x08135fec,0x08134c8c),branch(0x08135fec,PC['pc_defs_hook']))
 add('master defaults final add',0x08120848,branch(0x08120848,0x0812028e),branch(0x08120848,C4['sat_default']))
+add('SaveAs Template: the automation written over the clips goes too',0x0813e85c,branch(0x0813e85c,0x08122e7c),branch(0x0813e85c,PC['pc_save_template']))
 add('master settings saturation row',0x0814aea2,bytes(8),struct.pack('<4H',0x43,0x1b6,0x1b7,0x1b8))
 # Extended delay: independently mapped desktop 1.5.2 locations.
 dcode=(ROOT/'build'/'delay7.bin').read_bytes()
