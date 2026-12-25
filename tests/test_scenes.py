@@ -27,8 +27,8 @@ def heap_machine(image=patched):
 def definitions(image,size):
  u=heap_machine(image);call(u,0x8134cb8,0)
  return u,bytes(u.mem_read(0xc0010000,size))
-a,old=definitions(stock,0x3934);u,new=definitions(patched,0x4a60)
-check(patched[0x08134cce-0x08040000:][:4]==bytes.fromhex('44f66020') and patched[0x08134ce0-0x08040000:][:4]==bytes.fromhex('44f66222'),'definition table: allocation (r0) 0x4a60 = 0x2a8 records, clear length (r2) 0x4a62')
+a,old=definitions(stock,0x3934);u,new=definitions(patched,0x4ad0)
+check(patched[0x08134cce-0x08040000:][:4]==bytes.fromhex('44f6d020') and patched[0x08134ce0-0x08040000:][:4]==bytes.fromhex('44f6d222'),'definition table: allocation (r0) 0x4ad0 = 0x2ac records, clear length (r2) 0x4ad2')
 cobalt={0x43,0x3a,0x3d,0x4a,0x4b,0x155,*range(0x1a0,0x1ba)}
 # S9: the insert parameters (0x1ba-0x1be, 0x1d5, F6 chord 0x1de) are Cobalt
 # definitions too; the name table still ends at 0x294 for the PC map.
@@ -63,7 +63,8 @@ keys={0x28b:b'bankcc',0x28c:b'scenesel',0x28d:b'scenesave',0x28e:b'bankassign',0
 check(all(string(u,call(u,0x8136134,i))==k for i,k in keys.items()),'scene/MIDI tags registered at 0x28b..0x294')
 mc={0x295:b'mcch',0x296:b'mcplay',0x297:b'mcstop',0x298:b'mcrec',0x299:b'mctrkdn',0x29a:b'mctrkup',0x29b:b'mcloop',0x29c:b'mcmrkdn',0x29d:b'mcmrkup',0x29e:b'mcmark',0x29f:b'mcrew',0x2a0:b'mcff',0x2a1:b'usbclk',0x2a2:b'mcselect',0x2a3:b'mcselb',0x2a4:b'mcselc',0x2a5:b'mcseld',0x2a6:b'mcsele',0x2a7:b'ccbuttons'}
 check(all(string(u,call(u,0x8136134,i))==k for i,k in mc.items()),'MIDI Controls tags and USB Clock registered at 0x295..0x2a6, CC Buttons at 0x2a7')
-check(call(u,0x8136134,0x2a8)==0,'tag->name still refuses ids past the table')
+check([string(u,call(u,0x8136134,i)) for i in range(0x2a8,0x2ac)]==[b'lfotrk',b'lfodepth',b'lforate',b'lfoshape'],'the track volume LFO at 0x2a8..0x2ab')
+check(call(u,0x8136134,0x2ac)==0,'tag->name still refuses ids past the table')
 u.mem_write(0x24010000,b'bankcc\0');check(call(u,0x8136164,0x24010000)==0x28b,'name->tag finds bankcc')
 check(string(u,call(u,0x8136134,0x43))==b'mstdrive','tag->name keeps Cobalt/stock names')
 u.mem_write(0x24010000,b'pcmap5\0');check(call(u,0x8136164,0x24010000)==TAG0+5,'name->tag finds pcmap5 in the extended table')

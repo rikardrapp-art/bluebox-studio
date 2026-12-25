@@ -262,9 +262,9 @@ def rows(fn=C4['ext_rows'],cell=12):
  return [struct.unpack('<H6xi',u.mem_read(LIST+4+12*i,12)) for i in range(k)]
 put(TR2,4);put(RET3,P6L)
 put(0x18c,1);st=rows(0x8121cf4);r=rows();i=[x for x,_ in r].index(0x18c)
-check(r[i+1:i+4]==[(TR2,4),(POS2,0),(RET2,P6)] and r[:i+1]+r[i+4:]==st,'Stereo: OUT2 Insert, Ins Pos and Return under OUT2 Mode, every stock row in place')
+check(r[i+1:i+4]==[(TR2,4),(POS2,0),(RET2,P6)] and r[:i+1]+r[i+8:]==st,'Stereo: OUT2 Insert, Ins Pos and Return under OUT2 Mode, every stock row in place')
 put(0x18c,0);st=rows(0x8121cf4);r=rows()
-check(r[i+1:i+7]==[(TR2,4),(POS2,0),(RET2,P6),(TR3,0),(POS3,0),(RET3,P6L)] and r[:i+1]+r[i+7:]==st,'Mono: the three OUT3 rows too')
+check(r[i+1:i+7]==[(TR2,4),(POS2,0),(RET2,P6),(TR3,0),(POS3,0),(RET3,P6L)] and r[:i+1]+r[i+11:]==st,'Mono: the three OUT3 rows too')
 check(rows(cell=13)==rows(0x8121cf4,13),'the other output pages are unchanged')
 sent=[];stub(u,0x8124b44,lambda u:(sent.append((u.reg_read(UC_ARM_REG_R2),u.reg_read(UC_ARM_REG_R3))),put_now(u)))
 def put_now(u):   # the stock knob path stores the value in the set

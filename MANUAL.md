@@ -323,6 +323,21 @@ page, under **OUT2 Mode**:
 - Saved with the project, not in scenes. The way out and back adds at least
   1.3 ms, plus the converters and the effect.
 
+## Track volume LFO
+
+Moves one track's volume in time with the song. The settings are at the end
+of the main channel's settings page, under the OUT2 rows:
+
+- **LFO Vol:** Off or the track.
+- **LFO Depth:** how far down it goes from the fader's level; never above it.
+- **LFO Rate:** one cycle in 1/16 to 8 bars. A cycle starts on bar 1, so a
+  passage sounds the same every time.
+- **LFO Shape:** Sine, Triangle, Fall, Rise, Square or Random.
+
+Main and the post-fader sends follow it; pre-fader sends do not. A take of the
+track is recorded without it, since it plays on the take too. The settings are
+saved in the project. They can't be MIDI-learned.
+
 ## Rec Source Post Bypass
 
 SETTINGS → **Rec Source** has a third choice: Pre Fader, Post Fader, **Post Bypass**.

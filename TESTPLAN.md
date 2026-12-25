@@ -795,3 +795,14 @@ CC Echo = On, Map CC Sync = MIDI Out (TRS) eller USB.
 3. Samma för Arm och Solo, och efter scenbyte.
 4. Faders och rattar på nanon som förut. MIDI Learn på en Mute-knapp fungerar som förut.
 5. Starta om: Toggle är kvar.
+
+## Steg 120: LFO på spårvolym (grunden för automationen)
+
+MAIN, B, längst ned under OUT2-raderna.
+1. Spela ett spår med jämnt ljud. LFO Vol = spåret, Depth 100 %, Rate 1/4, Sine: volymen går i takt, starkast på slaget.
+2. Prova alla former. Square och Fall på 1/16: inga klick, inget raspande.
+3. Dra i spårets fader samtidigt: LFO:n svänger under faderns läge, aldrig högre.
+4. Loopa ett parti, hoppa i låten: LFO:n är på samma ställe varje varv, inga klick.
+5. Spela in spåret med LFO på (Post Fader och Post Bypass): tagningen är utan LFO, den läggs på vid uppspelning.
+6. Många spår och effekter igång: CPU-stapeln och pip som utan LFO.
+7. Spara, starta om, ladda: inställningarna är kvar. Ett gammalt projekt laddas med LFO Vol Off.

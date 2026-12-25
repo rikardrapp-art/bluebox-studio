@@ -85,6 +85,7 @@ Officiell firmware: `~/bluebox/BLUEBOX.BIN` (committas aldrig). Värdtestet för
   | 117 | File → Add: en fil utanför projektmappen (till exempel `Samples\`) läses från kortets rot som stock namnger den, så tagningen hamnar vid markören med filens längd (den hamnade i början); en fil som inte går att läsa hamnar ändock vid markören |
   | 118 | TOOLS: MIDI Controls-raderna från steg 74 (id under PC_TAG0) och rubrikerna visades också direkt på TOOLS; nu bara på MIDI Controls-sidan |
   | 119 | MIDI Settings **CC Buttons** (id 0x2a7, Value / Toggle): med Toggle växlar varje tryck på ett CC mappat till Mute, Solo eller Arm lådans läge (`cb_main`, `cb_irq` i `mo_next`), släppet släpps inte vidare; vilar medan stockens Learn är på (session+0x73b3). Definitionstabellen 0x2a8 poster. 0x15b, 0x16c och 0x16f ser lediga ut men är händelser/meddelanden i stocken |
+  | 120 | LFO på spårvolym (MAIN B: LFO Vol, Depth, Rate, Shape; id 0x2a8–0x2ab i huvudsetet), grunden för automationen: `lfo_m7.c` räknar en gång per block i `rb_mix`, `rb_fader` lägger rampen efter fadern, tagningen kopieras före (aldrig LFO i tagningen). Fasen följer låtens position. Tillståndet ligger i den externa insertens DTCM-block. **Ny definitionsgräns 0x2ac: ändra även slutet av namnsökningen (0x08136180), annars sparas värdena men läses inte tillbaka.** Id över 0x20a går inte att MIDI-lära (M7:s tabell slutar där) |
 
 - **Minne och adresser:**
   - `cue4` är full (2046 av 2048 byte).

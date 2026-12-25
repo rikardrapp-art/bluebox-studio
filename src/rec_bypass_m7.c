@@ -21,6 +21,7 @@
 #include "shared.h"
 #include "rec_bypass_m7.h"
 #include "duck_m7.h"
+#include "lfo_m7.h"
 #define RB_FRAMES 32u   /* the audio block; a longer one plays and records as without Post Bypass */
 #define RB_MAGIC 0x52425031u
 struct rb_bus {uint32_t cap,n;float *l,*r;uint8_t silent,stereo,pad[2];};
@@ -140,8 +141,11 @@ static float rb_peak(struct rb_bus *s) {
     return p;
 }
 void rb_mix(void *ctx) {
+    lfo_block(ctx);
     struct rb_bank *b=rb_bank();
-    if(!b || !b->played)return;
+    if(!b)return;
+    b->saved=0;   /* copies are for the block they were made in */
+    if(!b->played)return;
     struct duck_bank *d=duck_bank();
     for(unsigned ch=0;ch<12u;ch++)if(b->played>>ch&1u) {
         struct rb_bus *s=&b->side[ch],*bus=rb_bus_at(ctx,ch);
@@ -157,18 +161,35 @@ static int rb_strip(struct rb_bus *bus) {
     if(!m || s<m || s>=m+12u*0x130u || (s-m)%0x130u)return -1;
     return (int)((s-m)/0x130u);
 }
+/* Stock's pan (0x0804f93c) on a copy: the other side turned down. */
+static void rb_pan(struct rb_bus *s,float pan) {
+    float *l=0,*r=0;
+    if(!rb_stereo_native(s,&l,&r) || !l || !r)return;
+    float gl=pan>0.f ? 1.f-pan : 1.f,gr=pan>0.f ? 1.f : 1.f+pan;
+    unsigned n=rb_frames(s);
+    for(unsigned i=0;i<n;i++){l[i]*=gl;r[i]*=gr;}
+}
 void rb_fader(void *gain,struct rb_bus *in,struct rb_bus *out) {
     rb_fader_native(gain,in,out);
     struct rb_bank *b=rb_bank();
-    if(!b || !b->on)return;
-    const uint8_t *strip=(const uint8_t *)out-0x14u;
-    if(*(const float *)strip==0.f || !strip[9])return;   /* no pan, or not armed: the strip's own bus */
+    int bypass=b && b->on;
+    struct lfo *f=lfo_state();
+    if(!bypass && !(f && f->cur))return;
     int i=rb_strip(out);
     if(i<0 || rb_frames(out)>RB_FRAMES)return;
-    struct rb_bus *s=&b->save[i];
-    rb_clear(s);
-    rb_add(s,out);
-    b->saved|=(uint16_t)(1u<<i);
+    f=lfo_on((unsigned)i);
+    const uint8_t *strip=(const uint8_t *)out-0x14u;
+    float pan=*(const float *)strip;
+    /* The take: Post Bypass without the pan, and always without the LFO,
+     * which plays on the take too (it would be heard twice). */
+    if(b && strip[9] && (f || (bypass && pan!=0.f))) {
+        struct rb_bus *s=&b->save[i];
+        rb_clear(s);
+        rb_add(s,out);
+        if(!bypass && pan!=0.f && !s->silent)rb_pan(s,pan);
+        b->saved|=(uint16_t)(1u<<i);
+    }
+    if(f && !out->silent && out->l)duck_apply(out->l,out->stereo ? out->r : 0,rb_frames(out),f->g0,f->g1);
 }
 static struct rb_bus *rb_take(struct rb_bus *bus) {
     struct rb_bank *b=rb_bank();

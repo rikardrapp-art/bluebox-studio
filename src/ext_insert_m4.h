@@ -4,6 +4,7 @@
  * one insert, Mono two. Values live in the main set, saved by the project
  * and sent to the audio core as every main setting. */
 #include "ext_insert_params.h"
+#include "lfo_params.h"
 #define EI_MAIN_SET ((uint8_t *)0x300173d0u+0xe78)
 #define EI_OUT2_MODE 0x18cu     /* 0 Mono, 1 Stereo */
 #define EI_EDIT_VT 0x0814ca10u
@@ -25,11 +26,19 @@ static void ext_defs(void *table) {
     def_enum(table,EI_RET3,"OUT3 Return:",inputs,EI_RETS,"o3insret");
     def_enum(table,EI_POS2,"OUT2 Ins Pos:",places,2,"o2inspos");
     def_enum(table,EI_POS3,"OUT3 Ins Pos:",places,2,"o3inspos");
+    static const char *const rates[LFO_RATES]={"1/16","1/8","1/4","1/2","1 Bar","2 Bars","4 Bars","8 Bars"};
+    static const char *const shapes[LFO_SHAPES]={"Sine","Triangle","Fall","Rise","Square","Random"};
+    def_enum(table,LFO_TRACK,"LFO Vol:",tracks,EI_TRACKS,"lfotrk");
+    STOCK_DEF(table,LFO_DEPTH,8,"LFO Depth:",0,1000,"lfodepth");
+    def_enum(table,LFO_RATE,"LFO Rate:",rates,LFO_RATES,"lforate");
+    def_enum(table,LFO_SHAPE,"LFO Shape:",shapes,LFO_SHAPES,"lfoshape");
 }
 static void ext_defaults(void *set) {
     STOCK_ADD(set,EI_TRACK2,0);STOCK_ADD(set,EI_RET2,EI_RET2_DEFAULT);
     STOCK_ADD(set,EI_TRACK3,0);STOCK_ADD(set,EI_RET3,EI_RET3_DEFAULT);
     STOCK_ADD(set,EI_POS2,EI_POS_INPUT);STOCK_ADD(set,EI_POS3,EI_POS_INPUT);
+    STOCK_ADD(set,LFO_TRACK,0);STOCK_ADD(set,LFO_DEPTH,LFO_DEPTH_DEFAULT);
+    STOCK_ADD(set,LFO_RATE,LFO_RATE_DEFAULT);STOCK_ADD(set,LFO_SHAPE,LFO_SINE);
 }
 /* Edit page rows (from pc_page_rows): the stock list, ours after OUT2 Mode. */
 struct ei_row {uint32_t id,info,value;};
@@ -45,13 +54,13 @@ int ext_rows(void *session,uint16_t *cell,struct ei_rows *list) {
         return r;
     }
     if(*cell!=12u)return r;
-    unsigned at=0,n=list->n,add=fw_get(EI_MAIN_SET,EI_OUT2_MODE) ? 3u : 6u;
+    unsigned at=0,n=list->n,ins=fw_get(EI_MAIN_SET,EI_OUT2_MODE) ? 3u : 6u,add=ins+4u;   /* then the LFO (step 120) */
     while(at<n && (uint16_t)list->row[at].id!=EI_OUT2_MODE)at++;
     if(at>=n || n+add>47u)return r;
     at++;
     for(unsigned i=n;i-->at;)list->row[i+add]=list->row[i];
     for(unsigned i=0;i<add;i++) {
-        unsigned id=ei_ids[i/3u][i%3u];
+        unsigned id=i<ins ? ei_ids[i/3u][i%3u] : LFO_TRACK+i-ins;
         list->row[at+i].id=id;list->row[at+i].info=0;
         list->row[at+i].value=(uint32_t)fw_get(EI_MAIN_SET,id);
     }
@@ -99,6 +108,7 @@ static void ei_remake(unsigned changed) {
  * hides the OUT3 rows, through the edit page's own rebuild flag. While
  * recording the insert stays as it is, as a Source does. */
 void ext_knob(void *session,uint16_t *cell,unsigned id,int value,int extra) {
+    if(LFO_IS(id) && EI_SES[0x73b3])return;   /* MIDI Learn: past the audio core's table */
     int mode=*cell==12u && id==EI_OUT2_MODE,ours=mode,was=mode ? fw_get(EI_MAIN_SET,id) : 0;
     if(*cell==12u)for(unsigned i=0;i<6u;i++)ours|=ei_ids[i/3u][i%3u]==id;
     if(ours && EI_RECORDING && (!mode || fw_get(EI_MAIN_SET,EI_TRACK2) || fw_get(EI_MAIN_SET,EI_TRACK3)))return;

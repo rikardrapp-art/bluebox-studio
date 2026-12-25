@@ -249,6 +249,18 @@ inte att välja i ingångsväljaren. OUT2/OUT3-volymen styr nivån in i
 effekten. Clk Out på samma sida går före insert. Insertens inställningar går
 inte att ändra medan du spelar in.
 
+### LFO på spårvolym
+
+Längst ned på huvudkanalens inställningssida, under OUT2-raderna:
+
+- **LFO Vol:** Off eller spåret.
+- **LFO Depth:** hur långt ned den går från faderns läge, aldrig över.
+- **LFO Rate:** ett varv på 1/16 till 8 takter, i takt med låten.
+- **LFO Shape:** Sine, Triangle, Fall, Rise, Square eller Random.
+
+Tagningar spelas in utan LFO:n, den läggs på vid uppspelningen. Inställningarna
+sparas i projektet och går inte att MIDI-lära.
+
 ## 8. Ducking av FX1 och FX2
 
 FX1 (delay) och FX2 (reverb) kan duckas, alltså sänkas när något slår an,
