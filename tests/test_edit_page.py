@@ -308,6 +308,15 @@ check(two(0x171)==(((7*BAR,5*BAR),0),(3*BAR,5*BAR),b'\0\1\0') and box_==[210],'I
 check(two(0x172)==(((3*BAR,7*BAR),0),(3*BAR,5*BAR),b'\0\0\1'),'OUT the same')
 check(two(0x170)==(((3*BAR,5*BAR),1),(3*BAR,5*BAR),b'\1\0\0') and struct.unpack('<q',u.mem_read(APP+0x73e8,8))[0]==BAR and u.mem_read(APP+0x7400,1)==b'\1','START the same; it is on then, for the time typed in')
 u.mem_write(APP+0x7400,b'\0');u.mem_write(IN,struct.pack('<qq',4*BAR,9*BAR))
+# step 124: IN or OUT again with the cursor on it: no range
+def gone(id,where,punch=b'\1\1'):
+ u.mem_write(IN,struct.pack('<qq',3*BAR,5*BAR+77));u.mem_write(APP+0x7401,punch);at(where);button(id);return inout(),bytes(u.mem_read(APP+0x7401,2))
+check([gone(0x171,3*BAR),gone(0x172,5*BAR+77),gone(0x171,3*BAR+9)]==[((0,0),b'\0\0')]*3,'IN or OUT with the cursor on it (also off the grid): no range, punch off')
+check(gone(0x171,2*BAR)==((2*BAR,5*BAR+77),b'\1\1') and gone(0x172,3*BAR)==((3*BAR,3*BAR),b'\1\1'),'elsewhere, or on the other edge: set there')
+u.mem_write(IN,struct.pack('<qq',3*BAR,5*BAR));u.mem_write(APP+0x7401,b'\1\1');at(3*BAR)
+check(two(0x171)==(((0,0),0),(3*BAR,5*BAR),b'\0\1\0') and u.mem_read(APP+0x7401,2)==b'\1\1','twice quickly there: range and punch as they were, and the time box')
+u.mem_write(IN,struct.pack('<qq',0,0));u.mem_write(APP+0x7401,b'\0\0');at(0);button(0x171);button(0x172);check(inout()==(0,0) and u32(u,ST+104)==0xa0000000,'without a range IN and OUT at 1:1 are set as always')
+u.mem_write(IN,struct.pack('<qq',4*BAR,9*BAR))
 # draw
 call(u,0x8120264,SET,MARK_IDS[0],(8+1)|((20+1)<<15));u.mem_write(IN,struct.pack('<qq',4*BAR,6*BAR));call(u,0x8120264,SET,0x17d,1)
 u.mem_write(TL+0x30c0,struct.pack('<qq',0,16*BAR));u.mem_write(TL+0x30d0,b'\1\1')

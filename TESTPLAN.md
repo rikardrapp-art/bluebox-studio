@@ -796,6 +796,12 @@ CC Echo = On, Map CC Sync = MIDI Out (TRS) eller USB.
 4. Faders och rattar på nanon som förut. MIDI Learn på en Mute-knapp fungerar som förut.
 5. Starta om: Toggle är kvar.
 
+## Steg 124: IN och OUT går att ta bort
+
+1. Markören på IN, tryck IN: markeringen försvinner ("NO RANGE"). Samma med OUT. PUNCH slås av.
+2. Markören någon annanstans: IN och OUT sätts där, som förut. Två snabba tryck: rutan för tiden.
+3. Set In och Set Out från kontrollern: samma sak.
+
 ## Steg 123: automationsvyn, andra varvet
 
 1. A i vyn: rattarna är Zoom, Cursor, Track, Range. A igen: automationens rattar.

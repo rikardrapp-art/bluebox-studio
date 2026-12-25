@@ -30,4 +30,4 @@ Upp till fyra parametrar per spår spelas in medan låten går och spelas upp ig
 - Pekaren ligger sist i scenbanken (`AUTO_PTR_AT`).
 
 ## Kvar
-Steg 124: undo, split, ripple och kopiera tar med automationen (än så länge ligger den kvar på sin plats i låten när klipp flyttas).
+Steg 125: undo, split, ripple och kopiera tar med automationen (än så länge ligger den kvar på sin plats i låten när klipp flyttas).

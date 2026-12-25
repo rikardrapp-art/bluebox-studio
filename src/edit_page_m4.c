@@ -556,6 +556,19 @@ E3 static void jump(int dir) {
 }
 
 /* Vtable slot 12 (0x0814b9fc): button events. */
+/* Step 124: IN or OUT at the cursor, on the grid; pressed while the cursor
+ * is on it already: no range, and no punch (it would never record). */
+E3 static void set_edge(struct transport *t,unsigned out) {
+    int64_t p=markers_position(),at=markers_round(p,snap()),was=out ? t->out : t->in;
+    if(t->out>t->in && (was==at || was==p)) {
+        t->in=t->out=0;t->in_on=t->out_on=0;
+        tl_say(TL_MSG_NO_RANGE);
+    } else {
+        if(out)t->out=at;else t->in=at;
+        tl_say(TL_MSG_TIME|(1u+out)<<28|((uint32_t)tl_clamp(at)&0xfffffffu));
+    }
+    T_WRITE(SESSION,t);
+}
 int edit_page_event(uint8_t *view,const uint8_t *ev) {
     unsigned id=*(const uint16_t *)(ev+12);
     if(IS_KNOB(id)){knob_touch(view,ev);return 0;}
@@ -573,22 +586,21 @@ int edit_page_event(uint8_t *view,const uint8_t *ev) {
         if(s->tap && s->tap_id==id && now-s->tap<500u) {   /* twice quickly: as before the first tap, and the stock time box */
             s->tap=0;
             t.play_from=s->was[0];t.in=s->was[1];t.out=s->was[2];
-            t.play_on=id==EV_PLAY_VALUE || s->was_on;
+            t.play_on=id==EV_PLAY_VALUE || (s->was_on&1u);t.in_on=s->was_on>>1&1u;t.out_on=s->was_on>>2&1u;
             T_WRITE(SESSION,&t);
             edit_show();
             return STOCK_EVENT(view,ev);
         }
-        s->tap=now|1u;s->tap_id=id;s->was_on=t.play_on;
+        s->tap=now|1u;s->tap_id=id;s->was_on=(t.play_on ? 1u : 0u)|(t.in_on ? 2u : 0u)|(t.out_on ? 4u : 0u);
         s->was[0]=t.play_from;s->was[1]=t.in;s->was[2]=t.out;
-        int64_t at=markers_round(markers_position(),snap());
         if(id==EV_PLAY_VALUE) {     /* START: there and on; already there: off */
+            int64_t at=markers_round(markers_position(),snap());
             t.play_on=!(t.play_on && t.play_from==at);
             if(t.play_on)t.play_from=at;
+            T_WRITE(SESSION,&t);
+            if(t.play_on)tl_say(TL_MSG_TIME|((uint32_t)tl_clamp(at)&0xfffffffu));
         }
-        else if(id==EV_OUT_VALUE)t.out=at;
-        else t.in=at;
-        T_WRITE(SESSION,&t);
-        if(id!=EV_PLAY_VALUE || t.play_on)tl_say(TL_MSG_TIME|(id-EV_PLAY_VALUE)<<28|((uint32_t)tl_clamp(at)&0xfffffffu));
+        else set_edge(&t,id==EV_OUT_VALUE);
         edit_show();
         return 0;
     }
@@ -658,12 +670,7 @@ E3 void edit_action(unsigned which,int bars) {
         else if(which==7u)edit(view,CLIP_B_REDO);
         else if(which<=10u)edit(view,ed[which-6u]);
         else if(which<=13u){t.cursor=which==11u ? 0 : which==12u ? t.in : t.out;if(t.cursor<0)t.cursor=0;T_WRITE(SESSION,&t);}
-        else if(which<=15u) {
-            int64_t at=markers_round(markers_position(),snap());
-            if(which==14u)t.in=at;else t.out=at;
-            T_WRITE(SESSION,&t);
-            tl_say(TL_MSG_TIME|(which==14u ? 1u : 2u)<<28|((uint32_t)tl_clamp(at)&0xfffffffu));
-        }
+        else if(which<=15u)set_edge(&t,which==15u);
         else if(which<=17u && s && view && s->page!=3u)knob(view,0x100u,which==17u ? 1 : -1);   /* as a drag: one step, the timeline zoom */
         edit_show();
         return;
