@@ -175,11 +175,13 @@ static void finish(struct auto_m4 *a,unsigned l,int32_t t) {
     insert(a,l,w->i,w->t,old);
     close(a,l);
 }
+static void keep(struct auto_m4 *a,unsigned l);
 static void begin(struct auto_m4 *a,unsigned l,int32_t t,int32_t v) {
     struct auto_write *w=&a->w[l];
     struct auto_point *p=a->box.p[l];
     if(a->box.n[l]+4u>AUTO_MAX){a->say=SAY_FULL;return;}
     int32_t old=a->box.n[l] ? value_at(a,l,t) : a->last[l];
+    keep(a,l);
     unsigned i=after(a,l,t);
     if(i){w->ot=p[i-1u].t;w->ov=p[i-1u].v;}else{w->ot=t;w->ov=old;}
     open(a,l);
@@ -203,7 +205,8 @@ static void touched(struct auto_m4 *a,unsigned l,int32_t t,int32_t v) {
     if(!was && M7)M7_SEND(M7,TRACK_OF(l),a->box.id[l],(uint32_t)v);
 }
 static void hold_all(struct auto_m4 *a) {
-    for(unsigned k=0;k<AUTO_PARAMS;k++)a->box.hold[k]=a->mode==AUTO_OFF ? (1u<<AUTO_TRACKS)-1u : 0u;
+    if(a->mode!=AUTO_REC)for(unsigned k=0;k<AUTO_PARAMS;k++)a->armed[k]=0;
+    for(unsigned k=0;k<AUTO_PARAMS;k++)a->box.hold[k]=a->mode==AUTO_OFF ? (1u<<AUTO_TRACKS)-1u : a->armed[k];
     barrier();
 }
 static void stop(struct auto_m4 *a,int32_t t) {
@@ -242,17 +245,16 @@ static unsigned bound(const struct auto_m4 *a,unsigned c,unsigned id) {
     while(k<AUTO_PARAMS && a->box.id[k*AUTO_TRACKS+c]!=id)k++;
     return k;
 }
-static void keep(struct auto_m4 *a,unsigned l) {   /* for the undo of CLEAR */
+static void keep(struct auto_m4 *a,unsigned l) {   /* for UNDO */
     unsigned n=a->box.n[l];
-    if(!n)return;
     for(unsigned i=0;i<n;i++)a->undo[i]=a->box.p[l][i];
     a->undo_n=(uint16_t)n;a->undo_lane=(uint16_t)l;a->undo_id=a->box.id[l];a->has_undo=1;
 }
-/* Another parameter on a knob: what it had written goes (CLEAR brings it back). */
+/* Another parameter on a knob: what it had written goes (UNDO brings it back). */
 static void bind(struct auto_m4 *a,unsigned l,unsigned id) {
     if(a->box.id[l]==id)return;
     if(WRITING(a,l))finish(a,l,a->pos);
-    keep(a,l);
+    if(a->box.n[l])keep(a,l);
     open(a,l);
     a->box.n[l]=0;a->box.id[l]=(uint16_t)id;
     close(a,l);
@@ -294,6 +296,14 @@ int auto_main(int busy) {
             stop(a,a->pos);
             if(!busy)show(a,a->pos);
         }
+        /* turned in REC while stopped: it waits, and is written from where Play starts */
+        for(unsigned l=0;l<AUTO_LANES;l++)if(a->box.id[l]) {
+            int32_t v=value(a,l);
+            if(a->idle && !busy && a->mode==AUTO_REC && v!=a->last[l])a->armed[KNOB_OF(l)]|=BIT(l);
+            a->last[l]=v;
+        }
+        if(busy)for(unsigned k=0;k<AUTO_PARAMS;k++)a->armed[k]=0;
+        a->idle=!busy;
         a->playing=0;
         for(unsigned k=0;k<AUTO_PARAMS;k++)a->writing[k]=0;
         hold_all(a);
@@ -304,7 +314,14 @@ int auto_main(int busy) {
     volatile struct loop_line *line=LOOP_LINE;
     if(!a->playing) {
         a->playing=1;a->pos=t;a->shown=now-AUTO_SHOW_MS;a->jump_to=0;
-        for(unsigned l=0;l<AUTO_LANES;l++)if(a->box.id[l])a->last[l]=value(a,l);
+        for(unsigned l=0;l<AUTO_LANES;l++)if(a->box.id[l]) {
+            a->last[l]=value(a,l);
+            if(!(a->armed[KNOB_OF(l)]&BIT(l)))continue;
+            a->box.hold[KNOB_OF(l)]|=BIT(l);barrier();
+            begin(a,l,t,a->last[l]);
+        }
+        for(unsigned k=0;k<AUTO_PARAMS;k++)a->armed[k]=0;
+        a->idle=0;
     }
     int back=t<a->pos-BACK_TICKS;
     /* a marker jump (loop_m4.h ends the request when the bar is left) */
@@ -337,7 +354,7 @@ static void set_mode(struct auto_m4 *a,unsigned mode) {
     if(a->mode==AUTO_REC && a->mode!=mode)stop(a,a->pos);
     int off=a->mode==AUTO_OFF || mode==AUTO_OFF;
     a->mode=mode;
-    if(off)hold_all(a);
+    if(off || !a->playing)hold_all(a);
 }
 /* The AUTO button, on EDIT or a MIDI controller: READ and REC; two quick
  * taps OFF; from OFF, READ. */
@@ -385,10 +402,88 @@ static void choose(struct auto_m4 *a,unsigned l,int dir) {
     for(unsigned k=0;k<CHOICES;k++)if(choices[k]==a->box.id[l])i=(int)k;
     for(i+=dir;i>=0 && i<(int)CHOICES;i+=dir)if(bound(a,TRACK_OF(l),choices[i])==AUTO_PARAMS){bind(a,l,choices[i]);return;}
 }
+/* The points of t0..t1 go. draw: a line from v0 to v1 comes instead, a step
+ * at each end where it is not what was there; joined 1: the finger goes on
+ * from t0, 2: from t1. Else the values at the ends stay, a straight line between. */
+static int span(struct auto_m4 *a,unsigned l,int32_t t0,int32_t v0,int32_t t1,int32_t v1,int draw,int joined) {
+    struct auto_point *p=a->box.p[l],put_in[4];
+    unsigned n=a->box.n[l],i=after(a,l,t0-1),j=after(a,l,t1),m=0;
+    if(n+4u>AUTO_MAX)return AV_FULL;
+    if(!draw && i==j)return AV_NOTHING;
+    int32_t o0=n ? value_at(a,l,t0-1) : v0,o1=n ? value_at(a,l,t1) : v1;
+    if(joined==1){unsigned q=i;while(q<j && p[q].t==t0 && p[q].v!=v0)q++;if(q<j && p[q].t==t0){i=q;o0=v0;}}
+    if(joined==2){unsigned q=j;while(q>i && p[q-1u].t==t1 && p[q-1u].v!=v1)q--;if(q>i && p[q-1u].t==t1){j=q;o1=v1;}}
+    if(draw) {
+        if(o0!=v0)put_in[m++]=(struct auto_point){t0,o0};
+        put_in[m++]=(struct auto_point){t0,v0};
+        if(t1>t0)put_in[m++]=(struct auto_point){t1,v1};
+        if(o1!=v1)put_in[m++]=(struct auto_point){t1,o1};
+    } else {
+        if(i)put_in[m++]=(struct auto_point){t0,o0};
+        if(j<n)put_in[m++]=(struct auto_point){t1,o1};
+    }
+    open(a,l);
+    cut(a,l,i,j-i);
+    for(unsigned q=0;q<m;q++)insert(a,l,i+q,put_in[q].t,put_in[q].v);
+    close(a,l);
+    DIRTY=1;
+    return AV_OK;
+}
+/* The hand lets go of a lane that is changed on the screen: it plays. */
+static void let_go(struct auto_m4 *a,unsigned l) {
+    if(WRITING(a,l))finish(a,l,a->pos);
+    a->armed[KNOB_OF(l)]&=(uint16_t)~BIT(l);
+    if(a->mode!=AUTO_OFF)a->box.hold[KNOB_OF(l)]&=(uint16_t)~BIT(l);
+}
+/* DRAW: the finger on the timeline, at tick t and height y. first: it came down there. */
+#define LINE_Y0(g) ((g)->bottom+17)
+#define LINE_H(g) ((g)->top-LINE_Y0(g)-12)
+int auto_draw(const struct tl_geo *g,int32_t t,int y,int first) {
+    struct auto_m4 *a=box();
+    if(!a)return AV_NOTHING;
+    unsigned l=a->knob*AUTO_TRACKS+selected(),id=a->box.id[l];
+    if(!id)return AV_LEARN_FIRST;
+    if(!first && a->drawing!=l+1u)return AV_OK;
+    const struct def *f=&DEFS[id];
+    int h=LINE_H(g),dy=y-LINE_Y0(g);
+    dy=dy<0 ? 0 : dy>h ? h : dy;
+    int32_t v=f->min+(int32_t)((float)(f->max-f->min)*(float)dy/(float)h);
+    if(f->type==7u)v=(v+(v<0 ? -50 : 50))/100*100;
+    if(first)a->drawing=(uint16_t)(l+1u);
+    int32_t t0=a->draw_t,v0=a->draw_v;
+    int r=AV_OK;
+    if(!first && t!=t0) {                       /* a tap, or straight up: only where the line goes on from */
+        if(!a->stroke){let_go(a,l);keep(a,l);}  /* UNDO takes the whole stroke */
+        r=t>t0 ? span(a,l,t0,v0,t,v,1,a->stroke) : span(a,l,t,v,t0,v0,1,a->stroke ? 2 : 0);
+        if(r==AV_OK)a->stroke=1;
+    }
+    if(first)a->stroke=0;
+    if(r==AV_OK){a->draw_t=t;a->draw_v=v;}
+    return r;
+}
+static int undo(struct auto_m4 *a) {               /* the last change, and again: as it was */
+    unsigned l=a->undo_lane,c=TRACK_OF(l),at=bound(a,c,a->undo_id);
+    if(!a->has_undo || c!=selected() || (at!=KNOB_OF(l) && at<AUTO_PARAMS))return AV_NOTHING;
+    let_go(a,l);
+    unsigned n=a->box.n[l],m=a->undo_n;
+    uint16_t id=a->box.id[l];
+    open(a,l);
+    for(unsigned i=0;i<n || i<m;i++) {
+        struct auto_point p=a->box.p[l][i];
+        a->box.p[l][i]=a->undo[i];a->undo[i]=p;
+    }
+    a->box.n[l]=(uint16_t)m;a->undo_n=(uint16_t)n;
+    a->box.id[l]=a->undo_id;a->undo_id=id;
+    close(a,l);
+    a->last[l]=value(a,l);a->knob=KNOB_OF(l);
+    DIRTY=1;
+    return AV_BACK;
+}
 int auto_view_op(unsigned op,unsigned k,int d) {
     struct auto_m4 *a=box();
     if(!a)return AV_NOTHING;
     if(op==AV_LEARNING)return a->learn!=0;
+    if(op==AV_UNDO)return undo(a);
     if(op<=AV_HOME)a->knob=k&3u;
     unsigned l=a->knob*AUTO_TRACKS+selected(),id=a->box.id[l];
     const struct def *f=&DEFS[id];
@@ -399,22 +494,17 @@ int auto_view_op(unsigned op,unsigned k,int d) {
         a->learn=a->knob+1u;learn_look(a,selected());
         return AV_OK;
     }
-    if(op==AV_CLEAR) {                          /* the knob's points; again: they are back */
-        if(WRITING(a,l))finish(a,l,a->pos);
-        unsigned at=bound(a,TRACK_OF(l),a->undo_id);
-        int again=!a->box.n[l] && a->has_undo && a->undo_lane==l && (at==a->knob || at==AUTO_PARAMS);
-        if(!a->box.n[l] && !again)return AV_NOTHING;
-        if(!again)keep(a,l);
-        open(a,l);
-        a->box.n[l]=0;
-        if(again) {
-            for(unsigned i=0;i<a->undo_n;i++)a->box.p[l][i]=a->undo[i];
-            a->box.n[l]=a->undo_n;a->box.id[l]=a->undo_id;a->has_undo=0;
-        }
-        close(a,l);
-        a->last[l]=value(a,l);
+    if(op==AV_CLEAR) {                          /* between IN and OUT; without a range all of the knob's */
+        int64_t in=*(const int64_t *)(SES+0x73f0u),out=*(const int64_t *)(SES+0x73f8u);
+        int part=out>in && in>=0 && out<0x3fffffff;
+        if(!a->box.n[l])return AV_NOTHING;
+        let_go(a,l);
+        if(part && after(a,l,(int32_t)in-1)==after(a,l,(int32_t)out))return AV_NOTHING;
+        keep(a,l);
+        if(part)return span(a,l,(int32_t)in,0,(int32_t)out,0,0,0)==AV_OK ? AV_RANGE : AV_FULL;
+        open(a,l);a->box.n[l]=0;close(a,l);
         DIRTY=1;
-        return again ? AV_BACK : AV_CLEARED;
+        return AV_CLEARED;
     }
     if(op==AV_TOUCH){if(a->learn && a->knob)a->learn=a->knob+1u;return AV_OK;}
     if(a->learn==a->knob+1u) {
@@ -453,13 +543,21 @@ unsigned auto_view_due(int shown) {
     if(!a)return 0;
     unsigned r=0,c=selected(),face=1u|a->mode<<1|(a->learn!=0)<<3;
     if(face!=a->face){a->face=face;r=2u;}
-    if(!shown || (NOW-a->painted<80u && !r))return r;
+    if(!shown) {                                /* the marks of auto_marks: which tracks, and their ends while written */
+        uint32_t m=a->mode==AUTO_OFF,w=0;
+        for(unsigned k=0;k<AUTO_PARAMS;k++){m=m*31u+a->box.has[k];w|=a->writing[k];}
+        for(unsigned l=0;l<12u;l++)m+=a->box.seq[l];
+        if(w)m=m*31u+NOW/500u;
+        if(m!=a->marks && NOW-a->painted>=300u){a->marks=m;a->painted=NOW;r|=1u;}
+        return r;
+    }
+    if(NOW-a->painted<80u && !r)return r;
     uint32_t sum=c|a->knob<<4|a->learn<<6|(a->learn ? NOW/300u&1u : 0u)<<9;
     for(unsigned k=0;k<AUTO_PARAMS;k++) {
         unsigned l=k*AUTO_TRACKS+c;
         sum=sum*31u+a->box.id[l];
         if(a->box.id[l])sum=sum*31u+(uint32_t)value(a,l);
-        sum=sum*31u+(WRITING(a,l)!=0);
+        sum=sum*31u+(WRITING(a,l)!=0)+2u*((a->armed[k]&BIT(l))!=0);
         if(k==a->knob)sum=sum*31u+((const volatile uint8_t *)a->box.seq)[l]+((uint32_t)a->box.n[l]<<8);
     }
     if(sum!=a->drawn){a->drawn=sum;a->painted=NOW;r|=1u;}
@@ -489,7 +587,7 @@ void auto_view_paint(void *surface,const struct tl_geo *g,const struct auto_fiel
     unsigned c=selected(),l=a->knob*AUTO_TRACKS+c,id=a->box.id[l];
     if(id) {                                    /* the knob's line over the timeline */
         const struct def *d=&DEFS[id];
-        int y0=g->bottom+17,h=g->top-y0-12,was=-1,n=a->box.n[l];
+        int y0=LINE_Y0(g),h=LINE_H(g),was=-1,n=a->box.n[l];
         unsigned color=!n ? 9u : WRITING(a,l) ? 6u : a->mode==AUTO_OFF ? 22u : 20u;   /* grey: nothing written; red: being written */
         float px=(float)g->span/(float)g->width,py=(float)h/(float)(d->max-d->min);
         int32_t now=value(a,l);
@@ -503,13 +601,21 @@ void auto_view_paint(void *surface,const struct tl_geo *g,const struct auto_fiel
     }
     box_at(surface,f->x,f->y,f->w,f->h,2u);
     int cw=f->w/2,ch=f->h/2;
+    if(f->other) {                              /* A: the ordinary knobs of EDIT */
+        static const char *const names[4]={"ZOOM","CURSOR","TRACK","RANGE"};
+        for(unsigned k=0;k<4u;k++) {
+            int cx=f->x+(int)(k>>1)*cw+cw/2,cy=f->y+(k&1u ? 0 : ch)+ch/2;
+            stock_text(surface,cx,cy-12,names[k]);stock_text(surface,cx,cy+6,f->text[k]);
+        }
+        return;
+    }
     for(unsigned k=0;k<AUTO_PARAMS;k++) {       /* 0 upper left, 1 lower left, 2 upper right, 3 lower right */
         unsigned q=k*AUTO_TRACKS+c,i=a->box.id[q];
         int x=f->x+(int)(k>>1)*cw,y=f->y+(k&1u ? 0 : ch),cx=x+cw/2,cy=y+ch/2-3;
         const struct def *d=&DEFS[i];
         char t[20];
         if(k==a->knob){int r[4]={x+1,y+1,cw-2,ch-2};FRAME(r,4u,surface);}
-        if(WRITING(a,q))box_at(surface,x+4,y+ch-10,6,6,6u);   /* a red dot: being written; yellow: has automation */
+        if(WRITING(a,q) || a->armed[k]&BIT(q))box_at(surface,x+4,y+ch-10,6,6,6u);   /* a red dot: being written, or will be from Play; yellow: has automation */
         else if(a->box.n[q])box_at(surface,x+4,y+ch-10,6,6,20u);
         name(t,i);
         if(a->learn==k+1u && NOW/300u&1u)cat(t,"LEARN");
@@ -520,14 +626,35 @@ void auto_view_paint(void *surface,const struct tl_geo *g,const struct auto_fiel
         stock_text(surface,cx,cy+19,value_text(f->format,d->type,v));
     }
 }
+/* On the pages 1 and 2: a yellow line under a track's row from its first
+ * point to its last (all four knobs); grey in OFF. */
+void auto_marks(void *surface,const struct tl_geo *g) {
+    struct auto_m4 *a=box();
+    if(!a)return;
+    float px=(float)g->width/(float)g->span;
+    for(unsigned c=0;c<AUTO_TRACKS && (int)c<g->rows;c++) {
+        int32_t from=0x7fffffff,to=-1;
+        for(unsigned l=c;l<AUTO_LANES;l+=AUTO_TRACKS) {
+            unsigned n=a->box.n[l];
+            if(!n)continue;
+            if(a->box.p[l][0].t<from)from=a->box.p[l][0].t;
+            if(a->box.p[l][n-1u].t>to)to=a->box.p[l][n-1u].t;
+        }
+        if(to<g->start || from>=g->start+g->span)continue;
+        int xa=from<=g->start ? 0 : (int)((float)(from-g->start)*px),xb=to>=g->start+g->span ? g->width : (int)((float)(to-g->start)*px);
+        if(xb<xa+4)xb=xa+4;
+        if(xb>g->width)xb=g->width;
+        box_at(surface,g->x0+xa,g->top-((int)c+1)*(g->row_h+2)-1,xb-xa,1,a->mode==AUTO_OFF ? 9u : 20u);
+    }
+}
 /* ------------------------------------------------------------ New project, before one is read */
 /* The points go, the knobs' parameters stay (a project made from a template). */
 void auto_wipe(void) {
     struct auto_m4 *a=box();
     if(!a)return;
     for(unsigned l=0;l<AUTO_LANES;l++){open(a,l);a->box.n[l]=0;close(a,l);}
-    for(unsigned k=0;k<AUTO_PARAMS;k++)a->writing[k]=0;
-    a->playing=a->has_undo=a->learn=0;
+    for(unsigned k=0;k<AUTO_PARAMS;k++)a->writing[k]=a->armed[k]=0;
+    a->playing=a->has_undo=a->learn=a->idle=0;
 }
 static void reset(struct auto_m4 *a) {
     for(unsigned l=0;l<AUTO_LANES;l++) {
@@ -535,8 +662,8 @@ static void reset(struct auto_m4 *a) {
         a->box.n[l]=0;a->box.id[l]=l<AUTO_TRACKS ? AUTO_LEVEL : l<2u*AUTO_TRACKS ? PAN : 0u;
         close(a,l);
     }
-    for(unsigned k=0;k<AUTO_PARAMS;k++)a->writing[k]=0;
-    a->mode=AUTO_READ;a->playing=a->tap=a->learn=a->knob=a->say=0;a->has_undo=0;
+    for(unsigned k=0;k<AUTO_PARAMS;k++)a->writing[k]=a->armed[k]=0;
+    a->mode=AUTO_READ;a->idle=a->drawing=0;a->playing=a->tap=a->learn=a->knob=a->say=0;a->has_undo=0;
     hold_all(a);
 }
 void auto_clear(void) {

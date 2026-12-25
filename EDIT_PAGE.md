@@ -26,7 +26,7 @@
               [ SPLIT ][ COPY ][ CUT  ][ PASTE ]
 ```
 
-- Steg 122: B är automationsvyn (AUTOMATION.md); klippvyn öppnas med CLIP där,
+- Steg 122: B är automationsvyn (AUTOMATION.md); klippvyn öppnas med B två gånger snabbt (steg 123),
   eller med två snabba tryck på en tagning. AUTO heter READ, REC eller OFF.
 - A byter sida, B var klippvyn fram till steg 122. I klippvyn byter A
   rattgrupp (som SET). REDO finns från steg 45, RIPL från steg 46.

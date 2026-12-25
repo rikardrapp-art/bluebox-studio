@@ -796,6 +796,17 @@ CC Echo = On, Map CC Sync = MIDI Out (TRS) eller USB.
 4. Faders och rattar på nanon som förut. MIDI Learn på en Mute-knapp fungerar som förut.
 5. Starta om: Toggle är kvar.
 
+## Steg 123: automationsvyn, andra varvet
+
+1. A i vyn: rattarna är Zoom, Cursor, Track, Range. A igen: automationens rattar.
+2. REC, låten stoppad: vrid Pan (röd prick), Play, Stop. Värdet är skrivet från där Play började.
+3. DRAW: dra med fingret över kurvan. Linjen följer fingret, låten låter så. Drag i linjalen: markören. Ett enda tryck: inget.
+4. UNDO: hela draget borta. Igen: tillbaka.
+5. IN och OUT, CLEAR: bara mellan dem är borta, resten lika. Utan IN/OUT: hela ratten.
+6. B två gånger snabbt, från sida 1 och från automationsvyn: klippvyn. B: tillbaka dit man var.
+7. Sida 1 och 2: gul linje under spår med automation, grå i OFF.
+8. Post Bypass och Freeze som förut.
+
 ## Steg 122: READ, REC, OFF och automationsvyn på B
 
 1. EDIT sida 1: knappen säger READ. Ett tryck: REC (tänd). Ett till: READ. Två snabba: OFF. Ett tryck: READ.

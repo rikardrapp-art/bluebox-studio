@@ -191,7 +191,7 @@ x=mode();clock[0]+=2000;press(0);press(127);press(0);press(127);check(mode()==OF
 ident=lambda l:struct.unpack('<H',u.mem_read(BOX+192+2*l,2))[0]
 call(u,A4['auto_clear']);u.mem_write(SES+0x7398,b'\3\0')
 check([ident(l) for l in (0,3,12,15,24,39)]==[4,4,0x63,0x63,0,0],'each track: Level, Pan, two free')
-TURN,DRAG,TOUCH,HOME,LEARN,CLEAR,LEARNING=range(7);OK,NOTHING,FIRST,FIXED,CLEARED,BACK=range(6)
+TURN,DRAG,TOUCH,HOME,LEARN,CLEAR,LEARNING=range(7);UNDO=7;OK,NOTHING,FIRST,FIXED,CLEARED,BACK,RANGE,FULL=range(8)
 op=lambda o,k=0,d=0:(call(u,A4['auto_view_op'],o,k,d&0xffffffff),deliver())[0]
 def get(c,id):return S(call(u,0x8120234,taddr(c),id))
 def say(n):
@@ -244,10 +244,40 @@ a7.hook_del(hc);play[0]=0;print('36 more lanes: %d instructions per block on ave
 block();call(u,A4['auto_clear']);main()
 
 # CLEAR.
-u.mem_write(SES+0x7398,b'\3\0');auto();start();turn(3,0x63,100);until(BAR//2);turn(3,0x63,300);step();turn(3,0x63,-300);until(BAR);stop();P=points(15);op(TOUCH,1)
-check(P and op(CLEAR)==CLEARED and points(15)==[] and op(CLEAR)==BACK and points(15)==P,"CLEAR: the chosen knob's automation goes; again: it is back")
-op(LEARN);turn(3,0x15d,500);main();check(ident(15)==0x15d and n(15)==0 and op(CLEAR)==BACK and ident(15)==0x63 and points(15)==P,'another parameter learnt over written automation: CLEAR brings both back')
+u.mem_write(SES+0x7398,b'\3\0');auto();start();turn(3,0x63,100);until(BAR//2);turn(3,0x63,300);step();turn(3,0x63,-300);until(BAR);stop();P=points(15);op(TOUCH,1);u.mem_write(SES+0x73f0,bytes(16))
+check(P and op(CLEAR)==CLEARED and points(15)==[] and op(CLEAR)==NOTHING and op(UNDO)==BACK and points(15)==P and op(UNDO)==BACK and points(15)==[] and op(UNDO)==BACK and points(15)==P,"CLEAR: the chosen knob's automation goes; UNDO: it is back, and again as it was")
+op(LEARN);turn(3,0x15d,500);main();check(ident(15)==0x15d and n(15)==0 and op(UNDO)==BACK and ident(15)==0x63 and points(15)==P,'another parameter learnt over written automation: UNDO brings both back')
 op(TOUCH,2);check(op(CLEAR)==NOTHING,'nothing to clear')
+
+# Step 123: CLEAR between IN and OUT.
+def rng(a,b):u.mem_write(SES+0x73f0,struct.pack('<qq',int(a),int(b)))
+def lane(l,pts):
+ u.mem_write(LANES+l*16384,b''.join(struct.pack('<ii',*p) for p in pts));u.mem_write(BOX+96+2*l,struct.pack('<H',len(pts)));u.mem_write(BOX+20+l,bytes([(u.mem_read(BOX+20+l,1)[0]+2)&255]))
+ w=l//12;h=struct.unpack('<H',u.mem_read(BOX+12+2*w,2))[0];u.mem_write(BOX+12+2*w,struct.pack('<H',h|1<<l%12))
+op(TOUCH,1);Q=[(i*BAR//4,(i*37%19-9)*100) for i in range(33)];lane(15,Q);rng(2*BAR+100,4*BAR+300);r=op(CLEAR);X=points(15)
+check(r==RANGE and all(abs(f(X,t)-f(Q,t))<2 for t in [*range(0,2*BAR+99,53),*range(4*BAR+300,8*BAR,53)]) and not [p for p in X if 2*BAR+100<p[0]<4*BAR+300] and sorted(X,key=lambda p:p[0])==X,'CLEAR with a range: only between IN and OUT, the rest exactly as it was')
+check(op(UNDO)==BACK and points(15)==Q,'UNDO');rng(9*BAR,10*BAR);check(op(CLEAR)==NOTHING and points(15)==Q,'a range without points: nothing');rng(0,0)
+
+# DRAW: the finger. The timeline's lines are from y=17 up, 100 px high here.
+GEO=0x24014000;u.mem_write(GEO,struct.pack('<8i',10,280,129,0,0,8*BAR,12,4))
+def draw(t,v,first=0,lo=-1000,hi=1000):return call(u,A4['auto_draw'],GEO,int(t),17+round((v-lo)*100/(hi-lo)),first)
+hit=lambda P,t,v:abs(f(P,t)-v)<=10 or any(a==t and abs(b-v)<=10 for a,b in P)   # at a step: either side
+line=[(int(3*BAR+i*300),500-i*40) for i in range(12)];rr=[draw(t,v,i==0) for i,(t,v) in enumerate(line)];X=points(15)
+check(set(rr)=={OK} and all(hit(X,t,v) for t,v in line) and all(abs(f(X,t)-f(Q,t))<2 for t in [*range(0,3*BAR-1,53),*range(line[-1][0]+1,8*BAR,53)]) and sorted(X,key=lambda p:p[0])==X,'DRAW to the right: the line is the finger\'s, before and after it as it was')
+check(op(UNDO)==BACK and points(15)==Q,'UNDO takes the whole stroke');[draw(t,v,i==0) for i,(t,v) in enumerate(line[::-1])];Y=points(15)
+check(all(hit(Y,t,v) for t,v in line) and all(abs(f(Y,t)-f(Q,t))<2 for t in [*range(0,3*BAR-1,53),*range(line[-1][0]+1,8*BAR,53)]) and sorted(Y,key=lambda p:p[0])==Y,'and to the left')
+[draw(*p) for p in line];Z=points(15);check(all(hit(Z,t,v) for t,v in line) and len(Z)<=len(Y)+4 and all(abs(f(Z,t)-f(Q,t))<2 for t in range(line[-1][0]+1,8*BAR,53)),'back and forth in one stroke: no points left over (%d, %d)'%(len(Y),len(Z)))
+W=points(15);draw(5*BAR,0,1);draw(5*BAR,300);draw(5*BAR,-300);check(points(15)==W and op(UNDO)==BACK and points(15)==Q,'a tap or straight up writes nothing, and UNDO is still the last stroke')
+op(UNDO);draw(5*BAR,0,1);draw(5*BAR,-300);draw(5*BAR+500,-300);R=points(15);check(abs(f(R,5*BAR+250)+300)<=10 and all(abs(f(R,t)-f(W,t))<2 for t in [*range(0,5*BAR-1,53),*range(5*BAR+501,8*BAR,53)]),'then sideways: from the height it came to')
+lane(15,[]);draw(BAR,-200,1);draw(2*BAR,600);check(points(15)==[(BAR,-200),(2*BAR,600)],'on an empty knob');op(TOUCH,3)
+check(ident(39) or draw(0,0,1)==FIRST,'a free knob: LEARN FIRST')
+
+# Turned in REC while stopped: written from where Play starts.
+call(u,A4['auto_clear']);main();turn(3,0x63,0);main();turn(3,0x63,50);main();auto();main();start();until(BAR//4);stop();check(n(15)==0,'turned before REC: nothing written')
+main();turn(3,0x63,-400);main();knob(3,-20000);main();check(n(15)==0,'turned in REC, stopped: nothing yet');start(BAR);until(2*BAR);stop()
+check(n(15) and n(3) and at(15,1.5*BAR)==-400 and at(3,1.5*BAR)==-20000 and points(15)[0][0]<=BAR+60,'Play: written from there, until Stop');P=points(15);start(3*BAR);until(4*BAR);stop();check(points(15)==P,'the next Play only plays')
+turn(3,0x63,-100);main();auto();auto();main();start(5*BAR);until(6*BAR);stop();check(points(15)==P,'REC off in between: forgotten')
+call(u,A4['auto_clear']);main();auto()
 auto()
 
 # The project.

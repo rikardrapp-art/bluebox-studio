@@ -149,6 +149,7 @@ Lagt åt sidan: scener på tidslinjen (för många knappar; i så fall en SCN-kn
   Rikard 2026-12-25: tre lägen på AUTO: REC, READ (latch) och OFF (automationen spelas inte). Förslag: tryck växlar READ/REC, två snabba tryck = OFF, READ efter laddning; tömning av ett spår flyttas till vyn.
   Rikard 2026-12-25: CPU-topp när låten startas första gången efter omladdning, troligen även före 121. Jämför med ett projekt utan automation.
 - [x] Save As / Save Copy: struket (Rikard 2026-12-25: "skit i save as"). Template = projekt som heter DEFAULT + File → New.
-- [ ] Steg 123: undo, split, ripple och copy/paste tar med automationen (pan, sends, EQ m.m. kom med i 122).
+- [ ] (byggt 2026-12-25, provas på lådan) Steg 123: A = vanliga rattar i automationsvyn, latch från stillastående, DRAW med fingret, CLEAR mellan IN och OUT, UNDO, B två gånger = klippvyn, gul linje på tidslinjen.
+- [ ] Steg 124: undo, split, ripple och copy/paste tar med automationen (pan, sends, EQ m.m. kom med i 122).
 - [ ] På is (Rikard 2026-12-25: "vi kan strunta i LFO:n, inte jätteviktig"; raderna på MAIN B får ligga kvar): LFO-sida (4 LFO:er, mål med Learn, pan m.m.).
   Rikard 2026-12-25: steg 120 funkar på lådan. LFO:n hellre på MAIN, A, med det vanliga grafiska gränssnittet (rattar) i stället för rader på B. Förslag: kort tryck på A öppnar sidan (håll A = snabbspara scen, finns redan; kolla att kort tryck är ledigt), 4 gemensamma LFO:er som var och en binds till ett spår och en parameter. Per spår eller gemensamt är inte bestämt.

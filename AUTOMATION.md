@@ -5,13 +5,17 @@ Upp till fyra parametrar per spår spelas in medan låten går och spelas upp ig
 ## Så används den
 - **AUTO** på EDIT, sida 1 och i automationsvyn. Även `Auto:` under Transport i MIDI Controls. Tre lägen:
   - **READ** (efter start och efter att ett projekt laddats): automationen spelas. En rörelse tar över ratten till Stop, inget skrivs.
-  - **REC** (tänd): som READ, men från första rörelsen skrivs ratten (latch), över det gamla, till Stop. Orörda rattar spelar sin automation. När loopen börjar om, eller vid ett markörhopp, slutar skrivningen; nästa rörelse skriver igen.
+  - **REC** (tänd): som READ, men från första rörelsen skrivs ratten (latch), över det gamla, till Stop. Orörda rattar spelar sin automation. När loopen börjar om, eller vid ett markörhopp, slutar skrivningen; nästa rörelse skriver igen. Vrids en ratt medan låten står still (steg 123) skrivs den från det att Play trycks, till Stop; röd prick så länge.
   - **OFF**: automationen spelas inte, rattarna är vanliga rattar.
   - Ett tryck växlar READ och REC. Två snabba tryck: OFF. Ett tryck från OFF: READ.
 - **B på EDIT** öppnar automationsvyn för det valda spåret, och stänger den. Tidslinjen är kvar, med den valda rattens linje över (gul; röd medan den skrivs; grå: inget skrivet, värdet nu). Under den spårets fyra rattar, samma plats som de riktiga: Level (alltid), Pan (kan bytas), två lediga. Gul prick: har automation. Röd: skrivs.
 - **LEARN**: rör en ratt i vyn så att den får ramen, tryck LEARN, vrid sedan den parameter som ska dit (vilken sida som helst, eller dess MIDI-CC). Eller vrid ratten i vyn: den stegar genom parametrarna. Går med Pan, FX1, FX2, CUE, OUT2, OUT3, Gain, Comp, Gate, EQ (Gain, Freq, Q per band) och insertens Drive, Tone, Mix, Output. Bara det som ligger på en ratt spelas in.
-- **CLEAR** tömmer den valda rattens automation. Igen: den är tillbaka (även om en annan parameter lärts in emellan).
-- **CLIP** öppnar klippvyn på tagningen vid markören (som B gjorde förut; två snabba tryck på en tagning går också). **< >**: förra och nästa spår.
+- **CLEAR** (steg 123) tar bort den valda rattens automation mellan IN och OUT. Utan IN/OUT: all för den ratten.
+- **UNDO** i vyn: senaste ändringen (rensning, ritning, inspelning, Learn över en skriven ratt) på det valda spåret. Igen: tillbaka.
+- **DRAW**: fingret ritar den valda rattens linje på tidslinjen. Ett tryck utan drag skriver inget. Ett drag som börjar i linjalen flyttar markören.
+- **A** i vyn: de fyra rattarna blir Zoom, Cursor, Track och Range (de vanliga på EDIT). A igen: tillbaka.
+- På sida 1 och 2 har ett spår med automation en gul linje under sin rad, från första till sista punkten (grå i OFF).
+- **B två gånger snabbt** öppnar klippvyn på tagningen vid markören (två snabba tryck på en tagning går också).
 - Ratten i vyn, den vanliga ratten, skärmen och en mappad MIDI-CC räknas lika. En scen som ändrar värdet räknas också som en rörelse.
 - Efter Stop ligger gamla punkter längre fram kvar. Finns inga sådana ligger sista värdet kvar. Före första punkten gäller dess värde.
 - Level-automationen är fadern: Post Fader och Post Bypass spelar in den i tagningen, precis som när man drar i fadern.
@@ -26,4 +30,4 @@ Upp till fyra parametrar per spår spelas in medan låten går och spelas upp ig
 - Pekaren ligger sist i scenbanken (`AUTO_PTR_AT`).
 
 ## Kvar
-Steg 123: undo, split, ripple och kopiera tar med automationen (än så länge ligger den kvar på sin plats i låten när klipp flyttas).
+Steg 124: undo, split, ripple och kopiera tar med automationen (än så länge ligger den kvar på sin plats i låten när klipp flyttas).

@@ -54,6 +54,11 @@ struct auto_m4 {
     uint32_t learn_at;              /* the track seen[] is of */
     uint32_t painted,drawn,face;    /* the view: when it was drawn (ms), what it showed, what the buttons showed */
     int32_t pos;                    /* the last play position seen */
+    uint32_t idle;                  /* last[] is what the knobs were while stopped */
+    uint32_t marks;                 /* what the pages 1 and 2 showed */
+    int32_t draw_t,draw_v;          /* the finger's last point */
+    uint16_t drawing,stroke;       /* lane + 1; stroke: it has written */
+    uint16_t armed[AUTO_PARAMS];    /* turned in REC while stopped: written from where Play starts */
     uint16_t writing[AUTO_PARAMS],has_undo,undo_lane,undo_n,undo_id;
     int32_t last[AUTO_LANES];       /* the value last seen or set here */
     int32_t seen[AUTO_CHOICES];     /* the track's parameters when Learn began */
@@ -62,8 +67,9 @@ struct auto_m4 {
 };
 /* The automation view on EDIT (auto_m4.c, called by edit_page_m4.c). */
 struct tl_geo;
-enum {AV_TURN,AV_DRAG,AV_TOUCH,AV_HOME,AV_LEARN,AV_CLEAR,AV_LEARNING};
-enum {AV_OK,AV_NOTHING,AV_LEARN_FIRST,AV_FIXED,AV_CLEARED,AV_BACK};   /* what came of it */
-struct auto_field {int x,y,w,h;uint8_t *format;};   /* where the knobs are; a stock knob widget that writes the values */
+enum {AV_TURN,AV_DRAG,AV_TOUCH,AV_HOME,AV_LEARN,AV_CLEAR,AV_LEARNING,AV_UNDO};
+enum {AV_OK,AV_NOTHING,AV_LEARN_FIRST,AV_FIXED,AV_CLEARED,AV_BACK,AV_RANGE,AV_FULL};   /* what came of it */
+struct auto_field {int x,y,w,h;uint8_t *format;int other;char text[4][16];};   /* other: the ordinary knobs, their values in text */
+   /* where the knobs are; a stock knob widget that writes the values */
 #define AUTO_PTR_AT 53748u          /* where the scene bank keeps the pointer (pc_m4.c checks it) */
 #endif

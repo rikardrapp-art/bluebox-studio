@@ -286,6 +286,7 @@ void clip_view_paint(void *surface,const struct tl_geo *g,struct clip_view *v,cl
  * frame; clip_paint draws the takes instead of the stock boxes. */
 static void tl_auto_paint(void *surface,const struct tl_geo *g);   /* step 122: edit_page_m4.c */
 static void tl_auto_due(uint8_t *tl);
+static int tl_auto_touch(const struct tl_geo *g,const int *point);
 static void tl_child(uint8_t *child,uint8_t *ctx) {
     if(!child[0x30])(*(void (***)(uint8_t *,uint8_t *))child)[1](child,ctx);
 }
@@ -346,7 +347,7 @@ TL_SEC void edit_timeline_under(uint8_t *tl,uint8_t *ctx) {
 /* A word in the middle for TL_LABEL_MS: the width after a zoom, or what COPY,
  * CUT, PASTE or UNDO did. */
 #define TL_LABEL_MS 1200u
-enum {TL_MSG_COPY=6,TL_MSG_CUT,TL_MSG_PASTE,TL_MSG_UNDO,TL_MSG_SPLIT,TL_MSG_STOP,TL_MSG_NOTHING,TL_MSG_FULL,TL_MSG_REDO,TL_MSG_END,TL_MSG_AUTO_LEARN,TL_MSG_AUTO_FIXED,TL_MSG_AUTO_CLR,TL_MSG_AUTO_BACK,TL_MSG_COUNT};
+enum {TL_MSG_COPY=6,TL_MSG_CUT,TL_MSG_PASTE,TL_MSG_UNDO,TL_MSG_SPLIT,TL_MSG_STOP,TL_MSG_NOTHING,TL_MSG_FULL,TL_MSG_REDO,TL_MSG_END,TL_MSG_AUTO_LEARN,TL_MSG_AUTO_FIXED,TL_MSG_AUTO_CLR,TL_MSG_AUTO_BACK,TL_MSG_AUTO_RANGE,TL_MSG_COUNT};
 #define TL_MSG_TIME 0x80000000u       /* bits 28, 29: S, IN or OUT; below: its ticks */
 static void tl_say(unsigned message) {
     struct edit_state *s=state();
@@ -355,7 +356,7 @@ static void tl_say(unsigned message) {
 }
 TL_SEC static void tl_label_draw(const struct tl_geo *g,void *surface,unsigned message) {
     static const char *const names[TL_MSG_COUNT]={"ALL","64 BARS","32 BARS","16 BARS","8 BARS","4 BARS",
-        "COPIED","CUT","PASTED","UNDONE","SPLIT","STOP FIRST","NOTHING","FULL","REDONE","NO MORE","LEARN FIRST","LEVEL IS FIXED","AUTO CLEARED","AUTO UNDONE"};
+        "COPIED","CUT","PASTED","UNDONE","SPLIT","STOP FIRST","NOTHING","FULL","REDONE","NO MORE","LEARN FIRST","LEVEL IS FIXED","AUTO CLEARED","AUTO UNDONE","RANGE CLEARED"};
     const char *t=names[message<TL_MSG_COUNT ? message : 0u];
     char time[24],*p=time;
     if(message&TL_MSG_TIME) {
@@ -469,6 +470,7 @@ TL_SEC int edit_timeline_touch(uint8_t *tl,const int *point) {
     struct edit_state *s=state();
     if(s)s->touch=TL_NOW|1u;
     if(tl_clip())return clip_touch(tl,point);
+    if(tl_auto_touch(&g,point))return 0;
     for(int i=0;i<g.rows;i++) {
         int y=tl_row_y(&g,i);
         if(point[1]>=y-1 && point[1]<=y+g.row_h) {
