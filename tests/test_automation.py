@@ -236,6 +236,12 @@ check(went==routed(3,0x63)|routed(3,0xda) and len(went)==4,'in the same queues a
 gap=min(b[0]-a[0] for a,b in zip(q,q[1:]));check(gap>=3.9*32*BPM*16/48000,'at most every fourth block')
 check(abs(get(3,0x63)-got[3,0x63])<=130 and abs(get(3,0xda)-got[3,0xda])<=30,'the screen follows (25 times a second)')
 turn(3,0x63,-777);step();queue.clear();until(3.5*BAR);check(not [e for e in queue if e[3]==0x63] and points(15)==rec and get(3,0x63)==-777,'READ: the hand has the pan until Stop');stop()
+# Step 130: an LFO on the same pan: around the automation's value, which the knob and the points keep.
+LFOS=u32(u,BOX+68)+480;SQ=lambda on:u.mem_write(LFOS,struct.pack('<6B5H',on,1,1,4,3,0,0x63,100,0,14,566))
+SQ(1);main();queue.clear();got.clear();start(0);until(3*BAR);q=[e for e in queue if e[3]==0x63];e=max(abs(v-100-(sweep(p) if p>=BAR else 0)) for p,v in {e[0]:e[4] for e in q}.items() if 60<p<BAR or p>BAR+60)   # the last one of a block is what sounds
+stop();check(e<=25 and points(15)==rec and abs(get(3,0x63)+100-got[3,0x63])<=130,'an LFO of +10 %% on the automated pan: within %d of the automation plus 100; the points and the knob are as before'%e)
+auto();step();turn(3,0x63,-300);main();start(3.2*BAR);until(3.6*BAR);stop();last=points(15)[-1][1];check(last==-300 and got[3,0x63]==-200,'REC writes the hand (-300), the ear hears it with the LFO (-200)');auto()
+SQ(0);main();clock[0]+=50;main();[first() for _ in range(40)];main()
 hc=a7.hook_add(UC_HOOK_CODE,lambda q,a,s,d:count.__setitem__(0,count[0]+1));big=0
 for l in range(12,48):u.mem_write(LANES+l*16384,b''.join(struct.pack('<ii',i*7+l,(i*37+l)%1000) for i in range(2048)));u.mem_write(BOX+96+2*l,struct.pack('<H',2048));u.mem_write(BOX+192+2*l,struct.pack('<H',0xda));u.mem_write(BOX+20+l,bytes([(u.mem_read(BOX+20+l,1)[0]+2)&255]))
 u.mem_write(BOX+4+8,struct.pack('<4H',0,0xfff,0xfff,0xfff));play[0]=1;pos[0]=0.;cost=[]

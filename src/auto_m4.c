@@ -18,6 +18,7 @@
 #include "auto_params.h"
 #include "loop_params.h"
 #include "clip_params.h"
+#include "lfo_m4.h"
 #define SES ((uint8_t *)0x300173d0u)
 #define DIRTY (SES[0x73a1])
 #define GET ((int (*)(const void *,unsigned))0x08120235u)
@@ -90,7 +91,7 @@ static int32_t limit(unsigned id,int32_t v) {const struct def *d=&DEFS[id];retur
 /* A point is left out when the line passes it this near: 0.15 dB, 0.3 %. */
 static float eps(unsigned id) {return DEFS[id].type==7u ? 150.f : (float)(DEFS[id].max-DEFS[id].min)*.003f;}
 
-enum {SAY_MODE=1,SAY_FULL,SAY_LEARNT};
+enum {SAY_MODE=1,SAY_FULL,SAY_LEARNT,SAY_LFO};
 /* The first point after t. (l: a lane.) */
 static unsigned after(const struct auto_m4 *a,unsigned l,int32_t t) {
     const struct auto_point *p=a->box.p[l];
@@ -284,12 +285,19 @@ static void learn(struct auto_m4 *a) {
         return;
     }
 }
+/* For the LFOs (lfo_m4.c). */
+struct auto_m4 *auto_here(void) {return box();}
+unsigned auto_choice(unsigned i) {return !i ? AUTO_LEVEL : i<=CHOICES ? choices[i-1u] : 0u;}
+int auto_plays(const struct auto_m4 *a,unsigned c,unsigned id) {
+    unsigned k=bound(a,c,id);
+    return k<AUTO_PARAMS && a->playing && a->box.n[k*AUTO_TRACKS+c] && !HELD(a,k*AUTO_TRACKS+c);
+}
 /* From the main loop. busy: a project is being loaded. Not 0: a word to show (auto_text). */
 int auto_main(int busy) {
     struct auto_m4 *a=box();
     if(!a)return 0;
     uint32_t now=NOW;
-    a->say=0;
+    a->say=lfo_main(a,busy) ? SAY_LFO : 0u;
     if(now-a->sent>=AUTO_LINK_MS && M7){a->sent=now;M7_SEND(M7,12u,AUTO_LINK,(uint32_t)&a->box);}
     if(a->learn && !busy)learn(a);
     int playing=!busy && SES[0x7408]!=0 && M7;
@@ -376,9 +384,11 @@ static void name(char *d,unsigned id) {
     while(*s && *s!=':'){char x=*s++;*d++=x>='a' && x<='z' ? (char)(x-32) : x;}
     *d=0;
 }
+void auto_name(char *d,unsigned id) {name(d,id);}
 /* The message band's text (at least 32 bytes). mode: the mode, else what auto_main said. */
 char *auto_text(char *d,unsigned mode) {
     struct auto_m4 *a=box();
+    if(mode==SAY_LFO)return lfo_text(d);
     d=cat(d,"AUTO ");
     if(!a)return d;
     if(mode==SAY_FULL)return cat(d,"FULL");
@@ -867,6 +877,7 @@ static void reset(struct auto_m4 *a) {
 void auto_clear(void) {
     struct auto_m4 *a=box();
     if(a)reset(a);
+    lfo_reset();
 }
 /* Once per boot; the heap is not cleared. */
 void *auto_boot(void) {
@@ -882,6 +893,7 @@ void *auto_boot(void) {
     }
     reset(a);
     barrier();
+    lfo_boot(&a->box);
     a->box.magic=AUTO_MAGIC;
     return a;
 }
@@ -894,6 +906,9 @@ void *auto_boot(void) {
 static void *element(void *node) {return node ? (*(void *(**)(void *))*(void **)node)(node) : 0;}
 static void set_int(void *e,const char *name,int v) {void *x=X_ATTR(e,name);if(x)X_SETINT(x,v);}
 static int get_int(void *e,const char *name) {int v=-1;void *x=X_FIND(e,name);return x && X_QUERY(x,&v)==0 ? v : -1;}
+void *auto_element(void *node) {return element(node);}
+void auto_set_int(void *e,const char *name,int v) {set_int(e,name,v);}
+int auto_get_int(void *e,const char *name) {return get_int(e,name);}
 static char *number(char *d,int32_t v) {
     char r[11];unsigned n=0;
     uint32_t u=v<0 ? 0u-(uint32_t)v : (uint32_t)v;
@@ -908,6 +923,7 @@ static int is_new(const struct auto_m4 *a,unsigned l) {
 void auto_save(void *session,void *doc) {
     struct auto_m4 *a=box();
     unsigned c=0;
+    lfo_save(session,doc);
     while(a && c<AUTO_LANES && is_new(a,c))c++;
     if(!a || c==AUTO_LANES)return;
     void *root=element(X_INSERT(session,X_NEW(doc,"autom")));
@@ -947,6 +963,7 @@ static int next_number(const char **s,int32_t *out) {
 /* session: the project's <session>, or 0. */
 void auto_load(void *session) {
     auto_clear();
+    lfo_load(session);
     struct auto_m4 *a=box();
     void *root=a && session ? X_FIRST(session,"autom") : 0;
     for(void *lane=root ? X_FIRST(root,"lane") : 0;lane;lane=X_NEXT(lane,"lane")) {

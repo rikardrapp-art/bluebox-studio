@@ -864,10 +864,13 @@ void pc_button_fx(void *session) {
  * showing the view again (UI event 0xce) draws it. Stock A does nothing
  * on page 29. */
 #define PC_PAGE_EDIT 29u
-static unsigned pc_edit_flip(unsigned b) {
+PC2 static unsigned pc_edit_flip(unsigned b) {
     uint32_t fn=LOOP_LINE->spare[0];
     if(PC_PAGE!=PC_PAGE_EDIT || !(fn&1u) || fn-0x0809a800u>=0x1800u)return 0;
-    ((void (*)(unsigned))fn)(b);
+    if(((unsigned (*)(unsigned))fn)(b)) {        /* step 130: from the LFO page back to MAIN */
+        ((void (*)(void *,unsigned,unsigned,unsigned))0x08122509u)(PC_SESSION,PC_PAGE_MAIN,0,0);
+        return 1;
+    }
     pc_post_ui(0xceu,0);
     return 1;
 }
@@ -984,11 +987,25 @@ static int pc_a_held(void) {
     unsigned idle=ones>=4u;
     return (PC_BTN(*abtn-1u)!=0)!=idle;
 }
+/* Step 130: A on MAIN let go at once: the LFO page, one of the EDIT view's. */
+#define PC_TAP_MS 600u
+PC2 static void pc_open_lfo(void) {
+    uint32_t fn=LOOP_LINE->spare[0];
+    if(!(fn&1u) || fn-0x0809a800u>=0x1800u)return;
+    ((unsigned (*)(unsigned))fn)(3u);
+    PC_SHOW(PC_SESSION,PC_PAGE_EDIT,0,0);
+}
 static void pc_quicksave(uint32_t now) {
     if(!sc_bank())return;
     uint32_t *held=sc_field(F_HELD),*done=sc_field(F_DONE),*page=sc_field(F_PAGE);
     if(*page && PC_PAGE!=PC_PAGE_PROJSET)*page=0; /* left the scene page */
-    if(PC_PAGE!=PC_PAGE_MAIN || !pc_a_held()){*held=0;*done=0;return;}
+    if(PC_PAGE!=PC_PAGE_MAIN){*held=0;*done=2;return;}   /* 2: an A that is down when MAIN comes was for the page before */
+    if(!pc_a_held()) {
+        int tap=*held && !*done && now-*held<PC_TAP_MS;
+        *held=0;*done=0;
+        if(tap)pc_open_lfo();
+        return;
+    }
     if(!*held)*held=now ? now : 1u;
     if(*done || now-*held<PC_HOLD_MS)return;
     *done=1;

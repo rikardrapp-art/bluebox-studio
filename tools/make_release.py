@@ -97,7 +97,7 @@ add('Rec Source: Post Bypass',0x08135bf8,branch(0x08135bf8,0x08134c38),branch(0x
 # Automation (AUTOMATION.md): the interface core's part, and playback on the audio core.
 if stock[0x080cc000-0x08040000:0x080d0000-0x08040000]!=bytes(0x4000):raise ValueError('automation caves are not zero flash')
 autoy={}
-for name,at,room,what in (('auto4',0x080cc000,0x3000,'M4 automation code'),('auto4b',0x080d0000,0x2000,'M4 automation code, with the clips'),('auto7',0x080cf000,0x1000,'M7 automation playback')):
+for name,at,room,what in (('auto4',0x080cc000,0x3000,'M4 automation code'),('auto4b',0x080d0000,0x2000,'M4 automation code, with the clips'),('auto4c',0x080d2000,0x2000,'M4 LFO code'),('auto7',0x080cf000,0x1000,'M7 automation playback')):
     blob=(ROOT/'build'/(name+'.bin')).read_bytes()
     if len(blob)>room:raise ValueError(what+' too large')
     autoy[name]={f[2]:int(f[0],16) for line in (ROOT/'build'/(name+'.symbols')).read_text().splitlines() if len(f:=line.split())==3}

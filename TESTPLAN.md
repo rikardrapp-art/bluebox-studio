@@ -796,6 +796,21 @@ CC Echo = On, Map CC Sync = MIDI Out (TRS) eller USB.
 4. Faders och rattar på nanon som förut. MIDI Learn på en Mute-knapp fungerar som förut.
 5. Starta om: Toggle är kvar.
 
+## Steg 130: LFO-sidan
+
+MAIN, tryck kort på A.
+1. Sidan kommer upp när A släpps. A eller B går tillbaka till MAIN. Håll A 2 s på MAIN: scenen sparas som förut, och sidan öppnas inte.
+2. LEARN, vrid Pan på ett spår (valfri sida): "LFO 1: TRACK .. PAN", den går igång. Pricken följer det du hör.
+3. RATE, DEPTH, SHAPE, PHASE med rattarna och med fingret. Alla former, även Square och Random på 1/16: inga klick.
+4. Vrid Pan medan LFO:n går: mitten flyttas, ratten på skärmen står stilla där du ställde den. ON av: tillbaka till rattens värde.
+5. SYNC: samma ställe i vågen varje gång låten passerar. FREE: går av sig själv, även när låten står. RETRIG: Play börjar från toppen.
+6. LEARN och en fader: volymen går bara nedåt från fadern. Inspelat spår är utan LFO.
+7. EQ-frekvens och FX-send på LFO 2 och 3: inget raspande vid snabb RATE. CPU-stapeln med alla fyra.
+8. LFO på en parameter som också har automation: svänger kring automationen. REC skriver handen.
+9. LEARN tänd, de två vänstra rattarna: TRACK och TARGET.
+10. Spara, starta om, ladda: allt kvar. Ett gammalt projekt med LFO Vol: den är LFO 1. Raderna på MAIN B är borta.
+11. EDIT-knappen efteråt: vanliga tidslinjen med sina vanliga knappar.
+
 ## Steg 129: frågan mitt på skärmen, prickar ovanpå klippen
 
 1. Save i DEFAULT: en ruta mitt på skärmen. Efter 4 sekunder, eller vid andra trycket, är den borta utan spår.

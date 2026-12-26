@@ -1,13 +1,43 @@
-# Track volume LFO (step 120)
+# The four LFOs (step 130; one volume LFO in steps 120 to 129)
 
-The first movement on a track's level, and the base for volume automation.
+A short press of A on MAIN opens the LFO page; A or B there goes back. Holding A
+for 2 s on MAIN still saves a scene.
 
-- `src/lfo_m7.c`: one gain per block (start and end), computed in `rb_mix`
-  before the mixer's strips. Phase from the transport (960 ticks per quarter),
-  pulled gently to its whole ticks; slew 5 ms for the full range.
-- `src/rec_bypass_m7.c`, `rb_fader`: the ramp on the strip's bus after its
-  level, before pan and the post-fader sends. A take gets a copy made before
-  it (Post Fader with the stock pan, Post Bypass without).
-- Settings 0x2a8..0x2ab in the main set (cell 12), rows in `ext_rows`.
-- State in the external insert's DTCM block. Without that block: no LFO.
-- Tests: `tests/test_lfo.py`.
+- **1 2 3 4**: which LFO is edited. Under the wave: what each one moves, a cyan
+  line over those that are on.
+- **LEARN**: turn the knob or fader to control, on any page or on a mapped
+  controller. Or, while LEARN is lit, the page's two left knobs choose TRACK
+  and TARGET. LEARN again ends it. Same parameters as the automation: Level,
+  Pan, sends, Gain, Comp, Gate, EQ, insert.
+- **RATE**: with SYNC 1/32 to 16 bars (triplets 1/16T, 1/8T, 1/4T, 1/2T), with FREE
+  0.02 to 20 Hz. **DEPTH**, **SHAPE** (Sine, Triangle, Fall, Rise, Square,
+  Random), **PHASE** 0 to 360 degrees. Two quick taps on a knob: its start value.
+- **SYNC / FREE**: with the song's position (the same every time it passes; runs
+  on at the last tempo while stopped), or by itself.
+- **RETRIG**: in FREE, Play starts the wave from the top.
+- **ON**: off keeps the settings.
+
+A Level goes down from the fader by up to DEPTH, never above it, and is not in
+a take. Other parameters swing around the knob, half their range each way at
+100 %, and stop at its ends. The knob on the screen shows the middle; turning
+it, or automation on it, moves the middle. REC writes the hand, not the LFO.
+Several LFOs on one parameter: a Level multiplies, others add.
+
+## In the code
+
+- `src/lfo_params.h`: one 32 byte line per LFO in SDRAM, written by the
+  interface core (seq/seq2 around it), read by the audio core. The block's
+  address is in `auto_box.lfo`, where the audio core already looks.
+- `src/lfo_m4.c` (0x080D2000, room 0x2000): settings, Learn, the wave and the
+  knobs' picture, `<lfos>` in the project. A project with step 120's settings
+  (0x2a8 to 0x2ab) gets them as LFO 1. Leaving a parameter: 30 ms off with the
+  knob's value as it is then, before the next one.
+- `src/lfo_m7.c` (in auto7): once per block from the graph's first node, after
+  the automation's events. Level: a gain ramp in `rb_fader`. Others: events as
+  a knob's; mixer parameters every block, EQ and insert every fourth.
+- `src/edit_page_m4.c`: page 5 of the EDIT view. `edit_page_flip(3)` opens it;
+  it returns 1 when MAIN is to be shown.
+- `src/pc_m4.c`: `pc_open_lfo`, from `pc_quicksave` when A is let go within
+  0.6 s. An A that was down when MAIN came up does not count.
+- Tests: `tests/test_lfo.py` (audio), `tests/test_lfo_page.py` (page, project),
+  with automation in `tests/test_automation.py`, the press in `tests/test_scenes.py`.

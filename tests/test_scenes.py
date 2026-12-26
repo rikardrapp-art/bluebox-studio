@@ -608,7 +608,7 @@ u.mem_write(SESSION+0x739a,bytes([26]));press_b()
 check(pages==[29] and len(bcalls)==n+1,'B on the take list: back to EDIT (page 29)')
 u.mem_write(SESSION+0x739a,bytes([29]));del pages[:];call(u,PC['pc_button_b_edit'],SESSION,26,0,0)
 check(pages==[26] and len(bcalls)==n+2,'B on EDIT without its hook: the take list, as stock')
-hook=0x0809a900;old0=u.mem_read(0x38800ee0+24,4);code=u.mem_read(hook,2);flips=[];w32(u,0x38800ee0+24,hook|1);stub(u,hook,lambda q:flips.append(q.reg_read(UC_ARM_REG_R0)))
+hook=0x0809a900;old0=u.mem_read(0x38800ee0+24,4);code=u.mem_read(hook,2);flips=[];w32(u,0x38800ee0+24,hook|1);stub(u,hook,lambda q:(flips.append(q.reg_read(UC_ARM_REG_R0)),q.reg_write(UC_ARM_REG_R0,0)))
 u.mem_write(SESSION+0x739a,bytes([29]));del pages[:],posted[:];call(u,PC['pc_button_b_edit'],SESSION,26,0,0)
 check(flips==[1] and pages==[] and posted[-1][0]==0xce and len(bcalls)==n+3,'B on EDIT: the clip view (the hook with 1), drawn again, the default work done once')
 call(u,PC['pc_button_a'],SESSION,0);check(flips==[1,0],'A there: the hook with 0')
@@ -629,7 +629,7 @@ check([struct.unpack('<H',u.mem_read(BT+24*k+8,2))[0] for k in range(13)]==[0xf9
 for k in range(13):u.mem_write(BT+24*k+0xe,b'\x01')  # idle = high
 w32(u,field(5),0)
 def hold(level):u.mem_write(BT+24*12+0xe,bytes([0 if level else 1]))
-page(8);used0=used(u);nxt=[k for k in range(16) if not used0>>k&1][0]
+page(8);mainpass(dt=10);used0=used(u);nxt=[k for k in range(16) if not used0>>k&1][0]
 hold(1);mainpass(dt=10);mainpass(dt=1000);mainpass(dt=900)
 check(used(u)==used0,'held 1.9 s: nothing saved yet')
 mainpass(dt=200)
@@ -644,10 +644,17 @@ check(u.mem_read(DIRTY,1)[0]==1,'once the message has expired: one more redraw c
 u.mem_write(DIRTY,b'\x00');mainpass(dt=100);check(u.mem_read(DIRTY,1)[0]==0,'then no more redraws')
 hold(0);mainpass(dt=10);page(2);hold(1);mainpass(dt=10);mainpass(dt=4000)
 check(used(u)==used0|1<<nxt,'holding A on another page (MIXER) saves nothing')
-hold(0);mainpass(dt=10);page(8)
+hold(0);mainpass(dt=10);page(8);mainpass(dt=10)
 w32(u,SB(u)+8,0xffff);hold(1);mainpass(dt=10);mainpass(dt=2100)
 check(TOAST()==(4<<8),'all 16 slots used: "NO SCENE SLOTS", nothing saved')
 hold(0);mainpass(dt=10);w32(u,SB(u)+8,used0|1<<nxt)
+# Step 130: a short press of A on MAIN: the LFO page, one of the EDIT view's.
+fh=0x0809a980;fold=u.mem_read(0x38800ee0+24,4);w32(u,0x38800ee0+24,fh|1);opened=[];fs=stub(u,fh,lambda q:(opened.append(q.reg_read(UC_ARM_REG_R0)),q.reg_write(UC_ARM_REG_R0,0)))
+to=[];ps=stub(u,0x8122508,lambda q:to.append(q.reg_read(UC_ARM_REG_R1)))
+mainpass(dt=10);hold(1);mainpass(dt=10);mainpass(dt=150);a=list(to);hold(0);mainpass(dt=10);check(a==[] and opened==[3] and to==[29],'A pressed on MAIN and let go: the LFO page')
+opened.clear();hold(1);mainpass(dt=10);mainpass(dt=900);hold(0);mainpass(dt=10);check(opened==[],'held a second, then not: nothing')
+page(9);mainpass(dt=10);hold(1);page(8);mainpass(dt=10);mainpass(dt=100);hold(0);mainpass(dt=10);check(opened==[],'the A that brought MAIN up does not go on to the LFOs')
+page(8);mainpass(dt=10);u.hook_del(fs);u.hook_del(ps);u.mem_write(0x38800ee0+24,bytes(fold))
 
 # New project (PROJ File > New, or the first one on an empty card): the
 # scenes are cleared, so Save Scene and quick save start at scene 1.

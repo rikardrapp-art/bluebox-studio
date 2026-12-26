@@ -1,95 +1,182 @@
-/* Track volume LFO, the audio part (LFO.md). The gain falls from the fader's
- * level (1) by up to Depth, so the LFO never makes a track louder than its
- * fader. While the transport runs the cycle follows the song position (bar 1
- * starts a cycle, and a passage sounds the same every time); stopped, it runs
- * on at the last tempo. Applied by rb_fader (rec_bypass_m7.c) after the
- * strip's level: Main and the post-fader sends follow, a take does not. */
+/* The four LFOs, the audio part (LFO.md). Once per block in the graph's first
+ * node, after the automation's events.
+ *
+ * On a Level the wave is a gain after the fader (rb_fader, rec_bypass_m7.c),
+ * from the fader's level and down by up to Depth: Main and the post-fader
+ * sends follow, a take does not, and a track is never louder than its fader.
+ * Another parameter gets the knob's value plus the wave, up to half its range
+ * each way at Depth 100 %, sent as stock sends a knob's (as auto_events does).
+ * The middle is the knob's value, or the automation's while that plays.
+ *
+ * With the song (period): the cycle is the song's position, so a passage sounds the same
+ * every time; stopped, it runs on at the last tempo. Free: by itself, from
+ * the start again at Play with RETRIG. */
+#include "auto_m7.h"
 #include "lfo_m7.h"
-#include "duck_m7.h"
-static const uint16_t lfo_ticks[LFO_RATES]={240,480,960,1920,3840,7680,15360,30720};   /* 1/16 .. 8 bars, 960 per quarter */
+#define SCB_DCIMVAC (*(volatile uint32_t *)0xe000ef5cu)
+#define SCB_DCCMVAC (*(volatile uint32_t *)0xe000ef68u)
+#define QUEUE ((void *(*)(void *,unsigned))0x080532d5u)
+#define POST ((void (*)(void *,const void *))0x0804e1e9u)
+#define FRAMES ((unsigned (*)(void *))0x0804cd41u)
+#define BUS_AT ((void *(*)(void *,unsigned))0x0805331du)
 #define LFO_SLEW 240.f      /* samples for the whole range: 5 ms, no clicks */
 #define LFO_SNAP 24.f       /* ticks off the song: a jump, not jitter */
 #define LFO_TPS 0.04f       /* 120 BPM until the song has told */
-void lfo_event(unsigned id,int32_t value) {
-    struct lfo *f=lfo_state();
-    if(!f)return;
-    unsigned v=value<0 ? 0u : (unsigned)value;
-    if(id==LFO_TRACK)f->want=v<13u ? (uint8_t)v : 0;
-    else if(id==LFO_DEPTH)f->depth=v>1000u ? 1000 : (int32_t)v;
-    else if(id==LFO_RATE){f->rate=v<LFO_RATES ? (uint8_t)v : LFO_RATE_DEFAULT;f->playing=0;}
-    else if(id==LFO_SHAPE)f->shape=v<LFO_SHAPES ? (uint8_t)v : LFO_SINE;
+#define LFO_REBASE 3840
+static inline void fresh(const volatile void *p) {
+    SCB_DCIMVAC=(uint32_t)p&~31u;
+    __asm volatile("dsb":::"memory");
 }
-/* 1 at the top of the cycle, 0 at the bottom. p: 0..1. */
-static float lfo_wave(unsigned shape,float p,uint32_t cycle) {
-    if(shape==LFO_FALL)return 1.f-p;
-    if(shape==LFO_RISE)return p;
-    if(shape==LFO_SQUARE)return p<.5f ? 1.f : 0.f;
-    if(shape==LFO_RANDOM) {        /* a level per cycle, the same each time the song passes */
-        uint32_t h=(cycle+1u)*2654435761u;
-        h^=h>>15;h*=2246822519u;h^=h>>13;
-        return (float)(h&0xffffu)*(1.f/65535.f);
-    }
-    float t=p<.5f ? 1.f-2.f*p : 2.f*p-1.f;     /* triangle, 1 at the start */
-    if(shape==LFO_TRI)return t;
-    float x=2.f*t-1.f,a=x<0.f ? -x : x;        /* cosine: sin(pi/2*x), within 0.0002 */
-    float s=x*(1.5706268f-a*a*(.6432292f-a*a*.0727102f));
-    return .5f+.5f*s;
-}
-static uint8_t *lfo_transport(void *ctx) {
+static const uint8_t *transport(void *ctx) {
     uint32_t t=*(uint32_t *)ctx;
     return (t>=0x20000000u && t<0x2001ffc0u) || (t>=0x24000000u && t<0x2407ffc0u) || (t>=0x30000000u && t<0x30047fc0u) ||
-           (t>=0x38000000u && t<0x3800ffc0u) || (t>=0xc0000000u && t<0xc3ffffc0u) ? (uint8_t *)t : 0;
+           (t>=0x38000000u && t<0x3800ffc0u) || (t>=0xc0000000u && t<0xc3ffffc0u) ? (const uint8_t *)t : 0;
 }
-void lfo_block(void *ctx) {
-    struct lfo *f=lfo_state();
-    if(!f || !(f->want | f->cur))return;
-    unsigned n=((unsigned (*)(void *))0x0804cd41u)(((void *(*)(void *,unsigned))0x0805331du)(ctx,0));
-    if(!n)return;
-    if(!f->cur){f->cur=f->want;f->g1=1.f;f->playing=0;}
+static struct lfo_box *box_of(const struct auto_box *b) {
+    if(!b)return 0;
+    fresh(&b->lfo);
+    uint32_t p=*(const volatile uint32_t *)&b->lfo;
+    if(p<0xc0000000u || p>=0xc4000000u-sizeof(struct lfo_box) || p&31u)return 0;
+    struct lfo_box *l=(struct lfo_box *)p;
+    fresh(&l->magic);
+    return l->magic==LFO_MAGIC ? l : 0;
+}
+/* The position comes in whole ticks: acc runs on at the measured tempo and is
+ * pulled gently to it. 1: the song started here. */
+static int follow(struct lfo *f,const uint8_t *tr,unsigned n) {
+    int start=0;
     if(!(f->tps>0.f))f->tps=LFO_TPS;
-    float period=(float)lfo_ticks[f->rate],step=f->tps*(float)n;
-    uint8_t *tr=lfo_transport(ctx);
+    f->acc+=f->tps*(float)n;
     if(tr && tr[0x38]) {
-        int32_t pos=*(const int32_t *)(tr+0x30),t=(int32_t)lfo_ticks[f->rate],c=pos/t,r=pos%t;
-        if(r<0){r+=t;c--;}
-        /* The position comes in whole ticks: the cycle runs on at the
-         * measured tempo and is pulled gently to it. */
+        int32_t pos=*(const int32_t *)(tr+0x30);
         f->samples+=n;
-        uint32_t went=(uint32_t)pos-f->ref;
-        float err=0.f;
-        if(f->playing) {
-            f->acc+=step;
-            if(f->acc>=period)f->acc-=period;
-            err=(float)r-f->acc;
-            if(err>.5f*period)err-=period;
-            if(err<-.5f*period)err+=period;
-        }
-        if(!f->playing || err>LFO_SNAP || err<-LFO_SNAP) {   /* start, loop or jump */
-            f->acc=(float)r;f->playing=1;f->ref=(uint32_t)pos;f->samples=0;
+        float err=(float)(pos-f->at)-f->acc;
+        start=!f->playing;
+        if(start || err>LFO_SNAP || err<-LFO_SNAP) {   /* start, loop or jump */
+            f->at=pos;f->acc=0.f;f->playing=1;f->ref=(uint32_t)pos;f->samples=0;
         } else {
             f->acc+=f->samples<512u ? err : .05f*err;
-            if(f->acc<0.f)f->acc+=period;
-            if(f->acc>=period)f->acc-=period;
             if(f->samples>=512u) {
-                float m=(float)went/(float)f->samples;
+                float m=(float)((uint32_t)pos-f->ref)/(float)f->samples;
                 if(m>.005f && m<.2f)f->tps=m;
                 if(f->samples>=24000u){f->ref=(uint32_t)pos;f->samples=0;}
             }
         }
-        /* The cycle's number near its seam, from the pulled phase. */
-        if((float)r-f->acc>.5f*period)c++;
-        else if(f->acc-(float)r>.5f*period)c--;
-        f->cycle=(uint32_t)c;
-    } else {
-        f->playing=0;f->acc+=step;
-        if(f->acc>=period){f->acc-=period;f->cycle++;}
-        if(!(f->acc>=0.f && f->acc<period))f->acc=0.f;
+    } else f->playing=0;
+    if(f->acc>=(float)LFO_REBASE){f->acc-=(float)LFO_REBASE;f->at+=LFO_REBASE;}
+    if(!(f->acc>-1000.f && f->acc<2.f*LFO_REBASE))f->acc=0.f;
+    if(f->at<0 || f->at>0x3fffffff)f->at=0;
+    return start;
+}
+static void read_line(const struct lfo_line *l,struct lfo_line *to) {
+    fresh(l);
+    const volatile uint32_t *p=(const volatile uint32_t *)l;
+    uint32_t w[8];
+    for(unsigned i=0;i<8u;i++)w[i]=p[i];
+    const struct lfo_line *r=(const struct lfo_line *)w;
+    if(r->seq&1u || r->seq!=r->seq2 || r->track>=AUTO_TRACKS || r->shape>=LFO_SHAPES)return;   /* being written: the last one */
+    for(unsigned i=0;i<8u;i++)((uint32_t *)to)[i]=w[i];
+}
+/* The automation's value for the parameter, while it plays it. */
+static int32_t middle(const struct auto_m7 *a,const struct lfo_own *o) {
+    if(o->id!=o->in.id || o->track!=o->in.track)return o->base;       /* on its way to another one */
+    for(unsigned l=o->track;l<AUTO_MORE;l+=AUTO_TRACKS) {
+        const struct auto_seg *s=&a->box->play[l];
+        if(s->set && s->id==o->id)return s->sent;
     }
-    float to=1.f;
-    if(f->cur==f->want)to-=(float)f->depth*(1.f/1000.f)*(1.f-lfo_wave(f->shape,f->acc/period,f->cycle));
+    return o->in.base;
+}
+static void send(void *ctx,struct lfo_own *o,int32_t v) {
+    uint32_t ev[6]={0x39u,0,o->track,o->id,(uint32_t)v,0};
+    POST(QUEUE(ctx,12),ev);POST(QUEUE(ctx,o->track),ev);
+    o->sent=v;o->age=0;
+}
+void lfo_run(void *ctx,struct lfo *f,struct auto_m7 *a) {
+    struct lfo_box *b=box_of(a->box);
+    if(!b){f->mask=0;return;}
+    if(!f->laid) {                              /* once: drop what the cache has there, then clear */
+        for(uint8_t *p=(uint8_t *)b->own;p<(uint8_t *)&b->magic;p+=32)fresh(p);
+        for(unsigned i=0;i<sizeof b->own/4u;i++)((uint32_t *)b->own)[i]=0;
+        f->laid=1;
+    }
+    unsigned n=FRAMES(BUS_AT(ctx,0));
+    if(!n)return;
+    int start=follow(f,transport(ctx),n);
     float d=(float)n*(1.f/LFO_SLEW);
-    f->g0=f->g1;
-    f->g1=to>f->g0+d ? f->g0+d : to<f->g0-d ? f->g0-d : to;
-    /* Another track, or Off: back at the fader's level first. */
-    if(f->cur!=f->want && f->g0==1.f && f->g1==1.f)f->cur=f->want;
+    unsigned turn=f->turn++,levels=0,mask=0;
+    for(unsigned i=0;i<LFO_COUNT;i++) {
+        struct lfo_own *o=&b->own[i];
+        const struct lfo_line *l=&o->in;
+        read_line(&b->line[i],&o->in);
+        int on=(l->flags&LFO_ON) && l->id;
+        if(!on && !o->live)continue;
+        if(!o->live) {                          /* begins at the knob's value */
+            o->live=1;o->x=0.f;o->id=l->id;o->track=l->track;o->base=o->sent=l->base;o->min=l->min;o->max=l->max;o->age=0;o->ph=0.f;o->cycle=0;
+        }
+        /* where in the cycle */
+        float p;
+        uint32_t c;
+        if(l->period>0) {
+            int32_t q=f->at/l->period;
+            float r=(float)(f->at-q*l->period)+f->acc,t=(float)l->period;
+            for(unsigned k=0;k<70u && r>=t;k++){r-=t;q++;}
+            if(r<0.f){r+=t;q--;}
+            p=r/t;c=(uint32_t)q;o->ph=p;o->cycle=c;
+        } else {
+            if(start && l->flags&LFO_RETRIG){o->ph=0.f;o->cycle=0;}
+            else o->ph+=l->inc*(float)n;
+            if(o->ph>=1.f){o->ph-=1.f;o->cycle++;}
+            if(!(o->ph>=0.f && o->ph<1.f))o->ph=0.f;
+            p=o->ph;c=o->cycle;
+        }
+        p+=(float)l->phase*.001f;
+        if(p>=1.f){p-=1.f;c++;}
+        /* how far from the knob, no faster than 5 ms for all of it */
+        int same=o->id==l->id && o->track==l->track,level=o->id==AUTO_LEVEL;
+        float to=0.f,w=lfo_wave(l->shape,p,c),depth=(float)l->depth*.001f,was=o->x,by=level ? d : 2.f*d;
+        if(on && same)to=level ? depth*(w-1.f) : depth*(2.f*w-1.f);
+        o->x=to>was+by ? was+by : to<was-by ? was-by : to;
+        if(level) {
+            f->track[levels]=o->track;f->g0[levels]=1.f+was;f->g1[levels]=1.f+o->x;levels++;
+            mask|=1u<<o->track;
+        }
+        if(same) {
+            int32_t m=middle(a,o);
+            if(m!=o->base){o->base=m;o->live=2;}
+        }
+    }
+    f->n=(uint8_t)levels;f->mask=(uint16_t)mask;
+    for(unsigned i=0;i<LFO_COUNT;i++) {
+        struct lfo_own *o=&b->own[i];
+        const struct lfo_line *l=&o->in;
+        if(!o->live)continue;
+        int on=(l->flags&LFO_ON) && l->id,same=o->id==l->id && o->track==l->track;
+        int done=o->x==0.f && !(on && same);    /* Off, or another parameter: back at the knob's value first */
+        unsigned other=0;
+        if(o->id!=AUTO_LEVEL) {
+            float x=0.f;
+            for(unsigned k=0;k<LFO_COUNT;k++) {  /* two on one parameter add up; the first sends */
+                const struct lfo_own *q=&b->own[k];
+                if(!q->live || q->id!=o->id || q->track!=o->track)continue;
+                x+=q->x;
+                if(k<i)other=1;
+            }
+            if(!other || done) {
+                float v=(float)o->base+x*.5f*(float)(o->max-o->min);
+                int32_t s=v<(float)o->min ? o->min : v>(float)o->max ? o->max : (int32_t)(v+(v<0.f ? -.5f : .5f));
+                /* a new middle: a knob or the automation has just sent its own value, ours after it;
+                 * pan and sends every block, the EQ and the insert every fourth; now and then again, for a knob's own event */
+                int mixer=o->id<0x100u || o->id-0x15du<3u;
+                o->age++;
+                if(o->live==2u || (s!=o->sent && (mixer || ((turn+i)&3u)==0u)) || o->age>=64u || (done && !other))send(ctx,o,s);
+            }
+        }
+        o->live=!done;
+    }
+    if(!(turn&31u)) {                           /* where they are, for the page */
+        for(unsigned i=0;i<LFO_COUNT;i++){b->shown[i]=b->own[i].ph;((uint32_t *)b->shown)[4u+i]=b->own[i].cycle;}
+        __asm volatile("dsb":::"memory");
+        SCB_DCCMVAC=(uint32_t)b->shown;
+        __asm volatile("dsb":::"memory");
+    }
 }

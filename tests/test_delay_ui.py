@@ -5,7 +5,9 @@ from firmware_harness import *
 import firmware_harness as H
 PARAMS=[(0x33,400),(0x39,400),(0xe,120),(0xcb,1000),(0x4a,0),(0x3a,0),(0x3d,0),(0xca,1),(0x35,1),(0x36,1),(0x4b,0),(0x37,0),(0x34,6),(0x1a0,5),(0x1a1,250),(0x1a2,80),(0x1a3,4),(0x1a4,0),(0x1a5,0),(0x1a6,0),(0x1a7,350),(0x1a8,700),(0x1a9,300),(0x1aa,400),(0x1ab,650),(0x1ac,6000),(0x1ad,0),(0x1b9,20)]
 def defs(image):
- u=machine(image);stub(u,0x8103128,lambda u:u.reg_write(UC_ARM_REG_R0,0xc0010000));call(u,0x8134cb8,0);return u
+ u=machine(image);heap=[0xc0010000]
+ def alloc(u):a=heap[0];heap[0]=(a+u.reg_read(UC_ARM_REG_R0)+15)&~15;u.reg_write(UC_ARM_REG_R0,a)   # a block of its own each time: the LFOs' is cleared at boot
+ stub(u,0x8103128,alloc);call(u,0x8134cb8,0);return u
 old=defs(stock);u=defs(patched)
 def cs(u,a):return bytes(u.mem_read(a,64)).split(b'\0')[0]
 for id,typ,label,lo,hi,key in [(0x3a,8,b'Drift:',0,1000,b'dlyflutter'),(0x3d,8,b'To Rev:',0,1000,b'dlysend'),(0x4a,1,b'Pitch:',-12,12,b'dlypitch'),(0x4b,4,b'Pitch:',0,1,b'dlypitchon'),(0x19e,8,b'Wandr:',0,1000,b'frzdrift'),(0x1ed,8,b'Wandr:',0,1000,b'blurdrift'),(0x1df,8,b'Shift:',0,1000,b'spishift'),(0x1e0,4,b'Sprd:',0,1,b'spispread')]:   # G28: Stasis / Blur WANDR

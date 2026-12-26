@@ -144,7 +144,6 @@ static float rb_peak(struct rb_bus *s) {
 void rb_mix(void *ctx) {
     struct auto_m7 *a=auto_state();
     if(a && a->box)auto_block(ctx,a,RB_CUE_MIXER);   /* before the strips take their level */
-    lfo_block(ctx);
     struct rb_bank *b=rb_bank();
     if(!b)return;
     b->saved=0;   /* copies are for the block they were made in */
@@ -177,10 +176,11 @@ void rb_fader(void *gain,struct rb_bus *in,struct rb_bus *out) {
     struct rb_bank *b=rb_bank();
     int bypass=b && b->on;
     struct lfo *f=lfo_state();
-    if(!bypass && !(f && f->cur))return;
+    if(!bypass && !(f && f->mask))return;
     int i=rb_strip(out);
     if(i<0 || rb_frames(out)>RB_FRAMES)return;
-    f=lfo_on((unsigned)i);
+    float g0,g1;
+    if(!lfo_gain(f,(unsigned)i,&g0,&g1))f=0;
     const uint8_t *strip=(const uint8_t *)out-0x14u;
     float pan=*(const float *)strip;
     /* The take: Post Bypass without the pan, and always without the LFO,
@@ -192,7 +192,7 @@ void rb_fader(void *gain,struct rb_bus *in,struct rb_bus *out) {
         if(!bypass && pan!=0.f && !s->silent)rb_pan(s,pan);
         b->saved|=(uint16_t)(1u<<i);
     }
-    if(f && !out->silent && out->l)duck_apply(out->l,out->stereo ? out->r : 0,rb_frames(out),f->g0,f->g1);
+    if(f && !out->silent && out->l)duck_apply(out->l,out->stereo ? out->r : 0,rb_frames(out),g0,g1);
 }
 static struct rb_bus *rb_take(struct rb_bus *bus) {
     struct rb_bank *b=rb_bank();

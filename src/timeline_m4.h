@@ -287,6 +287,8 @@ void clip_view_paint(void *surface,const struct tl_geo *g,struct clip_view *v,cl
 static void tl_auto_paint(void *surface,const struct tl_geo *g);   /* step 122: edit_page_m4.c */
 static void tl_auto_due(uint8_t *tl);
 static int tl_auto_touch(const struct tl_geo *g,const int *point);
+static int tl_lfo(void);                            /* step 130: the LFO page: its picture instead */
+static void tl_lfo_paint(void *surface,const struct tl_geo *g);
 static void tl_child(uint8_t *child,uint8_t *ctx) {
     if(!child[0x30])(*(void (***)(uint8_t *,uint8_t *))child)[1](child,ctx);
 }
@@ -297,6 +299,7 @@ TL_SEC void edit_timeline_under(uint8_t *tl,uint8_t *ctx) {
         int h=g.top-g.bottom+1,sel=TL_SELECTED;
         int low=g.bottom+TL_RULER;               /* the rows are over the ruler */
         tl_rect(surface,g.x0-10,g.bottom,g.width+15,h,C_BLACK);
+        if(tl_lfo()){tl_lfo_paint(surface,&g);tl_child(tl+0x3038u,ctx);return;}
         struct clip_view *v=tl_clip();
         /* lines at the numbered bars, 1 or every 4, 8 ..., at least 15 px
          * apart; dim beats when there is room; the other bars as ticks */
@@ -400,6 +403,7 @@ TL_SEC void edit_timeline_draw(uint8_t *tl,uint8_t *ctx) {
     struct tl_geo g;
     if(!dirty || !tl_geo(tl,&g))return;
     void *surface=*(void **)(ctx+4);
+    if(tl_lfo()){if(st->label)tl_label_draw(&g,surface,st->message);return;}
     int h=g.top-g.bottom+1;
     /* range IN-OUT */
     int a,b,clip=tl_clip()!=0;                   /* the clip view: no range, no START */
@@ -469,6 +473,7 @@ TL_SEC int edit_timeline_touch(uint8_t *tl,const int *point) {
     tl_geo(tl,&g);
     struct edit_state *s=state();
     if(s)s->touch=TL_NOW|1u;
+    if(tl_lfo())return 0;
     if(tl_clip())return clip_touch(tl,point);
     if(tl_auto_touch(&g,point))return 0;
     for(int i=0;i<g.rows;i++) {

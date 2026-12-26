@@ -27,7 +27,7 @@ struct auto_box {
     uint16_t hold[AUTO_PARAMS],has[AUTO_PARAMS];
     uint8_t seq[12];                /* seq[lane] goes on in seq_more */
     /* the second and later lines */
-    uint8_t seq_more[AUTO_LANES-12u];uint8_t pad[28];
+    uint8_t seq_more[AUTO_LANES-12u];uint32_t lfo;uint8_t pad[24];   /* lfo: where the LFOs' block is (lfo_params.h) */
     uint16_t n[AUTO_LANES],id[AUTO_LANES];
     struct auto_point p[AUTO_LANES][AUTO_MAX];
     /* on lines of its own, the audio core's only (cached there): where the

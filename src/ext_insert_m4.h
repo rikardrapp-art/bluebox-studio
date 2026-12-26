@@ -26,11 +26,11 @@ static void ext_defs(void *table) {
     def_enum(table,EI_RET3,"OUT3 Return:",inputs,EI_RETS,"o3insret");
     def_enum(table,EI_POS2,"OUT2 Ins Pos:",places,2,"o2inspos");
     def_enum(table,EI_POS3,"OUT3 Ins Pos:",places,2,"o3inspos");
-    static const char *const rates[LFO_RATES]={"1/16","1/8","1/4","1/2","1 Bar","2 Bars","4 Bars","8 Bars"};
+    static const char *const rates[LFO_OLD_RATES]={"1/16","1/8","1/4","1/2","1 Bar","2 Bars","4 Bars","8 Bars"};
     static const char *const shapes[LFO_SHAPES]={"Sine","Triangle","Fall","Rise","Square","Random"};
     def_enum(table,LFO_TRACK,"LFO Vol:",tracks,EI_TRACKS,"lfotrk");
     STOCK_DEF(table,LFO_DEPTH,8,"LFO Depth:",0,1000,"lfodepth");
-    def_enum(table,LFO_RATE,"LFO Rate:",rates,LFO_RATES,"lforate");
+    def_enum(table,LFO_RATE,"LFO Rate:",rates,LFO_OLD_RATES,"lforate");
     def_enum(table,LFO_SHAPE,"LFO Shape:",shapes,LFO_SHAPES,"lfoshape");
 }
 static void ext_defaults(void *set) {
@@ -54,13 +54,13 @@ int ext_rows(void *session,uint16_t *cell,struct ei_rows *list) {
         return r;
     }
     if(*cell!=12u)return r;
-    unsigned at=0,n=list->n,ins=fw_get(EI_MAIN_SET,EI_OUT2_MODE) ? 3u : 6u,add=ins+4u;   /* then the LFO (step 120) */
+    unsigned at=0,n=list->n,add=fw_get(EI_MAIN_SET,EI_OUT2_MODE) ? 3u : 6u;
     while(at<n && (uint16_t)list->row[at].id!=EI_OUT2_MODE)at++;
     if(at>=n || n+add>47u)return r;
     at++;
     for(unsigned i=n;i-->at;)list->row[i+add]=list->row[i];
     for(unsigned i=0;i<add;i++) {
-        unsigned id=i<ins ? ei_ids[i/3u][i%3u] : LFO_TRACK+i-ins;
+        unsigned id=ei_ids[i/3u][i%3u];
         list->row[at+i].id=id;list->row[at+i].info=0;
         list->row[at+i].value=(uint32_t)fw_get(EI_MAIN_SET,id);
     }

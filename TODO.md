@@ -154,9 +154,9 @@ Lagt åt sidan: scener på tidslinjen (för många knappar; i så fall en SCN-kn
 - [ ] (byggt 2026-12-26, provas på lådan) Steg 125: automationen i två sidor (kurvan med vanliga rattar och < >, A = de fyra rattarna med LEARN), B går runt tidslinje/automation/klipp, klippvyn behåller zoomen.
 - [x] (på lådan 2026-12-26: bra) Steg 128 (Rikard 2026-12-26: ja): säkerhetskopia av projektfilen vid Save, och fråga innan DEFAULT skrivs över.
 - [ ] (byggt 2026-12-26, provas på lådan) Steg 129: frågan om DEFAULT mitt på skärmen, prickarna ovanpå klippen (Rikard: frågan svår att se uppe, prickarna syntes bara mellan klippen)
-- [ ] Steg 130: CPU-toppen vid första Play efter laddning, och pipet. Nästan aldrig, enligt Rikard 2026-12-26: ingen brådska.
+- [ ] Steg 131: CPU-toppen vid första Play efter laddning, och pipet. Nästan aldrig, enligt Rikard 2026-12-26: ingen brådska.
 - [x] Automation på Main: nej (Rikard 2026-12-26).
 - [x] (på lådan 2026-12-26: bra) Steg 126: kopiera en kurva mellan IN och OUT och klistra in den vid markören; undo, split, ripple och copy/paste tar med automationen (pan, sends, EQ m.m. kom med i 122).
 - [x] (på lådan 2026-12-26: bra) Steg 127: automationsvyns knappar som på tidslinjen, diskretare markering på tidslinjen
-- [ ] På is (Rikard 2026-12-25: "vi kan strunta i LFO:n, inte jätteviktig"; raderna på MAIN B får ligga kvar): LFO-sida (4 LFO:er, mål med Learn, pan m.m.).
+- [ ] (byggt 2026-12-26, provas på lådan) Steg 130: LFO-sidan, MAIN A, fyra LFO:er på valfri parameter (Rikard 2026-12-26: "bygg hela på en gång"). Raderna på MAIN B är borta. Se LFO.md.
   Rikard 2026-12-25: steg 120 funkar på lådan. LFO:n hellre på MAIN, A, med det vanliga grafiska gränssnittet (rattar) i stället för rader på B. Förslag: kort tryck på A öppnar sidan (håll A = snabbspara scen, finns redan; kolla att kort tryck är ledigt), 4 gemensamma LFO:er som var och en binds till ett spår och en parameter. Per spår eller gemensamt är inte bestämt.
