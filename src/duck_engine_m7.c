@@ -9,7 +9,7 @@ static inline void duck_keys(struct duck_bank *b) {
 }
 /* The link's flags: key tracks, and which FX need their block. */
 static void duck_publish(struct duck_bank *b) {
-    uint32_t f=b->key_mask&0xfffu;
+    uint32_t f=(b->key_mask&0xfffu)|(DUCK_LINK->flags&(DUCK_FLAG_FIRED(0)|DUCK_FLAG_FIRED(1)));
     for(unsigned x=0;x<2u;x++)if(duck_on(&b->fx[x]) || b->fx[x].gain!=1.f)f|=DUCK_FLAG_FX(x);
     DUCK_LINK->flags=(uint16_t)f;
 }
@@ -25,7 +25,7 @@ static struct duck_bank *duck_bank_checked(void);
 static void duck_param(struct duck_bank *b,unsigned fx,unsigned which,int32_t value) {
     struct duck_fx *d=&b->fx[fx];
     duck_set(d,which,value);
-    if(which==0 && DUCK_SRC_IS_MIDI(d->d_src))d->midi_seen=b->midi_count[d->d_src-DUCK_SRC_MIDI0];
+    if(which==0)d->midi_seen=d->midi_count;
     if(which<DUCK_IDS)duck_keep(fx,which,d->p[which]);
     duck_keys(b);
     duck_publish(b);
@@ -121,8 +121,14 @@ static __attribute__((noinline,unused)) void duck_run(struct duck_bank *b,unsign
         if(DUCK_SRC_IS_TRACK(d->d_src))duck_key(d,b->peak[d->d_src-DUCK_SRC_TRACK0]);
         else if(DUCK_SRC_IS_CLOCK(d->d_src))duck_clock(d,ctx,n);
         else if(DUCK_SRC_IS_MIDI(d->d_src)) {
-            uint32_t c=b->midi_count[d->d_src-DUCK_SRC_MIDI0];
+            uint32_t c=d->midi_count;
             if(c!=d->midi_seen){d->midi_seen=c;duck_trigger(d);}
+        }
+        if(d->fired) {
+            d->fired=0;
+            DUCK_LINK->flags^=(uint16_t)DUCK_FLAG_FIRED(fx);
+            __asm volatile("dsb":::"memory");
+            *(volatile uint32_t *)0xe000ef68u=(uint32_t)DUCK_LINK;   /* DCCMVAC */
         }
     }
     float g0,g1;
@@ -177,7 +183,7 @@ unsigned duck_reverb(uint8_t *obj,void *ctx,duck_node_fn inner) {
     return result;
 }
 /* Every parsed MIDI message on its way to the stock mappings (0x0804f5dc):
- * note-ons are counted per channel for a duck keyed by MIDI. */
+ * note-ons are counted for a duck keyed by their channel (and note). */
 void duck_midi_dispatch(void *mapper,const uint8_t *message,void *ctx) {
     duck_midi(message);
     ((void (*)(void *,const uint8_t *,void *))0x0804f0c5u)(mapper,message,ctx);

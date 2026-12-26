@@ -701,7 +701,7 @@ check(lit and max(lit)<226,'23 characters: drawn at 1x, still left of Select')
 w32(u,APP+0x2b4,APP+0x119a88);check(strip()==bytes(320*38*2),'other views: no name')
 page(0x19);w32(u,field(4),0);w32(u,APP+0x2b4,EDIT);cell_=bytes(u.mem_read(EDIT+0xa3e0,2));tt=[]
 for c_ in (0x1d,0x1e,0x1c):u.mem_write(EDIT+0xa3e0,struct.pack('<H',c_));tt.append(strip())
-check(tt[0]!=tt[1] and all(t.count(b'\xff\xff')>100 for t in tt[:2]) and tt[2]==bytes(320*38*2),'step 80: FX1 DUCK / FX2 DUCK in the strip of the Duck pages, nothing on the other pages')
+check(tt==[bytes(320*38*2)]*3,'no name in the strip of the other edit pages (the FX ducks: test_duck_view.py)')
 u.mem_write(EDIT+0xa3e0,struct.pack('<H',0x1d));strip();u.mem_write(EDIT+0xa3e0,struct.pack('<H',0x1e));call(u,PC['pc_present'],0x30001d80,0,0,0)
 check(bytes(u.mem_read(FB+320*24*2,320*38*2))==tt[1],'from FX1 to FX2 on the same screen: no 1 left under the 2')
 u.mem_write(EDIT+0xa3e0,cell_);w32(u,APP+0x2b4,APP+0x119a88);w32(u,field(4),1)

@@ -57,6 +57,8 @@ void auto_load(void *session);
 #define MC_SEL 37u     /* Select 1-12: the value is track 1's button; step 83: tracks 2..12 have their own in MC_SEL_REST */
 #define MC_SEL_ID 0x2a2u   /* past stock's ids: 0x176 looks free, but stock reads and sets 0x175 for it */
 #define PC2 __attribute__((section(".cave2"),noinline))   /* pcm4's second area (pcm4.ld) */
+#define DUCK_EXP_IN __attribute__((section(".cave2")))
+#include "duck.h"     /* duck_exp2, for the Threshold in % */
 #define MC_OLD 11u     /* the first 11 at MC_FIRST.., the rest at free ids 0x18d..0x19a, 0x1c1..0x1cb */
 /* Step 73: the controls have their own page (cell PC_CELL_MCTRL), opened from
  * the MIDI page's "MIDI Controls" row, in groups under heading rows (ids that
@@ -276,9 +278,9 @@ void pc_defs_hook(void *table,unsigned id,unsigned type,const char *label,int mi
         def_enum(table,DUCK_ID(fx,0),fx ? "FX2 Duck Src:" : "FX1 Duck Src:",duck_src,DUCK_SRC_COUNT,duck_keys[fx][0]);   /* step 68: the page says which FX */
         STOCK_DEF(table,DUCK_ID(fx,1),7,"Thresh:",DUCK_THR_MIN,DUCK_THR_MAX,duck_keys[fx][1]);
         STOCK_DEF(table,DUCK_ID(fx,2),8,"Depth:",0,1000,duck_keys[fx][2]);
-        STOCK_DEF(table,DUCK_ID(fx,3),1,"Attack ms:",DUCK_ATTACK_MIN,DUCK_ATTACK_MAX,duck_keys[fx][3]);
-        STOCK_DEF(table,DUCK_ID(fx,4),1,"Hold ms:",DUCK_HOLD_MIN,DUCK_HOLD_MAX,duck_keys[fx][4]);
-        STOCK_DEF(table,DUCK_ID(fx,5),1,"Release ms:",DUCK_RELEASE_MIN,DUCK_RELEASE_MAX,duck_keys[fx][5]);
+        STOCK_DEF(table,DUCK_ID(fx,3),15,"Attack:",DUCK_ATTACK_MIN,DUCK_ATTACK_MAX,duck_keys[fx][3]);   /* step 131: stock's units (duck_params.h) */
+        STOCK_DEF(table,DUCK_ID(fx,4),14,"Hold:",DUCK_HOLD_MIN,DUCK_HOLD_MAX,duck_keys[fx][4]);
+        STOCK_DEF(table,DUCK_ID(fx,5),14,"Release:",DUCK_RELEASE_MIN,DUCK_RELEASE_MAX,duck_keys[fx][5]);
     }
     loop_defs(table);
     sc_boot(); /* runs once per boot, before the main loop */
@@ -710,13 +712,6 @@ int pc_page_rows(void *session,uint16_t *cell,void *list) {
         for(unsigned i=0;i<sizeof ids/sizeof ids[0];i++)append(list,ids[i],fw_get(PC_SETTINGS,ids[i]));
         return 1;
     }
-    if(PC_IS_DUCK_CELL(*cell)){
-        /* FX1's settings at session+0xe48, FX2's at +0xe58 (delay_m4.h) */
-        unsigned fx=*cell==PC_CELL_DUCK2;
-        *(uint32_t *)list=0;
-        for(unsigned i=0;i<DUCK_IDS;i++)append(list,DUCK_ID(fx,i),fw_get(PC_SESSION+(fx?0xe58u:0xe48u),DUCK_ID(fx,i)));
-        return 1;
-    }
     return ext_rows(session,cell,list);   /* stock rows; OUT2/OUT3 Insert on Main's page */
 }
 /* Bank # n (1-128) already belongs to a project other than h. */
@@ -737,6 +732,9 @@ static void pc_fx_knob(void *session,uint16_t *cell,unsigned id,int value,int ex
     uint32_t ev[6]={0x66u,0x08148664u,*cell,0,0,0};
     ((void (*)(void *,void *))0x0813c385u)(session,ev);
 }
+static void duck_edit(void *session,unsigned cell,unsigned id,int value,int extra);   /* step 131: stock's duck view */
+static int duck_shown(void);
+static void duck_open(unsigned cell,unsigned mode);
 /* Event 0x6e -> knob path (0x08125e04): our cells never reach the engine. */
 void pc_knob(void *session,uint16_t *cell,unsigned id,int value,int extra) {
     typedef void (*knob_fn)(void *,uint16_t *,unsigned,int,int);
@@ -754,9 +752,7 @@ void pc_knob(void *session,uint16_t *cell,unsigned id,int value,int extra) {
         return;
     }
     if(PC_IS_DUCK_CELL(*cell)){
-        /* as an FX1 / FX2 knob: stored in the project and sent to the FX */
-        uint16_t fx=*cell==PC_CELL_DUCK2?0x15:0x14;
-        pc_fx_knob(session,&fx,id,value,extra);
+        duck_edit(session,*cell,id,value,extra);
         return;
     }
     if(*cell==PC_CELL_MCTRL && MC_IS_HEAD(id))return;   /* a heading has nothing to change */
@@ -833,19 +829,18 @@ int pc_edit_event(void *view,struct pc_event *e) {
  * G20: with a list open (popup state 18) over FX1's controls (14/15 under
  * it), A switches the FX1 list between Delay and Spectral (delay_m4.h,
  * through the FX1 page record in backup SRAM 0x38800ca0). */
+static int duck_a(void);
 struct fx1_a_hook {uint32_t magic;void *popup;uint32_t open,spectral,flipped;void (*a_flip)(void);};
 /* The FX button (stock case 0x08123b54, step 61): stock goes FX1 (page 14)
  * -> FX2 (16) -> XY (19) -> FX1, other pages to the last FX page (+0x739f).
  * Step 62: the Duck pages after XY: FX1 -> FX2 -> XY -> FX1 Duck -> FX2 Duck
- * -> FX1. A Duck page is the edit page with that FX's six duck rows over its
- * FX page (shown first, it stays current). Then the stock tail: 0x08123818
+ * -> FX1. A Duck page is stock's view of a track's duck (step 131) over that
+ * FX's page (shown first, it stays current). Then the stock tail: 0x08123818
  * with 0. */
 void pc_button_fx(void *session) {
     uint8_t *st=(uint8_t *)session+0x739au;
     unsigned page=st[0],go;
-    uint32_t app=PC_APP;
-    int duck=pc_ram(app,0x150cb0u) && *(uint32_t *)(app+0x2b4u)==app+0x1e978u &&
-        PC_IS_DUCK_CELL(*(uint16_t *)(app+0x1e978u+0xa3e0u)) && page-14u<4u;
+    int duck=duck_shown()>=0 && page-14u<4u;
     unsigned cell=0;
     uint32_t *last=sc_field(F_DUCK);
     if(duck){go=page<16u ? 16u : 14u;cell=page<16u ? PC_CELL_DUCK2 : 0u;}
@@ -855,7 +850,7 @@ void pc_button_fx(void *session) {
     else go=st[5];
     if(last)*last=cell;
     ((void (*)(void *,unsigned,unsigned,unsigned))0x08122509u)(session,go,0,0);
-    if(cell)pc_post_ui(0xabu,cell);
+    if(cell)duck_open(cell,0);
     ((void (*)(void *,unsigned))0x08123819u)(session,0);
 }
 /* EDIT (page 29): A switches between its pages 1 and 2, B opens and leaves
@@ -876,7 +871,7 @@ PC2 static unsigned pc_edit_flip(unsigned b) {
 }
 void pc_button_a(void *session,unsigned arg) {
     ((void (*)(void *,unsigned))0x08123819u)(session,arg);
-    if(pc_edit_flip(0))return;
+    if(pc_edit_flip(0) || duck_a())return;
     const uint8_t *st=(const uint8_t *)session+0x739au;
     if(st[0]==18u && (unsigned)st[1]-14u<2u) {
         const struct fx1_a_hook *h=(const struct fx1_a_hook *)0x38800ca0u;
@@ -1155,31 +1150,23 @@ static int pc_scene_page_shown(void) {
  * the edit page (screen y 24-62, Select at the right from x 226): 2x size
  * when it fits (17 characters), else 1x. */
 #define PC_NAME_Y 24u
-/* Step 80: the FX Duck pages say which FX in the same strip (empty there). */
-static const char *pc_duck_title(void) {
-    uint32_t app=PC_APP;
-    if(!pc_ram(app,0x150cb0u) || *(uint32_t *)(app+0x2b4u)!=app+0x1e978u)return 0;
-    unsigned cell=*(uint16_t *)(app+0x1e978u+0xa3e0u);
-    return cell==PC_CELL_DUCK1 ? "FX1 DUCK" : cell==PC_CELL_DUCK2 ? "FX2 DUCK" : 0;
-}
+static void duck_label(struct pc_canvas *c);   /* step 131 */
 void pc_present(void *display,int layer,int a2,int a3) {
     char msg[48];unsigned fill; /* longest: "CLOCK SRC: MIDI IN > USB-B > USB-A" */
     int band=layer==1 && sc_bank() && pc_message(msg,&fill);
     const char *name=sc_bank() && pc_scene_page_shown() ? sc_name() : 0;
-    const char *duck=name ? 0 : pc_duck_title();
-    if(duck)name=duck;
-    if(band || (name && *name)){
+    int duck=layer==1 && duck_shown()>=0;
+    if(band || duck || (name && *name)){
         const uint8_t *d=((const uint8_t *(*)(void *,int))0x0810139bu)(display,layer);
         if(d){
             struct pc_canvas c={*(uint8_t *const *)d,*(const uint16_t *)(d+4),*(const uint16_t *)(d+6),d[8],*(const uint16_t *)(d+10)};
             if(c.w==320u && c.h==240u && pc_ram((uint32_t)c.px,c.w*c.h*c.bpp) &&
                ((c.fmt==1u && c.bpp==4u) || (c.fmt==2u && c.bpp==3u) || ((c.fmt==3u||c.fmt==4u) && c.bpp==2u))){
+                if(duck)duck_label(&c);
                 if(name && *name){
                     unsigned n=0;while(name[n])n++;
                     unsigned k=n<=17u ? 2u : 1u;
                     unsigned y=PC_NAME_Y+(38u-7u*k)/2u;
-                    if(duck)for(unsigned r=y;r<y+14u;r++)       /* the digit's place as the strip beside it: FX1 to FX2 */
-                        for(unsigned i=32u*c.bpp;i<42u*c.bpp;i++)c.px[r*c.w*c.bpp+i]=c.px[(r*c.w+4u)*c.bpp+i%c.bpp];
                     pc_text_k(&c,8,y,name,0xffffffu,k);
                 }
                 char *two=msg;
@@ -1323,9 +1310,11 @@ struct sc_bank {
     struct cb_item {uint8_t chan,ctrl,send;} cb[CB_MAX];
     uint32_t cb_n,cb_at;
     void *autom;                     /* step 121: the automation (auto_m4.c), here at AUTO_PTR_AT */
+    uint32_t duck_mem[2];            /* step 131: FX1's and FX2's duck: the trigger kinds not in use (DUCK_MEM) */
 };
 _Static_assert(__builtin_offsetof(struct sc_bank,autom)==AUTO_PTR_AT,"where auto_m4.c looks");
 static void mc_learn_set(unsigned id) {struct sc_bank *b=sc_bank();if(b)b->mc_learn=id;}
+#define DUCK_MEM (1u<<2|36u<<13)   /* Clock, 1/8, track 1, channel 1, C2: a track's defaults */
 struct sc_ptr {uint32_t magic;struct sc_bank *bank;};
 #define SC_PTR ((volatile struct sc_ptr *)0x38800fd0u)
 _Static_assert(0xfd0+sizeof(struct sc_ptr)<=0xfe0,"scene pointer between Cobalt's GR tick (0xfc0..0xfcd) and the PC state (0xfe0)");
@@ -1383,7 +1372,7 @@ static void sc_boot(void) {
     struct sc_bank *b=SC_ALLOC(sizeof(struct sc_bank),1);
     if(!pc_ram((uint32_t)b,sizeof *b))return;
     b->n=0;b->used=0;b->current=0;b->recall=0;b->cursor=0;b->want=0;b->spare=0;
-    b->sd.state=SD_IDLE;b->sd.spare[0]=0;b->mc_pick=0;b->light_known=0;b->light_on=0;b->mc_sel_n=0;b->cb_n=0;b->cb_at=0;b->autom=auto_boot();
+    b->sd.state=SD_IDLE;b->sd.spare[0]=0;b->mc_pick=0;b->light_known=0;b->light_on=0;b->mc_sel_n=0;b->cb_n=0;b->cb_at=0;b->autom=auto_boot();b->duck_mem[0]=b->duck_mem[1]=DUCK_MEM;
     for(unsigned i=0;i<12u;i++)b->mc_sel[i]=0;
     b->sel_scene=1;b->sel_save=1;b->sel_bank=0;b->bank_hash=0;b->page=0;
     b->abtn=0;b->held_since=0;b->hold_done=0;b->toast=0;b->toast_until=0;
@@ -2258,4 +2247,176 @@ void pc_list_add(void *list,const char *name) {
         if(fw_get(PC_SETTINGS,PC_HIDE_TEMPLATE)==1)return;
     }
     ((void (*)(void *,const char *))0x08101e9bu)(list,name);
+}
+
+/* Step 131: FX1's and FX2's duck in stock's own view of a track's duck
+ * (constructor 0x081284f0, one, at app+0x54138): the curve with Attack, Hold,
+ * Release and Depth on the knobs, and the trigger's list. Stock opens it with
+ * the UI event 0x8f {cell, 0 curve or 1 list}. It reads and writes a track's
+ * ids 31..40 for the cell it was opened with; for our cells 0x1d and 0x1e
+ * the reader (0x08121b64), the knob path (pc_knob) and Learn (0x08126b32)
+ * come here, and the values are those of the FX (duck_params.h). */
+#define DUCK_VIEW 0x54138u
+#define DUCK_CELL(view) (*(uint16_t *)((view)+0xbc9cu))
+#define DUCK_MODE(view) (*(uint32_t *)((view)+0xbcc0u))
+#define DUCK_SET(fx) (PC_SESSION+((fx) ? 0xe58u : 0xe48u))
+enum {DK_CLOCK,DK_AUDIO,DK_MIDI};
+/* Which FX's duck is on the screen, -1 none. */
+PC2 static int duck_shown(void) {
+    uint32_t app=PC_APP;
+    if(!pc_ram(app,0x150cb0u) || *(uint32_t *)(app+0x2b4u)!=app+DUCK_VIEW)return -1;
+    unsigned cell=DUCK_CELL(app+DUCK_VIEW);
+    return PC_IS_DUCK_CELL(cell) ? (int)(cell-PC_CELL_DUCK1) : -1;
+}
+PC2 static void duck_open(unsigned cell,unsigned mode) {
+    struct pc_event e={0x8fu,0,0x08148664u,(uint16_t)cell,0,mode,0,0};
+    ((void (*)(void *,void *))0x0813c385u)(PC_SESSION,&e);
+}
+/* The trigger as the list has it. Src keeps the kind in use; the others are
+ * remembered until the box is turned off, as DUCK_MEM: kind, division << 2,
+ * track << 5, channel << 9, note << 13. any: a MIDI trigger from before, on
+ * every note. */
+struct duck_trig {uint32_t v;int on,any;};
+PC2 static void duck_trig_get(unsigned fx,struct duck_trig *t) {
+    struct sc_bank *b=sc_bank();
+    uint32_t v=b ? b->duck_mem[fx] : DUCK_MEM;
+    int s=fw_get(DUCK_SET(fx),DUCK_ID(fx,0));
+    t->on=s>0;t->any=0;
+    if(s<0)s=-s;
+    if(DUCK_SRC_IS_NOTE(s)){s-=DUCK_SRC_NOTE0;v=(v&(7u<<2|15u<<5))|DK_MIDI|(uint32_t)(s>>7)<<9|(uint32_t)(s&127)<<13;}
+    else if(DUCK_SRC_IS_TRACK(s))v=(v&~(3u|15u<<5))|DK_AUDIO|(uint32_t)(s-DUCK_SRC_TRACK0)<<5;
+    else if(DUCK_SRC_IS_CLOCK(s))v=(v&~(3u|7u<<2))|DK_CLOCK|(uint32_t)(s-DUCK_SRC_CLOCK0)<<2;
+    else if(DUCK_SRC_IS_MIDI(s)){v=(v&~(3u|15u<<9))|DK_MIDI|(uint32_t)(s-DUCK_SRC_MIDI0)<<9;t->any=1;}
+    t->v=v;
+}
+PC2 static void duck_trig_put(void *session,unsigned fx,const struct duck_trig *t,int extra) {
+    struct sc_bank *b=sc_bank();
+    uint32_t v=t->v;
+    if(b)b->duck_mem[fx]=v;
+    int ch=(int)(v>>9&15u),s=(v&3u)==DK_CLOCK ? DUCK_SRC_CLOCK0+(int)(v>>2&7u) : (v&3u)==DK_AUDIO ? DUCK_SRC_TRACK0+(int)(v>>5&15u) :
+        t->any ? DUCK_SRC_MIDI0+ch : DUCK_SRC_NOTE0+ch*128+(int)(v>>13&127u);
+    uint16_t cell=(uint16_t)(0x14u+fx);
+    pc_fx_knob(session,&cell,DUCK_ID(fx,0),t->on ? s : -s,extra);
+}
+/* Threshold: stored in milli-dB, shown as stock's % of full level. */
+PC2 static int duck_pct(int mdb) {return (int)(duck_exp2((float)mdb*(.16609640f/1000.f))*1000.f+.5f);}
+PC2 static int duck_mdb(int pct) {
+    int lo=DUCK_THR_MIN;
+    for(int step=32768;step;step>>=1)
+        if(lo+step<=DUCK_THR_MAX && duck_exp2((float)(lo+step)*(.16609640f/1000.f))*1000.f<=(float)pct+.01f)lo+=step;
+    return lo;
+}
+static int duck_which_of(unsigned id) {return id==31u ? 3 : id==32u ? 4 : id==33u ? 5 : id==34u ? 2 : id==38u ? 1 : 0;}
+/* A value of the view: 1 and the value, 0 for what is not ours. */
+PC2 __attribute__((used)) int duck_value(void *session,const uint16_t *cell,const uint16_t *id,int32_t *out) {
+    (void)session;
+    if(!PC_IS_DUCK_CELL(*cell) || *id<31u || *id>40u)return 0;
+    unsigned fx=*cell-PC_CELL_DUCK1;
+    int w=duck_which_of(*id),v;
+    if(w){
+        v=fw_get(DUCK_SET(fx),DUCK_ID(fx,w));
+        if(w==1)v=duck_pct(v);
+        else if(w>2)v=v>=DUCK_TENTHS ? v-DUCK_TENTHS : v*10;
+    } else {
+        struct duck_trig t;
+        duck_trig_get(fx,&t);
+        v=(int)(*id==35u ? t.v&3u : *id==36u ? t.v>>2&7u : *id==37u ? t.v>>5&15u : *id==39u ? t.v>>13&127u : (t.v>>9&15u)+1u);
+    }
+    *out=v;
+    return 1;
+}
+/* Stock's reader for a cell it has no table for (0x08121b64, r4: where the
+ * value goes, {r4, lr} on the stack). */
+__attribute__((section(".cave2"),naked,used)) void pc_duck_read(void) {
+    __asm volatile("mov r3,r4\nbl duck_value\npop {r4,pc}");
+}
+PC2 static void duck_edit(void *session,unsigned cell,unsigned id,int v,int extra) {
+    unsigned fx=cell-PC_CELL_DUCK1;
+    uint16_t set=(uint16_t)(0x14u+fx);
+    if(id<31u || id>40u)return;
+    int w=duck_which_of(id);
+    if(w){
+        if(w==1)v=duck_mdb(v);
+        else if(w>2)v+=DUCK_TENTHS;
+        pc_fx_knob(session,&set,DUCK_ID(fx,w),v,extra);
+    } else {
+        struct duck_trig t;
+        duck_trig_get(fx,&t);
+        unsigned at=id==35u ? 0u : id==36u ? 2u : id==37u ? 5u : id==39u ? 13u : 9u,
+                 max=id==35u ? 2u : id==36u ? 4u : id==37u ? 11u : id==39u ? 127u : 15u,
+                 mask=id==35u ? 3u : id==36u ? 7u : id==39u ? 127u : 15u;
+        t.v=(t.v&~(mask<<at))|pc_clamp(id==40u ? v-1 : v,0,max)<<at;
+        if(id==39u || id==35u)t.any=0;
+        duck_trig_put(session,fx,&t,extra);
+    }
+    pc_post_ui(0x66u,cell);
+}
+/* A: the curve or the trigger's list. B (0x08123a42, stock's list of FX
+ * types): the duck On or Off; a track has SIDE CHAIN on its own page for that. */
+PC2 static int duck_a(void) {
+    int fx=duck_shown();
+    if(fx<0 || PC_PAGE-14u>=4u)return 0;
+    duck_open(PC_CELL_DUCK1+(unsigned)fx,DUCK_MODE(PC_APP+DUCK_VIEW) ? 0u : 1u);
+    return 1;
+}
+void dly_choose_action(void *model,unsigned action,unsigned arg,unsigned extra);   /* cm4, --defsym */
+PC2 void pc_fx_b(void *session,unsigned action,unsigned arg,unsigned extra) {
+    int fx=duck_shown();
+    if(fx<0 || PC_PAGE-14u>=4u){dly_choose_action(session,action,arg,extra);return;}
+    struct duck_trig t;
+    duck_trig_get((unsigned)fx,&t);
+    t.on=!t.on;
+    duck_trig_put(session,(unsigned)fx,&t,0);
+    pc_post_ui(0x66u,PC_CELL_DUCK1+(unsigned)fx);
+}
+/* Learn has been given a CC (0x08126b32): the map gets the FX's own setting. */
+PC2 void pc_learn_cc(uint8_t *session,void *event) {
+    uint16_t *id=(uint16_t *)(session+0x73bau),*cell=(uint16_t *)(session+0x73bcu);
+    if(PC_IS_DUCK_CELL(*cell) && *id>=31u && *id<=40u){
+        unsigned fx=*cell-PC_CELL_DUCK1;
+        *id=DUCK_ID(fx,duck_which_of(*id));*cell=(uint16_t)(0x14u+fx);
+    }
+    ((void (*)(void *,void *))0x08123e45u)(session,event);
+}
+/* The view's notify (vtable +52): a tap on a track's meter makes the view
+ * that track's (event 99). Over an FX page it stays the FX's. */
+PC2 void pc_duck_notify(uint32_t view,struct pc_event *e) {
+    unsigned was=DUCK_CELL(view);
+    ((void (*)(uint32_t,void *))0x08128ff5u)(view,e);
+    if(e->id==99u && PC_IS_DUCK_CELL(was) && !PC_IS_DUCK_CELL(DUCK_CELL(view)) && PC_PAGE-14u<4u)DUCK_CELL(view)=(uint16_t)was;
+}
+/* The view's tick (vtable +0): the dot along the curve and the lamp in the
+ * list at each trigger. Stock counts a track's triggers; the audio core turns
+ * a bit in the duck's flags (duck_m7.h). */
+PC2 void pc_duck_tick(uint32_t view,void *ctx) {
+    unsigned cell=DUCK_CELL(view),lamp=0;
+    if(PC_IS_DUCK_CELL(cell)){
+        uint32_t now=PC_UI_NOW,seen=0xd0c00000u|cell<<1|(*(volatile uint16_t *)0x38800e68u>>(14u+cell-PC_CELL_DUCK1)&1u);
+        uint32_t *last=(uint32_t *)(view+0xbd14u),*lit=(uint32_t *)(view+0xbd2cu);
+        if(*last!=seen){
+            int fired=(*last^seen)==1u;
+            *last=seen;
+            if(fired){
+                uint32_t ms=((uint32_t (*)(uint32_t))0x081286cdu)(view);
+                *(uint32_t *)(view+0xbd18u)=now;*(uint32_t *)(view+0xbd1cu)=ms;*(uint32_t *)(view+0xbd20u)=ms<50u ? 50u : ms;
+                *(uint8_t *)(view+0xbd24u)=1;*lit=now;
+            } else {*lit=now-250u;*(uint8_t *)(view+0xbd24u)=0;}
+        }
+        lamp=DUCK_MODE(view) && now-*lit<250u;
+    }
+    ((void (*)(uint32_t,void *))0x08128e9du)(view,ctx);
+    if(lamp)*(uint8_t *)(view+0xbd25u)=1;
+}
+/* Which FX, and On or Off: at the foot of the curve, or in the list's strip. */
+PC2 static void duck_label(struct pc_canvas *c) {
+    int fx=duck_shown();
+    if(fx<0)return;
+    struct duck_trig t;
+    duck_trig_get((unsigned)fx,&t);
+    unsigned list=DUCK_MODE(PC_APP+DUCK_VIEW)!=0u,x=list ? 274u : 118u,y=list ? 36u : 229u;
+    char s[8];
+    s[0]='F';s[1]='X';s[2]=(char)('1'+fx);s[3]=' ';s[4]='O';s[5]=t.on ? 'N' : 'F';s[6]=t.on ? ' ' : 'F';s[7]=0;
+    const uint8_t *from=c->px+((y-2u)*c->w+x-2u)*c->bpp;      /* over what was there: the ground beside it */
+    for(unsigned j=y;j<y+7u;j++)for(unsigned i=x*c->bpp;i<(x+42u)*c->bpp;i++)c->px[j*c->w*c->bpp+i]=from[i%c->bpp];
+    pc_text_k(c,x,y,s,t.on ? 0x09d7f5u : 0xffffffu,1);
 }

@@ -23,7 +23,7 @@ stub(u,NEXT_FN,nextnode)
 for ch in range(24):u.mem_write(CTX+0x150e4+20*ch,struct.pack('<IIIIBBxx',32,32,0x24038000+ch*256,0x24038080+ch*256,1,0))
 Q=CTX+14*0x604+4
 def events(evs):
- for i,(pid,v) in enumerate(evs):u.mem_write(Q+i*24,struct.pack('<B11xHHiI',0x39,pid,0,v,0))
+ for i,(pid,v) in enumerate(evs):u.mem_write(Q+i*24,struct.pack('<B11xHHiI',0x39,pid,0,v-(1<<32) if v>>31 else v,0))
  w32(u,Q+0x600,len(evs))
 def reverb():
  del calls[:];del links[:];r=call(u,D7['duck_reverb'],OBJ,CTX,INNER|1);w32(u,Q+0x600,0);return r
@@ -42,4 +42,12 @@ check(r==7 and calls==[NEXT] and u32(u,OBJ+8)==NEXT,'and the next block as befor
 # A proxy left pointing at itself: no endless loop.
 w32(u,P+8,P);w32(u,OBJ+8,P);r=call(u,u32(u,u32(u,P)+12),P,CTX,count=200000)
 check(r==1 and calls==[NEXT],'a proxy whose next is itself returns at once')
+# Step 131: a MIDI trigger takes its channel's one note; a choice from before any note.
+FL=lambda:struct.unpack('<H',u.mem_read(0x38800e68,2))[0]>>15
+stub(u,0x804f0c4,lambda q:None);w32(u,OBJ+8,NEXT);w32(u,P+8,NEXT);MSG=0x24031000
+def note(ch,n,vel=100):u.mem_write(MSG,bytes([0x90|ch,n,vel]));call(u,D7['duck_midi_dispatch'],0,MSG,CTX);a=FL();reverb();return a!=FL()
+events([(0x1f6,64+9*128+60)]);reverb()
+check([note(9,60),note(9,61),note(8,60),note(9,60,0),note(9,60)]==[1,0,0,0,1],'MIDI channel 10, note 60: only that note triggers, and turns the bit the view reads')
+events([(0x1f6,27)]);reverb();check([note(9,60),note(9,1),note(8,60)]==[1,1,0],'channel 10 from before: every note')
+events([(0x1f6,-27&0xffffffff)]);reverb();check([note(9,60)]==[0],'negative: Off')
 print('FX2 duck proxy checks:',H.checks)

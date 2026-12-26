@@ -796,6 +796,20 @@ CC Echo = On, Map CC Sync = MIDI Out (TRS) eller USB.
 4. Faders och rattar på nanon som förut. MIDI Learn på en Mute-knapp fungerar som förut.
 5. Starta om: Toggle är kvar.
 
+## Steg 131: FX1 och FX2 Duck i originalets vy
+
+FX-knappen till FX1 Duck (efter XY).
+1. Ser den ut som ett spårs duck? Kurvan, fyra rattar, "FX1 ON" eller "FX1 OFF" nere i mitten.
+2. A: Sidechain Trigger Mode. A igen: kurvan.
+3. Trigger Audio, Source = kicken, Threshold. Ekot duckar, pricken går längs kurvan i takt med det du hör.
+4. Trigger Clock med alla Division. Trigger MIDI: bara vald not på vald kanal.
+5. B: av och på. Triggern finns kvar när den slås på.
+6. Samma på FX2 Duck. Byt fram och tillbaka: var sin inställning.
+7. Tryck på ett spårs mätare med FX1 Duck framme: vyn ligger kvar på FX1. Ett spårs egen duck är som förut.
+8. MIDI Learn på Depth och Release.
+9. Spara, starta om, ladda. Ett äldre projekt med duck på FX låter som förut tills en tid vrids.
+10. FX-knappen runt, och B på FX1 och FX2: listan med effekttyper.
+
 ## Steg 130: LFO-sidan
 
 MAIN, tryck kort på A.

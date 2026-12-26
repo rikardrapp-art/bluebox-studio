@@ -22,7 +22,7 @@ int main(void) {
     duck_set(&d,2,1000);block(.3f,-.2f);CHECK(l[5]==.3f,"Depth without a source is still exact");
     duck_set(&d,1,-20000);CHECK(fabsf(d.thr_lin-.1f)<2e-4f,"-20 dB threshold is a 0.1 peak");
     duck_set(&d,1,-99000);CHECK(d.d_thr==DUCK_THR_MIN,"threshold clamps to its range");
-    duck_set(&d,0,99);CHECK(d.d_src==DUCK_SRC_COUNT-1,"source clamps to its list");
+    duck_set(&d,0,50);CHECK(d.d_src==DUCK_SRC_COUNT-1,"source clamps to its list");
 
     /* track key, Depth 100 %, instant attack */
     duck_reset(&d);duck_set(&d,0,DUCK_SRC_TRACK0+2);duck_set(&d,1,-20000);duck_set(&d,2,1000);
@@ -59,6 +59,20 @@ int main(void) {
     block(.7f,.7f);CHECK(l[0]==.7f,"and is exact from then on");
     duck_set(&d,0,DUCK_SRC_MIDI0);duck_set(&d,2,0);duck_trigger(&d);block(1.f,1.f);
     CHECK(l[9]==1.f,"Depth 0 ignores triggers");
+
+    /* step 131: tenths of a ms, milliseconds from before, a MIDI note, Off with a memory */
+    duck_reset(&d);
+    CHECK(d.d_attack==10&&d.d_hold==100&&d.d_release==1000&&d.d_depth==500&&d.d_src==0,"a new duck has stock's values, Off");
+    CHECK(fabsf(d.thr_lin-.5f)<1e-3f,"and stock's threshold, 50 %");
+    duck_set(&d,3,DUCK_TENTHS+15);CHECK(d.d_attack==15,"1.5 ms");
+    duck_set(&d,3,500);duck_set(&d,4,1000);duck_set(&d,5,2000);CHECK(d.d_attack==5000&&d.d_hold==10000&&d.d_release==20000,"the longest times from before still sound");
+    duck_set(&d,5,DUCK_TENTHS);CHECK(d.d_release==1,"Release 0 is a tenth of a ms, no division by 0");
+    duck_set(&d,0,DUCK_SRC_NOTE0+9*128+60);CHECK(d.d_src==DUCK_SRC_MIDI0+9&&d.note==60,"MIDI channel 10, note 60");
+    duck_set(&d,0,DUCK_SRC_MIDI0+9);CHECK(d.d_src==DUCK_SRC_MIDI0+9&&d.note==-1,"a choice from before: any note");
+    duck_set(&d,0,-3);CHECK(d.d_src==0&&!duck_on(&d),"negative is Off");
+    duck_reset(&d);duck_set(&d,0,1);duck_set(&d,2,1000);duck_set(&d,3,DUCK_TENTHS);
+    for(unsigned b=0;b<50;b++){duck_key(&d,1.f);block(.1f,.1f);}
+    CHECK(d.fired==1,"a key that stays above the threshold is one trigger");
 
     /* long run: no denormal tail, gain stays in [0,1] */
     duck_reset(&d);duck_set(&d,0,DUCK_SRC_TRACK0);duck_set(&d,2,1000);duck_set(&d,5,DUCK_RELEASE_MAX);

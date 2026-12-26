@@ -34,18 +34,27 @@ static inline int duck_which(unsigned fx,unsigned id) {
 #define DUCK_SRC_IS_TRACK(s) ((unsigned)(s)-DUCK_SRC_TRACK0<12u)
 #define DUCK_SRC_IS_CLOCK(s) ((unsigned)(s)-DUCK_SRC_CLOCK0<5u)
 #define DUCK_SRC_IS_MIDI(s) ((unsigned)(s)-DUCK_SRC_MIDI0<16u)
+/* Step 131, stock's view of a duck (pc_m4.c): a MIDI trigger takes one note,
+ * DUCK_SRC_NOTE0 + channel*128 + note (18..33, from before: any note).
+ * Negative: Off, and what it goes back to. */
+#define DUCK_SRC_NOTE0 64
+#define DUCK_SRC_IS_NOTE(s) ((unsigned)(s)-DUCK_SRC_NOTE0<2048u)
 /* Thresh in millidecibels (as the Gate), for track keys only. */
 #define DUCK_THR_MIN (-60000)
 #define DUCK_THR_MAX 0
-#define DUCK_ATTACK_MIN 0
-#define DUCK_ATTACK_MAX 500
-#define DUCK_HOLD_MIN 0
-#define DUCK_HOLD_MAX 1000
-#define DUCK_RELEASE_MIN 10
-#define DUCK_RELEASE_MAX 2000
-#define DUCK_THR_DEFAULT (-24000)
-#define DUCK_DEPTH_DEFAULT 600
-#define DUCK_ATTACK_DEFAULT 5
-#define DUCK_HOLD_DEFAULT 30
-#define DUCK_RELEASE_DEFAULT 250
+/* Times. Step 131: DUCK_TENTHS + tenths of a millisecond, with stock's
+ * ranges and defaults. A smaller value is from before: whole milliseconds,
+ * up to 500 / 1000 / 2000, and sounds as it did until its knob is turned. */
+#define DUCK_TENTHS 10000
+#define DUCK_ATTACK_MIN DUCK_TENTHS
+#define DUCK_ATTACK_MAX (DUCK_TENTHS+200)
+#define DUCK_HOLD_MIN DUCK_TENTHS
+#define DUCK_HOLD_MAX (DUCK_TENTHS+5000)
+#define DUCK_RELEASE_MIN DUCK_TENTHS
+#define DUCK_RELEASE_MAX (DUCK_TENTHS+5000)
+#define DUCK_THR_DEFAULT (-6020)     /* 50 % */
+#define DUCK_DEPTH_DEFAULT 500
+#define DUCK_ATTACK_DEFAULT (DUCK_TENTHS+10)
+#define DUCK_HOLD_DEFAULT (DUCK_TENTHS+100)
+#define DUCK_RELEASE_DEFAULT (DUCK_TENTHS+1000)
 #endif

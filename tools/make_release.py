@@ -125,7 +125,7 @@ for at in [0x0812af10,0x0812af4e]:add('delay encoder paging '+hex(at),at,bytes.f
 add('FX compact panel 13 widgets',0x0812ae5e,bytes.fromhex('b9f1090f'),bytes.fromhex('b9f10c0f'))
 for at in [0x0812b006,0x0812b4d4,0x0812b51a]:
     add('FX populate '+hex(at),at,branch(at,0x0812abe0),branch(at,symbols(4)['dly_populate']))
-add('FX native B selector action',0x08123a42,branch(0x08123a42,0x08122508),branch(0x08123a42,symbols(4)['dly_choose_action']))
+add('FX native B selector action',0x08123a42,branch(0x08123a42,0x08122508),branch(0x08123a42,PC['pc_fx_b']))   # which calls dly_choose_action
 add('FX shared selector list fill',0x08139b74,branch(0x08139b74,0x08139aec),branch(0x08139b74,symbols(4)['dly_selector_fill']))
 add('FX1 selector row to saved mode',0x0814c62c,struct.pack('<I',0x08139aa9),struct.pack('<I',symbols(4)['dly_selector_event']|1))
 add('FX encoder input',0x0812b4aa,branch(0x0812b4aa,0x08127d50),branch(0x0812b4aa,symbols(4)['dly_turn']))
@@ -452,6 +452,15 @@ add('Cue icons and Scenes feedback before Cobalt flip',0x08137496,branch(0x08137
 add('Scenes page cell on page 0x19',0x081227f8,branch(0x081227f8,0x0813c384),branch(0x081227f8,PC['pc_projset_post']))
 add('Scenes edit page rows',0x0813d20a,branch(0x0813d20a,0x08121cf4),branch(0x0813d20a,PC['pc_page_rows']))
 add('Scenes edit page edits',0x08125e04,branch(0x08125e04,0x08124b44),branch(0x08125e04,PC['pc_knob']))
+# Step 131: FX1's and FX2's duck in stock's view of a track's duck.
+def bhi(at,target):
+ d=(target-(at+4))//2;assert -(1<<19)<=d<(1<<19)
+ d&=0xfffff
+ return struct.pack('<HH',0xf000|(d>>19&1)<<10|8<<6|(d>>11&0x3f),0x8000|(d>>17&1)<<13|(d>>18&1)<<11|(d&0x7ff))
+add('Values of an FX duck for stock\'s duck view',0x08121b64,bhi(0x08121b64,0x08121c8a),bhi(0x08121b64,PC['pc_duck_read']))
+add('Duck view tick',0x0814b47c,struct.pack('<I',0x08128e9d),struct.pack('<I',PC['pc_duck_tick']|1))
+add('Duck view notify',0x0814b47c+52,struct.pack('<I',0x08128ff5),struct.pack('<I',PC['pc_duck_notify']|1))
+add('MIDI Learn on an FX duck',0x08126b32,branch(0x08126b32,0x08123e44),branch(0x08126b32,PC['pc_learn_cc']))
 add('Tools MIDI row has no value',0x0814ba3c,struct.pack('<I',0x08131211),struct.pack('<I',PC['pc_tools_event']|1))
 add('Row list tap on the MIDI row opens the MIDI page',0x0814cac4,struct.pack('<I',0x0813d89d),struct.pack('<I',PC['pc_list_event']|1))
 add('Scenes project reader',0x08121416,branch(0x08121416,0x081079c0),branch(0x08121416,PC['sc_read']))

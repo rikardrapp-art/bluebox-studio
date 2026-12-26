@@ -24,15 +24,17 @@ struct duck_bank {
     struct duck_fx fx[2];          /* 0 FX1 delay, 1 FX2 reverb */
     uint32_t key_mask;             /* tracks the gate node measures for us */
     float peak[12];                /* this block's key peaks (gate node) */
-    uint32_t midi_count[16];       /* note-ons per channel (duck_midi_dispatch) */
     struct duck_proxy proxy;
 };
 /* flags: bits 0..11 key tracks (the gate node measures them), bit 12 FX1
  * needs its block (on, or not yet back at unity), bit 13 the same for FX2.
+ * Bits 14 and 15 change at each trigger of FX1 and FX2: the M4 reads them for
+ * its view (step 131; the line is cleaned from the cache then).
  * The audio nodes test only these, so an idle duck costs a few loads.
  * src / keep: the twelve settings (Thresh in centi-dB), for a cleared block. */
 #define DUCK_FLAG_FX(fx) (1u<<(12u+(fx)))
 struct duck_link {uint32_t magic;struct duck_bank *bank;uint16_t flags;int8_t src[2];int16_t keep[2][DUCK_IDS-1u];};
+#define DUCK_FLAG_FIRED(fx) (1u<<(14u+(fx)))
 #define DUCK_LINK ((volatile struct duck_link *)0x38800e60u)
 #define DUCK_LINK_MAGIC 0x4455434bu
 #define DUCK_BANK_MAGIC 0x44434b31u
@@ -54,7 +56,9 @@ static inline struct duck_bank *duck_bank(void) {
     if(!block_ok(b))return 0;   /* the DTCM pool only */
     return b->magic==DUCK_BANK_MAGIC?b:0;
 }
-/* Settings are kept as int16: Thresh in centi-dB (-6000..0). */
+/* Settings are kept as int16: Thresh in centi-dB (-6000..0), the times in
+ * tenths of a ms (at most 20000). A MIDI note is not kept: any, until the
+ * project sends it. */
 static inline int16_t duck_keep_value(unsigned which,int32_t v){return (int16_t)(which==1?v/10:v);}
 /* One load, no magic check: every flag only gates a call that validates the
  * link and the bank itself (duck_peak, duck_fx1), so stale backup-SRAM bits
@@ -62,7 +66,7 @@ static inline int16_t duck_keep_value(unsigned which,int32_t v){return (int16_t)
 static inline uint32_t duck_flags(void){return ((const struct duck_link *)0x38800e60u)->flags;}
 /* Is track ch a key? Re-read where needed, so callers keep nothing live. */
 static inline int duck_is_key(unsigned ch){return (int)(duck_flags()>>ch&1u);}
-static inline int32_t duck_kept_value(unsigned which,int16_t v){return which==1?(int32_t)v*10:(int32_t)v;}
+static inline int32_t duck_kept_value(unsigned which,int16_t v){return which==1?(int32_t)v*10:which>2?(int32_t)v+DUCK_TENTHS:(int32_t)v;}
 struct duck_bus {uint32_t cap,frames;float *l,*r;uint8_t silent,stereo;};
 /* Track key, from the gate node (only for a track in duck_flags()). */
 static inline void duck_peak(unsigned ch,float peak) {
@@ -73,7 +77,10 @@ static inline void duck_peak(unsigned ch,float peak) {
 static inline void duck_midi(const uint8_t *m) {
     if((m[0]&0xf0u)!=0x90u || !m[2])return;
     struct duck_bank *b=duck_bank();
-    if(b)b->midi_count[m[0]&15u]++;
+    if(b)for(unsigned f=0;f<2u;f++) {
+        struct duck_fx *d=&b->fx[f];
+        if(d->d_src==DUCK_SRC_MIDI0+(int)(m[0]&15u) && (d->note<0 || d->note==m[1]))d->midi_count++;
+    }
 }
 /* The rest lives in its own payload (duck_engine_m7.c, src/duck7.ld); the
  * delay payload links to it (build.sh: --defsym). */

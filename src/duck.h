@@ -11,16 +11,19 @@
  * settles at exactly 1 and then costs nothing. */
 #include <stdint.h>
 #include "duck_params.h"
-#define DUCK_FS 48.f          /* samples per ms */
+#define DUCK_FS 4.8f          /* samples per tenth of a ms */
 enum {DUCK_P_SRC,DUCK_P_THR,DUCK_P_DEPTH,DUCK_P_ATTACK,DUCK_P_HOLD,DUCK_P_RELEASE};
 struct duck_fx {
-    int32_t p[DUCK_IDS];      /* raw parameter values, as on the M4: Src, Thresh, Depth, Attack, Hold, Release */
+    int32_t p[DUCK_IDS];      /* Src (0..33), Thresh, Depth as on the M4; Attack, Hold, Release in tenths of a ms */
     float thr_lin;            /* threshold as a linear peak level */
     float env;                /* 0..1 */
     float gain;               /* gain at the end of the last block */
     int32_t hold_left;        /* samples */
     uint32_t attacking;
-    uint32_t midi_seen;       /* MIDI note count already acted on */
+    int32_t note;             /* the MIDI note that triggers, -1 any */
+    uint32_t midi_count;      /* its note-ons (duck_midi_dispatch) */
+    uint32_t midi_seen;       /* .. already acted on */
+    uint32_t fired;           /* triggers, for the view (duck_run) */
     uint32_t trig_tick;       /* last clock tick that fired (low 32 bits) */
 };
 #define d_src p[DUCK_P_SRC]
@@ -30,7 +33,10 @@ struct duck_fx {
 #define d_hold p[DUCK_P_HOLD]
 #define d_release p[DUCK_P_RELEASE]
 /* Out of line: one copy per payload, whoever calls it. */
-static __attribute__((noinline,unused)) float duck_exp2(float x) {
+#ifndef DUCK_EXP_IN
+#define DUCK_EXP_IN
+#endif
+static __attribute__((noinline,unused)) DUCK_EXP_IN float duck_exp2(float x) {
     if(x< -126.f)return 0.f;
     if(x>126.f)x=126.f;
     float fl=(float)(int)x;
@@ -43,12 +49,17 @@ static __attribute__((noinline,unused)) float duck_exp2(float x) {
 }
 static const int32_t duck_range[DUCK_IDS][3]={   /* min, max, default */
     {0,DUCK_SRC_COUNT-1,DUCK_SRC_OFF},{DUCK_THR_MIN,DUCK_THR_MAX,DUCK_THR_DEFAULT},{0,1000,DUCK_DEPTH_DEFAULT},
-    {DUCK_ATTACK_MIN,DUCK_ATTACK_MAX,DUCK_ATTACK_DEFAULT},{DUCK_HOLD_MIN,DUCK_HOLD_MAX,DUCK_HOLD_DEFAULT},
-    {DUCK_RELEASE_MIN,DUCK_RELEASE_MAX,DUCK_RELEASE_DEFAULT}};
+    /* tenths of a ms, as far as the milliseconds from before go */
+    {0,5000,DUCK_ATTACK_DEFAULT},{0,10000,DUCK_HOLD_DEFAULT},{1,20000,DUCK_RELEASE_DEFAULT}};
 /* which: 0 Src, 1 Thresh, 2 Depth, 3 Attack, 4 Hold, 5 Release. */
 static __attribute__((noinline,unused)) void duck_set(struct duck_fx *d,unsigned which,int32_t value) {
     if(which>=DUCK_IDS)return;
     const int32_t *r=duck_range[which];
+    if(which>=DUCK_P_ATTACK)value=value>=DUCK_TENTHS?value-DUCK_TENTHS:value>2000?20000:value*10;
+    else if(which==DUCK_P_SRC) {
+        d->note=-1;
+        if(DUCK_SRC_IS_NOTE(value)){value-=DUCK_SRC_NOTE0;d->note=value&127;value=DUCK_SRC_MIDI0+(value>>7);}
+    }
     value=value<r[0]?r[0]:value>r[1]?r[1]:value;
     if(which==DUCK_P_SRC && value!=d->d_src){d->attacking=0;d->hold_left=0;d->trig_tick=0xffffffffu;}
     d->p[which]=value;
@@ -56,7 +67,7 @@ static __attribute__((noinline,unused)) void duck_set(struct duck_fx *d,unsigned
     if(which==DUCK_P_THR)d->thr_lin=duck_exp2((float)value*(.16609640f/1000.f));
 }
 static inline void duck_reset(struct duck_fx *d) {
-    d->env=0.f;d->gain=1.f;d->hold_left=0;d->attacking=0;d->midi_seen=0;d->trig_tick=0xffffffffu;
+    d->env=0.f;d->gain=1.f;d->hold_left=0;d->attacking=0;d->midi_seen=0;d->midi_count=0;d->fired=0;d->trig_tick=0xffffffffu;
     for(unsigned i=0;i<DUCK_IDS;i++){d->p[i]=0;duck_set(d,i,duck_range[i][2]);}
 }
 static inline int duck_on(const struct duck_fx *d){return d->d_src!=DUCK_SRC_OFF && d->d_depth>0;}
@@ -66,6 +77,7 @@ static inline int32_t duck_hold_samples(const struct duck_fx *d){int32_t h=(int3
 /* A clock step or MIDI note: duck, hold, release. */
 static inline void duck_trigger(struct duck_fx *d) {
     if(!duck_on(d))return;
+    d->fired++;
     if(d->d_attack<=0)d->env=1.f;
     d->attacking=d->env<1.f;
     d->hold_left=duck_hold_samples(d);
@@ -75,6 +87,7 @@ static inline void duck_trigger(struct duck_fx *d) {
 static inline void duck_key(struct duck_fx *d,float peak) {
     if(!duck_on(d) || !(peak>=d->thr_lin))return;
     if(d->env<1.f && !d->attacking) {
+        d->fired++;
         if(d->d_attack<=0)d->env=1.f;
         else d->attacking=1;
     }

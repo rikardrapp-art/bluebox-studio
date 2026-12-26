@@ -96,6 +96,7 @@ Officiell firmware: `~/bluebox/BLUEBOX.BIN` (committas aldrig). Värdtestet för
   | 128 | Save döper om den förra project.xml/assets.xml till .bak innan den nya skrivs och lägger tillbaka den om skrivningen misslyckas (`sd_write_project`, `sd_write_assets`, sd4); Save på DEFAULT frågar först, scener sparar inte DEFAULT (`pc_project_save`, `pc_autosave`) |
   | 129 | DEFAULT-frågan är en ruta mitt på skärmen (`pc_present`, meddelanden med radbyte), automationens prickar ljusa och ovanpå klippen (`auto_marks`) |
   | 130 | LFO-sidan på MAIN A: fyra LFO:er på valfri parameter (`lfo_m4.c` 0x080D2000, `lfo_m7.c` nu i auto7, sida 5 i EDIT-vyn), `<lfos>` i projektet, raderna på MAIN B borta; se LFO.md |
+  | 131 | FX1/FX2 Duck i **originalets duck-vy** (app+0x54138, UI-händelse 0x8f {cell 0x1d/0x1e, 0 kurva / 1 lista}); läsaren `pc_duck_read` (0x08121b64), `duck_edit` i `pc_knob`, `pc_fx_b` (B av/på), `pc_duck_tick`/`pc_duck_notify` (vyns vtable), `pc_learn_cc`; tider i tiondels ms + 10000 (mindre = gamla ms), MIDI-not i Src; se DUCK.md |
 
 - **Minne och adresser:**
   - `cue4` är full (2046 av 2048 byte).

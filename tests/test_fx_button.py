@@ -6,7 +6,7 @@ from firmware_harness import *
 import firmware_harness as H
 
 PC=M['symbols']['pcm4']
-SESSION=0x300173d0;APP=0xc0100000;EDIT=APP+0x1e978
+SESSION=0x300173d0;APP=0xc0100000;VIEW=APP+0x54138   # stock's duck view (step 131)
 u=machine(patched);w32(u,0x3000d9fc,APP)
 
 # the patch: mov r0,r4; bl pc_button_fx; b to the dispatcher's return
@@ -32,7 +32,7 @@ def show(q):
 stub(u,0x8122508,show)
 def post(q):
  e=q.reg_read(UC_ARM_REG_R1);i,sub=struct.unpack('<H',q.mem_read(e,2))[0],struct.unpack("<H",q.mem_read(e+8,2))[0];posted.append((i,sub))
- if i==0xab:q.mem_write(APP+0x2b4,struct.pack('<I',EDIT));q.mem_write(EDIT+0xa3e0,struct.pack('<H',sub))
+ if i==0x8f:q.mem_write(APP+0x2b4,struct.pack('<I',VIEW));q.mem_write(VIEW+0xbc9c,struct.pack('<H',sub))
 stub(u,0x813c384,post)
 stub(u,0x8123818,lambda q:tail.append(q.reg_read(UC_ARM_REG_R1)))
 def page():return u.mem_read(SESSION+0x739a,1)[0]
@@ -41,12 +41,12 @@ def fx():shown.clear();posted.clear();call(u,PC['pc_button_fx'],SESSION);return 
 u.mem_write(SESSION+0x739a,bytes([14]))
 r=fx();check(r==(16,[16],[]) and tail==[0],'FX on FX1: FX2, as stock, then the stock tail with 0: '+str(r))
 r=fx();check(r==(19,[19],[]),'FX again: XY (19), as stock: '+str(r))
-r=fx();check(r==(14,[14],[(0xab,0x1d)]),'FX again (step 62): FX1 Duck (FX1, the edit page cell 0x1d over it): '+str(r))
-r=fx();check(r==(16,[16],[(0xab,0x1e)]),'FX again: FX2 Duck (FX2, cell 0x1e over it): '+str(r))
+r=fx();check(r==(14,[14],[(0x8f,0x1d)]),'FX again (step 62): FX1 Duck (FX1, the duck view with cell 0x1d over it): '+str(r))
+r=fx();check(r==(16,[16],[(0x8f,0x1e)]),'FX again: FX2 Duck (FX2, cell 0x1e over it): '+str(r))
 r=fx();check(r==(14,[14],[]),'FX again: FX1: '+str(r))
-r=fx();r=fx();r=fx();check(r==(14,[14],[(0xab,0x1d)]),'FX to FX1 Duck again')
+r=fx();r=fx();r=fx();check(r==(14,[14],[(0x8f,0x1d)]),'FX to FX1 Duck again')
 u.mem_write(SESSION+0x739a,bytes([3]));u.mem_write(APP+0x2b4,struct.pack('<I',0))
-r=fx();check(r==(14,[14],[(0xab,0x1d)]),'step 66: from another page FX goes back to the Duck page it left: '+str(r))
+r=fx();check(r==(14,[14],[(0x8f,0x1d)]),'step 66: from another page FX goes back to the Duck page it left: '+str(r))
 r=fx();r=fx();check(r==(14,[14],[]),'FX2 Duck, then FX1')
 u.mem_write(SESSION+0x739f,bytes([16]));u.mem_write(SESSION+0x739a,bytes([3]))
 r=fx();check(r==(16,[16],[]),'FX from another page: the last FX page, as stock: '+str(r))
@@ -56,5 +56,5 @@ r=fx();check(r==(16,[16],[]),'FX on page 15: as stock (the last FX page)')
 # A on FX1 is stock: no Duck page
 posted.clear();u.mem_write(SESSION+0x739a,bytes([14]));u.mem_write(APP+0x2b4,struct.pack('<I',0))
 call(u,PC['pc_button_a'],SESSION,0)
-check(not [p for p in posted if p==(0xab,0x1d)] and page()==14,'A on FX1: stock only (the knob group), no Duck page: '+str(posted))
+check(not [p for p in posted if p==(0x8f,0x1d)] and page()==14,'A on FX1: stock only (the knob group), no Duck page: '+str(posted))
 print(H.checks,'FX button checks passed; the pages on the screen need hardware.')
