@@ -94,6 +94,7 @@ Officiell firmware: `~/bluebox/BLUEBOX.BIN` (committas aldrig). Värdtestet för
   | 126 | automationen följer COPY, CUT, PASTE, RIPL, MOVE och UNDO/REDO (`auto_clip`, `auto_move`, nytt block auto4b 0x080D0000; `struct auto_more`), COPY/PASTE av en kurva i vyn (AV_COPY, AV_PASTE) |
   | 127 | automationsvyns kurvsida har knapparna där tidslinjens sida 1 har dem, namnet bläddrar, COPY/PASTE på A-sidan, inga <TR TR>; prickar i stället för gul linje (`auto_marks`) |
   | 128 | Save döper om den förra project.xml/assets.xml till .bak innan den nya skrivs och lägger tillbaka den om skrivningen misslyckas (`sd_write_project`, `sd_write_assets`, sd4); Save på DEFAULT frågar först, scener sparar inte DEFAULT (`pc_project_save`, `pc_autosave`) |
+  | 129 | DEFAULT-frågan är en ruta mitt på skärmen (`pc_present`, meddelanden med radbyte), automationens prickar ljusa och ovanpå klippen (`auto_marks`) |
 
 - **Minne och adresser:**
   - `cue4` är full (2046 av 2048 byte).

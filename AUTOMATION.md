@@ -14,7 +14,7 @@ Upp till fyra parametrar per spår spelas in medan låten går och spelas upp ig
 - **UNDO** i vyn: senaste ändringen (rensning, ritning, inspelning, Learn över en skriven ratt) på det valda spåret. Igen: tillbaka.
 - **DRAW**: fingret ritar den valda rattens linje på tidslinjen. Ett tryck utan drag skriver inget. Ett drag som börjar i linjalen flyttar markören.
 - **Två sidor, A byter** (steg 125). Kurvan (den som öppnas): rattarna är Zoom, Cursor, Track och Range som på tidslinjen, och knapparna ligger som på tidslinjens sida 1 (steg 127): IN, <CLP>, OUT, SNAP; kurvans namn (ett tryck: spårets nästa kurva), DRAW, UNDO, CLEAR; <, S, M, > och AUTO. Rattarna: spårets fyra automationsrattar, COPY, PASTE, UNDO, CLEAR, LEARN, AUTO.
-- På sida 1 och 2 har ett spår med automation glesa mörkgrå prickar under sin rad, från första till sista punkten (inga i OFF).
+- På sida 1 och 2 har ett spår med automation glesa ljusgrå prickar på sin rad, ovanpå klippen (steg 129), från första till sista punkten (inga i OFF).
 - **B går runt**: tidslinjen, automationen, klippvyn (om en tagning ligger vid markören), tidslinjen. Två snabba tryck på en tagning öppnar också klippvyn.
 - Ratten i vyn, den vanliga ratten, skärmen och en mappad MIDI-CC räknas lika. En scen som ändrar värdet räknas också som en rörelse.
 - Efter Stop ligger gamla punkter längre fram kvar. Finns inga sådana ligger sista värdet kvar. Före första punkten gäller dess värde.

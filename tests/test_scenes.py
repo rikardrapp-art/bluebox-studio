@@ -7,6 +7,7 @@ and a real <scenes> project-XML round trip on the firmware's own XML library
 and tag-table writer/reader. No MIDI hardware, SD filesystem or screen.
 """
 from firmware_harness import *
+import os
 import firmware_harness as H
 
 PC=M['symbols']['pcm4']
@@ -669,6 +670,16 @@ w32(u,field(9),clock[0]+1000);w32(u,0x3001eb3c,clock[0])
 img=present(1)
 check(flips==[1] and img.count(b'\xff\xff')>20 and img[:2]!=b'\x00\x00','message band and text drawn on layer 1, then Cobalt/stock flip')
 check(present(0)==bytes(320*12*2) and flips[-1]==0,'other layers untouched')
+# Step 129: the question about DEFAULT is a box in the middle, two lines at 2x.
+w32(u,field(8),15<<8);u.mem_write(FB,bytes(320*240*2));call(u,PC['pc_present'],0x30001d80,1,0,0);img=bytes(u.mem_read(FB,320*240*2))
+at=lambda x,y:struct.unpack_from('<H',img,(y*320+x)*2)[0];on={(x,y) for y in range(240) for x in range(320) if at(x,y)}
+check(img[:320*80*2]==bytes(320*80*2) and (min(on),max(on))==((50,88),(269,151)),'the question: a box in the middle of the screen, nothing at the top')
+ink={p for p in on if 52<=p[0]<268 and 90<=p[1]<150 and at(*p)!=at(55,95)};xs=[x for x,y in ink]
+check(len(ink)>500 and 60<=min(xs) and max(xs)<=262,'its two lines fit inside (x %d-%d)'%(min(xs),max(xs)))
+if os.environ.get('PREVIEW'):
+ from PIL import Image
+ im=Image.new('RGB',(320,240));im.putdata([((v>>11)*8,(v>>5&63)*4,(v&31)*8) for v in struct.unpack('<76800H',img)]);im.resize((960,720),0).save(os.environ['PREVIEW']+'/question.png')
+w32(u,field(8),16<<8);u.mem_write(FB,bytes(320*240*2));call(u,PC['pc_present'],0x30001d80,1,0,0);img=bytes(u.mem_read(FB,320*240*2));xs=[x for y in range(90,150) for x in range(52,268) if at(x,y)!=at(55,95)];check(max(xs)<=262,'the word about the scene fits too (to %d)'%max(xs))
 # Scene page shown: project name in the strip at the top left.
 def strip():u.mem_write(FB,bytes(320*70*2));call(u,PC['pc_present'],0x30001d80,0,0,0);return bytes(u.mem_read(FB+320*24*2,320*38*2))
 page(0x19);w32(u,field(4),1);w32(u,APP+0x2b4,EDIT);u.mem_write(SB(u)+FIELDS+13*4,b'My Song\0')

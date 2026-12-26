@@ -88,6 +88,7 @@ pts=[(i*480,int(-30000+25000*math.sin(i/6))) for i in range(65)];l=1
 u.mem_write(BOX+288+l*16384,b''.join(struct.pack('<ii',*p) for p in pts));u.mem_write(BOX+96+2*l,struct.pack('<H',65));u.mem_write(BOX+12,struct.pack('<H',2));u.mem_write(BOX+20+l,b'\4')
 px=lambda f,x,y:struct.unpack_from('<I',f,((239-y)*320+x)*4)[0]&0xffffff
 drag(0,0,0x16a);f=paint('auto-view');tr=rect(TL);x0=tr[0]+10;wd=tr[2]-15;y0=tr[1]+17;h=tr[3]-1-17-12
+light=struct.unpack('<I',u.mem_read(0x30000000+4*22,4))[0]&0xffffff
 yellow=struct.unpack('<I',u.mem_read(0x30000000+4*20,4))[0]&0xffffff
 want=lambda t:next(a[1]+(b[1]-a[1])*(t-a[0])/(b[0]-a[0]) for a,b in zip(pts,pts[1:]) if a[0]<=t<b[0])
 bad=[]
@@ -132,6 +133,6 @@ button(DRAW);press(x0+50,y0+20);[move(x0+50+5*i,y0+20+i) for i in range(1,30)];c
 paint('auto-draw');press(x0+50,tr[1]+3);move(x0+80,y0+30);check(n(13)==c and moved,'a touch that begins in the ruler still moves the cursor')
 button(UNDO);check(n(13)==0 and says()==19,'UNDO: the stroke is gone');button(UNDO);button(DRAW)
 A();A();check(page()==4 and not lit(DRAW),'DRAW off');B();a=page();B();check(a==3 and page() in (1,2),'B: the clip view, B: the timeline')
-w32(u,TL+0x30d8,8);w32(u,TL+0x30dc,8);u.mem_write(TL+0x30c0,struct.pack('<qq',0,8*BAR));f=paint('marks');rh=u32(u,TL+0x30dc);y=tr[1]+tr[3]-1-2*(rh+2)-1;row=lambda f,y:[px(f,x,y) for x in range(x0+1,x0+wd//2)]
-a,b=row(f,y),row(f,y-(rh+2));check(yellow not in a and 15<sum(p!=q for p,q in zip(a,b))<len(a)//5,'on the ordinary timeline sparse dots under the track that has automation, not the next: %d of %d'%(sum(p!=q for p,q in zip(a,b)),len(a)))
+w32(u,TL+0x30d8,8);w32(u,TL+0x30dc,8);u.mem_write(TL+0x30c0,struct.pack('<qq',0,8*BAR));f=paint('marks');rh=u32(u,TL+0x30dc);y=tr[1]+tr[3]-1-2*(rh+2)+(2 if rh>4 else 1);row=lambda f,y:[px(f,x,y) for x in range(x0+1,x0+wd//2)]
+a=row(f,y);dots=[i for i in range(len(a)) if a[i]==light];other=row(f,y-(rh+2));check(len(a)//5<len(dots)<len(a)//2 and light not in other,'on the ordinary timeline sparse light dots over the takes of the track that has automation, not the next: %d of %d'%(len(dots),len(a)))
 print('%d checks'%H.checks)

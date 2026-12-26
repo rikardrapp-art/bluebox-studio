@@ -1121,8 +1121,8 @@ static int pc_message(char *out,unsigned *fill) {
     case T_SEL: d=pc_cat(pc_num(pc_cat(d,"PRESS TRACK "),n),n>1u ? " (LEARN: DONE)" : ""); break;
     case T_SELS: d=pc_cat(pc_num(pc_cat(d,"LEARNT: "),n),n>1u ? " TRACKS" : " TRACK"); break;
     case T_AUTO: d=auto_text(d,n); break;
-    case T_DEFAULT: d=pc_cat(d,"REPLACE DEFAULT? SAVE AGAIN"); break;
-    case T_DEFSCENE: d=pc_cat(d,"SCENE KEPT. PRESS SAVE ON PROJ"); break;
+    case T_DEFAULT: d=pc_cat(d,"REPLACE DEFAULT?\nYES: SAVE AGAIN"); break;
+    case T_DEFSCENE: d=pc_cat(d,"SCENE KEPT. THEN\nSAVE ON PROJ"); break;
     default: return 0;
     }
     return 1;
@@ -1165,7 +1165,15 @@ void pc_present(void *display,int layer,int a2,int a3) {
                         for(unsigned i=32u*c.bpp;i<42u*c.bpp;i++)c.px[r*c.w*c.bpp+i]=c.px[(r*c.w+4u)*c.bpp+i%c.bpp];
                     pc_text_k(&c,8,y,name,0xffffffu,k);
                 }
-                if(band){
+                char *two=msg;
+                while(band && *two && *two!='\n')two++;
+                if(band && *two){            /* step 129: two lines, a box in the middle of the screen, 2x */
+                    *two++=0;
+                    for(unsigned y=88;y<152u;y++)for(unsigned x=50;x<270u;x++)
+                        pc_pixel(&c,x,y,y<90u || y>149u || x<52u || x>267u ? 0xffffffu : 0x101010u);
+                    pc_text_k(&c,64,101,msg,0xffffffu,2);pc_text_k(&c,64,125,two,0x09d7f5u,2);
+                }
+                else if(band){
                     for(unsigned y=0;y<12u;y++)for(unsigned x=0;x<320u;x++)pc_pixel(&c,x,y,y>=10u && x<fill ? 0x09d7f5u : 0x101010u);
                     pc_text(&c,3,2,msg,0xffffffu);
                 }

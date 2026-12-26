@@ -796,6 +796,11 @@ CC Echo = On, Map CC Sync = MIDI Out (TRS) eller USB.
 4. Faders och rattar på nanon som förut. MIDI Learn på en Mute-knapp fungerar som förut.
 5. Starta om: Toggle är kvar.
 
+## Steg 129: frågan mitt på skärmen, prickar ovanpå klippen
+
+1. Save i DEFAULT: en ruta mitt på skärmen. Efter 4 sekunder, eller vid andra trycket, är den borta utan spår.
+2. Tidslinjen med många klipp: spår med automation har ljusa prickar ovanpå klippen. Lagom?
+
 ## Steg 128: säkerhetskopia vid Save, fråga för DEFAULT
 
 1. Spara ett projekt två gånger. I Disk Mode ligger project.bak och assets.bak bredvid .xml-filerna i projektets mapp.

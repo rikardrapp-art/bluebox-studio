@@ -821,8 +821,8 @@ void auto_view_paint(void *surface,const struct tl_geo *g,const struct auto_fiel
         stock_text(surface,cx,cy+19,value_text(f->format,d->type,v));
     }
 }
-/* On the pages 1 and 2: a sparse row of dark grey dots under a track's row from
- * its first point to its last (all four knobs); none in OFF. */
+/* On the pages 1 and 2: a sparse row of light dots on a track's row, over its
+ * takes, from its first point to its last (all four knobs); none in OFF. */
 void auto_marks(void *surface,const struct tl_geo *g) {
     struct auto_m4 *a=box();
     if(!a || a->mode==AUTO_OFF)return;
@@ -837,7 +837,7 @@ void auto_marks(void *surface,const struct tl_geo *g) {
         }
         if(to<g->start || from>=g->start+g->span)continue;
         int xa=from<=g->start ? 0 : (int)((float)(from-g->start)*px),xb=to>=g->start+g->span ? g->width : (int)((float)(to-g->start)*px);
-        for(int x=xa;(x<=xb || x==xa) && x<g->width;x+=6)box_at(surface,g->x0+x,g->top-((int)c+1)*(g->row_h+2)-1,1,1,9u);
+        for(int x=xa;(x<=xb || x==xa) && x<g->width;x+=6)box_at(surface,g->x0+x,g->top-((int)c+1)*(g->row_h+2)+(g->row_h>4 ? 2 : 1),2,1,22u);
     }
 }
 /* ------------------------------------------------------------ New project, before one is read */
