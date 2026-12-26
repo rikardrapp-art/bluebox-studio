@@ -130,7 +130,7 @@ add('FX shared selector list fill',0x08139b74,branch(0x08139b74,0x08139aec),bran
 add('FX1 selector row to saved mode',0x0814c62c,struct.pack('<I',0x08139aa9),struct.pack('<I',symbols(4)['dly_selector_event']|1))
 add('FX encoder input',0x0812b4aa,branch(0x0812b4aa,0x08127d50),branch(0x0812b4aa,symbols(4)['dly_turn']))
 add('FX timed value update',0x0814b594,struct.pack('<I',0x0812afd9),struct.pack('<I',symbols(4)['dly_tick']|1))
-add('FX value text for values from the audio core (mapped CCs)',0x08126b3c,branch(0x08126b3c,0x081252e0),branch(0x08126b3c,symbols(4)['dly_param_from_m7']))
+add('FX value text for values from the audio core (mapped CCs)',0x08126b3c,branch(0x08126b3c,0x081252e0),branch(0x08126b3c,PC['pc_param_from_m7']))
 add('FX mode change event handler',0x0814b5c4,struct.pack('<I',0x0812b461),struct.pack('<I',symbols(4)['dly_event']|1))
 add('FX layout wrapper',0x0812b4c4,branch(0x0812b4c4,0x0812b090),branch(0x0812b4c4,symbols(4)['dly_layout']))
 # Native A switch: actions14/15 are FX1; use the existing cycle event164 arm.

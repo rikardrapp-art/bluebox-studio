@@ -8,7 +8,7 @@ struct lfo {
     uint8_t track[LFO_COUNT];              /* of g0, g1 */
     float g0[LFO_COUNT],g1[LFO_COUNT];     /* this block's gain, start and end */
     float acc,tps;                         /* ticks past at; ticks per sample */
-    int32_t at;uint32_t ref,samples,playing,turn;
+    int32_t at;uint32_t ref,samples,playing:1,from:31,turn;   /* from: where Play was last pressed, ticks */
 };
 struct lfo *lfo_state(void);               /* 0 without a block */
 struct auto_m7;

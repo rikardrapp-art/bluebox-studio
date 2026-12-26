@@ -97,9 +97,11 @@ for quad in [0,1]:
    check((0x1ad in ids)==(mode==2),'WILD appears only on Tape '+str((quad,mode,beat)))
    if mode!=2:continue
    # exp.8: Tape drops FILT (and adds Lo C in Cutoff/Drift order): 10 + QUAD.
-   check(ids[-1]==0x1ad and len(ids)==10+quad and (0x37 in ids)==bool(quad) and 0xca not in ids,'Tape respects conditional QUAD, has no FILT and appends WILD exactly once '+str((quad,beat)))
+   check(ids[-2:]==[0x1ad,0x15b] and len(ids)==11+quad and (0x37 in ids)==bool(quad) and 0xca not in ids,'Tape respects conditional QUAD, has no FILT and appends WILD exactly once '+str((quad,beat)))
+   for i,k in enumerate(ids):u.mem_write(TW(i)+0xfa,struct.pack('<H',k))   # as the page's fill leaves them (step 132)
    call(u,S['dly_layout'],P);idx=ids.index(0x1ad)
-   check(struct.unpack('<4i',u.mem_read(TW(idx)+4,16))==(240,145,48,44),'WILD stays in bottom-right position '+str((quad,beat)))
-   if quad:check(struct.unpack('<4i',u.mem_read(TW(ids.index(0x37))+4,16))==(240,101,48,44),'QUAD sits directly above WILD')
+   check(struct.unpack('<4i',u.mem_read(TW(idx)+4,16))==(192,101,48,44),'WILD sits left of QUAD '+str((quad,beat)))
+   if quad:check(struct.unpack('<4i',u.mem_read(TW(ids.index(0x37))+4,16))==(240,101,48,44),'QUAD keeps its place')
+   check(struct.unpack('<4i',u.mem_read(TW(ids.index(0x15b))+4,16))==(240,145,48,44),'SIDE has the corner WILD had')
 check(call(u,0x8120234,SET,0x1ad)==1,'mode/Beat/QUAD changes retain saved WILD state')
 print(str(H.checks)+' v1.0.0-alpha.4 WILD checks passed; sound, touch/layout and hardware CPU headroom require a device pass.')

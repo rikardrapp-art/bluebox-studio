@@ -102,5 +102,5 @@ for beat in [0,1]:
  call(u,0x8120264,SET,MODE,4);call(u,0x8120264,SET,0x35,beat)
  call(u,M['symbols']['4']['dly_parameters'],MODEL,SLOT,LIST)
  ids=[struct.unpack('<H',u.mem_read(LIST+4+i*12,2))[0] for i in range(u32(u,LIST))]
- check(ids==[0x34 if beat else 0x1aa,0x39,0x1ab,0x4a,0x3d,0x35],'Reverse compact control list includes conditional native beat selector and BEAT switch '+str(beat))
+ check(ids==[0x34 if beat else 0x1aa,0x39,0x1ab,0x4a,0x3d,0x35,0x15b],'Reverse compact control list includes conditional native beat selector and BEAT switch '+str(beat))
 print(str(H.checks)+' v0.9.1 native improvement checks passed; hardware sound, encoder feel and real clock still require a device pass.')

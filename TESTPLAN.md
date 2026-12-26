@@ -919,3 +919,11 @@ MAIN, B, längst ned under OUT2-raderna.
 5. Spela in spåret med LFO på (Post Fader och Post Bypass): tagningen är utan LFO, den läggs på vid uppspelning.
 6. Många spår och effekter igång: CPU-stapeln och pip som utan LFO.
 7. Spara, starta om, ladda: inställningarna är kvar. Ett gammalt projekt laddas med LFO Vol Off.
+
+## Steg 132: SIDE på FX-sidorna, RETRIG i SYNC
+
+1. FX1 och FX2: SIDE överst till höger på varje effekt. Tryck: duckingen av och på, samma läge som B i duck-vyn.
+2. Warp och Ducked: PITCH-knappen är borta. Vrid Pitch: hörs direkt. 0: av.
+3. Tape: WILD och QUAD. Delay: PING och QUAD. Fungerar de som förut?
+4. LFO i SYNC, 4 takter, RETRIG tänd: Play från olika ställen, vågen börjar alltid från början. Loop: börjar inte om.
+5. RETRIG släckt: vågen följer låtens position.

@@ -99,6 +99,7 @@ done
   -Wl,--defsym=ext_rows=0x$(awk '$3=="ext_rows"{print $1}' build/cm4.symbols) \
   -Wl,--defsym=ext_knob=0x$(awk '$3=="ext_knob"{print $1}' build/cm4.symbols) \
   -Wl,--defsym=dly_choose_action=0x$(awk '$3=="dly_choose_action"{print $1}' build/cm4.symbols) \
+  -Wl,--defsym=dly_param_from_m7=0x$(awk '$3=="dly_param_from_m7"{print $1}' build/cm4.symbols) \
   -Wl,--defsym=clip_defs=0x$(awk '$3=="clip_defs"{print $1}' build/clip4.symbols) \
   -Wl,--defsym=clip_tick=0x$(awk '$3=="clip_tick"{print $1}' build/clip4.symbols) \
   -Wl,--defsym=disarm_tick=0x$(awk '$3=="disarm_tick"{print $1}' build/disarm4.symbols) \

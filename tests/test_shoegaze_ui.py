@@ -35,7 +35,7 @@ check(len(selection)==1 and struct.unpack_from('<H',selection[0],8)[0]==21 and s
 w32(u,SET,0x24009000);w32(u,0x24009000,0x80dfe21);stub(u,0x80dfe20,lambda q:q.reg_write(UC_ARM_REG_R0,5))
 u.mem_write(TMP,struct.pack('<H',21));call(u,S['dly_parameters'],APP,TMP,SLIST)
 listed=[struct.unpack('<H',u.mem_read(SLIST+4+i*12,2))[0] for i in range(u32(u,SLIST))]
-check(listed==IDS+[0x15a],'Shoegaze has all seven requested controls and native Level, in two four-encoder groups')
+check(listed==IDS+[0x15a,0x15b],'Shoegaze has all seven requested controls and native Level, in two four-encoder groups')
 # Model setter is real. Only transport, dirty-file marking and notification
 # delivery are boundary substitutes. Forward its emitted command to M7 below.
 commands=[];notifications=[]

@@ -26,7 +26,7 @@ def show(u,syms,style,expanded=0,slot=21):
  for i in range(13):
   k=P+0xc3b0+i*0x3d0;t=P+0x100b0+i*0x1d4
   if u.mem_read(k+0x30,1)==b'\0':visible.append((u32(u,k+0x94)&65535,struct.unpack('<4i',u.mem_read(k+4,16))))
-  if u.mem_read(t+0x30,1)==b'\0':visible.append((u32(u,t+0x94)&65535,struct.unpack('<4i',u.mem_read(t+4,16))))
+  if u.mem_read(t+0x30,1)==b'\0':visible.append((u32(u,t+0xf8)>>16,struct.unpack('<4i',u.mem_read(t+4,16))))
  return visible
 # An optional baseline source is a local regression fixture, not distributed.
 baseline=ROOT.parent/'bluebox-shoegaze-alpha1'/'patch_bluebox.py'
@@ -39,7 +39,7 @@ S=M['symbols']['4'];u=setup(patched,S)
 for expanded in [0,1]:
  for style in range(15):
   custom=show(u,S,15,expanded);native=show(u,S,style,expanded)
-  check(len(custom)==8 and {pid for pid,_ in custom}==set(range(0x1af,0x1b6))|{0x15a},'full native Shoegaze panel binds exactly eight controls '+str((expanded,style)))
+  check(len(custom)==9 and {pid for pid,_ in custom}==set(range(0x1af,0x1b6))|{0x15a,0x15b},'full native Shoegaze panel binds exactly eight controls and SIDE '+str((expanded,style)))
   check(native and len(native)<=8 and all(not 0x1af<=pid<=0x1b5 for pid,_ in native),'stock panel contains only native controls after leaving Shoegaze '+str((expanded,style)))
   if not expanded:
    rects=[r for _,r in native]

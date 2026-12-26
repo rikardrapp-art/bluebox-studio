@@ -9,8 +9,9 @@
  * The middle is the knob's value, or the automation's while that plays.
  *
  * With the song (period): the cycle is the song's position, so a passage sounds the same
- * every time; stopped, it runs on at the last tempo. Free: by itself, from
- * the start again at Play with RETRIG. */
+ * every time; stopped, it runs on at the last tempo. Free: by itself. With RETRIG
+ * both begin from the top at Play: with the song, the cycle is counted from
+ * where Play was pressed (step 132), so every turn of a loop is the same. */
 #include "auto_m7.h"
 #include "lfo_m7.h"
 #define SCB_DCIMVAC (*(volatile uint32_t *)0xe000ef5cu)
@@ -53,7 +54,9 @@ static int follow(struct lfo *f,const uint8_t *tr,unsigned n) {
         float err=(float)(pos-f->at)-f->acc;
         start=!f->playing;
         if(start || err>LFO_SNAP || err<-LFO_SNAP) {   /* start, loop or jump */
-            f->at=pos;f->acc=0.f;f->playing=1;f->ref=(uint32_t)pos;f->samples=0;
+            f->at=pos;f->acc=0.f;f->playing=1;
+            if(start)f->from=pos>0 ? (uint32_t)pos&0x3fffffffu : 0u;
+            f->ref=(uint32_t)pos;f->samples=0;
         } else {
             f->acc+=f->samples<512u ? err : .05f*err;
             if(f->samples>=512u) {
@@ -117,8 +120,8 @@ void lfo_run(void *ctx,struct lfo *f,struct auto_m7 *a) {
         float p;
         uint32_t c;
         if(l->period>0) {
-            int32_t q=f->at/l->period;
-            float r=(float)(f->at-q*l->period)+f->acc,t=(float)l->period;
+            int32_t at=f->at-(l->flags&LFO_RETRIG ? (int32_t)f->from : 0),q=at/l->period;
+            float r=(float)(at-q*l->period)+f->acc,t=(float)l->period;
             for(unsigned k=0;k<70u && r>=t;k++){r-=t;q++;}
             if(r<0.f){r+=t;q--;}
             p=r/t;c=(uint32_t)q;o->ph=p;o->cycle=c;

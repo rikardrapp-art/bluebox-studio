@@ -14,7 +14,9 @@ for 2 s on MAIN still saves a scene.
   Random), **PHASE** 0 to 360 degrees. Two quick taps on a knob: its start value.
 - **SYNC / FREE**: with the song's position (the same every time it passes; runs
   on at the last tempo while stopped), or by itself.
-- **RETRIG**: in FREE, Play starts the wave from the top.
+- **RETRIG**: every Play starts the wave from the top (where PHASE says). With
+  SYNC (step 132) the cycle is then counted from where Play was pressed, a loop
+  does not start it again; unlit it follows the song's position.
 - **ON**: off keeps the settings.
 
 A Level goes down from the fader by up to DEPTH, never above it, and is not in

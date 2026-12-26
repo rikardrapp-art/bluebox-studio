@@ -17,6 +17,9 @@ static inline int duck_which(unsigned fx,unsigned id) {
     for(unsigned i=0;i<DUCK_IDS;i++)if(duck_ids[fx][i]==id)return (int)i;
     return -1;
 }
+/* Step 132: the SIDE button on the FX pages, the duck's On and Off (cells 0x14
+ * and 0x15). A definition only: no set stores it, On is what Src says. */
+#define DUCK_SIDE 0x15bu
 #define DUCK_IS1(id) (duck_which(0,(id))>=0)
 #define DUCK_IS2(id) (duck_which(1,(id))>=0)
 #define DUCK_IS(id) (DUCK_IS1(id) || DUCK_IS2(id))

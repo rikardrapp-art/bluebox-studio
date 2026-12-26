@@ -282,6 +282,7 @@ void pc_defs_hook(void *table,unsigned id,unsigned type,const char *label,int mi
         STOCK_DEF(table,DUCK_ID(fx,4),14,"Hold:",DUCK_HOLD_MIN,DUCK_HOLD_MAX,duck_keys[fx][4]);
         STOCK_DEF(table,DUCK_ID(fx,5),14,"Release:",DUCK_RELEASE_MIN,DUCK_RELEASE_MAX,duck_keys[fx][5]);
     }
+    STOCK_DEF(table,DUCK_SIDE,4,"Side:",0,1,"fxduckside");
     loop_defs(table);
     sc_boot(); /* runs once per boot, before the main loop */
     backup_enable();PWR_CR1|=1u<<8;DISARM_SAVE[0]=DISARM_SAVE[1]=0;   /* no take-list save owed from before (step 93) */
@@ -734,6 +735,8 @@ static void pc_fx_knob(void *session,uint16_t *cell,unsigned id,int value,int ex
 }
 static void duck_edit(void *session,unsigned cell,unsigned id,int value,int extra);   /* step 131: stock's duck view */
 static int duck_shown(void);
+static int fx_side(void *session,unsigned cell,unsigned id,int value,int extra);
+static int fx_side_on(unsigned cell);
 static void duck_open(unsigned cell,unsigned mode);
 /* Event 0x6e -> knob path (0x08125e04): our cells never reach the engine. */
 void pc_knob(void *session,uint16_t *cell,unsigned id,int value,int extra) {
@@ -755,6 +758,7 @@ void pc_knob(void *session,uint16_t *cell,unsigned id,int value,int extra) {
         duck_edit(session,*cell,id,value,extra);
         return;
     }
+    if(fx_side(session,*cell,id,value,extra))return;
     if(*cell==PC_CELL_MCTRL && MC_IS_HEAD(id))return;   /* a heading has nothing to change */
     if(*cell==PC_CELL_MIDI || *cell==PC_CELL_USER || *cell==PC_CELL_MCTRL){
         uint16_t settings=0x18;
@@ -1663,7 +1667,7 @@ static int mo_cc(const struct mo_item *it,unsigned *cc) {
     if(!*(const uint16_t *)d)return 0;
     int lo=*(const int32_t *)(d+0x10),hi=d[2]==5u || d[2]==6u ? *(const int32_t *)(d+0x0c)-1 : *(const int32_t *)(d+0x14);
     if(hi<=lo)return 0;
-    int v=fw_get(t,it->param);
+    int v=it->param==DUCK_SIDE ? fx_side_on(it->cell) : fw_get(t,it->param);
     if(v<lo)v=lo;
     if(v>hi)v=hi;
     *cc=(unsigned)((float)(v-lo)*127.0f/(float)(hi-lo)+0.5f);
@@ -2358,6 +2362,32 @@ PC2 static int duck_a(void) {
     if(fx<0 || PC_PAGE-14u>=4u)return 0;
     duck_open(PC_CELL_DUCK1+(unsigned)fx,DUCK_MODE(PC_APP+DUCK_VIEW) ? 0u : 1u);
     return 1;
+}
+/* Step 132: SIDE on the FX pages (delay_m4.h), and what the PITCH switch it
+ * replaced did: on Warp and Ducked a turn of Pitch turns the pitch on. A
+ * project where it was off stays so until then. 1: nothing more to do. */
+PC2 static int fx_side_on(unsigned cell) {return cell-0x14u<2u && fw_get(DUCK_SET(cell-0x14u),DUCK_ID(cell-0x14u,0))>0;}
+PC2 static int fx_side(void *session,unsigned cell,unsigned id,int value,int extra) {
+    if(cell-0x14u>=2u)return 0;
+    if(id==DUCK_SIDE){
+        struct duck_trig t;
+        duck_trig_get(cell-0x14u,&t);
+        if(t.on!=(value!=0)){t.on=value!=0;duck_trig_put(session,cell-0x14u,&t,extra);}
+        return 1;
+    }
+    if(cell==0x14u && id==0x4au){
+        uint16_t c=0x14;
+        int mode=fw_get(DUCK_SET(0),0x1a0);
+        if((mode==0 || mode==3) && !fw_get(DUCK_SET(0),0x4b))
+            ((void (*)(void *,uint16_t *,unsigned,int,int))0x08124b45u)(session,&c,0x4b,1,0);
+    }
+    return 0;
+}
+/* The same for a value from the audio core, a mapped CC (0x08126b3c). */
+void dly_param_from_m7(void *session,uint8_t *msg);   /* cm4, --defsym */
+PC2 void pc_param_from_m7(void *session,uint8_t *msg) {
+    dly_param_from_m7(session,msg);
+    if(msg[0]==0x39u)fx_side(session,*(uint16_t *)(msg+8),*(uint16_t *)(msg+0xc),*(int32_t *)(msg+0x10),0);
 }
 void dly_choose_action(void *model,unsigned action,unsigned arg,unsigned extra);   /* cm4, --defsym */
 PC2 void pc_fx_b(void *session,unsigned action,unsigned arg,unsigned extra) {

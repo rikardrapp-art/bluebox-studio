@@ -16,9 +16,10 @@ typedef int (*get_fn)(void *,unsigned);
 static int fx_mode(void *app) {int v=app?fw_get((uint8_t *)app+0xe48,G_MODE):0;return v>=0&&v<FX1_MODES?v:0;}
 static int gran_mode(void *app) {return fx_mode(app)==1;}
 static int sg_selected(void *app) {return app && fw_get((uint8_t *)app+0xe58,0x155)==SG_STYLE;}
+static int side_in_pitch(int mode) {return mode==0 || mode==3;}
 /* Stock routine applies Beat and QUAD conditions first. Only the delay list
  * is filtered; all other FX panels retain the complete native list. */
-unsigned dly_parameters(void *app,short *slot,void *list) {
+static unsigned fx_parameters(void *app,short *slot,void *list) {
     unsigned result=((unsigned (*)(void *,short *,void *))0x08121cf5u)(app,slot,list);
     if(*slot==0x15 && sg_selected(app)) {
         static const uint16_t ids[]={SG_SAT,SG_SIZE,SG_DIFF,SG_MOD,SG_RATE,SG_HICUT,SG_LOCUT,0x15a};
@@ -76,6 +77,7 @@ unsigned dly_parameters(void *app,short *slot,void *list) {
             if(mode==FX1_SPIRAL_MODE && id==0x4b){id=S_SPREAD;value=fw_get((uint8_t *)app+0xe48,id);}
             if(id==0xcb && mode==2){id=T_DRIVE;value=fw_get((uint8_t *)app+0xe48,id);}
             if(id==0xcb && mode==3){id=T_DUCK;value=fw_get((uint8_t *)app+0xe48,id);}
+            if(id==0x4b && side_in_pitch(mode)){id=DUCK_SIDE;value=fw_get((uint8_t *)app+0xe48,DUCK_ID(0,0))>0;}
             if(id==0x3a && mode==3){id=T_RELEASE;value=fw_get((uint8_t *)app+0xe48,id);}
             /* exp.8 Tape: Drift moves to Cutoff's position, the new Lo C to
              * Drift's, and FILT is not shown (the native filter is bypassed). */
@@ -91,6 +93,16 @@ unsigned dly_parameters(void *app,short *slot,void *list) {
     }
     return result;
 }
+/* Step 132: SIDE, FX1's and FX2's ducking On / Off, last in every list; on
+ * Warp and Ducked in the place of the PITCH switch (Pitch 0 is off, and a turn
+ * of the knob turns it on: pc_m4.c). place() puts it top right everywhere. */
+unsigned dly_parameters(void *app,short *slot,void *list) {
+    unsigned result=fx_parameters(app,slot,list),fx=(uint16_t)(*slot-0x14);
+    if(fx<2u && app && (fx || !side_in_pitch(fx_mode(app))))
+        fw_append(list,DUCK_SIDE,fw_get((uint8_t *)app+0xe48+fx*0x10,DUCK_ID(fx,0))>0);
+    return result;
+}
+#define TOG_ID(w) (*(uint16_t *)((w)+0xfa))
 static void move(uint8_t *w,int x,int y,int h) {
     if(*(int *)(w+4)==x && *(int *)(w+8)==y && *(int *)(w+12)==48 && *(int *)(w+16)==h)return;
     int r[4]={x,y,48,h};(*(vfn_rect **)w)[0x20/4](w,r);
@@ -119,13 +131,18 @@ static void place(uint8_t *p,int slot) {
                 }
             }
         }
-        move(KNOB_W(p,w),x,y,44);move(TOG_W(p,w),x,y,44);
+        move(KNOB_W(p,w),x,y,44);
+        unsigned id=TOG_ID(TOG_W(p,w));      /* step 132 */
+        if(id==DUCK_SIDE){x=x0+240;y=y0+45;}
+        else if(slot==0x14 && ((mode==2 && id==T_WILD) || (mode==5 && id==0x36))){x=x0+192;y=y0+1;}
+        move(TOG_W(p,w),x,y,44);
     }
 }
 static void ui_register(uint8_t *p,int slot);
 void dly_populate(uint8_t *p,short *slot) {
     ui_register(p,*slot);
     place(p,*slot);fw_populate(p,slot);
+    place(p,*slot);   /* the switches where their ids want them */
 }
 void dly_layout(uint8_t *p) {
     fw_layout(p);place(p,*(short *)(p+P_SLOT));

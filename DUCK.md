@@ -13,6 +13,15 @@ Branch `duck`. Self-contained so it can be reverted as one commit.
 | `tools/duck_free_ids.py` | Lists parameter ids free in stock and Cobalt |
 | `tests/duck_host.c` | Host test of the DSP (run by `tests/run_checks.py`) |
 
+## SIDE on the FX pages (step 132)
+
+`DUCK_SIDE` (0x15b) is the ducking's On / Off as a switch on every effect of FX1
+and FX2, top right (`place()`, delay_m4.h). It is not stored: On is what the
+Src id says. A press or a CC goes through `fx_side` (pc_m4.c), which keeps the
+trigger. On Warp and Ducked it has the PITCH switch's place: a turn of Pitch
+turns the pitch on there, 0 is off; a project with a pitch that was off stays
+so until then. Tape's WILD and Delay's PING moved to free places.
+
 ## The pages (step 131): stock's view of a track's duck
 
 FX1 Duck and FX2 Duck are stock's own view (constructor 0x081284f0, the one

@@ -31,11 +31,11 @@ for quad_visible in [0,1]:
  w32(u,0x24052004,quad_visible)
  for beat in [0,1]:
   call(u,0x8120264,SET,0x35,beat);v=visible(u);ids=[i for i,_ in v]
-  check(ids==[0x34 if beat else 0x33,0x39,0xe,0xcb,0x4a,0x3a,0x3d,0xca,0x35,0x36,0x4b]+([0x37] if quad_visible else []),'Normal display order preserves native Beat/QUAD conditions '+str((quad_visible,beat)))
+  check(ids==[0x34 if beat else 0x33,0x39,0xe,0xcb,0x4a,0x3a,0x3d,0xca,0x35,0x36,0x15b]+([0x37] if quad_visible else []),'Normal display order preserves native Beat/QUAD conditions '+str((quad_visible,beat)))
   check(len(v)<=12,'Normal fits all twelve compact widget slots '+str((quad_visible,beat)))
 call(u,0x8120264,SET,0x1a0,1)
-check([i for i,_ in visible(u)]==[0x1a1,0x1a2,0x1a3,0x4a,0x1a4,0x39,0x3d,0x1a5,0x1a6],'Granular shows seven knobs plus Freeze/Reverse, without a Mode knob')
-check([v for _,v in visible(u)]==[250,80,4,0,0,400,0,0,0],'Granular visible controls use native saved/default values')
+check([i for i,_ in visible(u)]==[0x1a1,0x1a2,0x1a3,0x4a,0x1a4,0x39,0x3d,0x1a5,0x1a6,0x15b],'Granular shows seven knobs plus Freeze/Reverse/SIDE, without a Mode knob')
+check([v for _,v in visible(u)]==[250,80,4,0,0,400,0,0,0,0],'Granular visible controls use native saved/default values')
 # Mode switches preserve hidden Normal and granular settings.
 for id,value in [(0x33,123),(0x3a,678),(0x1a2,180),(0x1a6,1)]:call(u,0x8120264,SET,id,value)
 for mode in [0,1,0,1]:

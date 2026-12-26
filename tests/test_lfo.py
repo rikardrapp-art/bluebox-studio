@@ -93,6 +93,19 @@ b=Box();b.lfo(period=0,hz=5.,shape=TRI);g=[b.run(1)[-1] for _ in range(3000)];lo
 check(len(low)==10 and all(abs(y-x-300)<=1 for x,y in zip(low,low[1:])),'FREE 5 Hz, song stopped: ten turns in two seconds')
 for rt in (0,1):
  b=Box();b.lfo(period=0,hz=1.,shape=FALL,retrig=rt);b.run(700);b.play=1;b.run(15);g=b.run(1)[-1];check(abs(g-(1-16/1500 if rt else 1-716/1500))<.02,['RETRIG off: Play leaves it alone','RETRIG: Play starts it from the top'][rt])
+# RETRIG with the song (step 132): counted from where Play was pressed
+def synced(b,org,secs,skip=.01):
+ bad=0.
+ for k in range(int(secs*1500)):
+  p=(b.pos-org)/3840;g=b.run(1)[-1]
+  if k>=skip*1500:bad=max(bad,abs(g-wave(0,p)))
+ return bad
+res=[]
+for rt in (0,1):
+ b=Box();b.lfo(period=3840,retrig=rt);b.pos=5000.;b.run(400);b.play=1;res.append(synced(b,5000. if rt else 0.,1.))
+ b.play=0;b.run(700);b.pos=7300.;b.play=1;res.append(synced(b,7300. if rt else 0.,1.))
+ b.pos=960.;res.append(synced(b,7300. if rt else 0.,1.))   # a loop back to before that place
+check(max(res)<.02,'SYNC: with RETRIG every Play starts the wave from the top, a loop does not; without it the song\'s position counts: %s'%' '.join('%.4f'%x for x in res))
 # Other parameters
 def feed(b,blocks):
  out=[]
