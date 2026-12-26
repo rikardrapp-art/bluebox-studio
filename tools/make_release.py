@@ -334,7 +334,7 @@ add('MIXER sends Gate selector',0x0814b7f4,bytes(2),struct.pack('<H',0x1ae))
 for at in [0x0812e4c0,0x0812e4d0]:
  add('MIXER seventh button range '+hex(at),at,bytes.fromhex('0528' if at==0x0812e4c0 else '0529'),bytes.fromhex('0628' if at==0x0812e4c0 else '0629'))
 for at in [0x0812e4d8,0x0812e6a4]:
- add('MIXER sends selection '+hex(at),at,branch(at,0x0812e2e0),branch(at,symbols(4)['gate_mix_select']))
+ add('MIXER sends selection '+hex(at),at,branch(at,0x0812e2e0),branch(at,symbols(4)['gate_mix_press' if at==0x0812e4d8 else 'gate_mix_select'])) # the touch: Gate again is Learn (gate_learn.h)
 for at in [0x081331c0,0x081331dc,0x081331fe]:
  add('Track Gate knob binding '+hex(at),at,branch(at,0x081328f8),branch(at,C4['insert_track_bind']))
 # Gate uses native default/Vol metering. The earlier detector-input report

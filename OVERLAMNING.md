@@ -101,6 +101,7 @@ Officiell firmware: `~/bluebox/BLUEBOX.BIN` (committas aldrig). Värdtestet för
   | 133 | automationsvyn på en sida: rutorna överst (`auto_view_paint`, `AV_PICK`, `tl_auto_touch`), `clear` med alla fyra (`auto_more.all`), rubriker (`tl_title`, `AUTO_BOX`, `VIEW_TITLE`; `tl_boxes` flyttar flaggor och område nedåt); FX-sidornas knappar 47 x 43, SIDE CHAIN på två rader |
   | 134 | `box_draw` (`lfo_m4.c`) ritar rutorna i automationsvyn och på LFO-sidan, `tl_box` tar trycken, `AUTO_BOX` 27; rubrikerna borta; LFO: `LO_CLEAR`, `LO_HALF`, `LO_DOUBLE` |
   | 135 | PASTE igen efter den förra kopian: `edit_state.paste_*` (`clip_button`), `auto_more.again*`; LFO `LO_COPY`, `LO_PASTE`, CLEAR igen = tillbaka; `split`, `any`, `cut_under` flyttade till .cave4 |
+  | 136 | Gate Learn: `src/gate_learn.h` (cm4), beröringen 0x0812e4d8 går till `gate_mix_press`; läser `GD_AUDIO` som M7 redan fyller när Gate-sidan är uppe, ingen M7-ändring; minne från bootarenan, länk 0x388001d0 |
 
 - **Minne och adresser:**
   - `cue4` är full (2046 av 2048 byte).

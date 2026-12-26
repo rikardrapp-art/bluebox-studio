@@ -204,6 +204,7 @@ void gate_ux_tick(uint8_t *pages) {
 /* Retain the compressor redraw implementation verbatim. This wrapper adds
  * the independent Gate view refresh before its existing dirty traversal. */
 void insert_caption_tick(uint8_t *pages); /* F4: SPEC knob captions back after a turn (insert_m4.h) */
+static void gate_learn_tick(uint8_t *pages); /* gate_learn.h */
 void gate_ui_tick(uint8_t *pages,uint8_t *flags) {
-    gate_ux_tick(pages);gr_tick(pages,flags);insert_caption_tick(pages);
+    gate_ux_tick(pages);gate_learn_tick(pages);gr_tick(pages,flags);insert_caption_tick(pages);
 }

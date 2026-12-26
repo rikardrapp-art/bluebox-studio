@@ -953,3 +953,11 @@ MAIN, B, längst ned under OUT2-raderna.
 1. Kopiera fyra takter, tryck PASTE tre gånger: tre kopior i rad. UNDO tar en i taget. Även med ALL och RIPL.
 2. Automationen följer med varje kopia. I automationsvyn: samma sak med en kurva.
 3. LFO: COPY på en, välj en annan, PASTE: vågen följer med, målet står kvar. CLEAR två gånger: tillbaka.
+
+## Steg 136: Gate Learn
+
+1. MIXER → Gate. Maskinerna på men tysta, låten stoppad. Tryck på knappen igen (den visar SET): 3, 2, 1, sedan UNDO.
+2. Spår med brum har fått en tröskel strax över det, och brummet tystnar. Spår utan brum är orörda.
+3. Spela på maskinen: gaten öppnar, tysta toner klipps inte. Klipps de: säg till, 9 dB kan sänkas.
+4. UNDO: de gamla trösklarna är tillbaka.
+5. Medan låten spelar: knappen visar STOP och inget ändras.

@@ -159,6 +159,7 @@ Lagt åt sidan: scener på tidslinjen (för många knappar; i så fall en SCN-kn
 - [ ] (byggt 2026-12-26, provas på lådan) Steg 133: automationsvyn i ett fönster (alternativ 1), CLEAR två gånger rensar alla fyra, rubrik överst i automationsvyn och klippvyn; SIDE CHAIN på två rader och smala streck mellan knapparna på FX-sidorna.
 - [ ] (byggt 2026-12-26, provas på lådan) Steg 134: rubrikerna bort, större rutor till höger om spårens prickar, LFO-sidan med samma rutor (tryck: välj, igen: LEARN), CLEAR, /2 och X2 där 1 2 3 4 och LEARN satt; DRW och CLR, mittenraden och nedre raden i samma kolumner.
 - [ ] (byggt 2026-12-26, provas på lådan) Steg 135: PASTE igen lägger nästa kopia efter den förra (klipp och kurvor), COPY och PASTE på LFO-sidan i stället för /2 och X2, CLEAR två gånger = tillbaka.
+- [ ] (byggt 2026-12-26, provas på lådan) Steg 136: Gate Learn. MIXER → Gate, tryck på knappen igen (SET): 3 s tyst, sedan ligger varje spårs tröskel 9 dB över bruset. UNDO = tillbaka. (Scen på markör och Fånga i efterhand: Rikard behöver dem inte.)
 - [ ] Senare: CPU-toppen vid första Play efter laddning, och pipet. Nästan aldrig, enligt Rikard 2026-12-26: ingen brådska.
 - [x] Automation på Main: nej (Rikard 2026-12-26).
 - [x] (på lådan 2026-12-26: bra) Steg 126: kopiera en kurva mellan IN och OUT och klistra in den vid markören; undo, split, ripple och copy/paste tar med automationen (pan, sends, EQ m.m. kom med i 122).

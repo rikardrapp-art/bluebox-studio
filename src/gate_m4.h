@@ -112,6 +112,7 @@ static void gate_commit(uint16_t ch,int value) {
     ((void (*)(void *,uint16_t *,unsigned,int,unsigned))0x08124b45u)
         ((void *)0x300173d0u,&ch,NG_ID4,value,0);
 }
+#include "gate_learn.h"
 unsigned gate_mix_event(uint8_t *p,uint32_t *ev) {
     unsigned type=(uint16_t)ev[0];
     if(type==0x32)gd_mix_input(p,ev);
@@ -133,7 +134,7 @@ unsigned gate_mix_event(uint8_t *p,uint32_t *ev) {
             /* Child bubbling normally commits first. Retain an explicit
              * commit if an intermediate handler consumes the child edit. */
             if(value!=fw_get((uint8_t *)0x300173d0u+0xc08+ch*0x30,NG_ID4))
-                gate_commit((uint16_t)ch,value);
+                gl_edited(),gate_commit((uint16_t)ch,value);
         }
         return 0;
     }
@@ -151,6 +152,7 @@ static unsigned gate_edit(uint32_t *ev) {
     unsigned id=type==0x6e?ev[3]:ev[4];
     if(id!=NG_ID4)return 0;
     uint16_t ch=(uint16_t)ev[2];
+    gl_edited();
     gate_commit(ch,(int)(type==0x6e?ev[4]:ev[3]));
     return 1;
 }
@@ -175,6 +177,7 @@ void *gate_mix_construct(uint8_t *p) {
     ((void (*)(void *,void *))0x08140c9du)(p+0xcef4,extra);
     /* Seventh button (OUT3 present, about 45 px): "Gate" does not fit. */
     ((void (*)(void *,const char *))0x0813820du)(extra,"NG");
+    gl_construct();
     return result;
 }
 /* Reuse the Track page's eighth native knob (OUT3), beside OUT2. OUT3
