@@ -80,6 +80,8 @@ struct auto_more {
     struct auto_point tmp[AUTO_MAX+4u];
     /* CLEAR twice (step 133): the track's other lanes as they were, for UNDO */
     uint16_t all_n[AUTO_PARAMS],all_id[AUTO_PARAMS];struct auto_point all[AUTO_PARAMS][AUTO_MAX];
+    /* PASTE again (step 135): how many copies lie after the cursor, that many before the last change, which lane and where */
+    uint32_t again,again_was,again_l;int32_t again_at;
 };
 enum {AC_COPY,AC_CUT,AC_CLOSE,AC_ROOM,AC_PASTE,AC_MOVE,AC_BACK,AC_AGAIN};   /* auto_clip */
 typedef void (*auto_clip_fn)(unsigned op,uint32_t tracks,int32_t a,int32_t b,uint32_t g);
@@ -88,7 +90,7 @@ struct tl_geo;
 /* AV_TURN: another parameter for the curve that waits for LEARN; AV_PICK: a
  * tap on box k: that curve; on the chosen one or a free one LEARN (step 133). */
 enum {AV_TURN,AV_LEARN=4,AV_CLEAR,AV_LEARNING,AV_UNDO,AV_PICK,AV_COPY,AV_PASTE};
-enum {AV_OK,AV_NOTHING,AV_LEARN_FIRST,AV_FIXED,AV_CLEARED,AV_BACK,AV_RANGE,AV_FULL,AV_COPIED,AV_PASTED,AV_NO_RANGE,AV_ALL_CLEARED};   /* what came of it */
+enum {AV_OK,AV_NOTHING,AV_LEARN_FIRST,AV_FIXED,AV_CLEARED,AV_BACK,AV_RANGE,AV_FULL,AV_COPIED,AV_PASTED,AV_NO_RANGE,AV_ALL_CLEARED,AV_UNDONE};   /* what came of it */
 struct auto_field {int x,y,w,h;uint8_t *format;};
 #define AUTO_BOX 27            /* four boxes at the top of the timeline, on the automation view and the LFO page: their height */
 #define BOX_X0(g) ((g)->x0-1)  /* right of the tracks' dots */

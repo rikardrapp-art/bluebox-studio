@@ -137,7 +137,7 @@ Bekräftat på lådan: Bounce, extern insert, Post Bypass, FX Duck med spår som
       överskrivning, glesning av punkter, vem vinner mot ratten, undo/split/bounce.
 
 Lagt åt sidan: scener på tidslinjen (för många knappar; i så fall en SCN-knapp på EDIT).
-- [ ] (utkast 2026-12-25 i `~/mods-hemsida/`: startsida, bluebox med patcher, acidtribe med filgenerator, engelska; inte publikt än) **Hemsida** (Rikard 2026-12-23): sida för folk, kanske gjord av vanliga Claude; ett paraply för flera moddar (bluebox Cobalt, monotribe, Model:Cycles, Model:Samples).
+- [ ] (2026-12-26: riktiga skärmbilder ur `tools/site_screens.py`, PASTE-demo, automation och LFO; ingen video, Rikard orkar inte; väntar på namn) (utkast 2026-12-25 i `~/mods-hemsida/`: startsida, bluebox med patcher, acidtribe med filgenerator, engelska; inte publikt än) **Hemsida** (Rikard 2026-12-23): sida för folk, kanske gjord av vanliga Claude; ett paraply för flera moddar (bluebox Cobalt, monotribe, Model:Cycles, Model:Samples).
 
 ## Automation, sedan LFO (Rikard 2026-12-25: automationen är viktigast, "en grundbult"; LFO bara ibland, t.ex. pan)
 - [x] Steg 120 (provad på lådan, OK): gemensam grund, volymen styrs mjukt efter fadern (tagningen förblir ren). Provas med en enkel LFO på spårvolym (MAIN, B: LFO Vol, Depth, Rate, Shape).
@@ -158,7 +158,8 @@ Lagt åt sidan: scener på tidslinjen (för många knappar; i så fall en SCN-kn
 - [ ] (byggt 2026-12-26, provas på lådan) Steg 132: SIDE på alla sidor för FX1 och FX2 (i Warp och Ducked där PITCH-knappen satt); RETRIG på LFO-sidan gäller även i SYNC.
 - [ ] (byggt 2026-12-26, provas på lådan) Steg 133: automationsvyn i ett fönster (alternativ 1), CLEAR två gånger rensar alla fyra, rubrik överst i automationsvyn och klippvyn; SIDE CHAIN på två rader och smala streck mellan knapparna på FX-sidorna.
 - [ ] (byggt 2026-12-26, provas på lådan) Steg 134: rubrikerna bort, större rutor till höger om spårens prickar, LFO-sidan med samma rutor (tryck: välj, igen: LEARN), CLEAR, /2 och X2 där 1 2 3 4 och LEARN satt; DRW och CLR, mittenraden och nedre raden i samma kolumner.
-- [ ] Steg 135: CPU-toppen vid första Play efter laddning, och pipet. Nästan aldrig, enligt Rikard 2026-12-26: ingen brådska.
+- [ ] (byggt 2026-12-26, provas på lådan) Steg 135: PASTE igen lägger nästa kopia efter den förra (klipp och kurvor), COPY och PASTE på LFO-sidan i stället för /2 och X2, CLEAR två gånger = tillbaka.
+- [ ] Senare: CPU-toppen vid första Play efter laddning, och pipet. Nästan aldrig, enligt Rikard 2026-12-26: ingen brådska.
 - [x] Automation på Main: nej (Rikard 2026-12-26).
 - [x] (på lådan 2026-12-26: bra) Steg 126: kopiera en kurva mellan IN och OUT och klistra in den vid markören; undo, split, ripple och copy/paste tar med automationen (pan, sends, EQ m.m. kom med i 122).
 - [x] (på lådan 2026-12-26: bra) Steg 127: automationsvyns knappar som på tidslinjen, diskretare markering på tidslinjen

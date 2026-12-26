@@ -253,6 +253,7 @@ static void keep(struct auto_m4 *a,unsigned l) {   /* for UNDO */
     for(unsigned i=0;i<n;i++)a->undo[i]=a->box.p[l][i];
     a->undo_n=(uint16_t)n;a->undo_lane=(uint16_t)l;a->undo_id=a->box.id[l];a->has_undo=1;
     a->undo_all=a->clear_tap=0;
+    if(a->more)a->more->again=a->more->again_was=0;
 }
 /* Another parameter on a knob: what it had written goes (UNDO brings it back). */
 static void bind(struct auto_m4 *a,unsigned l,unsigned id) {
@@ -486,6 +487,7 @@ static int undo(struct auto_m4 *a) {               /* the last change, and again
     a->clear_tap=0;
     swap(a,l,a->undo,&a->undo_n,&a->undo_id);
     struct auto_more *m=a->more;
+    if(m){uint32_t k=m->again;m->again=m->again_was;m->again_was=k;}
     for(unsigned k=0;m && k<AUTO_PARAMS;k++)          /* CLEAR twice: all four */
         if(a->undo_all>>k&1u && a->box.id[k*AUTO_TRACKS+c]==m->all_id[k])swap(a,k*AUTO_TRACKS+c,m->all[k],&m->all_n[k],&m->all_id[k]);
     a->knob=KNOB_OF(l);
@@ -731,17 +733,22 @@ int auto_view_op(unsigned op,unsigned k,int d) {
             if(t.out<=t.in || t.in<0 || t.out>0x3fffffff)return AV_NO_RANGE;
             if(!a->box.n[l])return AV_NOTHING;
             m->one_n=take_out(a,l,(int32_t)t.in,(int32_t)t.out,m->one);
-            m->one_len=(int32_t)(t.out-t.in);m->one_id=id;
+            m->one_len=(int32_t)(t.out-t.in);m->one_id=id;m->again=m->again_was=0;
             return AV_COPIED;
         }
-        if(!m->one_n || t.cursor<0 || t.cursor>0x3fffffff-m->one_len)return AV_NOTHING;
+        /* pressed again: after the last copy */
+        uint32_t k=m->again_l==l && m->again_at==(int32_t)t.cursor ? m->again : 0u;
+        int64_t to=t.cursor+(int64_t)k*m->one_len;
+        if(!m->one_n || to<0 || to>0x3fffffff-m->one_len)return AV_NOTHING;
         const struct def *o=&DEFS[m->one_id];
         for(unsigned i=0;i<m->one_n;i++) {
             m->tmp[i]=m->one[i];
             if(m->one_id!=id)m->tmp[i].v=f->min+(int32_t)((float)(m->one[i].v-o->min)*(float)range/(float)(o->max-o->min));
         }
         let_go(a,l);keep(a,l);
-        return fill(a,l,(int32_t)t.cursor,m->one_len,m->tmp,m->one_n,1) ? AV_PASTED : AV_FULL;
+        if(!fill(a,l,(int32_t)to,m->one_len,m->tmp,m->one_n,1))return AV_FULL;
+        m->again=k+1u;m->again_was=k;m->again_l=l;m->again_at=(int32_t)t.cursor;
+        return AV_PASTED;
     }
     if(op==AV_CLEAR)return clear(a,l);
     if(op==AV_TURN && a->learn==a->knob+1u)choose(a,l,d>0 ? 1 : -1);

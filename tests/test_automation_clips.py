@@ -92,6 +92,8 @@ lane(7,[(i*12,i%7*100) for i in range(2047)]);before=everything();transport(u,0,
 VO=A4['auto_view_op'];AC,AP,UN,PICK=9,10,7,8;vop=lambda o,k=0,d=0:call(u,VO,o,k,d&0xffffffff)
 select(u,1);lane(37,[],0x11b);transport(u,0,0,0);vop(PICK,1);check(vop(AC)==10,'COPY without IN and OUT: NO RANGE');transport(u,0,IN,OUT_);check(vop(AC)==8,'COPY');before=everything()
 transport(u,20*BAR,0,0);check(vop(AP)==9 and near(points(13),P1,range(IN,OUT_-1,37),20*BAR-IN) and points(1)==before[0][1],'PASTE at the cursor, that knob alone');check(vop(UN)==5 and everything()==before,'UNDO in the view')
+transport(u,20*BAR,0,0);one=[vop(AP),vop(AP)];D_=OUT_-IN;here=20*BAR-IN;check(one==[9,9] and near(points(13),P1,range(IN,OUT_-1,37),here) and near(points(13),P1,range(IN,OUT_-1,37),here+D_),'PASTE twice: one after the other')
+two=points(13);vop(UN);less=points(13);vop(AP);check(less!=two and points(13)==two,'UNDO, PASTE: the second again');vop(UN);lane(13,before[0][13],before[1][13])
 vop(PICK,0);transport(u,20*BAR,0,0);check(vop(AP)==9 and all(abs(f(points(1),t+20*BAR-IN)-(-60000+(f(P1,t)+1000)*33))<=80 for t in range(IN,OUT_-1,37)),'PASTE on another parameter: the same shape over its range');vop(UN)
 transport(u,0,IN,OUT_);press(u,COPY);call(u,A4['auto_wipe']);transport(u,0,0,0);check(vop(AP)==1,'a new project: nothing to paste')
 print('%d checks'%H.checks)

@@ -179,3 +179,9 @@ DUP, SORT, FADE, Clean up. Först spåras B-sidan.
   SNAP-steg per klick. Spårratten stannar vid projektets antal spår.
 - COPY/CUT/PASTE/UNDO visar vad som hände mitt i tidslinjen (COPIED, CUT,
   PASTED, UNDONE, NOTHING, STOP FIRST).
+
+## PASTE flera gånger (steg 135)
+
+Trycks PASTE igen med markören på samma ställe hamnar nästa kopia direkt efter den förra (PASTED X2, X3 ...), med
+klipp, ALL, RIPL och automation. UNDO tar bort den sista, och nästa PASTE lägger den där igen; REDO räknas med. En
+annan ändring, ett annat spår eller en flyttad markör börjar om. Räknaren: `edit_state.paste_*`, i `clip_button`.

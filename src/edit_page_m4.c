@@ -64,9 +64,9 @@
  *
  * Page 5, the LFO page (step 130; A on MAIN, not from here): the chosen LFO's
  * wave in the timeline's place, its knobs in the left half (lfo_paint), and
- *   [ ON   ][ CLEAR  ]   CLEAR: a free one again
+ *   [ ON   ][ CLEAR  ]   CLEAR: a free one again; once more: back
  *   [ SYNC ][ RETRIG ]   SYNC: with the song, FREE: by itself
- *   [ /2   ][ X2     ]   half and twice as fast
+ *   [ COPY ][ PASTE  ]   the wave to another; what that one moves stays
  * The four are boxes at the top, as the automation's curves: a tap chooses,
  * on the chosen or a free one LEARN (the knob turned next, anywhere, or here).
  * A or B: MAIN again.
@@ -242,7 +242,7 @@ static void edit_redraw(void) {
 #define LFO_B 6u
 static const uint8_t lfo_b[LFO_B]={B_MUTE,B_CLEAR,B_SNAP,B_LEARN,B_LOOP,B_PUNCH};
 E3 static int lfo_show(void) {
-    static const char *const here[LFO_B]={"ON","CLEAR","SYNC","RETRIG","/2","X2"},*const there[LFO_B]={"MUTE","CLR","BAR","","LOOP","PUNCH"};
+    static const char *const here[LFO_B]={"ON","CLEAR","SYNC","RETRIG","COPY","PASTE"},*const there[LFO_B]={"MUTE","CLR","BAR","","LOOP","PUNCH"};
     struct edit_state *s=state();
     int on=s->page==5u;
     unsigned lit=on ? lfo_lit() : 0u;
@@ -313,7 +313,8 @@ E3 static void edit(uint8_t *view,unsigned which) {
         if(s->page==3u)clip_view_op(&s->cv,CV_FIT,0);
         if(view)EDIT_REFRESH(view);              /* step 74: also from MIDI, the page never built */
     }
-    tl_say(r>0 ? (which==CLIP_B_REDO ? (unsigned)TL_MSG_REDO : TL_MSG_COPY+which) : r ? TL_MSG_FULL : TL_MSG_NOTHING);
+    if(r>0 && which==CLIP_B_PASTE && s->paste_n>1u)tl_say(TL_MSG_TIMES|s->paste_n);
+    else tl_say(r>0 ? (which==CLIP_B_REDO ? (unsigned)TL_MSG_REDO : TL_MSG_COPY+which) : r ? TL_MSG_FULL : TL_MSG_NOTHING);
 }
 
 /* The clip view on the take at tick t, zoomed and placed as the timeline is. */
@@ -546,7 +547,7 @@ E3 static void track_step(uint8_t *view,int d) {
 }
 /* The word for what came of it in the automation view. */
 E3 static void auto_told(int r) {
-    static const uint8_t say[]={0,TL_MSG_NOTHING,TL_MSG_AUTO_LEARN,TL_MSG_AUTO_FIXED,TL_MSG_AUTO_CLR,TL_MSG_AUTO_BACK,TL_MSG_AUTO_RANGE,TL_MSG_FULL,TL_MSG_COPY,TL_MSG_PASTE,TL_MSG_NO_RANGE,TL_MSG_AUTO_ALL};
+    static const uint8_t say[]={0,TL_MSG_NOTHING,TL_MSG_AUTO_LEARN,TL_MSG_AUTO_FIXED,TL_MSG_AUTO_CLR,TL_MSG_AUTO_BACK,TL_MSG_AUTO_RANGE,TL_MSG_FULL,TL_MSG_COPY,TL_MSG_PASTE,TL_MSG_NO_RANGE,TL_MSG_AUTO_ALL,TL_MSG_UNDO};
     if(r>0 && r<(int)sizeof say)tl_say(say[r]);
 }
 E3 static void tl_auto_paint(void *surface,const struct tl_geo *g) {
@@ -645,7 +646,7 @@ E3 static void set_edge(struct transport *t,unsigned out) {
 }
 /* A button on the LFO page. */
 E3 static int lfo_event(unsigned b) {
-    static const uint8_t ops[LFO_B]={LO_ON,LO_CLEAR,LO_SYNC,LO_RETRIG,LO_HALF,LO_DOUBLE};
+    static const uint8_t ops[LFO_B]={LO_ON,LO_CLEAR,LO_SYNC,LO_RETRIG,LO_COPY,LO_PASTE};
     if(!tl_lfo())return 0;
     for(unsigned i=0;i<LFO_B;i++)if(lfo_b[i]==b)auto_told(lfo_op(ops[i],0,0,0));
     edit_show();

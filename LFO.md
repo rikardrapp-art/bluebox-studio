@@ -19,8 +19,9 @@ for 2 s on MAIN still saves a scene.
   SYNC (step 132) the cycle is then counted from where Play was pressed, a loop
   does not start it again; unlit it follows the song's position.
 - **ON**: off keeps the settings. **CLEAR**: a free one again, as in a new project.
-- **/2** and **X2**: half and twice as fast. With SYNC the note twice as long or half
-  as long, NOTHING at the ends (and from 3 bars); in FREE the frequency.
+- **COPY** and **PASTE** (step 135): the wave (rate, depth, shape, phase, SYNC, RETRIG) to
+  another LFO, which keeps what it moves. On a free one LEARN waits at once.
+- CLEAR once more, straight after: back as it was.
 
 A Level goes down from the fader by up to DEPTH, never above it, and is not in
 a take. Other parameters swing around the knob, half their range each way at

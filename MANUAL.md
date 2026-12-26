@@ -1,7 +1,8 @@
-# Cobalt user manual
+# User manual
 
-Every feature Cobalt adds to the bluebox desktop (firmware 1.5.2), control by
-control. For installing, see the [README](README.md#install); for what changed
+Every feature this mod adds to the bluebox desktop (firmware 1.5.2), control by
+control. It builds on Cobalt 1.3; EDIT, recording, automation, LFOs, FX ducking,
+the external insert and MIDI Controls are new here. For installing, see the [README](README.md#install); for what changed
 in each version, the [CHANGELOG](CHANGELOG.md).
 
 ## Contents
@@ -16,8 +17,11 @@ in each version, the [CHANGELOG](CHANGELOG.md).
 - [Meters](#meters)
 - [Out 2 clock](#out-2-clock)
 - [Overdub recording fix](#overdub-recording-fix)
-- [EDIT: range, loop and markers](#edit-range-loop-and-markers)
+- [EDIT: timeline and clips](#edit-timeline-and-clips)
+- [Recording](#recording)
 - [External insert on Out 2](#external-insert-on-out-2)
+- [Automation](#automation)
+- [LFOs](#lfos)
 - [Rec Source Post Bypass](#rec-source-post-bypass)
 - [Scenes](#scenes)
 - [MIDI](#midi)
@@ -213,29 +217,26 @@ front.
 
 ## FX return ducking
 
-> Not yet tested on hardware (branch `duck`).
+The FX1 (delay) and FX2 (reverb) returns can each duck, like the stock track
+sidechain: the return is turned down when a kick, a clock step or a MIDI note
+arrives, then swells back. It works on every delay and reverb type and comes
+after the effect, so tails keep running underneath.
 
-The FX1 (delay) and FX2 (reverb) returns can each duck, like the stock
-track sidechain: the return is turned down when a kick, a clock step or a
-MIDI note arrives, then swells back. It works on every delay mode and every
-reverb style, Gazer included, and comes after the FX, so tails keep running
-underneath.
+- **SIDE CHAIN** on every FX1 and FX2 page turns it on and off.
+- The **Duck** pages come after XY on the **FX** button: FX1 → FX2 → XY →
+  FX1 Duck → FX2 Duck. They are the same view as a track's Sidechain: the
+  curve, **A** for the list with every value, **B** for on and off.
+- The trigger is a track (its input level), the clock (while the song plays)
+  or a MIDI note.
+- Depth, Attack (0–20 ms), Hold and Release (0–500 ms each) as on a track. A
+  track trigger also has a threshold.
+- The settings are saved with the project and in scenes, and can be
+  MIDI-learned.
+- Unlike a track's own duck, the return stays down for as long as the trigger
+  track is over the threshold.
 
-The **Duck** pages come after XY on the **FX** button: FX goes FX1 → FX2 → XY →
-FX1 Duck → FX2 Duck → FX1. **A** on the FX pages is stock (the knob groups).
-The settings are saved with the project, in scenes, and can be MIDI-learned.
-
-| Control | What it does |
-|---|---|
-| Duck Src | **Off**, **Track 1–12** (that track's input level), **Clock 1/16 … 1 bar** (the transport's steps, while it plays) or **MIDI Ch 1–16** (any note-on on that channel) |
-| Thresh | Track sources only: the level, −60 to 0 dB, at which the track ducks the return |
-| Depth | How far the return goes down: 100 % is silence, 50 % is −6 dB |
-| Attack ms | 0–500 ms to reach full depth |
-| Hold ms | 0–1000 ms held at full depth (for a track: after its level falls under Thresh) |
-| Release ms | 10–2000 ms back to full level |
-
-**CPU:** one envelope per FX and one multiply per sample. Off costs nothing.
-A track source uses the level scan the Gate already does.
+On Warp and Ducked the SIDE CHAIN button sits where the PITCH switch was:
+turn Pitch to switch the pitch on, 0 is off.
 
 ## Track inserts
 
@@ -285,6 +286,196 @@ turning or while a mapped CC moves them.
 - A drive or filter costs about 1–2 % CPU per track, a shifter about 3 %
   (stereo) and a resonator about 2 %.
 
+## Noise gate
+
+A gate on every track. Set it on TRACK (GATE knob) or in MIXER → Gate (`NG`
+when OUT3 is present). The
+threshold runs from −96 dB to −12 dB; the lowest setting is Off. It takes fine
+steps when turned slowly and speeds up when spun. MIXER → Gate meters show
+the level the gate listens to on the Gate fader's scale, so the meter crosses
+the fader exactly when the gate opens. The threshold can be MIDI-learned on
+TRACK and MIXER, and TRACK shows the gate's state (OPN / CLS) as it moves.
+
+## Phones AUTO cue
+
+MAIN → B → **Phones Src** has a third choice, **AUTO**, next to CUE and MAIN.
+It works like PFL on a DJ mixer: the phones play the cue mix while any track
+has its cue on (CUE Style Toggle) or turned up (CUE Style Fader), and the
+main mix otherwise. Only the cue setting counts, not whether the track is
+playing or has an input, so a cued track that is stopped still gives you its
+(silent) cue. After the last cue goes off, the phones return to Main within
+0.1 s. CUE Send (Pre/Post Fader) works as before. CUE and MAIN are unchanged.
+
+**Track headers** on every page with the track strip:
+
+- A small headphone icon in the top-right corner marks each track with its
+  cue on, in any Phones Src mode. It uses the theme's active button fill
+  with a background-colour outline. On narrow headers it can cover the last
+  letter of the name.
+- Tracks with no input selected are greyed out with a stipple, so
+  unconfigured tracks stand out. Tracks with a recorded clip are not greyed.
+
+Both follow the track count, Single/Double Row and renamed tracks.
+
+Thanks to [Milan Wulf](https://github.com/milanwulf) for this feature ([pull request #1](https://github.com/sbsmnt/bluebox-cobalt-mod/pull/1)).
+
+## Master saturation
+
+MAIN → B adds four rows after the compressor:
+
+| Control | What it does |
+|---|---|
+| Saturate | Amount of saturation on the master. 0 is a true bypass |
+| Sat Mode | **Soft** or **Tape** |
+| Tape Tone | Tape mode only: the treble roll-off, from darker (about 5 kHz) to brighter (about 18 kHz). Default 50 % is about 11.5 kHz |
+| Sat Out | Output level after saturation, −12 to +6 dB, to match levels when comparing. Has no effect while Saturate is 0 |
+
+- **Soft** is a smooth, symmetric saturation (adapted from BlueLex). Drive is
+  level-compensated, so turning it up adds harmonics rather than volume.
+- **Tape** is a tape-style voicing, not a model of a specific machine. Like
+  tape it boosts treble going in and cuts it coming out, so highs saturate
+  first. Loud passages also lose a little more treble (the treble roll-off is
+  linked across both channels). More Saturate adds a gentle low-end bump. Very
+  low frequencies and DC are removed. **Tape Tone** sets where the treble
+  starts to roll off. Turn it down for warm, darker tape; turn it up to keep
+  the top end open.
+
+## Meters
+
+**CPU load bar.** The thin bar right of the clock shows how busy the audio
+engine is. It is green up to 70 %, amber to 90 % and red above. A white mark
+shows the recent peak.
+
+**Compressor gain reduction.** When the master compressor is on, Cobalt
+shows how much it is turning the level down:
+
+- **Header bar:** the bar just left of the CPU bar. Half height is 10 dB of
+  reduction; full height is 40 dB.
+- **Thresh row (MAIN → B):** a strip along the bottom of the Thresh row. It
+  fills from the left as gain reduction rises. Full width is 40 dB. The three
+  scale markers are at **5 dB, 10 dB and 20 dB**.
+
+Both use a square-root scale, so small amounts of compression are easy to
+see. They show the larger of the two channels, held over about 20 ms. The
+fill colour is set in the theme editor (Compressor GR meter).
+
+## Out 2 clock
+
+![Clk Out L at 4 PPQ and Clk Out R at 1 PPQ](assets/readme/clock.svg)
+
+PROJ → B has two rows, **Clk Out L** and **Clk Out R** (stock calls them
+Clock In and Clock Out). Each is Off or **1, 2, 4, 8, 12 or 24 PPQ**.
+
+**What a clock channel does**
+- A channel that is on sends 5 ms positive pulses on Out 2 left or right,
+  in place of that channel's audio.
+- A channel that is Off keeps Out 2's audio.
+- Pulses follow the bluebox tempo and run only while the transport plays,
+  including when the bluebox follows external MIDI clock.
+- The OUT2 level on MAIN sets the pulse height (see below).
+
+Two channels give two clocks at different rates, for example 4 PPQ for a
+module's clock input and 1 PPQ for another.
+
+**How the screens show it**
+- On MIXER, the send that a clock channel has taken over is greyed:
+  - in OUT2 Mode Mono, Clk Out L takes the OUT2 send and Clk Out R the
+    OUT3 send;
+  - in Stereo, either channel takes the OUT2 send.
+- While Clk Out R is on, TRACK treats OUT3 as absent.
+
+**Saving.** The rates are saved with the project. Projects from before v1.3
+start with both Off, so no project loses its Out 2 audio.
+
+**Pulse level.** At full level the pulses can be too hot for some gear: a
+Korg SQ-1, for example, jumped and skipped steps until the level came down.
+The pulses go through the OUT2 level, so if a device misbehaves, turn the
+**OUT2** fader down on **MAIN** before you reach for an attenuator.
+
+**Tested gear.** Tested with an O_C, an Endorphin.es Ghost, a Korg SQ-1 (with
+OUT2 turned down) and a Korg Volca Modular. Out 2 is a line output, so check
+that your module accepts its pulse level.
+
+## Overdub recording fix
+
+Stock 1.5.2 can stop with an error while overdubbing long takes because the
+storage task falls behind. Cobalt converts recorded and played-back audio in
+word-sized bursts instead of byte by byte. The audio is bit-identical.
+
+## EDIT: timeline and clips
+
+EDIT has two pages of buttons under the timeline. **A** changes page, **B** goes
+round: timeline, [automation](#automation), clip view.
+
+```
+ both pages     [ IN  ][<CLP>][ OUT ][ BAR  ]
+ 1 recording    [PUNCH][ LOOP][ UNDO][ REDO ]
+                [ <  ][ S  ][ M  ][ >  ][ AUTO ]
+ 2 editing      [ ALL ][ RIPL][ UNDO][ REDO ]
+                [SPLIT][ COPY][ CUT ][PASTE ]
+```
+
+- **IN, OUT:** set the point at the cursor, on the SNAP grid. With the cursor
+  already there, it goes away. Two quick taps open the box for an exact time.
+- **<CLP>:** IN and OUT exactly around the clip at the cursor.
+- **BAR:** SNAP, the grid for the cursor, IN, OUT and edits: Off, 1/16, 1/8,
+  1/4, Bar.
+- **S:** where playback starts, instead of at the cursor.
+- **M:** a marker at the cursor, or removes the one there. Eight per project.
+- **< and >:** to the marker before and after. While playing, the jump waits for
+  the next bar and keeps the place in it, so the beat and the MIDI clock run on.
+- **SPLIT:** divides the clip at the cursor.
+- **COPY, CUT, PASTE:** what is between IN and OUT, put at the cursor.
+  **Press PASTE again** and the next copy lands right after the last one: copy
+  four bars, press three times, and you have twelve. UNDO takes away one.
+- **ALL:** the edit takes every track.
+- **RIPL:** CUT closes the gap, PASTE pushes what comes after later. With ALL,
+  markers and S move too.
+- **UNDO, REDO:** edits and recordings, up to 1024 steps. An undone take is
+  switched off; its file stays.
+
+**Knobs:** zoom (upper left), cursor (lower left), track (upper right) and hop
+between markers and clip edges (lower right). A tap on a row selects the track.
+
+### Clips
+
+A clip points into a recording. It remembers where in the file it starts, how
+long it is and how often it repeats, so cutting and moving never changes the
+recording and can always be undone.
+
+The **clip view** opens with B when the cursor is on a clip, or with two quick
+taps on it. **A** switches the knobs:
+
+| Set | Upper left | Lower left | Upper right | Lower right |
+|---|---|---|---|---|
+| 1 | START | REPEAT | END | ZOOM |
+| 2 | MOVE | SLIP (the sound inside the clip) | FADE IN | FADE OUT |
+
+- Two quick taps on a knob put it back.
+- **< and >** go to the clip before and after. **MUTE** silences just this clip,
+  also while playing.
+- A clip that grows over another lies on top. When you leave the view the
+  covered part is cut away, in the same UNDO step.
+
+### The file list
+
+Press **EDIT** again for one row per file and track, with how many clips play
+it. The File menu has Add (a WAV file at the cursor), Remove (from the project),
+Rename, Delete (from the card) and Clean (every file no clip uses).
+
+## Recording
+
+- **Straight:** arm the track, press REC and PLAY, and Stop.
+- **Punch:** set IN and OUT, switch PUNCH on and start before IN. It records
+  between them and the song plays on.
+- **Loop and punch:** with both on, one lap is recorded. Started inside the
+  loop, the PUNCH lines blink and it waits for the next lap. The new take is
+  heard from the next bar.
+- **An armed track** plays its input, not its takes. Disarm it to hear them.
+- **The master:** select the track the mix should land on, arm the master and
+  record. The take lies at its place on that track, switched off. Turn it on
+  in the file list.
+
 ## External insert on Out 2
 
 Sends one track out on Out 2, through a hardware effect, and back in on an
@@ -323,40 +514,82 @@ page, under **OUT2 Mode**:
 - Saved with the project, not in scenes. The way out and back adds at least
   1.3 ms, plus the converters and the effect.
 
-## Volume automation
+## Automation
 
-Records a track's Level while the song plays, and plays it back.
+Records up to four knobs per track while the song plays, and plays them back.
+Level is always there, Pan can be exchanged, and two are free.
 
-- **AUTO** is on EDIT, page 1, bottom right. It can also be learnt to a MIDI
-  button: MIDI Controls, **Auto**. It is off after start and after a project
-  is loaded.
-- **AUTO on:** from the first move of a fader its position is written until
-  Stop, over what was there. Tracks you don't touch play their automation.
-  In a loop the writing ends when the loop starts over; move again to go on.
-- **AUTO off:** a move takes the fader over until Stop and nothing is
-  written. At the next Play the automation applies again.
-- The mixer's knob, the screen and a mapped MIDI CC all work the same. A scene
-  that changes a Level counts as a move too.
-- **Two quick taps on AUTO** clear the selected track's automation; two more
-  bring it back.
-- The automation is the fader, so Post Fader and Post Bypass takes are recorded
-  with it. It stays at its place in the song when clips are moved.
+**AUTO** is on EDIT, page 1, and in the automation view. It can also be learnt
+to a MIDI button (MIDI Controls, **Auto**). Each press goes one step:
+
+| AUTO | What it does |
+|---|---|
+| **READ** (cyan, after start and after loading a project) | The automation plays. A knob you move is yours until Stop; nothing is written |
+| **WRITE** (red) | As READ, but a knob you move is written from that moment until Stop, over what was there. Knobs you don't touch play on |
+| **OFF** (grey) | The automation does not play |
+
+- In a loop the writing ends when the loop starts over; move again to go on.
+- A knob turned in WRITE while the song is stopped is written from Play.
+- The knob, the screen and a mapped MIDI CC all count the same. So does a scene
+  that changes the value.
+- A track with automation has a row of small dots on the timeline.
+- The level automation is the fader: Post Fader and Post Bypass takes are
+  recorded with it.
+
+**The automation view:** **B** on EDIT opens it for the selected track. B again
+goes on to the clip view (with a clip at the cursor) and then back.
+
+```
+ [LEVEL][ PAN ][ ... ][ ... ]     the four boxes, over the curve
+ [ IN  ][<CLP>][ OUT ][ BAR ]
+ [COPY ][PASTE][ DRW ][ UNDO][ CLR ]
+ [  <  ][  S  ][  M  ][  >  ][ AUTO]
+```
+
+- **Tap a box** to choose its curve. The line in the box is yellow when it has
+  automation and red while it is written.
+- **Tap it again, or tap a free one: LEARN.** The box blinks. Turn the knob
+  that should be there, on any page or on a controller. Pan, FX1, FX2, CUE,
+  OUT2, OUT3, Gain, Comp, Gate, the EQ bands and the insert's knobs can be
+  used. Level's box is fixed.
+- **DRW:** draw the curve with a finger. A drag that starts in the ruler moves
+  the cursor.
+- **CLR** clears the chosen curve between IN and OUT, or all of it without a
+  range. Two quick presses clear all four.
+- **COPY** takes the curve between IN and OUT, **PASTE** puts it at the cursor,
+  also on another knob or track. Press PASTE again for one more after it.
+- **UNDO** takes back the last change here; again puts it back.
+- The knobs are the timeline's: zoom, cursor, track and hop.
+
+**With the clips:** COPY, CUT, PASTE, RIPL and MOVE take the automation along,
+and so do UNDO and REDO.
+
+## LFOs
+
+Four LFOs, each on any parameter the automation can have. Press **A** on MAIN
+for the page; A or B goes back. (Holding A for 2 s still saves a scene.)
+
+- **The four boxes** at the top show what each LFO moves, with a cyan line
+  while it is on. Tap one to choose it.
+- **LEARN:** tap the chosen box again, or a free one. It blinks. Turn the knob
+  the LFO should move, or choose with TRACK and TARGET on the two left knobs.
+
+| Control | What it does |
+|---|---|
+| RATE | 1/32 to 16 bars, triplets too; with FREE 0.02 to 20 Hz |
+| DEPTH | How far it moves |
+| SHAPE | Sine, Triangle, Fall, Rise, Square, Random |
+| PHASE | Where in the wave it starts, 0–360° |
+| ON | Off keeps the settings |
+| CLEAR | Makes the LFO a free one. Again at once: back as it was |
+| SYNC / FREE | With the song's position, or by itself |
+| RETRIG | Every Play starts the wave from the top. Unlit with SYNC, it follows the song's position |
+| COPY / PASTE | Copies the wave to another LFO, which keeps its own target |
+
+- A Level goes down from the fader, never above it, and is not recorded in
+  takes. Other parameters swing around where the knob stands.
+- Turning the knob, or automating it, moves the middle of the swing.
 - Saved in the project.
-
-## Track volume LFO
-
-Moves one track's volume in time with the song. The settings are at the end
-of the main channel's settings page, under the OUT2 rows:
-
-- **LFO Vol:** Off or the track.
-- **LFO Depth:** how far down it goes from the fader's level; never above it.
-- **LFO Rate:** one cycle in 1/16 to 8 bars. A cycle starts on bar 1, so a
-  passage sounds the same every time.
-- **LFO Shape:** Sine, Triangle, Fall, Rise, Square or Random.
-
-Main and the post-fader sends follow it; pre-fader sends do not. A take of the
-track is recorded without it, since it plays on the take too. The settings are
-saved in the project. They can't be MIDI-learned.
 
 ## Rec Source Post Bypass
 
@@ -466,7 +699,12 @@ TOOLS → **User Settings** (tap it, or press B with it selected; B goes back):
 **New-project template.** Save a project named `DEFAULT` (any case; a
 computer-made `_DEFAULT` works too). From then on, PROJ → File → **New**
 starts from it: its settings, routing and effects are kept, and clips and
-recordings are cleared. Without a `DEFAULT` project, New works as stock.
+recordings are cleared. Without a `DEFAULT` project, New works as stock. Saving over
+DEFAULT asks first. Its automation curves are cleared too; which knobs they
+belong to is kept.
+
+**Safe saving.** Save keeps the previous project file as `.bak` until the new
+one is written, and puts it back if the writing fails.
 
 ## Themes
 

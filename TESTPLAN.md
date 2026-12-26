@@ -947,3 +947,9 @@ MAIN, B, längst ned under OUT2-raderna.
 3. LFO-sidan (A på MAIN): tryck på en ruta väljer LFO:n, en gång till: LEARN. En tom: LEARN direkt.
 4. CLEAR: LFO:n blir tom och parametern går tillbaka till ratten utan knäpp.
 5. /2 och X2 medan låten spelar, i SYNC och FREE.
+
+## Steg 135: PASTE flera gånger, COPY på LFO-sidan
+
+1. Kopiera fyra takter, tryck PASTE tre gånger: tre kopior i rad. UNDO tar en i taget. Även med ALL och RIPL.
+2. Automationen följer med varje kopia. I automationsvyn: samma sak med en kurva.
+3. LFO: COPY på en, välj en annan, PASTE: vågen följer med, målet står kvar. CLEAR två gånger: tillbaka.

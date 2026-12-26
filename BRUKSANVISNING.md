@@ -10,7 +10,7 @@ som skiljer sig från originalet, alltså stock:
   arbete**, inte den här moddens. Cobalts egen manual (engelska) finns i
   `MANUAL.md`.
 
-Gäller firmware från steg 116.
+Gäller firmware från steg 135.
 
 ---
 
@@ -28,8 +28,8 @@ Gäller firmware från steg 116.
 ## 2. EDIT-sidan
 
 EDIT har två sidor med knappar under tidslinjen. **A** byter sida och
-**B** öppnar klippvyn (avsnitt 4). Tryck EDIT en gång till för fillistan
-(avsnitt 5).
+**B** går runt: tidslinjen, automationen (avsnitt 8) och klippvyn (avsnitt 4).
+Tryck EDIT en gång till för fillistan (avsnitt 5).
 
 ```
  båda sidorna   [ IN  ][<CLP>][ OUT ][ BAR  ]
@@ -41,7 +41,8 @@ EDIT har två sidor med knappar under tidslinjen. **A** byter sida och
 
 **Översta raden (båda sidorna)**
 - **IN** och **OUT:** tryck för att sätta punkten vid markören, på
-  SNAP-rutnätet. Två snabba tryck öppnar rutan där du skriver in en tid.
+  SNAP-rutnätet. Står markören redan där tas punkten bort. Två snabba tryck
+  öppnar rutan där du skriver in en tid.
 - **<CLP>:** sätter IN och OUT exakt runt klippet vid markören på valt spår.
 - **BAR:** SNAP, alltså rutnätet för markören, IN, OUT och redigering. Tryck
   för att stega Off → 1/16 → 1/8 → 1/4 → Bar.
@@ -60,6 +61,9 @@ EDIT har två sidor med knappar under tidslinjen. **A** byter sida och
 - **SPLIT:** delar klippet vid markören.
 - **COPY**, **CUT** och **PASTE:** kopierar eller klipper ut området IN–OUT
   och klistrar in vid markören. CUT och sedan PASTE flyttar alltså.
+- **PASTE flera gånger:** varje nytt tryck lägger nästa kopia direkt efter
+  den förra. Kopiera fyra takter och tryck tre gånger, så har du tolv. UNDO
+  tar bort en i taget. Flyttar du markören börjar det om där.
 - **ALL:** redigeringen gäller alla spår på en gång. PASTE lägger då
   bitarna på sina egna spår.
 - **RIPL:** CUT drar ihop luckan, så att det som kommer efter flyttas bakåt.
@@ -108,8 +112,8 @@ flyttar eller upprepar skrivs ingen ny fil, och själva inspelningen ändras
 aldrig. Klippet minns bara var i filen det börjar, hur långt det är och hur
 det upprepas. Därför går allt att ångra, och originalet finns alltid kvar.
 
-**Klippvyn:** välj spåret, ställ markören på ett klipp och tryck **B**. B
-igen går tillbaka. Rattarna har två grupper, och **A** byter mellan dem:
+**Klippvyn:** tryck två gånger snabbt på klippet, eller ställ markören på det
+och tryck **B** två gånger (automationen kommer emellan). B igen går tillbaka. Rattarna har två grupper, och **A** byter mellan dem:
 
 | Grupp | Övre vänster | Nedre vänster | Övre höger | Nedre höger |
 |---|---|---|---|---|
@@ -234,7 +238,8 @@ huvudkanalens inställningssida under **OUT2 Mode**:
   - **Input** (standard): effekten ligger på ingången. Den hörs medan du
     lyssnar och **spelas in**, och tagningen spelas sedan upp utan den.
   - **Track:** effekten ligger på hela spåret, tagningar inräknade.
-- **OUT2 Return:** ingången som effekten kommer tillbaka på.
+- **OUT2 Return:** ingången som effekten kommer tillbaka på. Den måste stämma
+  med kabeln, annars hörs effekten genom ett annat spår (In6 är standard).
 - **OUT2 Mode Mono** ger två monoinserts: OUT2 på Out 2 vänster och OUT3 på
   Out 2 höger. Båda kan komma tillbaka på ett ingångspar, In6L och In6R.
 
@@ -249,58 +254,106 @@ inte att välja i ingångsväljaren. OUT2/OUT3-volymen styr nivån in i
 effekten. Clk Out på samma sida går före insert. Insertens inställningar går
 inte att ändra medan du spelar in.
 
-### Volymautomation
+## 8. Automation
 
-Spelar in ett spårs Level medan låten går, och spelar upp den igen.
+Spelar in upp till fyra rattar per spår medan låten går, och spelar upp dem
+igen. Level finns alltid med, Pan går att byta och två är lediga.
 
-- **AUTO** sitter på EDIT, sida 1, nere till höger. Den går också att lära in
-  på en MIDI-knapp: MIDI Controls, **Auto**. Den är av efter start och när ett
-  projekt laddats.
-- **AUTO på:** från första rörelsen skrivs faderns läge till Stop, över det
-  gamla. Spår du inte rör spelar sin automation. I en loop slutar skrivningen
-  när loopen börjar om; rör igen för att fortsätta.
-- **AUTO av:** en rörelse tar över fadern till Stop, inget skrivs. Vid nästa
-  Play gäller automationen igen.
-- Ratten i mixern, skärmen och en mappad MIDI-CC fungerar likadant. En scen
-  som ändrar Level räknas också som en rörelse.
-- **Två snabba tryck på AUTO** tömmer det valda spårets automation, två till
-  tar tillbaka den.
-- Automationen är fadern, så tagningar i Post Fader och Post Bypass spelas in
-  med den. Den ligger kvar på sin plats i låten när klipp flyttas.
+**AUTO** sitter på EDIT, sida 1, och i automationsvyn. Den går också att lära in
+på en MIDI-knapp: MIDI Controls, **Auto**. Varje tryck går ett steg:
+
+| AUTO | Gör |
+|---|---|
+| **READ** (turkos, efter start och laddning) | Automationen spelas. En ratt du rör är din till Stop, men inget skrivs |
+| **WRITE** (röd) | Som READ, men ratten du rör skrivs från den stunden till Stop, över det gamla. Rattar du inte rör spelar vidare |
+| **OFF** (grå) | Automationen spelas inte |
+
+- I en loop slutar skrivningen när loopen börjar om. Rör igen för att fortsätta.
+- Vrider du i WRITE medan låten står still skrivs det från Play.
+- Ratten, skärmen och en mappad MIDI-CC räknas lika. Det gör också en scen som
+  ändrar värdet.
+- Ett spår med automation har små prickar på sin rad i tidslinjen.
+- Level-automationen är fadern, så tagningar i Post Fader och Post Bypass
+  spelas in med den.
+
+**Automationsvyn:** tryck **B** på EDIT. Den visar det valda spåret.
+
+```
+ [LEVEL][ PAN ][ ... ][ ... ]     de fyra rutorna, ovanför kurvan
+ [ IN  ][<CLP>][ OUT ][ BAR ]
+ [COPY ][PASTE][ DRW ][ UNDO][ CLR ]
+ [  <  ][  S  ][  M  ][  >  ][ AUTO]
+```
+
+- **Tryck på en ruta** för att välja kurvan. Strecket är gult när det finns
+  automation och rött medan den skrivs.
+- **Tryck igen, eller på en ledig ruta: LEARN.** Rutan blinkar. Vrid på ratten
+  som ska dit, på vilken sida som helst eller på kontrollern. Det går med Pan,
+  FX1, FX2, CUE, OUT2, OUT3, Gain, Comp, Gate, EQ-banden och insertens rattar.
+  Levels ruta är fast.
+- **DRW:** rita kurvan med fingret. Drar du i linjalen flyttas markören.
+- **CLR:** tömmer kurvan mellan IN och OUT, eller hela om de inte är satta. Två
+  snabba tryck tömmer alla fyra.
+- **COPY** tar kurvan mellan IN och OUT och **PASTE** lägger den vid markören,
+  även på en annan ratt eller ett annat spår. Tryck PASTE igen för en till
+  direkt efter.
+- **UNDO** ångrar den senaste ändringen här, en gång till tar tillbaka den.
+- Rattarna är samma som på tidslinjen.
+
+**Med klippen:** COPY, CUT, PASTE, RIPL och MOVE tar med automationen, och UNDO
+och REDO likaså.
+
+## 9. LFO
+
+Fyra LFO:er, var och en på valfri parameter som automationen kan ha. Tryck
+**A** på MAIN för sidan. A eller B går tillbaka. (Håll A i 2 s sparar
+fortfarande en scen.)
+
+- **De fyra rutorna** överst visar vad varje LFO styr, med ett turkost streck
+  när den är på. Tryck för att välja.
+- **LEARN:** tryck igen på den valda, eller på en ledig. Rutan blinkar. Vrid på
+  ratten som LFO:n ska styra, eller välj TRACK och TARGET med de två vänstra
+  rattarna.
+
+| Kontroll | Gör |
+|---|---|
+| RATE | 1/32 till 16 takter, även trioler. Med FREE 0,02 till 20 Hz |
+| DEPTH | Hur mycket den rör |
+| SHAPE | Sine, Triangle, Fall, Rise, Square, Random |
+| PHASE | Var i vågen den börjar, 0–360° |
+| ON | Av behåller inställningarna |
+| CLEAR | Gör LFO:n ledig. En gång till direkt tar tillbaka den |
+| SYNC / FREE | I takt med låtens position, eller fritt |
+| RETRIG | Varje Play startar vågen från början. Släckt i SYNC följer den låtens position |
+| COPY / PASTE | Kopierar vågen till en annan LFO, som behåller sitt mål |
+
+- Level går neråt från fadern, aldrig över, och kommer inte med i tagningar.
+  Andra parametrar svänger kring rattens läge.
+- Vrider du ratten, eller automatiserar den, flyttas mitten.
 - Sparas i projektet.
 
-### LFO på spårvolym
-
-Längst ned på huvudkanalens inställningssida, under OUT2-raderna:
-
-- **LFO Vol:** Off eller spåret.
-- **LFO Depth:** hur långt ned den går från faderns läge, aldrig över.
-- **LFO Rate:** ett varv på 1/16 till 8 takter, i takt med låten.
-- **LFO Shape:** Sine, Triangle, Fall, Rise, Square eller Random.
-
-Tagningar spelas in utan LFO:n, den läggs på vid uppspelningen. Inställningarna
-sparas i projektet och går inte att MIDI-lära.
-
-## 8. Ducking av FX1 och FX2
+## 10. Ducking av FX1 och FX2
 
 FX1 (delay) och FX2 (reverb) kan duckas, alltså sänkas när något slår an,
 och sedan svälla tillbaka. Duckningen ligger efter effekten, så svansarna
 fortsätter under.
 
-Sidorna **FX1 Duck** och **FX2 Duck** kommer efter XY när du trycker FX:
-FX1 → FX2 → XY → FX1 Duck → FX2 Duck.
-
-| Ratt | Gör |
-|---|---|
-| Duck Src | **Off**, **Track 1–12** (spårets ingångsnivå), **Clock 1/16 … 1 bar** (transportens steg medan den spelar) eller **MIDI Ch 1–16** (noter på kanalen) |
-| Thresh | Bara för spår: nivån som duckar, −60 till 0 dB |
-| Depth | Hur mycket: 100 % är tyst, 50 % är −6 dB |
-| Attack / Hold / Release | Hur fort den går ner, hur länge den stannar och hur fort den kommer tillbaka |
+- **SIDE CHAIN** på FX1:s och FX2:s sidor slår på och av den.
+- Sidorna **FX1 Duck** och **FX2 Duck** kommer efter XY när du trycker FX:
+  FX1 → FX2 → XY → FX1 Duck → FX2 Duck. De ser ut som spårens Sidechain:
+  kurvan, **A** för listan med alla värden och **B** för av och på.
+- Triggern är ett spår (dess ingångsnivå), klockan (medan låten spelar) eller
+  en MIDI-not.
+- Depth, Attack (0–20 ms), Hold och Release (0–500 ms) fungerar som på ett
+  spår. Ett spår som trigger har också en tröskel.
+- Till skillnad från spårens duck hålls effekten nere så länge spåret ligger
+  över tröskeln.
+- På Warp och Ducked sitter SIDE CHAIN där PITCH-knappen satt. Vrid på Pitch för
+  att slå på den, 0 är av.
 
 Inställningarna sparas i projektet och i scener, och kan läras in med MIDI.
-Off kostar ingen processorkraft.
 
-## 9. MIDI-styrning
+## 11. MIDI-styrning
 
 ### MIDI Controls
 
@@ -312,7 +365,7 @@ nanoKONTROL2. Inställningen är global, så kontrollern lärs in en gång.
 - **Raderna:**
   - Play, Stop, Rec
   - Track − / +, Select 1–12
-  - Loop, Punch, Metronome, Auto (volymautomationen på/av)
+  - Loop, Punch, Metronome, Auto (automationen: READ, WRITE, OFF)
   - Marker − / +, Set Marker
   - Rewind och Forward: håll knappen för att spola
   - Mute / Solo / Arm för valt spår
@@ -341,7 +394,7 @@ nanoKONTROL2. Inställningen är global, så kontrollern lärs in en gång.
 - **USB Clock** (MIDI Settings): skickar lådans klocka, start och stopp till
   enheten på USB-A, på Port 1 eller Port 2. Off är standard.
 
-## 10. Rattarna i övrigt
+## 12. Rattarna i övrigt
 
 - **Dubbeltryck** på en ratt på skärmen ställer tillbaka den till sitt
   utgångsvärde, till exempel 0 dB eller pan i mitten. Det fungerar på
@@ -349,6 +402,13 @@ nanoKONTROL2. Inställningen är global, så kontrollern lärs in en gång.
 - **Acceleration:** snabb vridning tar större steg, upp till 6 gånger, som
   i stock. (Cobalt hade begränsat det till 2 gånger.)
 - Touch-drag på insert- och Gate-rattarna går som på stockens rattar.
+
+## 13. Spara
+
+- **Mall:** ett projekt som heter `DEFAULT` är utgångspunkten för nya projekt.
+  Lådan frågar innan du sparar över det.
+- **Säkerhetskopia:** Save behåller den förra projektfilen som `.bak` tills den
+  nya är skriven, och lägger tillbaka den om skrivningen misslyckas.
 
 ---
 

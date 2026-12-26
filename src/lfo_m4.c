@@ -54,7 +54,7 @@ static float hertz(unsigned x) {
 static const struct lfo_set fresh={0,1,1,LFO_SINE,0,0,0,LFO_DEPTH_DEFAULT,0,RATE_HOME,HZ_HOME};
 static void reset(struct lfo_m4 *l) {
     for(unsigned i=0;i<LFO_COUNT;i++)l->set[i]=fresh;
-    l->sel=l->learn=l->old=0;
+    l->sel=l->learn=l->old=l->was_of=0;
 }
 void lfo_reset(void) {struct lfo_m4 *l=here();if(l)reset(l);}
 /* Once per boot, from auto_boot; the heap is not cleared. */
@@ -208,21 +208,22 @@ int lfo_op(unsigned op,unsigned k,int d,int fast) {
     }
     else if(op==LO_CLEAR) {                     /* a free one again, as in a new project */
         l->learn=0;
-        if(!s->id)return AV_NOTHING;
+        if(!s->id) {                            /* again at once: back as it was */
+            if(l->was_of!=l->sel+1u)return AV_NOTHING;
+            *s=l->was;l->was_of=0;DIRTY=1;
+            return AV_UNDONE;
+        }
+        l->was=*s;l->was_of=l->sel+1u;
         *s=fresh;DIRTY=1;
     }
-    else if(op==LO_HALF || op==LO_DOUBLE) {     /* how fast: a note twice as long, half as long */
-        int up=op==LO_DOUBLE;
-        if(s->sync) {
-            unsigned want=up ? ticks[s->rate]/2u : ticks[s->rate]*2u,i=0;
-            while(i<LFO_RATES && ticks[i]!=want)i++;
-            if(i==LFO_RATES)return AV_NOTHING;  /* the end, or no such note (3 bars) */
-            s->rate=(uint16_t)i;
-        } else {
-            int v=s->hz+(up ? 100 : -100);      /* 1000 steps for 1000 times */
-            s->hz=(uint16_t)(v<0 ? 0 : v>=(int)LFO_HZ ? (int)LFO_HZ-1 : v);
-        }
-        DIRTY=1;
+    else if(op==LO_COPY){l->copy=*s;l->copied=1;return AV_COPIED;}
+    else if(op==LO_PASTE) {                     /* the wave, not what it moves: a free one waits for LEARN */
+        if(!l->copied)return AV_NOTHING;
+        struct lfo_set n=l->copy;
+        n.on=s->on;n.track=s->track;n.id=s->id;
+        *s=n;DIRTY=1;
+        if(!s->id && !l->learn){l->learn=1;for(unsigned c=0;c<AUTO_TRACKS;c++)look(l,c);}
+        return AV_PASTED;
     }
     else if(op==LO_SYNC){s->sync^=1u;DIRTY=1;}
     else if(op==LO_RETRIG){s->retrig^=1u;DIRTY=1;}

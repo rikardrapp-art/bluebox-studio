@@ -352,6 +352,7 @@ TL_SEC void edit_timeline_under(uint8_t *tl,uint8_t *ctx) {
  * CUT, PASTE or UNDO did. */
 #define TL_LABEL_MS 1200u
 enum {TL_MSG_COPY=6,TL_MSG_CUT,TL_MSG_PASTE,TL_MSG_UNDO,TL_MSG_SPLIT,TL_MSG_STOP,TL_MSG_NOTHING,TL_MSG_FULL,TL_MSG_REDO,TL_MSG_END,TL_MSG_AUTO_LEARN,TL_MSG_AUTO_FIXED,TL_MSG_AUTO_CLR,TL_MSG_AUTO_BACK,TL_MSG_AUTO_RANGE,TL_MSG_NO_RANGE,TL_MSG_AUTO_ALL,TL_MSG_COUNT};
+#define TL_MSG_TIMES 0x40000000u      /* PASTED X2: below, how many */
 #define TL_MSG_TIME 0x80000000u       /* bits 28, 29: S, IN or OUT; below: its ticks */
 static void tl_say(unsigned message) {
     struct edit_state *s=state();
@@ -367,6 +368,14 @@ TL_SEC static void tl_label_draw(const struct tl_geo *g,void *surface,unsigned m
         for(const char *k=&"S\0\0\0IN\0\0OUT"[(message>>28&3u)*4u];*k;)*p++=*k++;
         *p++=' ';
         tl_position(p,(int32_t)(message&0xfffffffu));
+        t=time;
+    }
+    else if(message&TL_MSG_TIMES) {
+        for(const char *k="PASTED X";*k;)*p++=*k++;
+        unsigned v=message&0xffffu;
+        if(v>99u)v=99u;
+        if(v>9u)*p++=(char)('0'+v/10u);
+        *p++=(char)('0'+v%10u);*p=0;
         t=time;
     }
     int n=0;

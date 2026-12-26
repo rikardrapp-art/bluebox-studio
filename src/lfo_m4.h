@@ -13,8 +13,10 @@ struct lfo_m4 {
     uint32_t sel,learn,learn_at,old;   /* learn: waits for a knob; old: look for step 120's LFO in the project */
     uint32_t painted,face,wait[LFO_COUNT];   /* wait: ms, on its way off (tell) */
     int32_t seen[AUTO_TRACKS][AUTO_CHOICES];
+    struct lfo_set copy,was;           /* step 135: COPY's; what CLEAR took, */
+    uint32_t copied,was_of;            /* from LFO was_of-1 (0: none) */
 };
-enum {LO_TURN,LO_HOME,LO_PICK,LO_ON,LO_CLEAR,LO_SYNC,LO_RETRIG,LO_HALF,LO_DOUBLE};   /* PICK: a box touched, the chosen or a free one: LEARN */
+enum {LO_TURN,LO_HOME,LO_PICK,LO_ON,LO_CLEAR,LO_SYNC,LO_RETRIG,LO_COPY,LO_PASTE};   /* PICK: a box touched, the chosen or a free one: LEARN */
 enum {LL_ON=1,LL_SYNC=4,LL_RETRIG=8};   /* lfo_lit: bits as the buttons ON, CLEAR, SYNC, RETRIG */
 int lfo_op(unsigned op,unsigned k,int d,int fast);      /* what came of it: AV_* */
 int lfo_drag(unsigned k,int d,int32_t *rest);

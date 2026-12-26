@@ -50,7 +50,7 @@ u.mem_write(0x24010000,b'\x02');call(u,0x81202b8,APP+0xe78,0x24010000);w32(u,APP
 MS=APP+0xe78;PG=APP+0x739a;went=[]
 def show(q):p=q.reg_read(UC_ARM_REG_R1);went.append(p);q.mem_write(PG,bytes([p]))
 stub(u,0x8122508,show)
-LB=u32(u,BOX+68);HALF,DOUBLE,ON,SYNC,RETRIG,CLR=0,1,15,6,17,18;ALL6={HALF,DOUBLE,ON,SYNC,RETRIG,CLR}
+LB=u32(u,BOX+68);LCOPY,LPASTE,ON,SYNC,RETRIG,CLR=0,1,15,6,17,18;ALL6={LCOPY,LPASTE,ON,SYNC,RETRIG,CLR}
 SEL_AT=LB+480+64
 sel=lambda:u32(u,SEL_AT);learns=lambda:u32(u,SEL_AT+4)
 def box(k):tr=rect(TL);wait(1000);u.mem_write(0x24014000,struct.pack('<ii',tr[0]+12+tr[2]*(2*k+1)//8-k,tr[1]+tr[3]-14));call(u,L['edit_timeline_press'],TL,0x24014000)
@@ -64,13 +64,13 @@ u.reg_write(UC_ARM_REG_SP,0x2407f000)
 r=[];w32(u,LINE+24,L['edit_page_flip']|1)
 flip=lambda b:call(u,L['edit_page_flip'],b)
 flip(3);shown();check(page()==5 and linked()==ALL6 and not {V+0x338c,V+0x3188}&set(kids()),'the page: six buttons, IN, OUT and PLAY FROM away')
-check([txt(b) for b in (ON,CLR,SYNC,RETRIG,HALF,DOUBLE)]==['ON','CLEAR','SYNC','RETRIG','/2','X2'] and sel()==0 and lit(SYNC) and lit(RETRIG) and not lit(ON),'their words; LFO 1, with the song, off')
+check([txt(b) for b in (ON,CLR,SYNC,RETRIG,LCOPY,LPASTE)]==['ON','CLEAR','SYNC','RETRIG','COPY','PASTE'] and sel()==0 and lit(SYNC) and lit(RETRIG) and not lit(ON),'their words; LFO 1, with the song, off')
 r=[rect(base+b*160) for b in ALL6]
 apart=lambda r:all(a[0]+a[2]<=b[0] or b[0]+b[2]<=a[0] or a[1]+a[3]<=b[1] or b[1]+b[3]<=a[1] for i,a in enumerate(r) for b in r[:i])
 check(all(x[0]>=146 and x[0]+x[2]<=290 and x[2]>=35 and x[3]>=38 for x in r) and apart(r),'none on another: '+str(sorted(r)))
 u.mem_write(PG,b'\x1d');went.clear();A();check(went==[MAINP] and page()==1,'A: MAIN again')
 flip(3);u.mem_write(PG,b'\x1d');went.clear();B();check(went==[MAINP],'B: too')
-flip(3);u.mem_write(PG,b'\x1d');shown();check(page()==5,'shown by A on MAIN');shown();check(page()==1 and txt(HALF)=='LOOP' and [txt(b) for b in (DOUBLE,ON,SNAP,CLR)]==['PUNCH','MUTE',txt(SNAP),'CLR'] and txt(SNAP) in ('OFF','1/16','1/8','1/4','BAR'),'the EDIT button: the timeline, its buttons with their own words')
+flip(3);u.mem_write(PG,b'\x1d');shown();check(page()==5,'shown by A on MAIN');shown();check(page()==1 and txt(LCOPY)=='LOOP' and [txt(b) for b in (LPASTE,ON,SNAP,CLR)]==['PUNCH','MUTE',txt(SNAP),'CLR'] and txt(SNAP) in ('OFF','1/16','1/8','1/4','BAR'),'the EDIT button: the timeline, its buttons with their own words')
 A();check(page()==2,'and A goes on from there');A();flip(3);shown()
 # the settings
 main();button(ON);check(says()==16 and not lit(ON),'ON without a target: LEARN FIRST')
@@ -90,11 +90,10 @@ button(SYNC);main();l=line(0);check(txt(SYNC)=='FREE' and l['period']==0 and abs
 drag(0,0,0x16a);drag(0,-1000);drag(0,-1000);main();lo=line(0)['inc']*48000;[drag(0,v) for v in (0,1000,2000)];main();hi=line(0)['inc']*48000;check(abs(lo-.02)<.001 and abs(hi-20)<.1,'from %.3f to %.2f Hz'%(lo,hi))
 drag(0,0,0x16a);drag(0,1,0x16a);button(RETRIG);main();check(line(0)['flags']==1 and not lit(RETRIG),'RETRIG off');button(RETRIG);button(SYNC);check(txt(SYNC)=='SYNC','with the song again')
 button(ON);main();l=line(0);check(not l['flags']&1 and l['id']==0x63,'ON pressed: off, its settings kept');main(40);button(ON);main();check(line(0)['flags']&1 and lit(ON),'and on')
-per=lambda:(main(),line(0)['period'])[1]
-a=per();button(DOUBLE);b=per();button(HALF);button(HALF);c=per();button(DOUBLE);check((a,b,c,per())==(3840,1920,7680,3840),'X2 and /2: half and twice the note, and back')
-for _ in range(9):button(DOUBLE)
-lo=per();z=says();[button(HALF) for _ in range(12)];hi=per();check((lo,hi)==(120,61440) and z==12,'to the ends, then NOTHING');[button(DOUBLE) for _ in range(4)]
-button(SYNC);hz=lambda:(main(),line(0)['inc']*48000)[1];a=hz();button(DOUBLE);b=hz();button(HALF);button(HALF);c=hz();button(DOUBLE);button(SYNC);check(abs(b/a-2)<.02 and abs(c/a-.5)<.01,'FREE: %.2f, %.2f, %.2f Hz'%(a,b,c))
+def lset(k):return bytes(u.mem_read(LB+480+16*k,16))
+was4=bytes(u.mem_read(LB+480,64));u.mem_write(LB+480,struct.pack('<6B5H',1,0,1,3,0,0,0x63,700,250,4,300)+struct.pack('<6B5H',0,1,1,0,6,0,0xda,500,0,9,566));button(LCOPY);box(1);z=lset(1);button(LPASTE);a,b=lset(0),lset(1)
+check(b[:1]==z[:1] and b[4]==z[4] and b[6:8]==z[6:8] and b[1:4]==a[1:4] and b[8:]==a[8:] and b!=z and not learns(),'COPY, PASTE: the other one gets the wave and keeps what it moves')
+box(3);n0=learns();button(LPASTE);b=lset(3);check(b[6:8]==bytes(2) and not b[0] and b[8:]==a[8:] and learns(),'on a free one: the wave, and LEARN waits (%d)'%n0);button(LPASTE);check(learns(),'again: it still waits');box(3);u.mem_write(LB+480,was4);box(0);main()
 # another target: the old one is let go first, with its knob's value as it is by then
 box(0);call(u,0x8120264,APP+0xc08+4*0x30,0x63,250)
 for _ in range(3):main()
@@ -136,7 +135,8 @@ u.mem_write(V+0x4537,b'\1');box(1);v=sel();box(0);check(v==1 and sel()==0,'also 
 # CLEAR
 box(1);keep=bytes(u.mem_read(LB+480,64));was=line(1);button(CLR);seen=[]
 for _ in range(14):main();seen.append(line(1))
-now=bytes(u.mem_read(LB+480,64));check(was['id'] and any(x['id']==was['id'] and not x['flags']&1 for x in seen) and seen[-1]['id']==0 and now[:16]==keep[:16] and now[32:]==keep[32:] and not lit(ON),'CLEAR: off where it was first, then free; the others stay');u.mem_write(LB+480,keep);box(0)
+now=bytes(u.mem_read(LB+480,64));check(was['id'] and any(x['id']==was['id'] and not x['flags']&1 for x in seen) and seen[-1]['id']==0 and now[:16]==keep[:16] and now[32:]==keep[32:] and not lit(ON),'CLEAR: off where it was first, then free; the others stay')
+button(CLR);main();check(bytes(u.mem_read(LB+480,64))==keep and lit(ON),'CLEAR again: back as it was');box(0)
 # the project
 w32(u,0x30000088,0xc1c00000);w32(u,0x3000008c,0xc0c00000);w32(u,0x30000090,0);STR=[0x24070000]
 def s(t):a=STR[0];u.mem_write(a,t+b'\0');STR[0]+=0x40;return a

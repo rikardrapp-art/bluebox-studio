@@ -422,7 +422,7 @@ static int copy_add(struct clip_store *s,unsigned t,int32_t a,int32_t b) {
  * clip is cut (to_clip). A clip across it splits in two, a clip inside goes. A part after b keeps its place in the file (and its laps:
  * a part lap first, then the rest looping). 0: no room, the caller takes it back.
  * under: only takes with a lower number (what a take covers). */
-static int cut_under(struct clip_store *s,unsigned t,int32_t a,int32_t b,int32_t under) {
+B4 static int cut_under(struct clip_store *s,unsigned t,int32_t a,int32_t b,int32_t under) {
     for(unsigned i=0;i<ASSETS;i++) {
         int32_t st,e;
         if(!take(i,t,&st,&e) || e<=a || st>=b || (GET(ASSET(i),A_TAKE)&0xfffff)>=under)continue;
@@ -473,7 +473,7 @@ B4 static int split_take(struct clip_store *s,unsigned t,unsigned i,int32_t p) {
     PUT(ASSET(i),A_END,p);
     return 1;
 }
-static int split(struct clip_store *s,unsigned t,int32_t p) {
+B4 static int split(struct clip_store *s,unsigned t,int32_t p) {
     int32_t u;
     int h=heard_at(t,p,&u);
     return h<0 || GET(ASSET(h),A_START)>=p ? 0 : split_take(s,t,(unsigned)h,p);
@@ -594,7 +594,7 @@ B3 static int undo(struct clip_store *s,int back,int keep) {
     return 1;
 }
 /* Something to copy or cut on track t between a and b. */
-static int any(unsigned t,int32_t a,int32_t b) {
+B4 static int any(unsigned t,int32_t a,int32_t b) {
     for(unsigned i=0;i<ASSETS;i++) {
         int32_t s,e;
         if(take(i,t,&s,&e) && s<b && e>a)return 1;
@@ -633,6 +633,17 @@ int clip_button(unsigned which,struct clip_copy *unused) {
     int32_t b=tr.out<0 ? 0 : tr.out>0x3fffffff ? 0x3fffffff : (int32_t)tr.out;
     int32_t at=tr.cursor<0 ? 0 : tr.cursor>0x3fffffff ? 0x3fffffff : (int32_t)tr.cursor;
     rec_flush(s);
+    /* Step 135: PASTE pressed again puts the next copy after the last one.
+     * UNDO and REDO count along; any other edit, cursor or track starts over. */
+    struct edit_state *es=es_of();
+    int32_t from=at;
+    uint32_t more=es && es->paste_g==s->group && es->paste_at==at && es->paste_t==t ? es->paste_n : 0u;
+    if(which==CLIP_B_PASTE && more) {
+        int64_t to=(int64_t)at+(int64_t)more*s->board_len;
+        if(to+s->board_len>0x3ff00000)return 0;
+        at=(int32_t)to;
+    }
+    int counts=es && es->paste_g==s->group && es->paste_t==t && es->paste_at==from;
     s->touched=0;
     s->group++;
     s->hold=1;                                      /* one save, at the end */
@@ -686,6 +697,14 @@ int clip_button(unsigned which,struct clip_copy *unused) {
         done=-1;
     }
     if(done>0)autom(s,which,t,mask,a,b,at,was);
+    if(es) {
+        if(which==CLIP_B_PASTE && done>0){es->paste_n=more+1u;es->paste_at=from;es->paste_t=t;es->paste_g=s->group;es->paste_back=0;}
+        else if(counts && done>0 && ((which==CLIP_B_UNDO && more) || (which==CLIP_B_REDO && es->paste_back))) {
+            if(which==CLIP_B_UNDO){es->paste_n=more-1u;es->paste_back++;}else{es->paste_n=more+1u;es->paste_back--;}
+            es->paste_g=s->group;
+        }
+        else es->paste_g=0;
+    }
     for(unsigned k=0;k<CLIP_TRACKS;k++)
         if(s->touched>>k&1u) {
             uint16_t x=(uint16_t)k;
