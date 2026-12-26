@@ -796,6 +796,15 @@ CC Echo = On, Map CC Sync = MIDI Out (TRS) eller USB.
 4. Faders och rattar på nanon som förut. MIDI Learn på en Mute-knapp fungerar som förut.
 5. Starta om: Toggle är kvar.
 
+## Steg 125: automationens två sidor, B runt, klippvyns zoom
+
+1. B, B, B på EDIT: automation, klipp, tidslinje. Utan klipp vid markören: automation, tidslinje.
+2. Automationen: zoom, markör, spår och IN–OUT på rattarna. < > bläddrar bland spårets kurvor (Level, Pan och det som är inlärt), namnet på knappen följer med, även när spåret byts.
+3. A, eller ett tryck på namnet: de fyra rattarna, LEARN och <TR TR>. A: tillbaka till kurvan.
+4. REC på kurvsidan med en fader på kontrollern eller på TRACK: skrivs som förut.
+5. Ett långt klipp: B till klippvyn har samma zoom och läge som tidslinjen. ZOOM går in på markören. START och END: vyn hoppar till kanten om den är utanför. Dubbeltryck på ZOOM: hela klippet.
+6. < > i klippvyn: nästa klipp med samma zoom.
+
 ## Steg 124: IN och OUT går att ta bort
 
 1. Markören på IN, tryck IN: markeringen försvinner ("NO RANGE"). Samma med OUT. PUNCH slås av.

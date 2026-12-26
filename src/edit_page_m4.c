@@ -52,16 +52,22 @@
  * the knobs, taps and M; tap it to step it. Off: exact, knobs step 1/64
  * note. */
 /*
- * Page 4, the automation view (step 122): the timeline stays, with the line
- * of the chosen knob over it; under it the selected track's four knobs that
- * can be automated (auto_view_paint, auto_m4.c) and the buttons
- *   [ AUTO ][LEARN ]
- *   [CLEAR ][ UNDO ]   between IN and OUT, else all of the chosen knob's
- *   [IN][OUT][ DRAW]   DRAW: the finger draws the line on the timeline
- * A: the knobs are the ordinary ones (zoom, cursor, track, range), and back.
+ * Page 4, the automation view (step 122): the timeline stays, with one curve
+ * of the selected track over it. Step 125, two sides, A changes them:
+ * the curve, with the timeline's own knobs (zoom, cursor, track, range):
+ *   [  IN ][<CLP>][ OUT ][SNAP]
+ *   [ < ][ PAN      ][ > ][UNDO]   < > the track's curves; its name: the other side
+ *   [ DRAW    ][ CLEAR   ][AUTO]   DRAW: the finger draws; CLEAR: IN to OUT, else all
+ * the track's four automated knobs in the left half (auto_view_paint), and
+ *   [AUTO ][LEARN]
+ *   [CLEAR][UNDO ]
+ *   [ <TR ][ TR> ]
  *
- * Page 3, the clip view: B twice quickly (the take at the cursor), or two quick taps
- * on a take on the timeline, open it, B goes back. The timeline shows that take and its neighbours; the knobs are
+ * B goes round: the timeline, the automation view, the clip view (when there
+ * is a take at the cursor), the timeline.
+ *
+ * Page 3, the clip view (the take at the cursor): also two quick taps
+ * on a take on the timeline, open it. It opens as the timeline was zoomed (step 125). The timeline shows that take and its neighbours; the knobs are
  * drawn below where the real ones sit, with what they do (clip_view_op,
  * clip_m4.c). The buttons: < and > the take before and after, SNAP, UNDO, REDO and
  * the other set of values for the knobs (SET, or A). */
@@ -83,6 +89,7 @@ unsigned auto_view_due(int shown);
 int auto_draw(const struct tl_geo *g,int32_t t,int y,int first);
 void auto_marks(void *surface,const struct tl_geo *g);
 void auto_view_paint(void *surface,const struct tl_geo *g,const struct auto_field *f);
+void auto_curve(char *out);
 int32_t clip_edge(int32_t p,int dir);
 static void knob_touch(uint8_t *view,const uint8_t *ev);
 static int knob_event(uint8_t *w,const uint8_t *ev);
@@ -220,14 +227,22 @@ static void edit_show(void);
 static void edit_redraw(void) {
     if(EDIT_VIEW && SESSION[0x739a]==29u)edit_show();
 }
-static void edit_show(void) {
+E3 static void edit_show(void) {
     if(!button(0))return;
     static const char *const names[SNAP_COUNT]={"OFF","1/16","1/8","1/4","BAR"};
     tl_redraw(EDIT_VIEW+TL_OFFSET);
     BUTTON_STATE(button(B_LOOP),loop_is_on());
     BUTTON_STATE(button(B_AUTO),auto_is_on());BUTTON_TEXT(button(B_AUTO),auto_word());
     BUTTON_STATE(button(B_DRAW),state()->draw!=0);
-    BUTTON_STATE(button(B_LEARN),auto_view_op(AV_LEARNING,0,0));
+    {   /* step 125: on the curve's side LEARN is the curve's name, on the knobs' < > are tracks */
+        struct edit_state *s=state();
+        char t[12];
+        int curve=s->page==4u && s->auto_curve,knobs=s->page==4u && !curve;
+        if(curve)auto_curve(t);
+        BUTTON_TEXT(button(B_LEARN),curve ? t : "LEARN");
+        BUTTON_STATE(button(B_LEARN),!curve && auto_view_op(AV_LEARNING,0,0));
+        BUTTON_TEXT(button(B_PREV),knobs ? "<TR" : "<");BUTTON_TEXT(button(B_NEXT),knobs ? "TR>" : ">");
+    }
     BUTTON_STATE(button(B_ALL),state()->store && state()->store->all);
     BUTTON_STATE(button(B_RIPL),state()->store && state()->store->ripl);
     BUTTON_STATE(button(B_PUNCH),SESSION[0x7401] || SESSION[0x7402]);
@@ -242,17 +257,19 @@ static void edit_show(void) {
 
 /* Show page 1, 2, 3 (the clip view) or 4 (automation): link its controls, unlink the others. */
 E3 static void set_page(uint8_t *view,unsigned page) {
+#define AUTO_BOTH (1u<<B_AUTO|1u<<B_LEARN|1u<<B_CLEAR|1u<<B_UNDO|1u<<B_PREV|1u<<B_NEXT)
 #define BOTH (1u<<B_RANGE|1u<<B_SNAP|1u<<B_UNDO|1u<<B_REDO)
-    static const uint32_t shown[5]={0,BOTH|1u<<B_LOOP|1u<<B_PUNCH|1u<<B_PREV|1u<<B_MARK|1u<<B_NEXT|1u<<B_AUTO,
+    static const uint32_t shown[6]={0,BOTH|1u<<B_LOOP|1u<<B_PUNCH|1u<<B_PREV|1u<<B_MARK|1u<<B_NEXT|1u<<B_AUTO,
         BOTH|1u<<B_ALL|1u<<B_RIPL|1u<<B_COPY|1u<<B_CUT|1u<<B_PASTE|1u<<B_SPLIT,
         1u<<B_PREV|1u<<B_NEXT|1u<<B_MUTE|1u<<B_SNAP,   /* the clip view: knobs, and stock buttons in the third field (step 64) */
-        1u<<B_AUTO|1u<<B_LEARN|1u<<B_CLEAR|1u<<B_DRAW|1u<<B_UNDO};
+        AUTO_BOTH,AUTO_BOTH|1u<<B_RANGE|1u<<B_SNAP|1u<<B_DRAW};
     static const uint16_t cols[3]={COL_PLAY,COL_IN,COL_OUT};
     struct edit_state *s=state();
     if(!s)return;
-    for(unsigned i=0;i<3u;i++)(page==3u || (!i && page!=1u) ? unlink : link)(view,view+cols[i]);
-    for(unsigned i=0;i<B_COUNT;i++)(shown[page]>>i&1u ? link : unlink)(view,button(i));
-    for(unsigned q=0;s->knobs && q<CLIP_KNOBS;q++)(page==3u || (page==4u && q<4u) ? link : unlink)(view,knob_w(q));
+    int knobs=page==4u && !s->auto_curve;
+    for(unsigned i=0;i<3u;i++)(page==3u || knobs || (!i && page!=1u) ? unlink : link)(view,view+cols[i]);
+    for(unsigned i=0;i<B_COUNT;i++)(shown[page==4u && !knobs ? 5u : page]>>i&1u ? link : unlink)(view,button(i));
+    for(unsigned q=0;s->knobs && q<CLIP_KNOBS;q++)(page==3u || (knobs && q<4u) ? link : unlink)(view,knob_w(q));
     s->page=page;
 }
 static void go_page(uint8_t *view,unsigned page) {
@@ -274,33 +291,36 @@ E3 static void edit(uint8_t *view,unsigned which) {
     tl_say(r>0 ? (which==CLIP_B_REDO ? (unsigned)TL_MSG_REDO : TL_MSG_COPY+which) : r ? TL_MSG_FULL : TL_MSG_NOTHING);
 }
 
+/* The clip view on the take at tick t, zoomed and placed as the timeline is. */
+E3 static int open_clip(struct edit_state *s,int32_t t) {
+    struct tl_geo g;
+    s->cv.span=0;
+    if(tl_geo(EDIT_VIEW+TL_OFFSET,&g)){s->cv.start=g.start;s->cv.span=g.span;}
+    return clip_view_op(&s->cv,CV_OPEN,t);
+}
 /* A and B on EDIT (pc_m4.c, through LOOP_LINE->spare[0]). A: the other page,
- * in the clip view the other values for the knobs. B: the automation view
- * and back; from the clip view back to where it was opened. b 2: the clip view on
- * the take at the play position, on the selected track. The
+ * in the clip view the other values for the knobs, in the automation view its
+ * other side. B: round, the timeline, automation, the clip view. b 2: the clip
+ * view on the take at the play position, and back. The
  * caller shows the view again, which draws it. */
 void edit_page_flip(unsigned b) {
     struct edit_state *s=state();
     uint8_t *view=EDIT_VIEW;
     if(!s || !view)return;
     unsigned page=s->page;
-    uint32_t now=TL_NOW;
-    int twice=b==1u && page!=3u && s->b_ms && now-s->b_ms<450u;
-    if(b==1u)s->b_ms=twice || page==3u ? 0u : now|1u;
-    if(twice)b=2u;                                   /* B twice quickly: the clip view */
-    if(!b && page==4u){s->auto_other^=1u;s->draw=0;edit_show();return;}
     if(!b && page==3u){s->cv.set=(s->cv.set+1u)%CV_GROUPS;edit_show();return;}   /* step 64: two groups */
-    if(b==1u && page!=3u) {
-        if(page==4u)page=s->auto_back==2u ? 2u : 1u;
-        else{s->auto_back=page;s->auto_other=s->draw=0;page=4u;}
+    if(!b && page==4u)s->auto_curve^=1u;
+    else if(!b)page^=3u;         /* 1, 2 */
+    else if(page==3u){clip_view_op(&s->cv,CV_CLOSE,0);page=s->auto_back;}
+    else {
+        if(page!=4u)s->auto_back=page;
+        if(b==1u && page!=4u){s->auto_curve=1;page=4u;}
+        else if(open_clip(s,tl_clamp(markers_position())))page=3u;
+        else if(b==1u)page=s->auto_back;
+        else{tl_say(TL_MSG_NOTHING);return;}
     }
-    else if(b && page!=3u) {
-        if(!clip_view_op(&s->cv,CV_OPEN,tl_clamp(markers_position()))){tl_say(TL_MSG_NOTHING);return;}
-        s->cv.back=twice && page==4u ? s->auto_back : twice ? 4u : page;page=3u;
-    }
-    else if(b){clip_view_op(&s->cv,CV_CLOSE,0);page=s->cv.back==2u || s->cv.back==4u ? s->cv.back : 1u;}
-    else page^=3u;               /* 1, 2 */
-    go_page(view,page);
+    s->draw=0;
+    go_page(view,page ? page : 1u);
 }
 
 /* The tick under x on the timeline. */
@@ -310,13 +330,14 @@ static int32_t touch_tick(const struct tl_geo *g,int x) {
     return g->start+(int32_t)((float)x*(float)g->span/(float)g->width);
 }
 /* The clip view: a touch moves the cursor, on the SNAP grid. */
-static int clip_touch(uint8_t *tl,const int *point) {
+E3 static int clip_touch(uint8_t *tl,const int *point) {
     struct tl_geo g;
     if(!tl_geo(tl,&g))return 0;
     struct transport t;
     read_t(&t);
     t.cursor=markers_round(touch_tick(&g,point[0]),snap());
     T_WRITE(SESSION,&t);
+    state()->cv.end=2;                               /* ZOOM goes in on the cursor then */
     return 0;
 }
 /* A finger comes down (vtable slot 4, 0x0814b95c; slot 5 follows with every
@@ -329,8 +350,10 @@ static void pages_again(void) {                     /* show the view again: all 
     struct ui_event e={0xceu,0,0x08148664u,0,0,0,0,0};
     POST_UI(SESSION,&e);
 }
-static void show_clip(void) {
-    state()->cv.back=state()->page;
+E3 static void show_clip(void) {
+    struct edit_state *s=state();
+    if(s->page<3u)s->auto_back=s->page;
+    s->draw=0;
     go_page(EDIT_VIEW,3u);
     pages_again();
 }
@@ -350,7 +373,7 @@ E3 int edit_timeline_press(uint8_t *tl,const int *point) {
         return r;
     }
     if(!tl_geo(tl,&g) || point[1]<tl_row_y(&g,g.rows-1)-1)return r;      /* the ruler: only the cursor */
-    if(twice && clip_view_op(v,CV_OPEN,touch_tick(&g,point[0])))show_clip();
+    if(twice && open_clip(s,touch_tick(&g,point[0])))show_clip();
     return r;
 }
 
@@ -424,7 +447,9 @@ static const struct cell cells[]={
     TOP,{0,72,B_PUNCH,1},{73,72,B_LOOP,1},{0,53,B_PREV,2},{54,53,32,2},{108,53,B_MARK,2},{162,53,B_NEXT,2},{216,74,B_AUTO,2},{0,0,0,0},
     TOP,{0,72,B_ALL,1},{73,72,B_RIPL,1},{0,72,B_SPLIT,2},{73,72,B_COPY,2},{146,72,B_CUT,2},{219,71,B_PASTE,2},{0,0,0,0},
     {0,0,0,0},
-    {146,72,B_AUTO,0},{219,71,B_LEARN,0},{146,72,B_CLEAR,1},{219,71,B_UNDO,1},{146,36,33,2},{183,47,34,2},{231,59,B_DRAW,2},{0,0,0,0}};
+    {146,72,B_AUTO,0},{219,71,B_LEARN,0},{146,72,B_CLEAR,1},{219,71,B_UNDO,1},{146,72,B_PREV,2},{219,71,B_NEXT,2},{0,0,0,0},
+    {0,72,33,0},{73,72,B_RANGE,0},{146,72,34,0},{219,71,B_SNAP,0},{0,53,B_PREV,1},{54,107,B_LEARN,1},{162,53,B_NEXT,1},{216,74,B_UNDO,1},
+    {0,107,B_DRAW,2},{108,107,B_CLEAR,2},{216,74,B_AUTO,2},{0,0,0,0}};
 static void place(uint8_t *b,int x,int y,int w,int h) {
     int r[4]={x,y,w,h};
     BUTTON_RECT(b,r);
@@ -439,7 +464,7 @@ E3 void edit_page_layout(uint8_t *view) {
     int r[4]={x,bottom+ROWS_H+1,ROW_W,220-ROWS_H-1};
     CHILD_RECT(view+TL_OFFSET+0x3038u,r);            /* the frame, then the timeline, as stock */
     for(unsigned i=0;i<4u;i++)((int *)(view+TL_OFFSET+4u))[i]=r[i];
-    const struct cell *c=cells+(s->page==4u ? 28 : s->page==3u ? 27 : s->page==2u ? 14 : 0);
+    const struct cell *c=cells+(s->page==4u ? (s->auto_curve ? 35 : 28) : s->page==3u ? 27 : s->page==2u ? 14 : 0);
     for(;c->w;c++) {
         int y=bottom+(2-c->row)*(h+1);
         uint8_t *b=button(c->b);
@@ -489,16 +514,7 @@ E3 static void tl_auto_paint(void *surface,const struct tl_geo *g) {
     if(s && s->page<3u)auto_marks(surface,g);
     if(!s || s->page!=4u || !s->knobs)return;
     struct auto_field f;
-    f.x=s->cv.kx;f.y=s->cv.ky;f.w=AUTO_W;f.h=ROWS_H;f.format=knob_w(0);f.other=(int)s->auto_other;
-    if(f.other) {
-        char *t=f.text[0];
-        unsigned z=zoom_bars[s->zoom<6u ? s->zoom : 0u];
-        if(z){t=tl_number(t,(int32_t)z);*t=0;for(const char *u=" BARS";(*t=*u);u++)t++;}
-        else{t[0]='A';t[1]=t[2]='L';t[3]=0;}
-        tl_position(f.text[1],tl_clamp(markers_position()));
-        *tl_number(f.text[2],TL_SELECTED+1)=0;
-        tl_position(f.text[3],tl_clamp(*(const int64_t *)(SESSION+0x73f0u)));
-    }
+    f.x=s->cv.kx;f.y=s->cv.ky;f.w=s->auto_curve ? 0 : AUTO_W;f.h=ROWS_H;f.format=knob_w(0);
     auto_view_paint(surface,g,&f);
 }
 static int32_t touch_tick(const struct tl_geo *g,int x);
@@ -631,7 +647,10 @@ int edit_page_event(uint8_t *view,const uint8_t *ev) {
         break;
     }
     case B_AUTO: auto_button();break;                /* step 122: READ, REC; twice quickly OFF */
-    case B_LEARN: auto_told(auto_view_op(AV_LEARN,0,0));break;
+    case B_LEARN:                                    /* on the curve's side its name: the knobs, where it is chosen */
+        if(state()->auto_curve){edit_page_flip(0);pages_again();return 0;}
+        auto_told(auto_view_op(AV_LEARN,0,0));
+        break;
     case B_CLEAR: auto_told(auto_view_op(AV_CLEAR,0,0));break;
     case B_DRAW: state()->draw^=1u;break;
     case B_MARK: markers_toggle(markers_position(),markers_grid(snap()));break;
@@ -642,7 +661,11 @@ int edit_page_event(uint8_t *view,const uint8_t *ev) {
     case B_RANGE: if(!clip_view_op(&state()->cv,CV_RANGE,tl_clamp(markers_position())))tl_say(TL_MSG_NOTHING);break;
     case B_PREV: case B_NEXT: {
         int dir=id-EV_FIRST==B_NEXT ? 1 : -1;
-        if(state()->page!=3u)jump(dir);
+        if(state()->page==4u) {
+            if(state()->auto_curve)auto_told(auto_view_op(AV_CURVE,0,dir));
+            else track_step(view,dir);
+        }
+        else if(state()->page!=3u)jump(dir);
         else if(!clip_view_op(&state()->cv,CV_NEXT,dir))tl_say(TL_MSG_NOTHING);
         break;
     }
@@ -753,7 +776,7 @@ static void knob(uint8_t *view,unsigned k,int delta) {
         tl_redraw(view+TL_OFFSET);
         return;
     }
-    if(s->page==4u && !screen && !s->auto_other) {     /* the automation view */
+    if(s->page==4u && !screen && !s->auto_curve) {     /* the automation view */
         auto_told(auto_view_op(AV_TURN,k,d*turn_steps(turn_speed(s,delta))));
         tl_redraw(view+TL_OFFSET);
         return;
@@ -826,12 +849,7 @@ E3 static void knob_touch(uint8_t *view,const uint8_t *ev) {
     unsigned type=*(const uint16_t *)ev,q=(*(const uint16_t *)(ev+12)-KNOB_ID)&15u;
     if(!s || s->page<3u || q>=CLIP_KNOBS)return;
     uint8_t *w=knob_w(q);
-    if(s->page==4u && !s->auto_other){auto_touch(view,s,w,ev,type,q);return;}
-    if(s->page==4u && type==0x16au) {
-        s->knob_spare=0;s->turn_dir=0;
-        if(w)*(int32_t *)(w+0x84)=*(int32_t *)(w+0x98)=500;
-        return;
-    }
+    if(s->page==4u){auto_touch(view,s,w,ev,type,q);return;}
     if(type==0x16au){s->knob_spare=0;s->turn_dir=0;}   /* a new drag: no distance, no speed from the last one */
     if(type==0x16au && w)*(int32_t *)(w+0x84)=*(int32_t *)(w+0x98)=500;   /* touched: a drag from the middle, both ways free (step 66) */
     if(type==0x16au && *(const int32_t *)(ev+16)==1){knob_back(view,s,q);return;}   /* step 82: a double tap */
@@ -840,7 +858,7 @@ E3 static void knob_touch(uint8_t *view,const uint8_t *ev) {
     if(type!=0x6eu)return;
     int d=*(const int32_t *)(ev+16)-(w ? *(const int32_t *)(w+0x98) : 0);   /* against the drag's last value (stock keeps it) */
     if(!d)return;
-    if(s->page==3u)s->cv.set=q>>2;
+    s->cv.set=q>>2;
     int at=(int32_t)s->knob_spare,fast=touch_steps(turn_speed(s,d));
     if((at>0)!=(d>0))at=0;                          /* turned back: from here */
     at+=d;

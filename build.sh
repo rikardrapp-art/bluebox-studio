@@ -62,7 +62,7 @@ done
 "$OBJCOPY" -O binary -j .cave build/auto4.elf build/auto4.bin
 "$NM" build/auto4.elf > build/auto4.symbols
 AUTO_SYMS=""
-for s in auto_main auto_is_on auto_word auto_text auto_button auto_clear auto_wipe auto_boot auto_save auto_load auto_view_op auto_view_drag auto_view_due auto_view_paint auto_draw auto_marks; do
+for s in auto_main auto_is_on auto_word auto_text auto_button auto_clear auto_wipe auto_boot auto_save auto_load auto_view_op auto_view_drag auto_view_due auto_view_paint auto_draw auto_marks auto_curve; do
   a=$(awk -v s=$s '$3==s{print $1}' build/auto4.symbols)
   [ -n "$a" ] || { echo "auto4: symbol $s missing" >&2; exit 1; }
   AUTO_SYMS="$AUTO_SYMS -Wl,--defsym=$s=0x$a"

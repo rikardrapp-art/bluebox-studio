@@ -124,7 +124,7 @@ struct edit_state {uint32_t page;char play_title[32];struct clip_copy copy;struc
     /* when MOVE was turned (ms, direction: its arrow lights), and edit4's
      * redraw (clip4 cannot link to it) */
     uint32_t move_ms;int32_t move_dir;uint32_t redraw;
-    uint32_t auto_back,auto_other,draw,stroke,b_ms;};                         /* step 122: the page B goes back to from the automation view */
+    uint32_t auto_back,auto_curve,draw,stroke;};   /* step 122: the timeline page B comes back to; auto_curve: the automation view's first side (step 125) */
 #define CLIP_KNOBS 8u        /* step 64: two groups of four (A switches them) */
 #define CV_GROUPS 2u
 #define CV_COLS 6u           /* columns of CV_CELL: the knobs' four, then the buttons' two */

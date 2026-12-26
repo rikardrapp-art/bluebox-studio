@@ -67,9 +67,9 @@ struct auto_m4 {
 };
 /* The automation view on EDIT (auto_m4.c, called by edit_page_m4.c). */
 struct tl_geo;
-enum {AV_TURN,AV_DRAG,AV_TOUCH,AV_HOME,AV_LEARN,AV_CLEAR,AV_LEARNING,AV_UNDO};
+enum {AV_TURN,AV_DRAG,AV_TOUCH,AV_HOME,AV_LEARN,AV_CLEAR,AV_LEARNING,AV_UNDO,AV_CURVE};
 enum {AV_OK,AV_NOTHING,AV_LEARN_FIRST,AV_FIXED,AV_CLEARED,AV_BACK,AV_RANGE,AV_FULL};   /* what came of it */
-struct auto_field {int x,y,w,h;uint8_t *format;int other;char text[4][16];};   /* other: the ordinary knobs, their values in text */
+struct auto_field {int x,y,w,h;uint8_t *format;};   /* w 0: only the line, no knobs */
    /* where the knobs are; a stock knob widget that writes the values */
 #define AUTO_PTR_AT 53748u          /* where the scene bank keeps the pointer (pc_m4.c checks it) */
 #endif

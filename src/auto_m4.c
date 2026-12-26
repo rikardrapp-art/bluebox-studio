@@ -484,6 +484,12 @@ int auto_view_op(unsigned op,unsigned k,int d) {
     if(!a)return AV_NOTHING;
     if(op==AV_LEARNING)return a->learn!=0;
     if(op==AV_UNDO)return undo(a);
+    if(op==AV_CURVE) {                          /* the track's next or previous curve; a free knob has none */
+        do a->knob=(a->knob+(d>0 ? 1u : AUTO_PARAMS-1u))%AUTO_PARAMS;
+        while(!a->box.id[a->knob*AUTO_TRACKS+selected()] && a->knob);
+        a->learn=0;
+        return AV_OK;
+    }
     if(op<=AV_HOME)a->knob=k&3u;
     unsigned l=a->knob*AUTO_TRACKS+selected(),id=a->box.id[l];
     const struct def *f=&DEFS[id];
@@ -538,10 +544,20 @@ int auto_view_drag(unsigned k,int d,int32_t *rest) {
 }
 /* Is the view to be drawn again? Bit 0: what it shows changed (12 times a
  * second at most); bit 1: the buttons, on any page. */
+/* The chosen curve's name, for a button of 8 letters. */
+void auto_curve(char *out) {
+    struct auto_m4 *a=box();
+    char t[24];
+    t[0]=0;
+    if(a)name(t,a->box.id[a->knob*AUTO_TRACKS+selected()]);
+    unsigned i=0;
+    for(;i<8u && t[i];i++)out[i]=t[i];
+    out[i]=0;
+}
 unsigned auto_view_due(int shown) {
     struct auto_m4 *a=box();
     if(!a)return 0;
-    unsigned r=0,c=selected(),face=1u|a->mode<<1|(a->learn!=0)<<3;
+    unsigned r=0,c=selected(),face=1u|a->mode<<1|(a->learn!=0)<<3|a->knob<<4|c<<6|(uint32_t)a->box.id[a->knob*AUTO_TRACKS+c]<<10;
     if(face!=a->face){a->face=face;r=2u;}
     if(!shown) {                                /* the marks of auto_marks: which tracks, and their ends while written */
         uint32_t m=a->mode==AUTO_OFF,w=0;
@@ -599,16 +615,9 @@ void auto_view_paint(void *surface,const struct tl_geo *g,const struct auto_fiel
             was=y;
         }
     }
+    if(!f->w)return;
     box_at(surface,f->x,f->y,f->w,f->h,2u);
     int cw=f->w/2,ch=f->h/2;
-    if(f->other) {                              /* A: the ordinary knobs of EDIT */
-        static const char *const names[4]={"ZOOM","CURSOR","TRACK","RANGE"};
-        for(unsigned k=0;k<4u;k++) {
-            int cx=f->x+(int)(k>>1)*cw+cw/2,cy=f->y+(k&1u ? 0 : ch)+ch/2;
-            stock_text(surface,cx,cy-12,names[k]);stock_text(surface,cx,cy+6,f->text[k]);
-        }
-        return;
-    }
     for(unsigned k=0;k<AUTO_PARAMS;k++) {       /* 0 upper left, 1 lower left, 2 upper right, 3 lower right */
         unsigned q=k*AUTO_TRACKS+c,i=a->box.id[q];
         int x=f->x+(int)(k>>1)*cw,y=f->y+(k&1u ? 0 : ch),cx=x+cw/2,cy=y+ch/2-3;

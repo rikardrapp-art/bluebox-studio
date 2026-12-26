@@ -253,7 +253,9 @@ u=machine_with(patched);u.mem_write(0x24010000,b'\x08');call(u,0x81202b8,APP+0xe
 V=HEAP[0];HEAP[0]+=256;u.mem_write(V,bytes(256));NOW=0x3001eb3c;w32(u,NOW,10000)
 OPEN,NEXT,FIT,RANGE,CLOSE,PICK,KNOB=range(7)
 stub(u,0x8125440,lambda q:q.mem_write(APP+0x73e0,bytes(q.mem_read(q.reg_read(UC_ARM_REG_R1),35))))
-def op(o,d=0,ms=100):w32(u,NOW,u32(u,NOW)+ms);r=call(u,L['clip_view_op'],V,o,d&0xffffffff);return r-(1<<32) if r>>31 else r
+def op(o,d=0,ms=100):
+ if o==OPEN:w32(u,V+20,0)   # no timeline here: all of the take (step 125: else as the timeline was)
+ w32(u,NOW,u32(u,NOW)+ms);r=call(u,L['clip_view_op'],V,o,d&0xffffffff);return r-(1<<32) if r>>31 else r
 def kn(k,d=1,ms=100):return op(KNOB+k,d,ms)
 def at_set(n):w32(u,V+8,n)
 def cur():i=u32(u,V);return get(u,i,0x166)/BAR if get(u,i,0x166)<1<<31 else (get(u,i,0x166)-(1<<32))/BAR,get(u,i,0x167)/BAR,get(u,i,OFS)/BAR,(get(u,i,LOOP)&0x3fffffff)/BAR

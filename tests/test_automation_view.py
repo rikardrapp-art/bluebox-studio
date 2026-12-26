@@ -33,14 +33,25 @@ def linked():
   if base<=c<base+20*160 and (c-base)%160==0:r.add((c-base)//160)
   c=u32(u,c+36)
  return r
+def kids():
+ k=[];c=u32(u,V+28)
+ while c:k.append(c);c=u32(u,c+36)
+ return k
+KN_AT=ST+0xf8
 lit=lambda b:u.mem_read(base+b*160+0x96,1)[0]
 def A():call(u,PC['pc_button_a'],APP,0)
 def B():wait(1000);call(u,PC['pc_button_b_edit'],APP,0,0,0)
 AUTO,LEARN,CLEAR,DRAW,UNDO=16,17,18,19,10;INB,OUTB=V+0x338c+0xc4,V+0x3590+0xc4
-A();B();check(page()==4 and linked()=={AUTO,LEARN,CLEAR,DRAW,UNDO} and [txt(b) for b in (AUTO,LEARN,CLEAR,DRAW,UNDO)]==['READ','LEARN','CLEAR','DRAW','UNDO'],'B on EDIT: the automation view, its own buttons')
-B();check(page()==2 and AUTO not in linked(),'B again: the page it came from');A();B()
-r=[rect(base+b*160) for b in (AUTO,LEARN,CLEAR,UNDO)]+[rect(INB),rect(OUTB),rect(base+DRAW*160)]
-check(all(x[0]>=146 and x[0]+x[2]<=290 and x[2]>=36 and x[3]>=38 for x in r) and len({x[:2] for x in r})==7 and r[4][0]+r[4][2]<r[5][0] and r[5][0]+r[5][2]<r[6][0],'seven buttons of 38 px in the right half, none on another: '+str(r))
+PREV,RANGE,SNAP,NEXT=2,5,6,4;SIDE={AUTO,LEARN,CLEAR,UNDO,PREV,NEXT}
+knobs_on=lambda:len([w for w in kids() if u32(u,KN_AT)<=w<u32(u,KN_AT)+8*0x3d0])
+A();B();check(page()==4 and linked()==SIDE|{DRAW,RANGE,SNAP} and [txt(b) for b in (AUTO,LEARN,CLEAR,DRAW,UNDO,PREV,NEXT)]==['READ','LEVEL','CLEAR','DRAW','UNDO','<','>'] and not knobs_on(),"B on EDIT: the automation view, the curve's side, its name on a button")
+r=[rect(base+b*160) for b in (AUTO,LEARN,CLEAR,UNDO,PREV,NEXT,DRAW,RANGE,SNAP)]+[rect(INB),rect(OUTB)]
+apart=lambda r:all(a[0]+a[2]<=b[0] or b[0]+b[2]<=a[0] or a[1]+a[3]<=b[1] or b[1]+b[3]<=a[1] for i,a in enumerate(r) for b in r[:i])
+check(all(x[0]>=0 and x[0]+x[2]<=290 and x[2]>=53 and x[3]>=38 for x in r) and apart(r),'eleven buttons of 38 px, none on another: '+str(r))
+B();check(page()==2 and AUTO not in linked() and txt(LEARN)=='LEARN','B again with no take at the cursor: the page it came from');A();B()
+A();check(page()==4 and linked()==SIDE and [txt(b) for b in (LEARN,PREV,NEXT)]==['LEARN','<TR','TR>'] and knobs_on()==4 and V+0x338c not in kids(),"A: the knobs' side: four knobs, LEARN, the tracks on < >")
+r=[rect(base+b*160) for b in SIDE];check(all(x[0]>=146 and x[0]+x[2]<=290 and x[2]>=71 for x in r) and apart(r),'six buttons in the right half')
+A();button(LEARN);check(page()==4 and linked()==SIDE,"the curve's name pressed: the knobs' side too")
 u.mem_write(SEL,b'\1\0')
 button(AUTO);a=txt(AUTO);button(AUTO);b=txt(AUTO);button(AUTO);u.mem_write(EV,struct.pack('<H10xH',2,0x178+AUTO));wait(200);call(u,L['edit_page_event'],V,EV);c=txt(AUTO);wait(2000);button(AUTO)
 check((a,b,c,txt(AUTO))==('REC','READ','OFF','READ'),'AUTO says REC, READ, OFF: '+str((a,b,c)))
@@ -94,22 +105,31 @@ def asset(i,track,start,end):
  a=APP+0xef8+i*20;call(u,0x8120202,a,patched[0x811e1aa-0x8040000])
  for k,v in ((0x164,track),(0x166,start),(0x167,end),(0x169,1),(0x16d,1),(0x16e,i)):call(u,0x812028e,a,k,v)
  nb=0x24016000+i*16;u.mem_write(nb,b'T%d.WAV\0'%i);w32(u,a+16,nb)
-def B2():wait(200);call(u,PC['pc_button_b_edit'],APP,0,0,0)
-B();B();check(page()==4,'B slowly: out and in');wait(1000);asset(0,1,0,8*BAR)
-B();B2();check(page()==3,'B twice quickly from the automation: the clip view');B();check(page()==4,'B: back')
-B();a=page();B();B2();b=page();B();check((a,b,page())==(1,3,1),'B twice from the first page: the clip view, and back there');B()
-# A: the ordinary knobs
-A();v=get(1,4);z=u32(u,ST+68);knob(2,400);t=u32(u,SEL)&0xffff;knob(2,-400);knob(0,400);check(page()==4 and t==2 and u32(u,SEL)&0xffff==1 and u32(u,ST+68)!=z and get(1,4)==v,'A: the knobs are zoom, cursor, track and range')
-f=paint('auto-other');check([bytes(u.mem_read(b+0x34+0x31,8)).split(b'\0')[0] for b in (INB,OUTB)]==[b'IN',b'OUT'],'IN and OUT keep their names there');knob(0,-400);A();knob(0,400);check(get(1,4)!=v,'A again: the automation knobs')
+B();check(page() in (1,2),'B: out');B();check(page()==4,'B: in');wait(1000);asset(0,1,0,40*BAR)
+u.mem_write(TL+0x30c0,struct.pack('<qq',4*BAR,8*BAR));u.mem_write(APP+0x73e0,struct.pack('<q',6*BAR))
+B();CV=ST+116;at_=struct.unpack('<ii',u.mem_read(CV+16,8));check(page()==3 and at_==(4*BAR,8*BAR),'B with a take at the cursor: the clip view, zoomed and placed as the timeline was, not all of the 40 bars')
+knob(3,-400);knob(3,-400);z=struct.unpack('<ii',u.mem_read(CV+16,8));check(z[1]<8*BAR and z[0]<=6*BAR<z[0]+z[1],'ZOOM: in on the cursor (%s)'%str((z[0]/BAR,z[1]/BAR)))
+B();check(page() in (1,2),'B: the timeline')
+B();B();check(page()==3,'round');B();B();u.mem_write(APP+0x73e0,struct.pack('<q',BAR))
+# the curve's side: the ordinary knobs
+v=get(1,4);z=u32(u,ST+68);knob(2,400);t=u32(u,SEL)&0xffff;knob(2,-400);knob(0,400);check(page()==4 and t==2 and u32(u,SEL)&0xffff==1 and u32(u,ST+68)!=z and get(1,4)==v,"the curve's side: the knobs are zoom, cursor, track and range")
+seen=[txt(LEARN)]
+for _ in range(3):button(NEXT);seen.append(txt(LEARN))
+for _ in range(2):button(PREV);seen.append(txt(LEARN))
+k=seen.index('LEVEL');check(set(seen)=={'LEVEL','PAN','FX1'} and seen[0]==seen[3] and seen[4]==seen[2] and seen[5]==seen[1],'> and <: the curves of the track, not the free knob: '+str(seen))
+while txt(LEARN)!='LEVEL':button(NEXT)
+f=paint('auto-curve');check([bytes(u.mem_read(b+0x34+0x31,8)).split(b'\0')[0] for b in (INB,OUTB)]==[b'IN',b'OUT'],'IN and OUT keep their names there')
+A();t=u32(u,SEL)&0xffff;button(NEXT);a=u32(u,SEL)&0xffff;button(PREV);check((a,u32(u,SEL)&0xffff)==(t+1,t),"the knobs' side: TR> and <TR");knob(0,-400);knob(0,400);knob(0,400);check(get(1,4)!=v,'its knobs turn the Level');A()
+while txt(LEARN)!='PAN':button(NEXT)
 # DRAW: stock's press and move; the ruler moves the cursor
 PT=0x24014000;moved=[];stub(u,0x813a414,lambda q:moved.append(struct.unpack('<H',q.mem_read(q.reg_read(UC_ARM_REG_R1),2))[0]))
 def press(x,y):wait(1000);u.mem_write(PT,struct.pack('<ii',x,y));call(u,L['edit_timeline_press'],TL,PT)
 def move(x,y):wait(10);u.mem_write(PT,struct.pack('<ii',x,y));call(u,L['edit_timeline_touch'],TL,PT)
 n=lambda l:struct.unpack('<H',u.mem_read(BOX+96+2*l,2))[0]
-drag(1,0,0x16a);u.mem_write(TL+0x30c0,struct.pack('<qq',0,8*BAR));press(x0+50,y0+20);check(n(13)==0 and moved,'without DRAW a finger on the timeline moves the cursor');moved.clear()
+u.mem_write(TL+0x30c0,struct.pack('<qq',0,8*BAR));press(x0+50,y0+20);check(n(13)==0 and moved,'without DRAW a finger on the timeline moves the cursor');moved.clear()
 button(DRAW);press(x0+50,y0+20);[move(x0+50+5*i,y0+20+i) for i in range(1,30)];c=n(13);check(lit(DRAW) and c>25 and not moved,'DRAW: the finger writes %d points and the cursor stays'%c)
 paint('auto-draw');press(x0+50,tr[1]+3);move(x0+80,y0+30);check(n(13)==c and moved,'a touch that begins in the ruler still moves the cursor')
 button(UNDO);check(n(13)==0 and says()==19,'UNDO: the stroke is gone');button(UNDO);button(DRAW)
-A();A();check(page()==4 and not lit(DRAW),'DRAW off');B();check(page()==1,'B: the first page')
-w32(u,TL+0x30d8,8);w32(u,TL+0x30dc,8);f=paint('marks');rh=u32(u,TL+0x30dc);y=tr[1]+tr[3]-1-2*(rh+2)-1;check(px(f,x0+120,y)==yellow and px(f,x0+120,y-(rh+2))!=yellow,'on the ordinary timeline a yellow line under the track that has automation, not the next')
+A();A();check(page()==4 and not lit(DRAW),'DRAW off');B();a=page();B();check(a==3 and page() in (1,2),'B: the clip view, B: the timeline')
+w32(u,TL+0x30d8,8);w32(u,TL+0x30dc,8);u.mem_write(TL+0x30c0,struct.pack('<qq',0,8*BAR));f=paint('marks');rh=u32(u,TL+0x30dc);y=tr[1]+tr[3]-1-2*(rh+2)-1;check(px(f,x0+120,y)==yellow and px(f,x0+120,y-(rh+2))!=yellow,'on the ordinary timeline a yellow line under the track that has automation, not the next')
 print('%d checks'%H.checks)

@@ -876,7 +876,11 @@ B2 static void cv_fit(struct clip_view *v,int force) {
     }
     int32_t span=cv_span(v->zoom),from,a,b;
     if(span>=wide){a=st;b=e;}                    /* all of it, in the middle */
-    else{a=b=v->end ? first_end(v->clip) : st;}   /* the end turned last */
+    else if(v->end==2u) {                        /* no edge turned since: the cursor, in the take */
+        int64_t c=*(const int64_t *)(SESSION+0x73e0u);
+        a=b=c<st ? st : c>e ? e : (int32_t)c;
+    }
+    else a=b=v->end ? first_end(v->clip) : st;   /* the edge turned last */
     if(!force && span==v->span && a>=v->start+span/16 && b<=v->start+span-span/16)return;
     from=a/2+b/2-span/2;
     from=from<0 ? 0 : from/(span/16)*(span/16);
@@ -1080,8 +1084,13 @@ B2 int clip_view_op(struct clip_view *v,unsigned op,int32_t d) {
         if(i<0)return 0;
         if(op==CV_RANGE)return range_button((unsigned)i);
         v->clip=(uint32_t)i;
-        v->set=v->end=v->changed=0;v->zoom=CV_FITS;v->knob=99;
-        cv_fit(v,1);
+        v->set=v->changed=0;v->end=2;v->zoom=CV_FITS;v->knob=99;
+        if(v->span>0) {                          /* step 125: as the timeline was, not all of the take */
+            unsigned z=0;
+            while(z+1u<CV_ZOOMS && cv_span(z+1u)>=v->span)z++;
+            v->zoom=z;v->span=cv_span(z);v->pos=GET(ASSET(i),A_START);
+        }
+        else cv_fit(v,1);
         return 1;
     }
     if(!cv_find(v))return 0;
@@ -1111,7 +1120,7 @@ B2 int clip_view_op(struct clip_view *v,unsigned op,int32_t d) {
             if(best<0 || (d>0 ? a<bs : a>=bs)){best=(int)i;bs=a;}
         }
         if(best<0)return 0;
-        v->clip=(uint32_t)best;v->zoom=CV_FITS;v->knob=99;
+        v->clip=(uint32_t)best;v->end=0;v->knob=99;   /* step 125: the zoom stays */
         cursor_to(bs);                           /* B and <-> mean this one then */
     }
     if(op==CV_MUTE)return cv_mute(v);
@@ -1126,7 +1135,7 @@ B2 int clip_view_op(struct clip_view *v,unsigned op,int32_t d) {
         if(z<0 || z>=(int)CV_ZOOMS)return 0;
         v->zoom=(uint32_t)z;
     }
-    cv_fit(v,1);
+    cv_fit(v,op!=CV_FIT);
     return 1;
 }
 B2 static void cv_pos(char *p,int32_t t) {

@@ -151,6 +151,10 @@ Lagt åt sidan: scener på tidslinjen (för många knappar; i så fall en SCN-kn
 - [x] Save As / Save Copy: struket (Rikard 2026-12-25: "skit i save as"). Template = projekt som heter DEFAULT + File → New.
 - [ ] (byggt 2026-12-25, provas på lådan) Steg 123: A = vanliga rattar i automationsvyn, latch från stillastående, DRAW med fingret, CLEAR mellan IN och OUT, UNDO, B två gånger = klippvyn, gul linje på tidslinjen.
 - [ ] (byggt 2026-12-25, provas på lådan) Steg 124: IN eller OUT med markören redan där tar bort markeringen.
-- [ ] Steg 125: undo, split, ripple och copy/paste tar med automationen (pan, sends, EQ m.m. kom med i 122).
+- [ ] (byggt 2026-12-26, provas på lådan) Steg 125: automationen i två sidor (kurvan med vanliga rattar och < >, A = de fyra rattarna med LEARN), B går runt tidslinje/automation/klipp, klippvyn behåller zoomen.
+- [ ] Steg 127 (Rikard 2026-12-26: ja): säkerhetskopia av projektfilen vid Save, och fråga innan DEFAULT skrivs över.
+- [ ] Steg 128: CPU-toppen vid första Play efter laddning, och pipet. Nästan aldrig, enligt Rikard 2026-12-26: ingen brådska.
+- [x] Automation på Main: nej (Rikard 2026-12-26).
+- [ ] Steg 126: kopiera en kurva mellan IN och OUT och klistra in den vid markören; undo, split, ripple och copy/paste tar med automationen (pan, sends, EQ m.m. kom med i 122).
 - [ ] På is (Rikard 2026-12-25: "vi kan strunta i LFO:n, inte jätteviktig"; raderna på MAIN B får ligga kvar): LFO-sida (4 LFO:er, mål med Learn, pan m.m.).
   Rikard 2026-12-25: steg 120 funkar på lådan. LFO:n hellre på MAIN, A, med det vanliga grafiska gränssnittet (rattar) i stället för rader på B. Förslag: kort tryck på A öppnar sidan (håll A = snabbspara scen, finns redan; kolla att kort tryck är ledigt), 4 gemensamma LFO:er som var och en binds till ett spår och en parameter. Per spår eller gemensamt är inte bestämt.

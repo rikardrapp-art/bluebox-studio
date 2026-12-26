@@ -13,9 +13,9 @@ Upp till fyra parametrar per spår spelas in medan låten går och spelas upp ig
 - **CLEAR** (steg 123) tar bort den valda rattens automation mellan IN och OUT. Utan IN/OUT: all för den ratten.
 - **UNDO** i vyn: senaste ändringen (rensning, ritning, inspelning, Learn över en skriven ratt) på det valda spåret. Igen: tillbaka.
 - **DRAW**: fingret ritar den valda rattens linje på tidslinjen. Ett tryck utan drag skriver inget. Ett drag som börjar i linjalen flyttar markören.
-- **A** i vyn: de fyra rattarna blir Zoom, Cursor, Track och Range (de vanliga på EDIT). A igen: tillbaka.
+- **Två sidor, A byter** (steg 125). Kurvan (den som öppnas): rattarna är Zoom, Cursor, Track och Range som på tidslinjen, **< >** bläddrar mellan spårets kurvor, namnet mellan dem leder till andra sidan. Rattarna: spårets fyra automationsrattar, LEARN, och **<TR TR>** som byter spår.
 - På sida 1 och 2 har ett spår med automation en gul linje under sin rad, från första till sista punkten (grå i OFF).
-- **B två gånger snabbt** öppnar klippvyn på tagningen vid markören (två snabba tryck på en tagning går också).
+- **B går runt**: tidslinjen, automationen, klippvyn (om en tagning ligger vid markören), tidslinjen. Två snabba tryck på en tagning öppnar också klippvyn.
 - Ratten i vyn, den vanliga ratten, skärmen och en mappad MIDI-CC räknas lika. En scen som ändrar värdet räknas också som en rörelse.
 - Efter Stop ligger gamla punkter längre fram kvar. Finns inga sådana ligger sista värdet kvar. Före första punkten gäller dess värde.
 - Level-automationen är fadern: Post Fader och Post Bypass spelar in den i tagningen, precis som när man drar i fadern.
@@ -30,4 +30,4 @@ Upp till fyra parametrar per spår spelas in medan låten går och spelas upp ig
 - Pekaren ligger sist i scenbanken (`AUTO_PTR_AT`).
 
 ## Kvar
-Steg 125: undo, split, ripple och kopiera tar med automationen (än så länge ligger den kvar på sin plats i låten när klipp flyttas).
+Steg 126: undo, split, ripple och kopiera tar med automationen (än så länge ligger den kvar på sin plats i låten när klipp flyttas).
