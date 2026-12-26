@@ -44,10 +44,10 @@ def B():wait(1000);call(u,PC['pc_button_b_edit'],APP,0,0,0)
 AUTO,LEARN,CLEAR,DRAW,UNDO=16,17,18,19,10;INB,OUTB=V+0x338c+0xc4,V+0x3590+0xc4
 PREV,RANGE,SNAP,NEXT=2,5,6,4;SIDE={AUTO,LEARN,CLEAR,UNDO,PREV,NEXT}
 knobs_on=lambda:len([w for w in kids() if u32(u,KN_AT)<=w<u32(u,KN_AT)+8*0x3d0])
-A();B();check(page()==4 and linked()==SIDE|{DRAW,RANGE,SNAP} and [txt(b) for b in (AUTO,LEARN,CLEAR,DRAW,UNDO,PREV,NEXT)]==['READ','LEVEL','CLEAR','DRAW','UNDO','<','>'] and not knobs_on(),"B on EDIT: the automation view, the curve's side, its name on a button")
-r=[rect(base+b*160) for b in (AUTO,LEARN,CLEAR,UNDO,PREV,NEXT,DRAW,RANGE,SNAP)]+[rect(INB),rect(OUTB)]
+A();B();check(page()==4 and linked()==SIDE|{DRAW,RANGE,SNAP,7,9} and [txt(b) for b in (AUTO,LEARN,CLEAR,DRAW,UNDO,PREV,NEXT)]==['READ','LEVEL','CLEAR','DRAW','UNDO','<','>'] and not knobs_on(),"B on EDIT: the automation view, the curve's side, its name on a button")
+r=[rect(base+b*160) for b in (AUTO,LEARN,CLEAR,UNDO,PREV,NEXT,DRAW,RANGE,SNAP,7,9)]+[rect(INB),rect(OUTB)]
 apart=lambda r:all(a[0]+a[2]<=b[0] or b[0]+b[2]<=a[0] or a[1]+a[3]<=b[1] or b[1]+b[3]<=a[1] for i,a in enumerate(r) for b in r[:i])
-check(all(x[0]>=0 and x[0]+x[2]<=290 and x[2]>=53 and x[3]>=38 for x in r) and apart(r),'eleven buttons of 38 px, none on another: '+str(r))
+check(all(x[0]>=0 and x[0]+x[2]<=290 and x[2]>=50 and x[3]>=38 for x in r) and apart(r),'thirteen buttons of 38 px, none on another: '+str(r))
 B();check(page()==2 and AUTO not in linked() and txt(LEARN)=='LEARN','B again with no take at the cursor: the page it came from');A();B()
 A();check(page()==4 and linked()==SIDE and [txt(b) for b in (LEARN,PREV,NEXT)]==['LEARN','<TR','TR>'] and knobs_on()==4 and V+0x338c not in kids(),"A: the knobs' side: four knobs, LEARN, the tracks on < >")
 r=[rect(base+b*160) for b in SIDE];check(all(x[0]>=146 and x[0]+x[2]<=290 and x[2]>=71 for x in r) and apart(r),'six buttons in the right half')

@@ -21,6 +21,7 @@
  * in its file, lap after lap when it loops; takes of one file on one track
  * play through one stream. */
 #include "clip_params.h"
+#include "auto_params.h"
 #include "loop_params.h"
 #include "markers_params.h"
 #include "wav_ticks.h"
@@ -600,6 +601,20 @@ static int any(unsigned t,int32_t a,int32_t b) {
     }
     return 0;
 }
+/* Step 126: the automation goes with the edit that was just done (auto_m4.c). was: UNDO, REDO: which edit. */
+static struct edit_state *es_of(void);
+B4 static void autom(struct clip_store *s,unsigned which,unsigned t,uint32_t mask,int32_t a,int32_t b,int32_t at,uint32_t was) {
+    struct edit_state *es=es_of();
+    if(!es || !es->auto_clip)return;
+    auto_clip_fn f=(auto_clip_fn)es->auto_clip;
+    if(which==CLIP_B_UNDO || which==CLIP_B_REDO)f(which==CLIP_B_UNDO ? AC_BACK : AC_AGAIN,0,0,(int32_t)was,s->group);
+    else if(which==CLIP_B_PASTE) {
+        if(s->ripl)f(AC_ROOM,mask,at,s->board_len,s->group);
+        f(AC_PASTE,0,at,s->board_all ? -1 : (int32_t)t,s->group);
+    }
+    else if(which==CLIP_B_COPY)f(AC_COPY,mask,a,b,s->all);
+    else if(which==CLIP_B_CUT)f(s->ripl ? AC_CLOSE : AC_CUT,mask,a,b,s->group);
+}
 /* The EDIT page's edits (edit_page_m4.c), with the transport stopped: on the
  * selected track, or with ALL on every track, as one edit for UNDO. 1:
  * something changed, 0: nothing to do, -1: no room (takes, clipboard or
@@ -622,6 +637,7 @@ int clip_button(unsigned which,struct clip_copy *unused) {
     s->group++;
     s->hold=1;                                      /* one save, at the end */
     int done=0,full=0;
+    uint32_t was=which==CLIP_B_UNDO ? (s->undo_n ? s->undo[s->undo_n-1u].group : 0u) : s->redo_n ? s->redo[s->redo_n-1u].group : 0u;
     uint32_t mask=s->all ? (1u<<CLIP_TRACKS)-1u : t<CLIP_TRACKS ? 1u<<t : 0u;
     if(which==CLIP_B_UNDO || which==CLIP_B_REDO)done=undo(s,which==CLIP_B_UNDO,1);
     else if(which==CLIP_B_PASTE) {
@@ -654,6 +670,7 @@ int clip_button(unsigned which,struct clip_copy *unused) {
         if(found){s->board_n=0;s->board_all=s->all;s->board_len=b-a;}
         for(k=0;k<CLIP_TRACKS && found;k++)
             if(mask>>k&1u && !copy_add(s,k,a,b)){s->board_n=0;s->hold=0;return -1;}
+        if(found)autom(s,CLIP_B_COPY,t,mask,a,b,at,0);
         if(which==CLIP_B_COPY){s->hold=0;return s->board_n!=0;}
         done=found;
         for(k=0;k<CLIP_TRACKS && !full;k++) {
@@ -668,6 +685,7 @@ int clip_button(unsigned which,struct clip_copy *unused) {
         if(s->undo_n && s->undo[s->undo_n-1u].group==s->group)undo(s,1,0);
         done=-1;
     }
+    if(done>0)autom(s,which,t,mask,a,b,at,was);
     for(unsigned k=0;k<CLIP_TRACKS;k++)
         if(s->touched>>k&1u) {
             uint16_t x=(uint16_t)k;
@@ -997,6 +1015,7 @@ B2 static int cv_edit(struct clip_view *v,unsigned what,int32_t d) {
     if(!v->changed){v->changed=1;v->was_a=st0;v->was_b=e0;}
     fields(i,st,e,ofs,(int32_t)CLIP_POINTER|len,ph);
     lift(s,t,i,st0,e0);
+    if(what==E_MOVE && es_of() && es_of()->auto_move)((void (*)(unsigned,int32_t,int32_t,int32_t,uint32_t))es_of()->auto_move)(t,st0,e0,st,s->group);
     uint16_t tr=(uint16_t)t;
     TRACK_BUILD(SESSION,&tr);
     SESSION[0x73a1]=1;

@@ -91,6 +91,7 @@ Officiell firmware: `~/bluebox/BLUEBOX.BIN` (committas aldrig). Värdtestet för
   | 123 | automationsvyn: A = Zoom/Cursor/Track/Range (`auto_other`), `armed` (vridet i REC när låten står: skrivs från Play), `auto_draw`/`span` (DRAW, CLEAR mellan IN och OUT), `undo`, B två gånger inom 450 ms = klippvyn, `auto_marks` på sida 1 och 2. IN/OUT i vyn visar alltid sina namn (för smala för en position) |
   | 124 | IN/OUT med markören redan där: ingen markering, punch av (`set_edge`, även Set In/Out via MIDI). Två snabba tryck är kvar som stockens tidsruta |
   | 125 | automationsvyns två sidor (`auto_curve`: kurvan, B_LEARN visar kurvans namn; annars rattarna), `AV_CURVE`, B går runt i `edit_page_flip` (måste ligga i edit4:s första block: `pc_edit_flip` kontrollerar adressen), `open_clip` ger klippvyn tidslinjens zoom, `cv.end` 2 = ZOOM kring markören |
+  | 126 | automationen följer COPY, CUT, PASTE, RIPL, MOVE och UNDO/REDO (`auto_clip`, `auto_move`, nytt block auto4b 0x080D0000; `struct auto_more`), COPY/PASTE av en kurva i vyn (AV_COPY, AV_PASTE) |
 
 - **Minne och adresser:**
   - `cue4` är full (2046 av 2048 byte).

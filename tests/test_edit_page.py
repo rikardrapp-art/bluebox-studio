@@ -324,7 +324,7 @@ for q in range(12):   # the fixture's channel sets are empty: give each Arm and 
  e=0x24019000+q*16;u.mem_write(e,struct.pack('<HHiHHi',0x162,0,int(q==1),0x160,0,0))
  c=APP+0xc08+q*0x30;w32(u,c+4,e);u.mem_write(c+10,struct.pack('<HH',2,2))
 u.mem_write(TL+0x30e0,bytes(12))
-FB=0xc0180000;CTX=0x24012000;SURF=CTX+0x100
+FB=0xc1800000;CTX=0x24012000;SURF=CTX+0x100
 def fill(q):
  col=q.reg_read(UC_ARM_REG_R1);r=q.reg_read(UC_ARM_REG_R2)
  w,h,x,y=struct.unpack('<HHHH',q.mem_read(r+4,8));row=struct.pack('<I',col|0xff000000)*w

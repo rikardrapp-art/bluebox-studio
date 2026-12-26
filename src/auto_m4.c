@@ -26,6 +26,8 @@
 #define M7_SEND ((void (*)(void *,unsigned,unsigned,uint32_t))0x08108785u)
 #define M7 (*(void *volatile *)0x3000a894u)
 #define ALLOC ((uint8_t *(*)(unsigned,unsigned))0x08103129u)
+#define HEAP_AT (*(volatile uint32_t *)0x3000008cu)    /* stock's heap: the next free byte, its end (0x08103128) */
+#define HEAP_END (*(volatile uint32_t *)0x30000088u)
 #define NOW (*(volatile uint32_t *)0x3001eb3cu)
 #define T_READ ((void (*)(uint8_t *,struct transport *))0x08122419u)
 #define X_NEW ((void *(*)(void *,const char *))0x08107b17u)
@@ -402,6 +404,7 @@ static void choose(struct auto_m4 *a,unsigned l,int dir) {
     for(unsigned k=0;k<CHOICES;k++)if(choices[k]==a->box.id[l])i=(int)k;
     for(i+=dir;i>=0 && i<(int)CHOICES;i+=dir)if(bound(a,TRACK_OF(l),choices[i])==AUTO_PARAMS){bind(a,l,choices[i]);return;}
 }
+static int32_t left_of(const struct auto_m4 *a,unsigned l,int32_t t);
 /* The points of t0..t1 go. draw: a line from v0 to v1 comes instead, a step
  * at each end where it is not what was there; joined 1: the finger goes on
  * from t0, 2: from t1. Else the values at the ends stay, a straight line between. */
@@ -410,7 +413,7 @@ static int span(struct auto_m4 *a,unsigned l,int32_t t0,int32_t v0,int32_t t1,in
     unsigned n=a->box.n[l],i=after(a,l,t0-1),j=after(a,l,t1),m=0;
     if(n+4u>AUTO_MAX)return AV_FULL;
     if(!draw && i==j)return AV_NOTHING;
-    int32_t o0=n ? value_at(a,l,t0-1) : v0,o1=n ? value_at(a,l,t1) : v1;
+    int32_t o0=n ? left_of(a,l,t0) : v0,o1=n ? value_at(a,l,t1) : v1;
     if(joined==1){unsigned q=i;while(q<j && p[q].t==t0 && p[q].v!=v0)q++;if(q<j && p[q].t==t0){i=q;o0=v0;}}
     if(joined==2){unsigned q=j;while(q>i && p[q-1u].t==t1 && p[q-1u].v!=v1)q--;if(q>i && p[q-1u].t==t1){j=q;o1=v1;}}
     if(draw) {
@@ -479,6 +482,168 @@ static int undo(struct auto_m4 *a) {               /* the last change, and again
     DIRTY=1;
     return AV_BACK;
 }
+#define A2 __attribute__((section(".cave2"),noinline))   /* auto4's second area (auto4.ld) */
+/* ------------------------------------------------------------ with the clips (step 126)
+ * COPY, CUT, PASTE, RIPL and MOVE take the points along, all four knobs of a
+ * track. Only a lane with points in the range travels: a clip under a long
+ * even line takes nothing with it and leaves nothing behind. */
+A2 static int32_t left_of(const struct auto_m4 *a,unsigned l,int32_t t) {   /* the value just before t: of a step there the first */
+    const struct auto_point *p=a->box.p[l];
+    unsigned n=a->box.n[l],i=after(a,l,t-1);
+    if(!i)return p[0].v;
+    if(i==n)return p[n-1u].v;
+    return between(p[i-1u].t,p[i-1u].v,p[i].t,p[i].v,t);
+}
+A2 static int inside(const struct auto_m4 *a,unsigned l,int32_t t0,int32_t t1) {return a->box.n[l] && after(a,l,t1-1)>after(a,l,t0-1);}
+/* The lane from t0 to t1, ticks from t0. */
+A2 static unsigned take_out(const struct auto_m4 *a,unsigned l,int32_t t0,int32_t t1,struct auto_point *q) {
+    unsigned m=0;
+    q[m++]=(struct auto_point){0,value_at(a,l,t0)};
+    for(unsigned i=after(a,l,t0),j=after(a,l,t1-1);i<j;i++)q[m++]=(struct auto_point){a->box.p[l][i].t-t0,a->box.p[l][i].v};
+    q[m++]=(struct auto_point){t1-t0,left_of(a,l,t1)};
+    return m;
+}
+/* q's m points at t0..t0+len; before and after it as it was. An empty lane:
+ * what the knob has now, with ends 0 nothing. 0: no room. */
+A2 static int fill(struct auto_m4 *a,unsigned l,int32_t t0,int32_t len,const struct auto_point *q,unsigned m,int ends) {
+    unsigned n=a->box.n[l],i=after(a,l,t0-1),j=after(a,l,t0+len);
+    if(n-(j-i)+m+2u>AUTO_MAX){a->say=SAY_FULL;return 0;}
+    int32_t o0=n ? left_of(a,l,t0) : ends ? value(a,l) : q[0].v,o1=n ? value_at(a,l,t0+len) : ends ? value(a,l) : q[m-1u].v;
+    unsigned pre=o0!=q[0].v,post=o1!=q[m-1u].v,add=pre+m+post;
+    struct auto_point *p=a->box.p[l];
+    open(a,l);
+    if(add>j-i)for(unsigned k=n;k>j;k--)p[k-1u+add-(j-i)]=p[k-1u];
+    else for(unsigned k=j;k<n;k++)p[k-(j-i)+add]=p[k];
+    a->box.n[l]=(uint16_t)(n-(j-i)+add);
+    if(pre)p[i++]=(struct auto_point){t0,o0};
+    for(unsigned k=0;k<m;k++)p[i++]=(struct auto_point){t0+q[k].t,q[k].v};
+    if(post)p[i]=(struct auto_point){t0+len,o1};
+    close(a,l);
+    DIRTY=1;
+    return 1;
+}
+/* t0..t1 goes and the rest closes up; with len room for it opens at t0 instead. */
+A2 static void slide(struct auto_m4 *a,unsigned l,int32_t t0,int32_t t1,int32_t len) {
+    unsigned n=a->box.n[l],i=after(a,l,t0-1),j=len ? i : after(a,l,t1);
+    if(!n || i==n || n+2u>AUTO_MAX)return;
+    int32_t by=len ? len : t0-t1,v0=left_of(a,l,t0),v1=len ? v0 : value_at(a,l,t1);
+    int rest=j<n;
+    open(a,l);
+    cut(a,l,i,j-i);
+    for(unsigned k=i;k<a->box.n[l];k++)a->box.p[l][k].t+=by;
+    if(i || (!len && v0!=v1))insert(a,l,i++,t0,v0);
+    if(rest && (len ? i : v0!=v1))insert(a,l,i,len ? t0+len : t0,v1);
+    close(a,l);
+    DIRTY=1;
+}
+/* A lane put aside in h, the oldest edits out when it is full. */
+A2 static int aside(struct auto_hist *h,uint32_t g,unsigned l,unsigned id,const struct auto_point *q,unsigned m) {
+    if(m>AUTO_KEPT)return 0;
+    while(h->n && (h->n==sizeof h->e/sizeof *h->e || h->used+m>AUTO_KEPT)) {
+        unsigned k=0,at;
+        while(k<h->n && h->e[k].g==h->e[0].g)k++;
+        if(h->e[0].g==g)return 0;                  /* one edit fills it */
+        at=k<h->n ? h->e[k].at : h->used;
+        for(unsigned i=at;i<h->used;i++)h->p[i-at]=h->p[i];
+        for(unsigned i=k;i<h->n;i++){h->e[i-k]=h->e[i];h->e[i-k].at-=at;}
+        h->n-=k;h->used-=at;
+    }
+    h->e[h->n++]=(struct auto_piece){g,(uint16_t)l,(uint16_t)id,(uint16_t)m,0,h->used};
+    for(unsigned i=0;i<m;i++)h->p[h->used++]=q[i];
+    return 1;
+}
+A2 static void restore(struct auto_m4 *a,const struct auto_hist *h,const struct auto_piece *x) {
+    unsigned l=x->lane;
+    let_go(a,l);
+    open(a,l);
+    for(unsigned i=0;i<x->n;i++)a->box.p[l][i]=h->p[x->at+i];
+    a->box.n[l]=x->n;a->box.id[l]=x->id;
+    close(a,l);
+    a->last[l]=value(a,l);
+    DIRTY=1;
+}
+/* Lane l before edit g changes it: once per edit. */
+A2 static void note(struct auto_m4 *a,uint32_t g,unsigned l) {
+    struct auto_hist *h=&a->more->undo;
+    let_go(a,l);
+    for(unsigned k=h->n;k && h->e[k-1u].g==g;k--)if(h->e[k-1u].lane==l)return;
+    aside(h,g,l,a->box.id[l],a->box.p[l],a->box.n[l]);
+}
+/* The points the lanes travel with, from another knob or track: the knob of
+ * track c that has the parameter, else a free one gets it; none: AUTO_PARAMS. */
+A2 static unsigned knob_for(struct auto_m4 *a,uint32_t g,unsigned c,unsigned k,unsigned id) {
+    unsigned at=bound(a,c,id);
+    if(at<AUTO_PARAMS)return at;
+    for(unsigned i=0;i<AUTO_PARAMS;i++) {
+        unsigned q=i ? i-(i<=k) : k,l=q*AUTO_TRACKS+c;   /* the same knob first */
+        if(!q || a->box.id[l])continue;
+        note(a,g,l);
+        open(a,l);a->box.id[l]=(uint16_t)id;close(a,l);
+        a->last[l]=value(a,l);
+        return q;
+    }
+    return AUTO_PARAMS;
+}
+/* b: the end of the range; PASTE: the track, or -1 for those it came from;
+ * ROOM: how much; BACK, AGAIN (UNDO, REDO): the edit taken back, g what it is noted as. */
+A2 void auto_clip(unsigned op,uint32_t tracks,int32_t t0,int32_t b,uint32_t g) {
+    struct auto_m4 *a=box();
+    struct auto_more *m=a ? a->more : 0;
+    if(!m)return;
+    a->has_undo=0;                                 /* the view's UNDO is of the lanes before */
+    if(op==AC_BACK || op==AC_AGAIN) {
+        struct auto_hist *from=op==AC_BACK ? &m->undo : &m->redo,*to=op==AC_BACK ? &m->redo : &m->undo;
+        uint32_t was=(uint32_t)b;
+        while(from->n && from->e[from->n-1u].g>was){from->n--;from->used=from->e[from->n].at;}   /* of edits that are gone */
+        while(from->n && from->e[from->n-1u].g==was) {
+            struct auto_piece *x=&from->e[--from->n];
+            aside(to,g,x->lane,a->box.id[x->lane],a->box.p[x->lane],a->box.n[x->lane]);
+            restore(a,from,x);
+            from->used=x->at;
+        }
+        return;
+    }
+    if(op==AC_COPY){m->board.n=m->board.used=0;m->board_len=b-t0;m->board_all=g;}
+    if(op==AC_PASTE) {
+        for(unsigned i=0;i<m->board.n;i++) {
+            const struct auto_piece *x=&m->board.e[i];
+            unsigned c=b<0 ? TRACK_OF(x->lane) : (unsigned)b,k=knob_for(a,g,c,KNOB_OF(x->lane),x->id);
+            if(k==AUTO_PARAMS)continue;
+            note(a,g,k*AUTO_TRACKS+c);
+            fill(a,k*AUTO_TRACKS+c,t0,m->board_len,&m->board.p[x->at],x->n,1);
+        }
+        return;
+    }
+    for(unsigned l=0;l<AUTO_LANES;l++) {
+        if(!(tracks>>TRACK_OF(l)&1u) || !a->box.n[l])continue;
+        if(op==AC_COPY){if(inside(a,l,t0,b))aside(&m->board,1,l,a->box.id[l],m->tmp,take_out(a,l,t0,b,m->tmp));continue;}
+        if(op==AC_CUT && !inside(a,l,t0,b))continue;
+        note(a,g,l);
+        if(op==AC_CUT)span(a,l,t0,0,b,0,0,0);
+        else slide(a,l,t0,b,op==AC_ROOM ? b : 0);
+    }
+}
+/* MOVE: the clip was at t0..t1 before this turn of the knob, now it starts at
+ * to. Every step begins again from how the lanes were when the turn began, so
+ * what it only passes over stays. */
+A2 void auto_move(unsigned c,int32_t t0,int32_t t1,int32_t to,uint32_t g) {
+    struct auto_m4 *a=box();
+    struct auto_more *m=a ? a->more : 0;
+    if(!m || c>=AUTO_TRACKS)return;
+    a->has_undo=0;
+    if(m->move_g!=g){m->move_g=g;m->move_a=t0;m->move_b=t1;}
+    for(unsigned l=c;l<AUTO_LANES;l+=AUTO_TRACKS) {
+        struct auto_hist *h=&m->undo;
+        unsigned k=h->n;
+        while(k && h->e[k-1u].g==g && h->e[k-1u].lane!=l)k--;
+        if(k && h->e[k-1u].g==g)restore(a,h,&h->e[k-1u]);
+        if(!inside(a,l,m->move_a,m->move_b) || to==m->move_a)continue;
+        note(a,g,l);
+        unsigned n=take_out(a,l,m->move_a,m->move_b,m->tmp);
+        if(span(a,l,m->move_a,0,m->move_b,0,0,0)!=AV_OK)continue;
+        fill(a,l,to,m->move_b-m->move_a,m->tmp,n,0);
+    }
+}
 int auto_view_op(unsigned op,unsigned k,int d) {
     struct auto_m4 *a=box();
     if(!a)return AV_NOTHING;
@@ -499,6 +664,27 @@ int auto_view_op(unsigned op,unsigned k,int d) {
         if(!a->knob)return AV_FIXED;
         a->learn=a->knob+1u;learn_look(a,selected());
         return AV_OK;
+    }
+    if(op==AV_COPY || op==AV_PASTE) {           /* one curve: IN to OUT, and at the cursor, also as another parameter */
+        struct auto_more *m=a->more;
+        struct transport t={0,0,0,0,0,0,0,{0}};
+        T_READ(SES,&t);
+        if(!m || !id)return AV_NOTHING;
+        if(op==AV_COPY) {
+            if(t.out<=t.in || t.in<0 || t.out>0x3fffffff)return AV_NO_RANGE;
+            if(!a->box.n[l])return AV_NOTHING;
+            m->one_n=take_out(a,l,(int32_t)t.in,(int32_t)t.out,m->one);
+            m->one_len=(int32_t)(t.out-t.in);m->one_id=id;
+            return AV_COPIED;
+        }
+        if(!m->one_n || t.cursor<0 || t.cursor>0x3fffffff-m->one_len)return AV_NOTHING;
+        const struct def *o=&DEFS[m->one_id];
+        for(unsigned i=0;i<m->one_n;i++) {
+            m->tmp[i]=m->one[i];
+            if(m->one_id!=id)m->tmp[i].v=f->min+(int32_t)((float)(m->one[i].v-o->min)*(float)range/(float)(o->max-o->min));
+        }
+        let_go(a,l);keep(a,l);
+        return fill(a,l,(int32_t)t.cursor,m->one_len,m->tmp,m->one_n,1) ? AV_PASTED : AV_FULL;
     }
     if(op==AV_CLEAR) {                          /* between IN and OUT; without a range all of the knob's */
         int64_t in=*(const int64_t *)(SES+0x73f0u),out=*(const int64_t *)(SES+0x73f8u);
@@ -658,12 +844,16 @@ void auto_marks(void *surface,const struct tl_geo *g) {
 }
 /* ------------------------------------------------------------ New project, before one is read */
 /* The points go, the knobs' parameters stay (a project made from a template). */
+static void forget(struct auto_m4 *a) {
+    if(a->more)a->more->undo.n=a->more->undo.used=a->more->redo.n=a->more->redo.used=a->more->board.n=a->more->board.used=a->more->one_n=a->more->move_g=0;
+}
 void auto_wipe(void) {
     struct auto_m4 *a=box();
     if(!a)return;
     for(unsigned l=0;l<AUTO_LANES;l++){open(a,l);a->box.n[l]=0;close(a,l);}
     for(unsigned k=0;k<AUTO_PARAMS;k++)a->writing[k]=a->armed[k]=0;
     a->playing=a->has_undo=a->learn=a->idle=0;
+    forget(a);
 }
 static void reset(struct auto_m4 *a) {
     for(unsigned l=0;l<AUTO_LANES;l++) {
@@ -673,6 +863,7 @@ static void reset(struct auto_m4 *a) {
     }
     for(unsigned k=0;k<AUTO_PARAMS;k++)a->writing[k]=a->armed[k]=0;
     a->mode=AUTO_READ;a->idle=a->drawing=0;a->playing=a->tap=a->learn=a->knob=a->say=0;a->has_undo=0;
+    forget(a);
     hold_all(a);
 }
 void auto_clear(void) {
@@ -686,6 +877,11 @@ void *auto_boot(void) {
     if((uint32_t)a<0xc0000000u || (uint32_t)a>=0xc4000000u-sizeof *a)return 0;
     for(uint32_t *p=(uint32_t *)a;p<(uint32_t *)a->box.p;p++)*p=0;
     for(uint32_t *p=(uint32_t *)&a->mode;p<(uint32_t *)a->undo;p++)*p=0;
+    a->more=0;
+    if(HEAP_END>HEAP_AT && HEAP_END-HEAP_AT>sizeof(struct auto_more)+0x100000u) {   /* only with a megabyte to spare after it */
+        struct auto_more *m=(struct auto_more *)ALLOC(sizeof *m,1);
+        if((uint32_t)m>=0xc0000000u && (uint32_t)m<0xc4000000u-sizeof *m)a->more=m;
+    }
     reset(a);
     barrier();
     a->box.magic=AUTO_MAGIC;

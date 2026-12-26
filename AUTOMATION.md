@@ -21,13 +21,14 @@ Upp till fyra parametrar per spår spelas in medan låten går och spelas upp ig
 - Level-automationen är fadern: Post Fader och Post Bypass spelar in den i tagningen, precis som när man drar i fadern.
 - Nytt projekt ur DEFAULT och SaveAs Template: det skrivna försvinner med klippen, rattarnas parametrar är kvar.
 
+- **COPY och PASTE** i vyn (steg 126): den valda kurvan mellan IN och OUT, klistras in vid markören. Går också till en annan ratt eller ett annat spår; en annan parameter får samma form över sitt eget område.
+- **Automationen följer klippen** (steg 126): COPY, CUT, PASTE, RIPL, ALL och MOVE i klippvyn tar med alla fyra rattarna på spåret, och UNDO/REDO tar tillbaka dem. Bara rattar som har punkter i området följer med. CUT lämnar en rak linje. På ett annat spår hamnar kurvan på ratten med samma parameter, annars på en ledig (finns ingen följer den inte med).
+
 ## Så fungerar den
+- `auto_clip`/`auto_move` (auto4:s andra block, 0x080D0000) anropas av clip4 via pekare i `edit_state`. `struct auto_more` (cirka 400 kB, görs bara om heapen har en MB kvar efter den): banorna före varje klippändring (`undo`, `redo`, samma gruppnummer som klippens UNDO) och urklippen. MOVE börjar om från banan som den var när vridningen började, så det klippet bara passerar står kvar.
 - `src/auto_params.h`: ett block i M4-heapen (SDRAM, cirka 800 kB): 48 banor (ratt × 12 + spår) med 2048 punkter {tick, värde}; `id[bana]` är parametern.
 - `src/auto_m4.c` (eget M4-block, 0x080CC000): `auto_main` körs i huvudloopen. En rörelse syns som att lagrad Level inte är det värde koden senast såg eller satte. Punkter som ligger inom 0,15 dB (annars 0,3 % av området) från linjen sparas inte. Learn jämför spårets parametrar med hur de var när LEARN trycktes. Vyn ritas av `auto_view_paint`, värdena som text av stockens egen rattfunktion (0x081278b0). Under uppspelning skrivs läget till skärmen var 40:e ms, utan att skickas till M7 och utan att markera projektet som ändrat.
 - `src/auto_m7.c` (eget M7-block, 0x080CF000): `auto_block` körs en gång per ljudblock från `rb_mix`, före kanalstripparna, och sätter fadern genom stockens egen funktion (0x0805211c), som sedan glider på högst 5 ms. Värdet räknas ur låtens position, så uppspelningen är oberoende av hur upptagen skärmen är. De andra tre rattarna: `auto_events` körs i grafens första nod (`ext_input_process`) och lägger värdet i mixerns händelsekö (12: pan, sends) och spårets egen (EQ, insert), precis som stockens 0x08051a8c gör med en ratt. Högst var fjärde block (2,7 ms) och bara när värdet ändrats.
 - Delat minne: bara M4 skriver. M7 kastar sin cachekopia av en rad (DCIMVAC) före varje läsning. `seq` per bana är udda medan den ändras. `hold` har en bit per spår och ratt som handen har (alla i OFF). Bara `play` (var banorna för ratt 2–4 spelar) är M7:s eget, på egna cacherader; det ligger här och inte i DTCM, som Post Bypass och Freeze behöver. Blockets adress skickas som händelse 0x2ad till huvudutgången en gång per sekund.
 - Projektet: `<autom><lane track= param= knob=><p d="ticks värde ..."/>`, ticks räknade från punkten före. En bana utan punkter säger bara vilken parameter ratten har. Ett projekt utan automation ser ut som förut; originalfirmware bryr sig inte om elementet men sparar inte om det.
 - Pekaren ligger sist i scenbanken (`AUTO_PTR_AT`).
-
-## Kvar
-Steg 126: undo, split, ripple och kopiera tar med automationen (än så länge ligger den kvar på sin plats i låten när klipp flyttas).

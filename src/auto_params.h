@@ -64,11 +64,26 @@ struct auto_m4 {
     int32_t seen[AUTO_CHOICES];     /* the track's parameters when Learn began */
     struct auto_write w[AUTO_LANES];
     struct auto_point undo[AUTO_MAX];
+    struct auto_more *more;
 };
+/* Step 126: what the clip edits do to the points, their UNDO and REDO, and the
+ * clipboards. A block of its own, made when the heap has room for it. */
+struct auto_piece {uint32_t g;uint16_t lane,id,n,pad;uint32_t at;};   /* a lane as it was; g: the clip edit (clip_store.group) */
+#define AUTO_KEPT 16384u
+struct auto_hist {uint32_t n,used;struct auto_piece e[256];struct auto_point p[AUTO_KEPT];};
+struct auto_more {
+    struct auto_hist undo,redo,board;      /* board: the pieces copied with the clips, ticks from IN */
+    int32_t board_len;uint32_t board_all;
+    uint32_t move_g;int32_t move_a,move_b;  /* the MOVE under way: its edit, where the clip was */
+    uint32_t one_n,one_id;int32_t one_len;struct auto_point one[AUTO_MAX+4u];   /* COPY in the automation view */
+    struct auto_point tmp[AUTO_MAX+4u];
+};
+enum {AC_COPY,AC_CUT,AC_CLOSE,AC_ROOM,AC_PASTE,AC_MOVE,AC_BACK,AC_AGAIN};   /* auto_clip */
+typedef void (*auto_clip_fn)(unsigned op,uint32_t tracks,int32_t a,int32_t b,uint32_t g);
 /* The automation view on EDIT (auto_m4.c, called by edit_page_m4.c). */
 struct tl_geo;
-enum {AV_TURN,AV_DRAG,AV_TOUCH,AV_HOME,AV_LEARN,AV_CLEAR,AV_LEARNING,AV_UNDO,AV_CURVE};
-enum {AV_OK,AV_NOTHING,AV_LEARN_FIRST,AV_FIXED,AV_CLEARED,AV_BACK,AV_RANGE,AV_FULL};   /* what came of it */
+enum {AV_TURN,AV_DRAG,AV_TOUCH,AV_HOME,AV_LEARN,AV_CLEAR,AV_LEARNING,AV_UNDO,AV_CURVE,AV_COPY,AV_PASTE};
+enum {AV_OK,AV_NOTHING,AV_LEARN_FIRST,AV_FIXED,AV_CLEARED,AV_BACK,AV_RANGE,AV_FULL,AV_COPIED,AV_PASTED,AV_NO_RANGE};   /* what came of it */
 struct auto_field {int x,y,w,h;uint8_t *format;};   /* w 0: only the line, no knobs */
    /* where the knobs are; a stock knob widget that writes the values */
 #define AUTO_PTR_AT 53748u          /* where the scene bank keeps the pointer (pc_m4.c checks it) */

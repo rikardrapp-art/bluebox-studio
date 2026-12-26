@@ -57,7 +57,8 @@
  * the curve, with the timeline's own knobs (zoom, cursor, track, range):
  *   [  IN ][<CLP>][ OUT ][SNAP]
  *   [ < ][ PAN      ][ > ][UNDO]   < > the track's curves; its name: the other side
- *   [ DRAW    ][ CLEAR   ][AUTO]   DRAW: the finger draws; CLEAR: IN to OUT, else all
+ *   [DRAW][CLEAR][COPY][PASTE][AUTO]   DRAW: the finger draws; CLEAR: IN to OUT, else
+ *                                      all; COPY: IN to OUT, PASTE: at the cursor
  * the track's four automated knobs in the left half (auto_view_paint), and
  *   [AUTO ][LEARN]
  *   [CLEAR][UNDO ]
@@ -90,6 +91,8 @@ int auto_draw(const struct tl_geo *g,int32_t t,int y,int first);
 void auto_marks(void *surface,const struct tl_geo *g);
 void auto_view_paint(void *surface,const struct tl_geo *g,const struct auto_field *f);
 void auto_curve(char *out);
+void auto_clip(unsigned op,uint32_t tracks,int32_t a,int32_t b,uint32_t g);
+void auto_move(unsigned c,int32_t t0,int32_t t1,int32_t to,uint32_t g);
 int32_t clip_edge(int32_t p,int dir);
 static void knob_touch(uint8_t *view,const uint8_t *ev);
 static int knob_event(uint8_t *w,const uint8_t *ev);
@@ -262,7 +265,7 @@ E3 static void set_page(uint8_t *view,unsigned page) {
     static const uint32_t shown[6]={0,BOTH|1u<<B_LOOP|1u<<B_PUNCH|1u<<B_PREV|1u<<B_MARK|1u<<B_NEXT|1u<<B_AUTO,
         BOTH|1u<<B_ALL|1u<<B_RIPL|1u<<B_COPY|1u<<B_CUT|1u<<B_PASTE|1u<<B_SPLIT,
         1u<<B_PREV|1u<<B_NEXT|1u<<B_MUTE|1u<<B_SNAP,   /* the clip view: knobs, and stock buttons in the third field (step 64) */
-        AUTO_BOTH,AUTO_BOTH|1u<<B_RANGE|1u<<B_SNAP|1u<<B_DRAW};
+        AUTO_BOTH,AUTO_BOTH|1u<<B_RANGE|1u<<B_SNAP|1u<<B_DRAW|1u<<B_COPY|1u<<B_PASTE};
     static const uint16_t cols[3]={COL_PLAY,COL_IN,COL_OUT};
     struct edit_state *s=state();
     if(!s)return;
@@ -419,6 +422,7 @@ E3 void *edit_page_build(uint8_t *view) {
         s->knobs=(uint32_t)k;
     }
     s->redraw=(uint32_t)edit_redraw;
+    s->auto_clip=(uint32_t)auto_clip|1u;s->auto_move=(uint32_t)auto_move|1u;   /* --defsym: no Thumb bit */
     struct clip_store *cs=(struct clip_store *)ALLOC(sizeof(struct clip_store),1);   /* SDRAM */
     if(cs) {
         cs->magic=CLIP_MAGIC;cs->project[0]=0;cs->board_n=cs->group=cs->redo_n=cs->rec=cs->rec_last=cs->undo_n=cs->names_n=cs->touched=cs->b_view=cs->b_page=cs->b_last=cs->add_buf=cs->info=0;cs->all=cs->ripl=cs->board_all=cs->hold=cs->spare_j=cs->spare_m[0]=cs->spare_m[1]=0;
@@ -449,7 +453,7 @@ static const struct cell cells[]={
     {0,0,0,0},
     {146,72,B_AUTO,0},{219,71,B_LEARN,0},{146,72,B_CLEAR,1},{219,71,B_UNDO,1},{146,72,B_PREV,2},{219,71,B_NEXT,2},{0,0,0,0},
     {0,72,33,0},{73,72,B_RANGE,0},{146,72,34,0},{219,71,B_SNAP,0},{0,53,B_PREV,1},{54,107,B_LEARN,1},{162,53,B_NEXT,1},{216,74,B_UNDO,1},
-    {0,107,B_DRAW,2},{108,107,B_CLEAR,2},{216,74,B_AUTO,2},{0,0,0,0}};
+    {0,54,B_DRAW,2},{55,64,B_CLEAR,2},{120,54,B_COPY,2},{175,64,B_PASTE,2},{240,50,B_AUTO,2},{0,0,0,0}};
 static void place(uint8_t *b,int x,int y,int w,int h) {
     int r[4]={x,y,w,h};
     BUTTON_RECT(b,r);
@@ -506,7 +510,7 @@ E3 static void track_step(uint8_t *view,int d) {
 }
 /* The word for what came of it in the automation view. */
 E3 static void auto_told(int r) {
-    static const uint8_t say[]={0,TL_MSG_NOTHING,TL_MSG_AUTO_LEARN,TL_MSG_AUTO_FIXED,TL_MSG_AUTO_CLR,TL_MSG_AUTO_BACK,TL_MSG_AUTO_RANGE,TL_MSG_FULL};
+    static const uint8_t say[]={0,TL_MSG_NOTHING,TL_MSG_AUTO_LEARN,TL_MSG_AUTO_FIXED,TL_MSG_AUTO_CLR,TL_MSG_AUTO_BACK,TL_MSG_AUTO_RANGE,TL_MSG_FULL,TL_MSG_COPY,TL_MSG_PASTE,TL_MSG_NO_RANGE};
     if(r>0 && r<(int)sizeof say)tl_say(say[r]);
 }
 E3 static void tl_auto_paint(void *surface,const struct tl_geo *g) {
@@ -637,7 +641,9 @@ int edit_page_event(uint8_t *view,const uint8_t *ev) {
     }
     case B_UNDO: if(state()->page==4u){auto_told(auto_view_op(AV_UNDO,0,0));break;}   /* else as the others */
         __attribute__((fallthrough));
-    case B_COPY: case B_CUT: case B_PASTE: case B_SPLIT: edit(view,id-EV_FIRST-B_COPY);break;
+    case B_COPY: case B_CUT: case B_PASTE: case B_SPLIT:
+        if(state()->page==4u && id!=EV_FIRST+B_UNDO){auto_told(auto_view_op(id==EV_FIRST+B_COPY ? AV_COPY : AV_PASTE,0,0));break;}
+        edit(view,id-EV_FIRST-B_COPY);break;
     case B_REDO: edit(view,CLIP_B_REDO);break;
     case B_ALL: if(state()->store)state()->store->all^=1u;break;
     case B_RIPL: if(state()->store)state()->store->ripl^=1u;break;
