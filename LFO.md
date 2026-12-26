@@ -3,12 +3,13 @@
 A short press of A on MAIN opens the LFO page; A or B there goes back. Holding A
 for 2 s on MAIN still saves a scene.
 
-- **1 2 3 4**: which LFO is edited. Under the wave: what each one moves, a cyan
-  line over those that are on.
-- **LEARN**: turn the knob or fader to control, on any page or on a mapped
-  controller. Or, while LEARN is lit, the page's two left knobs choose TRACK
-  and TARGET. LEARN again ends it. Same parameters as the automation: Level,
-  Pan, sends, Gain, Comp, Gate, EQ, insert.
+- **The four boxes at the top** (step 134): LFO 1 to 4 and what each moves, a
+  cyan line in those that are on. A tap chooses one; on the chosen one again, or
+  on a free one, it is LEARN.
+- **LEARN** (the box blinks): turn the knob or fader to control, on any page or
+  on a mapped controller. Or the page's two left knobs choose TRACK and TARGET.
+  A tap on the box ends it. Same parameters as the automation: Level, Pan,
+  sends, Gain, Comp, Gate, EQ, insert.
 - **RATE**: with SYNC 1/32 to 16 bars (triplets 1/16T, 1/8T, 1/4T, 1/2T), with FREE
   0.02 to 20 Hz. **DEPTH**, **SHAPE** (Sine, Triangle, Fall, Rise, Square,
   Random), **PHASE** 0 to 360 degrees. Two quick taps on a knob: its start value.
@@ -17,7 +18,9 @@ for 2 s on MAIN still saves a scene.
 - **RETRIG**: every Play starts the wave from the top (where PHASE says). With
   SYNC (step 132) the cycle is then counted from where Play was pressed, a loop
   does not start it again; unlit it follows the song's position.
-- **ON**: off keeps the settings.
+- **ON**: off keeps the settings. **CLEAR**: a free one again, as in a new project.
+- **/2** and **X2**: half and twice as fast. With SYNC the note twice as long or half
+  as long, NOTHING at the ends (and from 3 bars); in FREE the frequency.
 
 A Level goes down from the fader by up to DEPTH, never above it, and is not in
 a take. Other parameters swing around the knob, half their range each way at

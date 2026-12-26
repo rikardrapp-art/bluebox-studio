@@ -44,26 +44,27 @@ def B():wait(1000);call(u,PC['pc_button_b_edit'],APP,0,0,0)
 AUTO,LEARN,CLEAR,DRAW,UNDO=16,17,18,19,10;INB,OUTB=V+0x338c+0xc4,V+0x3590+0xc4
 PREV,RANGE,SNAP,NEXT=2,5,6,4;MARK,COPY,PASTE=3,7,9;CURVE={AUTO,CLEAR,UNDO,DRAW,RANGE,SNAP,PREV,MARK,NEXT,COPY,PASTE};PLAY=V+0x3188+0xc4
 knobs_on=lambda:len([w for w in kids() if u32(u,KN_AT)<=w<u32(u,KN_AT)+8*0x3d0])
-A();B();check(page()==4 and linked()==CURVE and V+0x3188 in kids() and [txt(b) for b in (AUTO,CLEAR,DRAW,UNDO,COPY,PASTE,PREV,NEXT)]==['READ','CLEAR','DRAW','UNDO','COPY','PASTE','<','>'] and not knobs_on(),"B on EDIT: the automation view, all its buttons on one side")
+A();B();check(page()==4 and linked()==CURVE and V+0x3188 in kids() and [txt(b) for b in (AUTO,CLEAR,DRAW,UNDO,COPY,PASTE,PREV,NEXT)]==['READ','CLR','DRW','UNDO','COPY','PASTE','<','>'] and not knobs_on(),"B on EDIT: the automation view, all its buttons on one side")
 r=[rect(base+b*160) for b in CURVE]+[rect(INB),rect(OUTB),rect(PLAY)]
 apart=lambda r:all(a[0]+a[2]<=b[0] or b[0]+b[2]<=a[0] or a[1]+a[3]<=b[1] or b[1]+b[3]<=a[1] for i,a in enumerate(r) for b in r[:i])
-check(all(x[0]>=0 and x[0]+x[2]<=290 and x[2]>=51 and x[3]>=38 for x in r) and apart(r),'fourteen buttons of 38 px, none on another: '+str(r))
-places=lambda:{b:rect(base+b*160) for b in (RANGE,SNAP,PREV,MARK,NEXT,AUTO)}|{b:rect(b) for b in (INB,OUTB,PLAY)}
-here=places();B();A();check(page()==1 and places()==here,'IN <CLP> OUT SNAP, < S M > AUTO: where page 1 has them');A();B()
+check(all(x[0]>=0 and x[0]+x[2]<=290 and x[2]>=45 and x[3]>=38 for x in r) and apart(r),'fourteen buttons of 38 px, none on another: '+str(r))
+cols=lambda bs:[rect(b)[::2] for b in bs];BT=lambda b:base+b*160
+check(cols(map(BT,(COPY,PASTE,DRAW,UNDO,CLEAR)))==cols([BT(PREV),PLAY,BT(MARK),BT(NEXT),BT(AUTO)]),'the middle and the lower row: the same five columns')
+check(all(12*len(txt(b))-1+6<=rect(BT(b))[2] for b in (COPY,PASTE,DRAW,UNDO,CLEAR)) and rect(BT(AUTO))[2]>=12*5-1+5,'room around the words')
+top=lambda:[rect(BT(RANGE)),rect(BT(SNAP)),rect(INB),rect(OUTB)];here=top();B();A();check(page()==1 and top()==here,'IN <CLP> OUT SNAP: where page 1 has them');A();B()
 B();check(page()==2 and AUTO not in linked(),'B again with no take at the cursor: the page it came from');A();B()
 A();check(page()==4 and linked()==CURVE,'A does nothing there')
 u.mem_write(SEL,b'\1\0')
 face=lambda:(txt(AUTO),lit(AUTO),u.mem_read(base+AUTO*160+0x8d,1)[0]);seen=[face()]
 for _ in range(3):button(AUTO);seen.append(face())
 check(seen[1][0]=='WRITE' and seen[1][1:]==(1,6) and seen[2][:2]==('OFF',0) and seen[3]==seen[0] and seen[0][0]=='READ' and seen[0][1:]==(1,5),'AUTO: READ cyan, WRITE red, OFF grey, one step a press: '+str(seen))
-check(rect(base+AUTO*160)[::2]==rect(base+CLEAR*160)[::2]==rect(base+SNAP*160)[::2],'as wide as the buttons over it')
 def knob(k,d):wait(300);u.mem_write(EV,struct.pack('<H10xHxxh',50,k,d));call(u,L['edit_page_notify'],V,EV)
 # --- the boxes: a finger on them, as stock hands it over
 PT=0x24014000;tr=rect(TL);moved=[]
 stub(u,0x813a414,lambda q:moved.append(struct.unpack('<H',q.mem_read(q.reg_read(UC_ARM_REG_R1),2))[0]))
 def press(x,y,after=1000):wait(after);u.mem_write(PT,struct.pack('<ii',x,y));call(u,L['edit_timeline_press'],TL,PT)
 def move(x,y):wait(10);u.mem_write(PT,struct.pack('<ii',x,y));call(u,L['edit_timeline_touch'],TL,PT)
-def box(k,after=1000):press(tr[0]+2+tr[2]*(2*k+1)//8,tr[1]+tr[3]-8,after)
+def box(k,after=1000):press(tr[0]+2+tr[2]*(2*k+1)//8,tr[1]+tr[3]-14,after)
 learning=lambda:call(u,A4['auto_view_op'],6,0,0);chosen=lambda:u32(u,BOX+KNOB_AT);ident=lambda l:struct.unpack('<H',u.mem_read(BOX+192+2*l,2))[0]
 KNOB_AT=(288+48*16384+36*24+31&~31)+32
 put(1,4,-6000);put(1,0x63,0);cur=bytes(u.mem_read(APP+0x73e0,8));u.mem_write(TL+0x30c0,struct.pack('<qq',0,8*BAR))
@@ -94,7 +95,7 @@ u.mem_write(TL+0x30c0,struct.pack('<qq',0,8*BAR));w32(u,ST+108,8*BAR)
 pts=[(i*480,int(-30000+25000*math.sin(i/6))) for i in range(65)];l=1
 u.mem_write(BOX+288+l*16384,b''.join(struct.pack('<ii',*p) for p in pts));u.mem_write(BOX+96+2*l,struct.pack('<H',65));u.mem_write(BOX+12,struct.pack('<H',2));u.mem_write(BOX+20+l,b'\4')
 px=lambda f,x,y:struct.unpack_from('<I',f,((239-y)*320+x)*4)[0]&0xffffff
-put(1,4,-6000);wait(3000);f=paint('auto-view');x0=tr[0]+10;wd=tr[2]-15;y0=tr[1]+17;h=tr[3]-1-22-17-5
+put(1,4,-6000);wait(3000);f=paint('auto-view');x0=tr[0]+10;wd=tr[2]-15;y0=tr[1]+17;h=tr[3]-1-27-17-5
 light=struct.unpack('<I',u.mem_read(0x30000000+4*22,4))[0]&0xffffff
 yellow=struct.unpack('<I',u.mem_read(0x30000000+4*20,4))[0]&0xffffff
 want=lambda t:next(a[1]+(b[1]-a[1])*(t-a[0])/(b[0]-a[0]) for a,b in zip(pts,pts[1:]) if a[0]<=t<b[0])

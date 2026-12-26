@@ -14,8 +14,8 @@ struct lfo_m4 {
     uint32_t painted,face,wait[LFO_COUNT];   /* wait: ms, on its way off (tell) */
     int32_t seen[AUTO_TRACKS][AUTO_CHOICES];
 };
-enum {LO_TURN,LO_HOME,LO_PICK,LO_ON,LO_LEARN,LO_SYNC,LO_RETRIG};
-enum {LL_ON=16,LL_LEARN=32,LL_SYNC=64,LL_RETRIG=128};   /* lfo_lit: bits 0..3 the chosen one */
+enum {LO_TURN,LO_HOME,LO_PICK,LO_ON,LO_CLEAR,LO_SYNC,LO_RETRIG,LO_HALF,LO_DOUBLE};   /* PICK: a box touched, the chosen or a free one: LEARN */
+enum {LL_ON=1,LL_SYNC=4,LL_RETRIG=8};   /* lfo_lit: bits as the buttons ON, CLEAR, SYNC, RETRIG */
 int lfo_op(unsigned op,unsigned k,int d,int fast);      /* what came of it: AV_* */
 int lfo_drag(unsigned k,int d,int32_t *rest);
 unsigned lfo_lit(void);

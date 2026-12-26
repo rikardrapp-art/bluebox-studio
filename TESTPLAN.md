@@ -939,3 +939,11 @@ MAIN, B, längst ned under OUT2-raderna.
 7. B igen med en tagning vid markören: rubriken CLIP T.. och tagningens namn.
 8. FX1 och FX2: SIDE CHAIN på två rader, smala streck mellan knapparna. Byt effekt fram och tillbaka: ingen annan knapp får CHAIN.
 9. AUTO: READ turkos, WRITE röd, OFF grå, ett steg för varje tryck, även från en mappad MIDI-knapp. Lika bred som knappen ovanför på tidslinjen och i automationsvyn.
+
+## Steg 134: större rutor, LFO-sidan utan 1 2 3 4
+
+1. Automationsvyn: rutorna är lätta att träffa, alla spårens prickar syns. Ingen rubrik i automationen eller klippvyn.
+2. COPY PASTE DRW UNDO CLR och < S M > AUTO ligger i samma kolumner.
+3. LFO-sidan (A på MAIN): tryck på en ruta väljer LFO:n, en gång till: LEARN. En tom: LEARN direkt.
+4. CLEAR: LFO:n blir tom och parametern går tillbaka till ratten utan knäpp.
+5. /2 och X2 medan låten spelar, i SYNC och FREE.

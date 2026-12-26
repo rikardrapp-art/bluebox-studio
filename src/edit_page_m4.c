@@ -57,16 +57,18 @@
  * (name, value). A tap on a box chooses it, on the chosen or a free one it is
  * LEARN. One side (step 133), with the timeline's own knobs:
  *   [  IN ][<CLP>][ OUT ][SNAP]
- *   [COPY][PASTE][DRAW][UNDO][CLEAR]   IN to OUT, at the cursor; the finger draws;
+ *   [COPY][PASTE][DRW][UNDO][CLR]      IN to OUT, at the cursor; the finger draws;
  *                                      CLEAR: IN to OUT, else all; twice: all four
  *   [ < ][ S ][ M ][ > ][  AUTO ]      as on page 1
  * While a curve waits for LEARN knob 1 (the cursor's) steps through the parameters.
  *
  * Page 5, the LFO page (step 130; A on MAIN, not from here): the chosen LFO's
  * wave in the timeline's place, its knobs in the left half (lfo_paint), and
- *   [ 1 ][ 2 ][ 3 ][ 4 ]
- *   [ ON    ][ LEARN   ]   LEARN: the knob turned next, anywhere, or here
- *   [ SYNC ][  RETRIG  ]   SYNC: with the song, FREE: by itself
+ *   [ ON   ][ CLEAR  ]   CLEAR: a free one again
+ *   [ SYNC ][ RETRIG ]   SYNC: with the song, FREE: by itself
+ *   [ /2   ][ X2     ]   half and twice as fast
+ * The four are boxes at the top, as the automation's curves: a tap chooses,
+ * on the chosen or a free one LEARN (the knob turned next, anywhere, or here).
  * A or B: MAIN again.
  *
  * B goes round: the timeline, the automation view, the clip view (when there
@@ -98,9 +100,9 @@ void auto_clip(unsigned op,uint32_t tracks,int32_t a,int32_t b,uint32_t g);
 void auto_move(unsigned c,int32_t t0,int32_t t1,int32_t to,uint32_t g);
 int32_t clip_edge(int32_t p,int dir);
 #include "lfo_m4.h"
-void lfo_word(void *surface,int cx,int y,const char *t);
-char *lfo_number(char *d,unsigned v);
 static void knob_touch(uint8_t *view,const uint8_t *ev);
+static void auto_told(int r);
+static int tl_box(const struct tl_geo *g,const int *point);
 static int knob_event(uint8_t *w,const uint8_t *ev);
 #define E3 __attribute__((section(".cave3"),noinline))   /* edit4's third area (edit4.ld) */
 #define KNOB_CTOR ((void (*)(uint8_t *))0x08127199u)    /* stock knob widget (TRACK's) */
@@ -236,16 +238,17 @@ static void edit_show(void);
 static void edit_redraw(void) {
     if(EDIT_VIEW && SESSION[0x739a]==29u)edit_show();
 }
-/* The LFO page's buttons are others' with other words: LFO 1..4, ON, LEARN, SYNC, RETRIG. */
-static const uint8_t lfo_b[8]={B_LOOP,B_PUNCH,B_COPY,B_CUT,B_MUTE,B_LEARN,B_SNAP,B_CLEAR};
+/* The LFO page's buttons are others' with other words. */
+#define LFO_B 6u
+static const uint8_t lfo_b[LFO_B]={B_MUTE,B_CLEAR,B_SNAP,B_LEARN,B_LOOP,B_PUNCH};
 E3 static int lfo_show(void) {
-    static const char *const here[8]={"1","2","3","4","ON","LEARN","SYNC","RETRIG"},*const there[8]={"LOOP","PUNCH","COPY","CUT","MUTE","LEARN","BAR","CLEAR"};
+    static const char *const here[LFO_B]={"ON","CLEAR","SYNC","RETRIG","/2","X2"},*const there[LFO_B]={"MUTE","CLR","BAR","","LOOP","PUNCH"};
     struct edit_state *s=state();
     int on=s->page==5u;
     unsigned lit=on ? lfo_lit() : 0u;
-    for(unsigned i=0;i<8u;i++) {
-        if(!on && (i==4u || i==5u))continue;        /* the clip view lights MUTE; its word below */
-        BUTTON_TEXT(button(lfo_b[i]),on ? i==6u && !(lit&LL_SYNC) ? "FREE" : here[i] : there[i]);
+    for(unsigned i=0;i<LFO_B;i++) {
+        if(!on && !i)continue;                      /* the clip view lights MUTE; its word below */
+        BUTTON_TEXT(button(lfo_b[i]),on ? i==2u && !(lit&LL_SYNC) ? "FREE" : here[i] : there[i]);
         BUTTON_STATE(button(lfo_b[i]),lit>>i&1u);
     }
     if(!on && s->lfo_was)BUTTON_TEXT(button(B_MUTE),"MUTE");
@@ -284,7 +287,7 @@ E3 static void set_page(uint8_t *view,unsigned page) {
         BOTH|1u<<B_ALL|1u<<B_RIPL|1u<<B_COPY|1u<<B_CUT|1u<<B_PASTE|1u<<B_SPLIT,
         1u<<B_PREV|1u<<B_NEXT|1u<<B_MUTE|1u<<B_SNAP,   /* the clip view: knobs, and stock buttons in the third field (step 64) */
         1u<<B_AUTO|1u<<B_CLEAR|1u<<B_UNDO|1u<<B_COPY|1u<<B_PASTE|1u<<B_RANGE|1u<<B_SNAP|1u<<B_DRAW|1u<<B_PREV|1u<<B_MARK|1u<<B_NEXT,
-        1u<<B_LOOP|1u<<B_PUNCH|1u<<B_COPY|1u<<B_CUT|1u<<B_MUTE|1u<<B_LEARN|1u<<B_SNAP|1u<<B_CLEAR};
+        1u<<B_LOOP|1u<<B_PUNCH|1u<<B_MUTE|1u<<B_LEARN|1u<<B_SNAP|1u<<B_CLEAR};
     static const uint16_t cols[3]={COL_PLAY,COL_IN,COL_OUT};
     struct edit_state *s=state();
     if(!s)return;
@@ -390,7 +393,12 @@ E3 static void show_clip(void) {
 E3 int edit_timeline_press(uint8_t *tl,const int *point) {
     struct edit_state *s=state();
     if(s)s->stroke=1;
-    if(tl_lfo())return 0;
+    if(tl_lfo()) {
+        struct tl_geo g;
+        int k=tl_geo(tl,&g) ? tl_box(&g,point) : -1;
+        if(k>=0){auto_told(lfo_op(LO_PICK,(unsigned)k,0,0));edit_show();tl_redraw(tl);}
+        return 0;
+    }
     int r=TL_PRESS(tl,point);                    /* counts the finger, then slot 5 */
     if(!s || (s->page==4u && (s->draw || s->stroke==4u)))return r;
     struct clip_view *v=&s->cv;
@@ -409,7 +417,7 @@ E3 int edit_timeline_press(uint8_t *tl,const int *point) {
 }
 
 E3 void *edit_page_build(uint8_t *view) {
-    static const char *const text[B_COUNT]={"LOOP","PUNCH","<","M",">","<CLP>","BAR","COPY","CUT","PASTE","UNDO","SPLIT","ALL","REDO","RIPL","MUTE","READ","LEARN","CLEAR","DRAW"};
+    static const char *const text[B_COUNT]={"LOOP","PUNCH","<","M",">","<CLP>","BAR","COPY","CUT","PASTE","UNDO","SPLIT","ALL","REDO","RIPL","MUTE","READ","","CLR","DRW"};
     LOOP_LINE->ui_button=0;
     LOOP_LINE->spare[0]=0;
     STOCK_BUILD(view);
@@ -479,9 +487,9 @@ static const struct cell cells[]={
     TOP,{0,72,B_PUNCH,1},{73,72,B_LOOP,1},{0,54,B_PREV,2},{55,54,32,2},{110,54,B_MARK,2},{165,53,B_NEXT,2},{219,71,B_AUTO,2},{0,0,0,0},
     TOP,{0,72,B_ALL,1},{73,72,B_RIPL,1},{0,72,B_SPLIT,2},{73,72,B_COPY,2},{146,72,B_CUT,2},{219,71,B_PASTE,2},{0,0,0,0},
     {0,0,0,0},
-    {0,72,33,0},{73,72,B_RANGE,0},{146,72,34,0},{219,71,B_SNAP,0},{0,51,B_COPY,1},{52,62,B_PASTE,1},{115,51,B_DRAW,1},{167,51,B_UNDO,1},{219,71,B_CLEAR,1},
-    {0,54,B_PREV,2},{55,54,32,2},{110,54,B_MARK,2},{165,53,B_NEXT,2},{219,71,B_AUTO,2},{0,0,0,0},
-    {146,35,B_LOOP,0},{182,35,B_PUNCH,0},{218,35,B_COPY,0},{254,36,B_CUT,0},{146,72,B_MUTE,1},{219,71,B_LEARN,1},{146,62,B_SNAP,2},{209,81,B_CLEAR,2},{0,0,0,0}};
+    {0,72,33,0},{73,72,B_RANGE,0},{146,72,34,0},{219,71,B_SNAP,0},{0,55,B_COPY,1},{56,66,B_PASTE,1},{123,45,B_DRAW,1},{169,55,B_UNDO,1},{225,65,B_CLEAR,1},
+    {0,55,B_PREV,2},{56,66,32,2},{123,45,B_MARK,2},{169,55,B_NEXT,2},{225,65,B_AUTO,2},{0,0,0,0},
+    {146,62,B_MUTE,0},{209,81,B_CLEAR,0},{146,62,B_SNAP,1},{209,81,B_LEARN,1},{146,62,B_LOOP,2},{209,81,B_PUNCH,2},{0,0,0,0}};
 static void place(uint8_t *b,int x,int y,int w,int h) {
     int r[4]={x,y,w,h};
     BUTTON_RECT(b,r);
@@ -549,20 +557,11 @@ E3 static void tl_auto_paint(void *surface,const struct tl_geo *g) {
     f.x=s->cv.kx;f.y=s->cv.ky;f.w=AUTO_W;f.h=ROWS_H;f.format=knob_w(0);
     auto_view_paint(surface,g,&f);
 }
-static int tl_boxes(void) {struct edit_state *s=state();return !s ? 0 : s->page==4u ? AUTO_BOX : s->page==3u ? VIEW_TITLE : 0;}
-/* The clip view's title, over its picture (g: that): the track and the take's name. */
-E3 static void tl_title(void *surface,const struct tl_geo *g,const struct clip_view *v) {
-    static const char head[]="CLIP T";
-    char t[48],*d=t;
-    uint8_t *a=SESSION+0xef8u+(v->clip<1024u ? v->clip : 0u)*20u;
-    const char *p=*(const char *const *)(a+16);
-    if(v->clip>=1024u || !MK_GET(a,0x16du) || (unsigned)MK_GET(a,0x164u)!=TL_SELECTED)p=0;   /* NO CLIP */
-    for(const char *k=head;*k;)*d++=*k++;
-    d=lfo_number(d,TL_SELECTED+1u);
-    if(p){*d++=':';*d++=' ';for(unsigned i=0;i<28u && *p && *p!='.';i++)*d++=*p++;}
-    *d=0;
-    tl_rect(surface,g->x0-1,g->top+1,g->width+6,VIEW_TITLE,C_BLACK);
-    lfo_word(surface,g->x0+g->width/2,g->top+2,t);
+static int tl_boxes(void) {struct edit_state *s=state();return s && s->page==4u ? AUTO_BOX : 0;}
+/* The box under a finger, on the automation view and the LFO page; -1: none. */
+E3 static int tl_box(const struct tl_geo *g,const int *point) {
+    int x=(point[0]-BOX_X0(g))*4;
+    return point[1]<=g->top-AUTO_BOX ? -1 : x<0 ? 0 : x>=4*BOX_W(g) ? 3 : x/BOX_W(g);
 }
 static int tl_lfo(void) {struct edit_state *s=state();return s && s->page==5u;}
 E3 static void tl_lfo_paint(void *surface,const struct tl_geo *g) {
@@ -577,9 +576,9 @@ E3 static int tl_auto_touch(const struct tl_geo *g,const int *point) {
     struct edit_state *s=state();
     if(!s || s->page!=4u)return 0;
     if(s->stroke==1u) {                              /* edit_timeline_press set 1: it came down now */
-        int y=point[1],x=(point[0]-g->x0+9)*4/(g->width+14);
-        s->stroke=y>g->top-AUTO_BOX ? 4u : s->draw && y>=g->bottom+13 ? 2u : 0u;
-        if(s->stroke==4u){auto_told(auto_view_op(AV_PICK,x<0 ? 0u : x>3 ? 3u : (unsigned)x,0));edit_show();}
+        int k=tl_box(g,point);
+        s->stroke=k>=0 ? 4u : s->draw && point[1]>=g->bottom+13 ? 2u : 0u;
+        if(k>=0){auto_told(auto_view_op(AV_PICK,(unsigned)k,0));edit_show();}
     }
     if(s->stroke==4u)return 1;
     if(!s->stroke)return 0;
@@ -646,9 +645,9 @@ E3 static void set_edge(struct transport *t,unsigned out) {
 }
 /* A button on the LFO page. */
 E3 static int lfo_event(unsigned b) {
-    static const uint8_t ops[4]={LO_ON,LO_LEARN,LO_SYNC,LO_RETRIG};
+    static const uint8_t ops[LFO_B]={LO_ON,LO_CLEAR,LO_SYNC,LO_RETRIG,LO_HALF,LO_DOUBLE};
     if(!tl_lfo())return 0;
-    for(unsigned i=0;i<8u;i++)if(lfo_b[i]==b)auto_told(i<4u ? lfo_op(LO_PICK,i,0,0) : lfo_op(ops[i-4u],0,0,0));
+    for(unsigned i=0;i<LFO_B;i++)if(lfo_b[i]==b)auto_told(lfo_op(ops[i],0,0,0));
     edit_show();
     return 1;
 }

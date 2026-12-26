@@ -775,10 +775,7 @@ unsigned auto_view_due(int shown) {
     return r;
 }
 #define FILL ((void (*)(const int *,unsigned,void *))0x0813647fu)
-#define FRAME ((void (*)(const int *,unsigned,void *))0x081363f1u)
 #define FORMAT ((void (*)(uint8_t *))0x081278b1u)   /* a stock knob widget's value as text, by its kind */
-void lfo_word(void *surface,int cx,int y,const char *t);
-char *lfo_number(char *d,unsigned v);
 static void box_at(void *surface,int x,int y,int w,int h,unsigned color) {
     int r[4]={x,y,w,h};
     if(w>0 && h>0)FILL(r,color,surface);
@@ -810,27 +807,14 @@ void auto_view_paint(void *surface,const struct tl_geo *g,const struct auto_fiel
             was=y;
         }
     }
-    /* at the top (step 133) which view this is, and the chosen curve with its value;
-     * under it the four: name, a line: yellow, has automation; red, being
-     * written, or will be from Play; grey, nothing written */
-    int x0=g->x0-9,w=g->width+14,y=g->top-AUTO_BOX+1,cw=w/4;
-    char t[64];
-    box_at(surface,x0,y,w,AUTO_BOX,14u);
-    char *e=cat(lfo_number(cat(t,"AUTOMATION T"),c+1u),": ");
-    if(a->learn)cat(e,"TURN A KNOB");
-    else {
-        name(e,id);
-        while(*e)e++;
-        if(id){*e++=' ';cat(e,value_text(f->format,DEFS[id].type,value(a,l)));}
-    }
-    lfo_word(surface,x0+w/2,g->top-8,t);
+    /* the four boxes (steps 133, 134): name, value now, a line: yellow, has automation;
+     * red, being written, or will be from Play; grey, nothing written */
     for(unsigned k=0;k<AUTO_PARAMS;k++) {
         unsigned q=k*AUTO_TRACKS+c,i=a->box.id[q];
-        int x=x0+(int)k*cw;
+        char t[24];
         name(t,i);
-        if(a->learn!=k+1u || NOW/300u&1u)lfo_word(surface,x+cw/2,y+4,a->learn==k+1u ? "LEARN" : t);
-        if(i)box_at(surface,x+2,y+1,cw-5,1,WRITING(a,q) || a->armed[k]&BIT(q) ? 6u : !a->box.n[q] ? 9u : a->mode==AUTO_OFF ? 22u : 20u);
-        if(k==a->knob){int r[4]={x,y-1,cw-1,14};FRAME(r,4u,surface);}
+        box_draw(surface,g,k,t,a->learn==k+1u ? NOW/300u&1u ? "LEARN" : "" : i ? value_text(f->format,DEFS[i].type,value(a,q)) : "",
+            !i ? 0u : WRITING(a,q) || a->armed[k]&BIT(q) ? 6u : !a->box.n[q] ? 9u : a->mode==AUTO_OFF ? 22u : 20u,k==a->knob);
     }
 }
 /* On the pages 1 and 2: a sparse row of light dots on a track's row, over its

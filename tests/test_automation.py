@@ -272,7 +272,7 @@ check(r==RANGE and all(abs(f(X,t)-f(Q,t))<2 for t in [*range(0,2*BAR+99,53),*ran
 check(op(UNDO)==BACK and points(15)==Q,'UNDO');rng(9*BAR,10*BAR);check(op(CLEAR)==NOTHING and points(15)==Q,'a range without points: nothing');rng(0,0)
 
 # DRAW: the finger. The timeline's lines are from y=17 up, 100 px high here.
-GEO=0x24014000;u.mem_write(GEO,struct.pack('<8i',10,280,144,0,0,8*BAR,12,4))
+GEO=0x24014000;u.mem_write(GEO,struct.pack('<8i',10,280,149,0,0,8*BAR,12,4))
 def draw(t,v,first=0,lo=-1000,hi=1000):return call(u,A4['auto_draw'],GEO,int(t),17+round((v-lo)*100/(hi-lo)),first)
 hit=lambda P,t,v:abs(f(P,t)-v)<=10 or any(a==t and abs(b-v)<=10 for a,b in P)   # at a step: either side
 line=[(int(3*BAR+i*300),500-i*40) for i in range(12)];rr=[draw(t,v,i==0) for i,(t,v) in enumerate(line)];X=points(15)

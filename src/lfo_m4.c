@@ -51,8 +51,9 @@ static float hertz(unsigned x) {
     float r=(y-(float)n)*.6931472f;
     return .02f*(float)(1u<<n)*(1.f+r*(1.f+r*(.5f+r*(.1666667f+r*(.0416667f+r*.0083333f)))));
 }
+static const struct lfo_set fresh={0,1,1,LFO_SINE,0,0,0,LFO_DEPTH_DEFAULT,0,RATE_HOME,HZ_HOME};
 static void reset(struct lfo_m4 *l) {
-    for(unsigned i=0;i<LFO_COUNT;i++)l->set[i]=(struct lfo_set){0,1,1,LFO_SINE,0,0,0,LFO_DEPTH_DEFAULT,0,RATE_HOME,HZ_HOME};
+    for(unsigned i=0;i<LFO_COUNT;i++)l->set[i]=fresh;
     l->sel=l->learn=l->old=0;
 }
 void lfo_reset(void) {struct lfo_m4 *l=here();if(l)reset(l);}
@@ -192,15 +193,36 @@ int lfo_op(unsigned op,unsigned k,int d,int fast) {
         else s->phase=0;
         DIRTY=1;
     }
-    else if(op==LO_PICK){l->sel=k;l->learn=0;}
+    else if(op==LO_PICK) {
+        int learns=k==l->sel || !l->set[k].id;
+        if(k!=l->sel)l->learn=0;
+        l->sel=k;s=&l->set[k];
+        if(!learns)return AV_OK;
+        l->learn^=1u;
+        if(l->learn)for(unsigned c=0;c<AUTO_TRACKS;c++)look(l,c);
+        else if(s->id){s->on=1;DIRTY=1;}
+    }
     else if(op==LO_ON) {
         if(!s->id)return AV_LEARN_FIRST;
         s->on^=1u;DIRTY=1;
     }
-    else if(op==LO_LEARN) {
-        l->learn^=1u;
-        if(l->learn)for(unsigned c=0;c<AUTO_TRACKS;c++)look(l,c);
-        else if(s->id){s->on=1;DIRTY=1;}
+    else if(op==LO_CLEAR) {                     /* a free one again, as in a new project */
+        l->learn=0;
+        if(!s->id)return AV_NOTHING;
+        *s=fresh;DIRTY=1;
+    }
+    else if(op==LO_HALF || op==LO_DOUBLE) {     /* how fast: a note twice as long, half as long */
+        int up=op==LO_DOUBLE;
+        if(s->sync) {
+            unsigned want=up ? ticks[s->rate]/2u : ticks[s->rate]*2u,i=0;
+            while(i<LFO_RATES && ticks[i]!=want)i++;
+            if(i==LFO_RATES)return AV_NOTHING;  /* the end, or no such note (3 bars) */
+            s->rate=(uint16_t)i;
+        } else {
+            int v=s->hz+(up ? 100 : -100);      /* 1000 steps for 1000 times */
+            s->hz=(uint16_t)(v<0 ? 0 : v>=(int)LFO_HZ ? (int)LFO_HZ-1 : v);
+        }
+        DIRTY=1;
     }
     else if(op==LO_SYNC){s->sync^=1u;DIRTY=1;}
     else if(op==LO_RETRIG){s->retrig^=1u;DIRTY=1;}
@@ -222,11 +244,11 @@ unsigned lfo_lit(void) {
     struct lfo_m4 *l=here();
     if(!l)return 0;
     const struct lfo_set *s=&l->set[l->sel];
-    return 1u<<l->sel|(s->on ? LL_ON : 0u)|(l->learn ? LL_LEARN : 0u)|(s->sync ? LL_SYNC : 0u)|(s->retrig ? LL_RETRIG : 0u);
+    return (s->on ? LL_ON : 0u)|(s->sync ? LL_SYNC : 0u)|(s->retrig ? LL_RETRIG : 0u);
 }
 /* Everything the page shows, but the wave's place. */
 static uint32_t face(const struct lfo_m4 *l) {
-    uint32_t h=lfo_lit();
+    uint32_t h=lfo_lit()|l->sel<<4|l->learn<<6;
     for(unsigned i=0;i<LFO_COUNT;i++) {
         const uint32_t *p=(const uint32_t *)&l->box.line[i];
         for(unsigned k=1;k<8u;k++)if(k!=5u)h=h*31u+p[k];    /* not seq, not the middle */
@@ -250,10 +272,18 @@ static void box_at(void *surface,int x,int y,int w,int h,unsigned color) {
     if(w>0 && h>0)FILL(r,color,surface);
 }
 /* Stock's text, centred, as wide as it is (stock_text stops at a knob's column). */
-char *lfo_number(char *d,unsigned v) {return num(d,v);}
-void lfo_word(void *surface,int cx,int y,const char *t) {
+static void word(void *surface,int cx,int y,const char *t) {
     int w=((int (*)(const char *))0x08136781u)(t),r[4]={cx-w/4,y,w/2+8,8};
     ((void (*)(const char *,const int *,unsigned,void *))0x08136e8du)(t,r,3u,surface);
+}
+void box_draw(void *surface,const struct tl_geo *g,unsigned k,const char *name,const char *value,unsigned color,int chosen) {
+    int w=BOX_W(g),x=BOX_X0(g)+(int)k*w/4,x1=BOX_X0(g)+(int)(k+1u)*w/4,y=g->top-AUTO_BOX+1,cx=(x+x1)/2;
+    box_at(surface,x,y,x1-x,AUTO_BOX,14u);
+    box_at(surface,x,y+1,x1-x-1,AUTO_BOX-1,16u);          /* a button's grey, a thin line between two */
+    word(surface,cx,y+16,name);
+    word(surface,cx,y+7,value);
+    if(color)box_at(surface,x+3,y+3,x1-x-7,2,color);
+    if(chosen)for(int i=0;i<2;i++){int r[4]={x+i,y+1+i,x1-x-1-2*i,AUTO_BOX-1-2*i};FRAME(r,4u,surface);}
 }
 static void percent(char *d,unsigned v) {d=num(d,v/10u);*d++='.';d=num(d,v%10u);cat(d,"%");}
 static void value_text(char *t,const struct lfo_set *s,unsigned k) {
@@ -273,19 +303,16 @@ void lfo_paint(void *surface,const struct tl_geo *g,const struct auto_field *f) 
     if(!l)return;
     const struct lfo_set *s=&l->set[l->sel];
     char t[40];
-    int x0=g->x0-8,w=g->width+12,top=g->top,low=g->bottom+20;
-    /* the four, along the bottom: what each moves; a line over it while it is on */
-    for(unsigned i=0;i<LFO_COUNT;i++) {
-        int cw=w/(int)LFO_COUNT,x=x0+(int)i*cw;
-        if(l->set[i].on)box_at(surface,x+2,g->bottom+13,cw-5,2,5u);
+    int x0=g->x0-8,w=g->width+12,top=g->top-AUTO_BOX,low=g->bottom+5;
+    for(unsigned i=0;i<LFO_COUNT;i++) {          /* the four boxes: what each moves; a line while it is on */
+        char n[8];
+        num(cat(n,"LFO "),i+1u);
         char *end=target(t,&l->set[i],1);
-        lfo_word(surface,x+cw/2,g->bottom+3,end-t>11 ? t+1 : t);       /* "12 EQ2 FREQ" */
-        if(i==l->sel){int r[4]={x,g->bottom,cw-1,17};FRAME(r,4u,surface);}
+        box_draw(surface,g,i,n,l->learn && i==l->sel ? NOW/300u&1u ? "LEARN" : "" : end-t>11 ? t+1 : t,   /* "12 EQ2 FREQ" */
+            l->set[i].on ? 5u : l->set[i].id ? 9u : 0u,i==l->sel);
     }
-    lfo_text(t);
-    lfo_word(surface,x0+w/2,top-11,t);
     /* the wave: one cycle (Random: eight), from the knob's value and out */
-    int h=top-14-low,mid=s->id==AUTO_LEVEL ? low+h-2 : low+h/2,was=-1,random=s->shape==LFO_RANDOM;
+    int h=top-5-low,mid=s->id==AUTO_LEVEL ? low+h-2 : low+h/2,was=-1,random=s->shape==LFO_RANDOM;
     float amp=(s->id==AUTO_LEVEL ? (float)(h-3) : (float)(h-3)*.5f)*(float)s->depth*.001f,ph=(float)s->phase*.001f;
     const volatile float *shown=l->box.shown;
     float p=shown[l->sel];

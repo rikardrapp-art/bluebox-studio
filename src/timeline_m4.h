@@ -288,7 +288,6 @@ static void tl_auto_paint(void *surface,const struct tl_geo *g);   /* step 122: 
 static void tl_auto_due(uint8_t *tl);
 static int tl_auto_touch(const struct tl_geo *g,const int *point);
 static int tl_boxes(void);
-static void tl_title(void *surface,const struct tl_geo *g,const struct clip_view *v);
 static int tl_lfo(void);                            /* step 130: the LFO page: its picture instead */
 static void tl_lfo_paint(void *surface,const struct tl_geo *g);
 static void tl_child(uint8_t *child,uint8_t *ctx) {
@@ -342,7 +341,7 @@ TL_SEC void edit_timeline_under(uint8_t *tl,uint8_t *ctx) {
             if(ms>>29&1u && mh>2)tl_rect(surface,g.x0-6,my+1,2,mh-2,C_BLACK);
         }
         uint32_t *muted=tl_mute_mask();
-        if(v){g.top-=VIEW_TITLE;clip_view_paint(surface,&g,v,tl_text);tl_title(surface,&g,v);}
+        if(v)clip_view_paint(surface,&g,v,tl_text);
         else clip_paint(surface,&g,muted ? *muted : 0u);
         tl_auto_paint(surface,&g);
     }

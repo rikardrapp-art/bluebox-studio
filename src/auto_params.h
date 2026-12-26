@@ -90,8 +90,11 @@ struct tl_geo;
 enum {AV_TURN,AV_LEARN=4,AV_CLEAR,AV_LEARNING,AV_UNDO,AV_PICK,AV_COPY,AV_PASTE};
 enum {AV_OK,AV_NOTHING,AV_LEARN_FIRST,AV_FIXED,AV_CLEARED,AV_BACK,AV_RANGE,AV_FULL,AV_COPIED,AV_PASTED,AV_NO_RANGE,AV_ALL_CLEARED};   /* what came of it */
 struct auto_field {int x,y,w,h;uint8_t *format;};
-#define AUTO_BOX 22            /* the automation view's title and four boxes at the top of the timeline: their height */
-#define VIEW_TITLE 10         /* a line of text there */
-   /* where the knobs are; a stock knob widget that writes the values */
+#define AUTO_BOX 27            /* four boxes at the top of the timeline, on the automation view and the LFO page: their height */
+#define BOX_X0(g) ((g)->x0-1)  /* right of the tracks' dots */
+#define BOX_W(g) ((g)->width+6)
+/* One of them (step 134): two lines, a line below them (color 0: none), a frame when chosen. lfo_m4.c */
+struct tl_geo;
+void box_draw(void *surface,const struct tl_geo *g,unsigned k,const char *name,const char *value,unsigned color,int chosen);
 #define AUTO_PTR_AT 53748u          /* where the scene bank keeps the pointer (pc_m4.c checks it) */
 #endif
