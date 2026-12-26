@@ -56,13 +56,13 @@
  * of the selected track over it. Step 125, two sides, A changes them:
  * the curve, with the timeline's own knobs (zoom, cursor, track, range):
  *   [  IN ][<CLP>][ OUT ][SNAP]
- *   [ < ][ PAN      ][ > ][UNDO]   < > the track's curves; its name: the other side
- *   [DRAW][CLEAR][COPY][PASTE][AUTO]   DRAW: the finger draws; CLEAR: IN to OUT, else
- *                                      all; COPY: IN to OUT, PASTE: at the cursor
+ *   [PAN     ][DRAW][UNDO][CLEAR]  the curve's name: the track's next one; DRAW: the
+ *                                  finger draws; CLEAR: IN to OUT, else all
+ *   [ < ][ S ][ M ][ > ][  AUTO ]  as on page 1 (step 127: all of it where page 1 has it)
  * the track's four automated knobs in the left half (auto_view_paint), and
- *   [AUTO ][LEARN]
- *   [CLEAR][UNDO ]
- *   [ <TR ][ TR> ]
+ *   [COPY ][PASTE]   IN to OUT; at the cursor
+ *   [UNDO ][CLEAR]
+ *   [LEARN][AUTO ]
  *
  * B goes round: the timeline, the automation view, the clip view (when there
  * is a take at the cursor), the timeline.
@@ -237,14 +237,13 @@ E3 static void edit_show(void) {
     BUTTON_STATE(button(B_LOOP),loop_is_on());
     BUTTON_STATE(button(B_AUTO),auto_is_on());BUTTON_TEXT(button(B_AUTO),auto_word());
     BUTTON_STATE(button(B_DRAW),state()->draw!=0);
-    {   /* step 125: on the curve's side LEARN is the curve's name, on the knobs' < > are tracks */
+    {   /* step 125: on the curve's side LEARN is the curve's name */
         struct edit_state *s=state();
         char t[12];
-        int curve=s->page==4u && s->auto_curve,knobs=s->page==4u && !curve;
+        int curve=s->page==4u && s->auto_curve;
         if(curve)auto_curve(t);
         BUTTON_TEXT(button(B_LEARN),curve ? t : "LEARN");
         BUTTON_STATE(button(B_LEARN),!curve && auto_view_op(AV_LEARNING,0,0));
-        BUTTON_TEXT(button(B_PREV),knobs ? "<TR" : "<");BUTTON_TEXT(button(B_NEXT),knobs ? "TR>" : ">");
     }
     BUTTON_STATE(button(B_ALL),state()->store && state()->store->all);
     BUTTON_STATE(button(B_RIPL),state()->store && state()->store->ripl);
@@ -260,17 +259,17 @@ E3 static void edit_show(void) {
 
 /* Show page 1, 2, 3 (the clip view) or 4 (automation): link its controls, unlink the others. */
 E3 static void set_page(uint8_t *view,unsigned page) {
-#define AUTO_BOTH (1u<<B_AUTO|1u<<B_LEARN|1u<<B_CLEAR|1u<<B_UNDO|1u<<B_PREV|1u<<B_NEXT)
+#define AUTO_BOTH (1u<<B_AUTO|1u<<B_LEARN|1u<<B_CLEAR|1u<<B_UNDO)
 #define BOTH (1u<<B_RANGE|1u<<B_SNAP|1u<<B_UNDO|1u<<B_REDO)
     static const uint32_t shown[6]={0,BOTH|1u<<B_LOOP|1u<<B_PUNCH|1u<<B_PREV|1u<<B_MARK|1u<<B_NEXT|1u<<B_AUTO,
         BOTH|1u<<B_ALL|1u<<B_RIPL|1u<<B_COPY|1u<<B_CUT|1u<<B_PASTE|1u<<B_SPLIT,
         1u<<B_PREV|1u<<B_NEXT|1u<<B_MUTE|1u<<B_SNAP,   /* the clip view: knobs, and stock buttons in the third field (step 64) */
-        AUTO_BOTH,AUTO_BOTH|1u<<B_RANGE|1u<<B_SNAP|1u<<B_DRAW|1u<<B_COPY|1u<<B_PASTE};
+        AUTO_BOTH|1u<<B_COPY|1u<<B_PASTE,AUTO_BOTH|1u<<B_RANGE|1u<<B_SNAP|1u<<B_DRAW|1u<<B_PREV|1u<<B_MARK|1u<<B_NEXT};
     static const uint16_t cols[3]={COL_PLAY,COL_IN,COL_OUT};
     struct edit_state *s=state();
     if(!s)return;
     int knobs=page==4u && !s->auto_curve;
-    for(unsigned i=0;i<3u;i++)(page==3u || knobs || (!i && page!=1u) ? unlink : link)(view,view+cols[i]);
+    for(unsigned i=0;i<3u;i++)(page==3u || knobs || (!i && page!=1u && page!=4u) ? unlink : link)(view,view+cols[i]);
     for(unsigned i=0;i<B_COUNT;i++)(shown[page==4u && !knobs ? 5u : page]>>i&1u ? link : unlink)(view,button(i));
     for(unsigned q=0;s->knobs && q<CLIP_KNOBS;q++)(page==3u || (knobs && q<4u) ? link : unlink)(view,knob_w(q));
     s->page=page;
@@ -451,9 +450,9 @@ static const struct cell cells[]={
     TOP,{0,72,B_PUNCH,1},{73,72,B_LOOP,1},{0,53,B_PREV,2},{54,53,32,2},{108,53,B_MARK,2},{162,53,B_NEXT,2},{216,74,B_AUTO,2},{0,0,0,0},
     TOP,{0,72,B_ALL,1},{73,72,B_RIPL,1},{0,72,B_SPLIT,2},{73,72,B_COPY,2},{146,72,B_CUT,2},{219,71,B_PASTE,2},{0,0,0,0},
     {0,0,0,0},
-    {146,72,B_AUTO,0},{219,71,B_LEARN,0},{146,72,B_CLEAR,1},{219,71,B_UNDO,1},{146,72,B_PREV,2},{219,71,B_NEXT,2},{0,0,0,0},
-    {0,72,33,0},{73,72,B_RANGE,0},{146,72,34,0},{219,71,B_SNAP,0},{0,53,B_PREV,1},{54,107,B_LEARN,1},{162,53,B_NEXT,1},{216,74,B_UNDO,1},
-    {0,54,B_DRAW,2},{55,64,B_CLEAR,2},{120,54,B_COPY,2},{175,64,B_PASTE,2},{240,50,B_AUTO,2},{0,0,0,0}};
+    {146,72,B_COPY,0},{219,71,B_PASTE,0},{146,72,B_UNDO,1},{219,71,B_CLEAR,1},{146,72,B_LEARN,2},{219,71,B_AUTO,2},{0,0,0,0},
+    {0,72,33,0},{73,72,B_RANGE,0},{146,72,34,0},{219,71,B_SNAP,0},{0,91,B_LEARN,1},{92,53,B_DRAW,1},{146,72,B_UNDO,1},{219,71,B_CLEAR,1},
+    {0,53,B_PREV,2},{54,53,32,2},{108,53,B_MARK,2},{162,53,B_NEXT,2},{216,74,B_AUTO,2},{0,0,0,0}};
 static void place(uint8_t *b,int x,int y,int w,int h) {
     int r[4]={x,y,w,h};
     BUTTON_RECT(b,r);
@@ -653,9 +652,8 @@ int edit_page_event(uint8_t *view,const uint8_t *ev) {
         break;
     }
     case B_AUTO: auto_button();break;                /* step 122: READ, REC; twice quickly OFF */
-    case B_LEARN:                                    /* on the curve's side its name: the knobs, where it is chosen */
-        if(state()->auto_curve){edit_page_flip(0);pages_again();return 0;}
-        auto_told(auto_view_op(AV_LEARN,0,0));
+    case B_LEARN:                                    /* on the curve's side its name: the track's next curve */
+        auto_told(auto_view_op(state()->auto_curve ? AV_CURVE : AV_LEARN,0,1));
         break;
     case B_CLEAR: auto_told(auto_view_op(AV_CLEAR,0,0));break;
     case B_DRAW: state()->draw^=1u;break;
@@ -667,11 +665,7 @@ int edit_page_event(uint8_t *view,const uint8_t *ev) {
     case B_RANGE: if(!clip_view_op(&state()->cv,CV_RANGE,tl_clamp(markers_position())))tl_say(TL_MSG_NOTHING);break;
     case B_PREV: case B_NEXT: {
         int dir=id-EV_FIRST==B_NEXT ? 1 : -1;
-        if(state()->page==4u) {
-            if(state()->auto_curve)auto_told(auto_view_op(AV_CURVE,0,dir));
-            else track_step(view,dir);
-        }
-        else if(state()->page!=3u)jump(dir);
+        if(state()->page!=3u)jump(dir);
         else if(!clip_view_op(&state()->cv,CV_NEXT,dir))tl_say(TL_MSG_NOTHING);
         break;
     }

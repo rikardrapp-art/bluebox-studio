@@ -796,13 +796,20 @@ CC Echo = On, Map CC Sync = MIDI Out (TRS) eller USB.
 4. Faders och rattar på nanon som förut. MIDI Learn på en Mute-knapp fungerar som förut.
 5. Starta om: Toggle är kvar.
 
+## Steg 127: automationsvyns knappar som på tidslinjen
+
+1. B på EDIT: IN, <CLP>, OUT, BAR, UNDO, < S M > och AUTO sitter där de sitter på tidslinjens sida 1, och gör samma sak.
+2. Kurvans namn: varje tryck går till nästa kurva på spåret.
+3. A: de fyra rattarna, COPY, PASTE, UNDO, CLEAR, LEARN, AUTO. IN och OUT på kurvsidan, A, COPY, tryck på tidslinjen, PASTE.
+4. Tidslinjen: glesa grå prickar under spår med automation. För mycket ändå? Då tas de bort.
+
 ## Steg 126: automationen följer klippen
 
 1. Ett spår med automation på volym och pan. CUT ett klipp och PASTE längre fram: kurvorna följer med och låter lika. UNDO, UNDO: som förut.
 2. COPY och PASTE till ett annat spår: samma sak. Ratten för parametern finns eller läggs till där.
 3. RIPL, och RIPL med ALL: allt efter flyttas med sina klipp.
 4. MOVE i klippvyn, förbi en annan kurva och tillbaka: den andra står kvar.
-5. Automationsvyn: IN, OUT, COPY, markören till ett annat ställe, PASTE. UNDO. Till en annan ratt (< >): samma form.
+5. Automationsvyn: IN, OUT, COPY, markören till ett annat ställe, PASTE. UNDO. Till en annan ratt: samma form.
 6. Långt projekt med mycket automation: startar lådan som vanligt, och går CUT med ALL utan paus?
 
 ## Steg 125: automationens två sidor, B runt, klippvyns zoom

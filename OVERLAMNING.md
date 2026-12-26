@@ -92,6 +92,7 @@ Officiell firmware: `~/bluebox/BLUEBOX.BIN` (committas aldrig). Värdtestet för
   | 124 | IN/OUT med markören redan där: ingen markering, punch av (`set_edge`, även Set In/Out via MIDI). Två snabba tryck är kvar som stockens tidsruta |
   | 125 | automationsvyns två sidor (`auto_curve`: kurvan, B_LEARN visar kurvans namn; annars rattarna), `AV_CURVE`, B går runt i `edit_page_flip` (måste ligga i edit4:s första block: `pc_edit_flip` kontrollerar adressen), `open_clip` ger klippvyn tidslinjens zoom, `cv.end` 2 = ZOOM kring markören |
   | 126 | automationen följer COPY, CUT, PASTE, RIPL, MOVE och UNDO/REDO (`auto_clip`, `auto_move`, nytt block auto4b 0x080D0000; `struct auto_more`), COPY/PASTE av en kurva i vyn (AV_COPY, AV_PASTE) |
+  | 127 | automationsvyns kurvsida har knapparna där tidslinjens sida 1 har dem, namnet bläddrar, COPY/PASTE på A-sidan, inga <TR TR>; prickar i stället för gul linje (`auto_marks`) |
 
 - **Minne och adresser:**
   - `cue4` är full (2046 av 2048 byte).

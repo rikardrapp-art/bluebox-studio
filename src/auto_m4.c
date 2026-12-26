@@ -737,7 +737,7 @@ void auto_curve(char *out) {
     t[0]=0;
     if(a)name(t,a->box.id[a->knob*AUTO_TRACKS+selected()]);
     unsigned i=0;
-    for(;i<8u && t[i];i++)out[i]=t[i];
+    for(const char *s=t;i<8u && *s;s++)if(*s!=' ' || t[3]!=' ')out[i++]=*s;     /* EQ1GAIN: with the space too wide */
     out[i]=0;
 }
 unsigned auto_view_due(int shown) {
@@ -821,11 +821,11 @@ void auto_view_paint(void *surface,const struct tl_geo *g,const struct auto_fiel
         stock_text(surface,cx,cy+19,value_text(f->format,d->type,v));
     }
 }
-/* On the pages 1 and 2: a yellow line under a track's row from its first
- * point to its last (all four knobs); grey in OFF. */
+/* On the pages 1 and 2: a sparse row of dark grey dots under a track's row from
+ * its first point to its last (all four knobs); none in OFF. */
 void auto_marks(void *surface,const struct tl_geo *g) {
     struct auto_m4 *a=box();
-    if(!a)return;
+    if(!a || a->mode==AUTO_OFF)return;
     float px=(float)g->width/(float)g->span;
     for(unsigned c=0;c<AUTO_TRACKS && (int)c<g->rows;c++) {
         int32_t from=0x7fffffff,to=-1;
@@ -837,9 +837,7 @@ void auto_marks(void *surface,const struct tl_geo *g) {
         }
         if(to<g->start || from>=g->start+g->span)continue;
         int xa=from<=g->start ? 0 : (int)((float)(from-g->start)*px),xb=to>=g->start+g->span ? g->width : (int)((float)(to-g->start)*px);
-        if(xb<xa+4)xb=xa+4;
-        if(xb>g->width)xb=g->width;
-        box_at(surface,g->x0+xa,g->top-((int)c+1)*(g->row_h+2)-1,xb-xa,1,a->mode==AUTO_OFF ? 9u : 20u);
+        for(int x=xa;(x<=xb || x==xa) && x<g->width;x+=6)box_at(surface,g->x0+x,g->top-((int)c+1)*(g->row_h+2)-1,1,1,9u);
     }
 }
 /* ------------------------------------------------------------ New project, before one is read */
