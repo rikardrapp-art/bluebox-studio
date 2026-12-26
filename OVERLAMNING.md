@@ -98,6 +98,7 @@ Officiell firmware: `~/bluebox/BLUEBOX.BIN` (committas aldrig). Värdtestet för
   | 130 | LFO-sidan på MAIN A: fyra LFO:er på valfri parameter (`lfo_m4.c` 0x080D2000, `lfo_m7.c` nu i auto7, sida 5 i EDIT-vyn), `<lfos>` i projektet, raderna på MAIN B borta; se LFO.md |
   | 131 | FX1/FX2 Duck i **originalets duck-vy** (app+0x54138, UI-händelse 0x8f {cell 0x1d/0x1e, 0 kurva / 1 lista}); läsaren `pc_duck_read` (0x08121b64), `duck_edit` i `pc_knob`, `pc_fx_b` (B av/på), `pc_duck_tick`/`pc_duck_notify` (vyns vtable), `pc_learn_cc`; tider i tiondels ms + 10000 (mindre = gamla ms), MIDI-not i Src; se DUCK.md |
   | 132 | SIDE (0x15b) på FX-sidorna, `fx_side` i `pc_m4.c`, platserna i `place()` (`delay_m4.h`); PITCH-knappen borta i Warp och Ducked. LFO: RETRIG även i SYNC (`from` i `lfo_m7.h`) |
+  | 133 | automationsvyn på en sida: rutorna överst (`auto_view_paint`, `AV_PICK`, `tl_auto_touch`), `clear` med alla fyra (`auto_more.all`), rubriker (`tl_title`, `AUTO_BOX`, `VIEW_TITLE`; `tl_boxes` flyttar flaggor och område nedåt); FX-sidornas knappar 47 x 43, SIDE CHAIN på två rader |
 
 - **Minne och adresser:**
   - `cue4` är full (2046 av 2048 byte).

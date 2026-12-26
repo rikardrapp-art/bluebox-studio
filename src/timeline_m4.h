@@ -287,6 +287,8 @@ void clip_view_paint(void *surface,const struct tl_geo *g,struct clip_view *v,cl
 static void tl_auto_paint(void *surface,const struct tl_geo *g);   /* step 122: edit_page_m4.c */
 static void tl_auto_due(uint8_t *tl);
 static int tl_auto_touch(const struct tl_geo *g,const int *point);
+static int tl_boxes(void);
+static void tl_title(void *surface,const struct tl_geo *g,const struct clip_view *v);
 static int tl_lfo(void);                            /* step 130: the LFO page: its picture instead */
 static void tl_lfo_paint(void *surface,const struct tl_geo *g);
 static void tl_child(uint8_t *child,uint8_t *ctx) {
@@ -340,7 +342,7 @@ TL_SEC void edit_timeline_under(uint8_t *tl,uint8_t *ctx) {
             if(ms>>29&1u && mh>2)tl_rect(surface,g.x0-6,my+1,2,mh-2,C_BLACK);
         }
         uint32_t *muted=tl_mute_mask();
-        if(v)clip_view_paint(surface,&g,v,tl_text);
+        if(v){g.top-=VIEW_TITLE;clip_view_paint(surface,&g,v,tl_text);tl_title(surface,&g,v);}
         else clip_paint(surface,&g,muted ? *muted : 0u);
         tl_auto_paint(surface,&g);
     }
@@ -350,7 +352,7 @@ TL_SEC void edit_timeline_under(uint8_t *tl,uint8_t *ctx) {
 /* A word in the middle for TL_LABEL_MS: the width after a zoom, or what COPY,
  * CUT, PASTE or UNDO did. */
 #define TL_LABEL_MS 1200u
-enum {TL_MSG_COPY=6,TL_MSG_CUT,TL_MSG_PASTE,TL_MSG_UNDO,TL_MSG_SPLIT,TL_MSG_STOP,TL_MSG_NOTHING,TL_MSG_FULL,TL_MSG_REDO,TL_MSG_END,TL_MSG_AUTO_LEARN,TL_MSG_AUTO_FIXED,TL_MSG_AUTO_CLR,TL_MSG_AUTO_BACK,TL_MSG_AUTO_RANGE,TL_MSG_NO_RANGE,TL_MSG_COUNT};
+enum {TL_MSG_COPY=6,TL_MSG_CUT,TL_MSG_PASTE,TL_MSG_UNDO,TL_MSG_SPLIT,TL_MSG_STOP,TL_MSG_NOTHING,TL_MSG_FULL,TL_MSG_REDO,TL_MSG_END,TL_MSG_AUTO_LEARN,TL_MSG_AUTO_FIXED,TL_MSG_AUTO_CLR,TL_MSG_AUTO_BACK,TL_MSG_AUTO_RANGE,TL_MSG_NO_RANGE,TL_MSG_AUTO_ALL,TL_MSG_COUNT};
 #define TL_MSG_TIME 0x80000000u       /* bits 28, 29: S, IN or OUT; below: its ticks */
 static void tl_say(unsigned message) {
     struct edit_state *s=state();
@@ -359,7 +361,7 @@ static void tl_say(unsigned message) {
 }
 TL_SEC static void tl_label_draw(const struct tl_geo *g,void *surface,unsigned message) {
     static const char *const names[TL_MSG_COUNT]={"ALL","64 BARS","32 BARS","16 BARS","8 BARS","4 BARS",
-        "COPIED","CUT","PASTED","UNDONE","SPLIT","STOP FIRST","NOTHING","FULL","REDONE","NO MORE","LEARN FIRST","LEVEL IS FIXED","AUTO CLEARED","AUTO UNDONE","RANGE CLEARED","NO RANGE"};
+        "COPIED","CUT","PASTED","UNDONE","SPLIT","STOP FIRST","NOTHING","FULL","REDONE","NO MORE","LEARN FIRST","LEVEL IS FIXED","AUTO CLEARED","AUTO UNDONE","RANGE CLEARED","NO RANGE","ALL 4 CLEARED"};
     const char *t=names[message<TL_MSG_COUNT ? message : 0u];
     char time[24],*p=time;
     if(message&TL_MSG_TIME) {
@@ -404,6 +406,7 @@ TL_SEC void edit_timeline_draw(uint8_t *tl,uint8_t *ctx) {
     if(!dirty || !tl_geo(tl,&g))return;
     void *surface=*(void **)(ctx+4);
     if(tl_lfo()){if(st->label)tl_label_draw(&g,surface,st->message);return;}
+    g.top-=tl_boxes();                           /* step 133: flags and the range under the boxes */
     int h=g.top-g.bottom+1;
     /* range IN-OUT */
     int a,b,clip=tl_clip()!=0;                   /* the clip view: no range, no START */

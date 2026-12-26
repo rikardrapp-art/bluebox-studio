@@ -22,7 +22,7 @@ for 2 s on MAIN still saves a scene.
 A Level goes down from the fader by up to DEPTH, never above it, and is not in
 a take. Other parameters swing around the knob, half their range each way at
 100 %, and stop at its ends. The knob on the screen shows the middle; turning
-it, or automation on it, moves the middle. REC writes the hand, not the LFO.
+it, or automation on it, moves the middle. WRITE writes the hand, not the LFO.
 Several LFOs on one parameter: a Level multiplies, others add.
 
 ## In the code

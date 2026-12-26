@@ -250,7 +250,8 @@ static void box_at(void *surface,int x,int y,int w,int h,unsigned color) {
     if(w>0 && h>0)FILL(r,color,surface);
 }
 /* Stock's text, centred, as wide as it is (stock_text stops at a knob's column). */
-static void text(void *surface,int cx,int y,const char *t) {
+char *lfo_number(char *d,unsigned v) {return num(d,v);}
+void lfo_word(void *surface,int cx,int y,const char *t) {
     int w=((int (*)(const char *))0x08136781u)(t),r[4]={cx-w/4,y,w/2+8,8};
     ((void (*)(const char *,const int *,unsigned,void *))0x08136e8du)(t,r,3u,surface);
 }
@@ -278,11 +279,11 @@ void lfo_paint(void *surface,const struct tl_geo *g,const struct auto_field *f) 
         int cw=w/(int)LFO_COUNT,x=x0+(int)i*cw;
         if(l->set[i].on)box_at(surface,x+2,g->bottom+13,cw-5,2,5u);
         char *end=target(t,&l->set[i],1);
-        text(surface,x+cw/2,g->bottom+3,end-t>11 ? t+1 : t);       /* "12 EQ2 FREQ" */
+        lfo_word(surface,x+cw/2,g->bottom+3,end-t>11 ? t+1 : t);       /* "12 EQ2 FREQ" */
         if(i==l->sel){int r[4]={x,g->bottom,cw-1,17};FRAME(r,4u,surface);}
     }
     lfo_text(t);
-    text(surface,x0+w/2,top-11,t);
+    lfo_word(surface,x0+w/2,top-11,t);
     /* the wave: one cycle (Random: eight), from the knob's value and out */
     int h=top-14-low,mid=s->id==AUTO_LEVEL ? low+h-2 : low+h/2,was=-1,random=s->shape==LFO_RANDOM;
     float amp=(s->id==AUTO_LEVEL ? (float)(h-3) : (float)(h-3)*.5f)*(float)s->depth*.001f,ph=(float)s->phase*.001f;

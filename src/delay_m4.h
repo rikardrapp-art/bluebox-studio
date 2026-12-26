@@ -103,9 +103,9 @@ unsigned dly_parameters(void *app,short *slot,void *list) {
     return result;
 }
 #define TOG_ID(w) (*(uint16_t *)((w)+0xfa))
-static void move(uint8_t *w,int x,int y,int h) {
-    if(*(int *)(w+4)==x && *(int *)(w+8)==y && *(int *)(w+12)==48 && *(int *)(w+16)==h)return;
-    int r[4]={x,y,48,h};(*(vfn_rect **)w)[0x20/4](w,r);
+static void move(uint8_t *w,int x,int y,int wd,int h) {
+    if(*(int *)(w+4)==x && *(int *)(w+8)==y && *(int *)(w+12)==wd && *(int *)(w+16)==h)return;
+    int r[4]={x,y,wd,h};(*(vfn_rect **)w)[0x20/4](w,r);
 }
 static void place(uint8_t *p,int slot) {
     if(p[P_COMPACT_OFF] || (uint16_t)(slot-0x14)>=2)return;
@@ -131,18 +131,22 @@ static void place(uint8_t *p,int slot) {
                 }
             }
         }
-        move(KNOB_W(p,w),x,y,44);
+        move(KNOB_W(p,w),x,y,48,44);
         unsigned id=TOG_ID(TOG_W(p,w));      /* step 132 */
         if(id==DUCK_SIDE){x=x0+240;y=y0+45;}
         else if(slot==0x14 && ((mode==2 && id==T_WILD) || (mode==5 && id==0x36))){x=x0+192;y=y0+1;}
-        move(TOG_W(p,w),x,y,44);
+        move(TOG_W(p,w),x,y,47,43);         /* step 133: a thin line between two */
     }
 }
 static void ui_register(uint8_t *p,int slot);
 void dly_populate(uint8_t *p,short *slot) {
     ui_register(p,*slot);
+    for(int i=0;i<13;i++)if(TOG_ID(TOG_W(p,i))==DUCK_SIDE)
+        ((void (*)(uint8_t *,const char *))0x0813fe4bu)(TOG_W(p,i)+0xa0,"");      /* its second line: the widget may get another switch now */
     place(p,*slot);fw_populate(p,slot);
     place(p,*slot);   /* the switches where their ids want them */
+    for(int i=0;i<13;i++)if(TOG_ID(TOG_W(p,i))==DUCK_SIDE)
+        ((void (*)(uint8_t *,const char *,const char *))0x081383b5u)(TOG_W(p,i),"SIDE","CHAIN");   /* two lines, as on a track */
 }
 void dly_layout(uint8_t *p) {
     fw_layout(p);place(p,*(short *)(p+P_SLOT));

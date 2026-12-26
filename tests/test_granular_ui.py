@@ -57,7 +57,7 @@ for mode in [0,1,2,3,4,5,0]:
  count=6 if mode==4 else 9 if mode==1 else 11 if mode==2 else 8 if mode==5 else 12;rects=[]
  for i in range(count):
   r=struct.unpack('<4i',u.mem_read(TW(i)+4,16));rects.append(r)
-  assert r==struct.unpack('<4i',u.mem_read(KW(i)+4,16)) and 0<=r[0]<=272 and 100<=r[1] and r[0]+r[2]<=320 and r[1]+r[3]<=189
+  assert r[:2]+(48,44)==struct.unpack('<4i',u.mem_read(KW(i)+4,16)) and r[2:]==(47,43) and 0<=r[0]<=272 and 100<=r[1] and r[0]+r[2]<=320 and r[1]+r[3]<=189
  for i,(x,y,w,h) in enumerate(rects):
   for xx,yy,ww,hh in rects[i+1:]:assert x+w<=xx or xx+ww<=x or y+h<=yy or yy+hh<=y
  check(True,'all '+str(count)+' controls fit without overlap or off-screen bounds, mode '+str(mode))

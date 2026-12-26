@@ -89,9 +89,9 @@ for k in range(60):
 lane(7,[(i*12,i%7*100) for i in range(2047)]);before=everything();transport(u,0,0,2*BAR);press(u,COPY);transport(u,2*BAR+5,0,0);press(u,PASTE);check(n(7)<=2048 and ordered(points(7)),'a full lane: %d points, no more'%n(7));press(u,UNDO);check(everything()==before,'UNDO')
 
 # One curve, in the automation view
-VO=A4['auto_view_op'];AC,AP,CURVE,UN,TOUCH=9,10,8,7,2;vop=lambda o,k=0,d=0:call(u,VO,o,k,d&0xffffffff)
-select(u,1);lane(37,[],0x11b);transport(u,0,0,0);vop(TOUCH,1);check(vop(AC)==10,'COPY without IN and OUT: NO RANGE');transport(u,0,IN,OUT_);check(vop(AC)==8,'COPY');before=everything()
+VO=A4['auto_view_op'];AC,AP,UN,PICK=9,10,7,8;vop=lambda o,k=0,d=0:call(u,VO,o,k,d&0xffffffff)
+select(u,1);lane(37,[],0x11b);transport(u,0,0,0);vop(PICK,1);check(vop(AC)==10,'COPY without IN and OUT: NO RANGE');transport(u,0,IN,OUT_);check(vop(AC)==8,'COPY');before=everything()
 transport(u,20*BAR,0,0);check(vop(AP)==9 and near(points(13),P1,range(IN,OUT_-1,37),20*BAR-IN) and points(1)==before[0][1],'PASTE at the cursor, that knob alone');check(vop(UN)==5 and everything()==before,'UNDO in the view')
-vop(TOUCH,0);transport(u,20*BAR,0,0);check(vop(AP)==9 and all(abs(f(points(1),t+20*BAR-IN)-(-60000+(f(P1,t)+1000)*33))<=80 for t in range(IN,OUT_-1,37)),'PASTE on another parameter: the same shape over its range');vop(UN)
+vop(PICK,0);transport(u,20*BAR,0,0);check(vop(AP)==9 and all(abs(f(points(1),t+20*BAR-IN)-(-60000+(f(P1,t)+1000)*33))<=80 for t in range(IN,OUT_-1,37)),'PASTE on another parameter: the same shape over its range');vop(UN)
 transport(u,0,IN,OUT_);press(u,COPY);call(u,A4['auto_wipe']);transport(u,0,0,0);check(vop(AP)==1,'a new project: nothing to paste')
 print('%d checks'%H.checks)

@@ -34,7 +34,7 @@ for quad in (1,0):
  main(0x18c,quad)
  for fx,mode in [(0,m) for m in (0,1,2,3,4,5,6,7,8,2,5,0)]+[(1,s) for s in range(16)]:   # back and forth too: no place left over
   r=go(fx,mode);v=list(r.values())
-  ok=r.get(SIDE)==(240,45,48,44) and not any(over(a,b) for i,a in enumerate(v) for b in v[:i]) and all(0<=a[0] and a[0]+a[2]<=290 for a in v)
+  ok=r.get(SIDE)==(240,45,47,43) and not any(over(a,b) for i,a in enumerate(v) for b in v[:i]) and all(0<=a[0] and a[0]+a[2]<=290 for a in v)
   if not ok:raise AssertionError('%s %d quad %d: %r'%(('FX1','FX2')[fx],mode,quad,{hex(k):x for k,x in r.items()}))
   if quad and len(ims)<9+3 and (fx==0 and len(ims)<9 or fx==1 and mode in (0,5,15)):put(fx,0,3 if len(ims)%2 else -3);go(fx,mode);ims.append(draw())
 check(True,'SIDE in the same place on every effect of FX1 and FX2, no control on another, with and without QUAD')

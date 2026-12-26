@@ -46,7 +46,7 @@ except UcError:
 for i in range(12):
  col=(-1 if i in [8,9] else 4 if i in [10,11] else i//2)
  expected=(10+48*(col+1),100+45-44*(i&1),48,44)
- check(all(struct.unpack('<4i',u.mem_read(w+4,16))==expected for w in [KW(i),TW(i)]),'native compact layout plus wrapper places delay widget '+str(i))
+ check(struct.unpack('<4i',u.mem_read(KW(i)+4,16))==expected and struct.unpack('<4i',u.mem_read(TW(i)+4,16))==expected[:2]+(47,43),'native compact layout plus wrapper places delay widget '+str(i))
 check(all(u32(u,TW(i)+0x3c)==0 for i in range(16)),'layout preserves button label coordinates')
 # populate wrapper moves before the native populate boundary and avoids repeats.
 seen=[]
@@ -54,7 +54,7 @@ stub(u,0x812abe0,lambda u:seen.append(list(moves)))
 SLOT=0x24009000;u.mem_write(SLOT,struct.pack('<H',0x14));moves.clear();call(u,M['symbols']['4']['dly_populate'],P,SLOT)
 check(seen==[[]],'already-positioned delay widgets are not moved again')
 u.mem_write(SLOT,struct.pack('<H',0x15));moves.clear();call(u,M['symbols']['4']['dly_populate'],P,SLOT)
-check(seen[-1] and all(struct.unpack('<4i',u.mem_read(TW(i)+4,16))==(10+48*(i//2+1),100+45-44*(i&1),48,44) for i in range(8,13)),'switching to reverb restores native widget positions before populate')
+check(seen[-1] and all(struct.unpack('<4i',u.mem_read(TW(i)+4,16))==(10+48*(i//2+1),100+45-44*(i&1),47,43) for i in range(8,13)),'switching to reverb restores native widget positions before populate')
 # Native save/load loops, with XML object interfaces stubbed as a storage boundary.
 u=machine();heap=[0xc0010000]
 def allocate(u):

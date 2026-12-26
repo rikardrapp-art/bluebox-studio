@@ -927,3 +927,15 @@ MAIN, B, längst ned under OUT2-raderna.
 3. Tape: WILD och QUAD. Delay: PING och QUAD. Fungerar de som förut?
 4. LFO i SYNC, 4 takter, RETRIG tänd: Play från olika ställen, vågen börjar alltid från början. Loop: börjar inte om.
 5. RETRIG släckt: vågen följer låtens position.
+
+## Steg 133: automationsvyn i ett fönster, rubriker
+
+1. B på EDIT: rubriken AUTOMATION T.., fyra rutor, kurvan. A gör ingenting.
+2. Tryck på rutorna: kurvan byts. Är de lätta att träffa? Tryck på en tom: LEARN, vrid en parameter eller stega med ratten nere till vänster.
+3. Spela in med AUTO på WRITE och nanon: strecket i rutan blir rött, sedan gult.
+4. DRAW med fingret: går det bra på den lite lägre kurvan?
+5. CLEAR en gång: den valda. Två snabba: alla fyra. UNDO: alla tillbaka. Samma med IN och OUT satta.
+6. Markörernas flaggor och IN/OUT syns under rutorna.
+7. B igen med en tagning vid markören: rubriken CLIP T.. och tagningens namn.
+8. FX1 och FX2: SIDE CHAIN på två rader, smala streck mellan knapparna. Byt effekt fram och tillbaka: ingen annan knapp får CHAIN.
+9. AUTO: READ turkos, WRITE röd, OFF grå, ett steg för varje tryck, även från en mappad MIDI-knapp. Lika bred som knappen ovanför på tidslinjen och i automationsvyn.

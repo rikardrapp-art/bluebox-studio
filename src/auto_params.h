@@ -65,6 +65,7 @@ struct auto_m4 {
     struct auto_write w[AUTO_LANES];
     struct auto_point undo[AUTO_MAX];
     struct auto_more *more;
+    uint32_t clear_tap,clear_did,undo_all;   /* CLEAR: when, did it change something; undo_all: the knobs in more->all (bits) */
 };
 /* Step 126: what the clip edits do to the points, their UNDO and REDO, and the
  * clipboards. A block of its own, made when the heap has room for it. */
@@ -77,14 +78,20 @@ struct auto_more {
     uint32_t move_g;int32_t move_a,move_b;  /* the MOVE under way: its edit, where the clip was */
     uint32_t one_n,one_id;int32_t one_len;struct auto_point one[AUTO_MAX+4u];   /* COPY in the automation view */
     struct auto_point tmp[AUTO_MAX+4u];
+    /* CLEAR twice (step 133): the track's other lanes as they were, for UNDO */
+    uint16_t all_n[AUTO_PARAMS],all_id[AUTO_PARAMS];struct auto_point all[AUTO_PARAMS][AUTO_MAX];
 };
 enum {AC_COPY,AC_CUT,AC_CLOSE,AC_ROOM,AC_PASTE,AC_MOVE,AC_BACK,AC_AGAIN};   /* auto_clip */
 typedef void (*auto_clip_fn)(unsigned op,uint32_t tracks,int32_t a,int32_t b,uint32_t g);
 /* The automation view on EDIT (auto_m4.c, called by edit_page_m4.c). */
 struct tl_geo;
-enum {AV_TURN,AV_DRAG,AV_TOUCH,AV_HOME,AV_LEARN,AV_CLEAR,AV_LEARNING,AV_UNDO,AV_CURVE,AV_COPY,AV_PASTE};
-enum {AV_OK,AV_NOTHING,AV_LEARN_FIRST,AV_FIXED,AV_CLEARED,AV_BACK,AV_RANGE,AV_FULL,AV_COPIED,AV_PASTED,AV_NO_RANGE};   /* what came of it */
-struct auto_field {int x,y,w,h;uint8_t *format;};   /* w 0: only the line, no knobs */
+/* AV_TURN: another parameter for the curve that waits for LEARN; AV_PICK: a
+ * tap on box k: that curve; on the chosen one or a free one LEARN (step 133). */
+enum {AV_TURN,AV_LEARN=4,AV_CLEAR,AV_LEARNING,AV_UNDO,AV_PICK,AV_COPY,AV_PASTE};
+enum {AV_OK,AV_NOTHING,AV_LEARN_FIRST,AV_FIXED,AV_CLEARED,AV_BACK,AV_RANGE,AV_FULL,AV_COPIED,AV_PASTED,AV_NO_RANGE,AV_ALL_CLEARED};   /* what came of it */
+struct auto_field {int x,y,w,h;uint8_t *format;};
+#define AUTO_BOX 22            /* the automation view's title and four boxes at the top of the timeline: their height */
+#define VIEW_TITLE 10         /* a line of text there */
    /* where the knobs are; a stock knob widget that writes the values */
 #define AUTO_PTR_AT 53748u          /* where the scene bank keeps the pointer (pc_m4.c checks it) */
 #endif

@@ -86,7 +86,10 @@ def at(c,t):
  for a,b in zip(p,p[1:]):
   if a[0]<=t<b[0]:return a[1]+(b[1]-a[1])*(t-a[0])/(b[0]-a[0])
  return p[-1][1]
-def auto():clock[0]+=1000;w32(u,NOW,clock[0]);call(u,A4['auto_button'])   # one tap: READ, REC
+def step1():clock[0]+=1000;w32(u,NOW,clock[0]);call(u,A4['auto_button'])   # one tap: READ, REC, OFF
+def auto():   # READ to REC, REC to READ
+ step1()
+ if mode()==OFF:step1()
 OFF,READ,REC=range(3);mode=lambda:call(u,A4['auto_mode'])
 on=lambda:call(u,A4['auto_is_on'])
 check(u32(u,BOX)==0x4155544f and not BOX&31 and all(n(c)==0 for c in range(48)) and mode()==READ and not on(),'the block: made at boot, on a cache line, no points, READ')
@@ -142,7 +145,7 @@ stop();start(0);until(BAR//4);check(abs(db(5)-x)<.01,'the next Play: the automat
 # The mapped CC records like the knob.
 auto();knob(7,0);start();until(BAR,mover(7,lambda p:-int(p/BAR*20)*1000,1));stop();check(n(7)>10 and abs(at(7,BAR*.5+30)+10000)<=1000,'AUTO on: a mapped CC is recorded as the knob is')
 # AUTO turned off in the middle: writing ends there, the fader stays.
-start(2*BAR);until(2.25*BAR);knob(7,-33000);until(2.5*BAR);auto();P3=points(7);until(3*BAR);check(db(7)==-33 and points(7)==P3,'AUTO off while writing: the writing ends, the hand keeps the fader until Stop');stop()
+start(2*BAR);until(2.25*BAR);knob(7,-33000);until(2.5*BAR);step1();P3=points(7);until(3*BAR);check(mode()==OFF and db(7)==-33 and points(7)==P3,'AUTO to OFF while writing: the writing ends, the hand keeps the fader');stop();step1()
 # Mute
 a7.mem_write(strip(7),b'\0');w32(a7,strip(7)+20,0);start();until(BAR//2);check(f32(a7,strip(7)+20)==0. and f32(a7,strip(7)+4)>0,'a muted track stays silent, its automation goes on underneath');stop();a7.mem_write(strip(7),b'\1')
 
@@ -172,9 +175,8 @@ start(4*BAR);step();knob(3,-9000);step();until(5*BAR);check(n(3)<=2048 and db(3)
 auto();L=lambda:n(4)
 u.mem_write(SES+0x7398,b'\4\0');start();until(BAR//2);knob(4,-7000);until(BAR);stop();auto();P4=points(4)
 def tap(ms):clock[0]+=ms;w32(u,NOW,clock[0]);call(u,A4['auto_button']);return mode()
-check(P4 and (tap(2000),tap(2000),tap(2000))==(REC,READ,REC),'the button: one tap is READ or REC, never OFF')
-check((tap(2000),tap(200),tap(2000))==(READ,OFF,READ) and (tap(2000),tap(200),tap(2000))==(REC,OFF,READ),'two quick taps: OFF; the next tap: READ')
-start(0);until(BAR//4);x=db(4);tap(2000);tap(200);main();y=mode();knob(4,-11000);until(BAR);z=db(4);tap(2000);until(1.2*BAR);w=db(4);stop();tap(2000);tap(2000)
+check(P4 and [tap(2000) for _ in range(6)]==[REC,OFF,READ]*2 and [tap(100) for _ in range(3)]==[REC,OFF,READ],'the button: READ, REC, OFF, one step a press, also quickly')
+start(0);until(BAR//4);x=db(4);tap(2000);tap(200);main();y=mode();knob(4,-11000);until(BAR);z=db(4);tap(2000);until(1.2*BAR);w=db(4);stop();auto();auto()
 check(x!=-11 and y==OFF and z==-11 and points(4)==P4 and abs(w-at(4,1.2*BAR)/1000)<.001,'OFF: the points are not played and the fader is an ordinary one; READ in the middle of the song plays them again')
 call(u,0x8120264,SETTINGS,0x2ac,1+59);main(300);bank=u32(u,0x38800fd4)
 u.mem_write(0x24012000,bytes([0xb0,59,127,0,3]));src=[[1]]
@@ -185,29 +187,34 @@ stub(u,0x810329e,parse)
 def press(v):src[:]=[[0xb0,59,v,0,3]];call(u,PC['mo_next'],0x30002c50,0x24012100,0x24012200);main()
 clock[0]+=2000;press(127);x=on();press(0);y=on();clock[0]+=2000;press(127);z=on()
 check((x,y,z)==(1,1,0),'MIDI Controls "Auto:": each press of the learnt CC is a tap')
-x=mode();clock[0]+=2000;press(0);press(127);press(0);press(127);check(mode()==OFF,'two quick presses: OFF');press(0);clock[0]+=2000;press(127);press(0);check(mode()==READ,'and READ again')
+seen=[]
+for _ in range(4):press(0);press(127);seen.append(mode())
+press(0);check(seen==[READ,REC,OFF,READ],'and quick presses: one step each')
 
 # The other knobs (step 122): lanes 12.. are Pan until another parameter is learnt, 24.. and 36.. free.
 ident=lambda l:struct.unpack('<H',u.mem_read(BOX+192+2*l,2))[0]
 call(u,A4['auto_clear']);u.mem_write(SES+0x7398,b'\3\0')
 check([ident(l) for l in (0,3,12,15,24,39)]==[4,4,0x63,0x63,0,0],'each track: Level, Pan, two free')
-TURN,DRAG,TOUCH,HOME,LEARN,CLEAR,LEARNING=range(7);UNDO=7;OK,NOTHING,FIRST,FIXED,CLEARED,BACK,RANGE,FULL=range(8)
-op=lambda o,k=0,d=0:(call(u,A4['auto_view_op'],o,k,d&0xffffffff),deliver())[0]
+TURN,LEARN,CLEAR,LEARNING,UNDO,PICK=0,4,5,6,7,8;OK,NOTHING,FIRST,FIXED,CLEARED,BACK,RANGE,FULL=range(8)
+op=lambda o,k=0,d=0:(o==CLEAR and later(),call(u,A4['auto_view_op'],o,k,d&0xffffffff),deliver())[1]
+def later():clock[0]+=2000;w32(u,0x3001eb3c,int(clock[0]))   # not a quick second tap
+def pick(k):   # the box touched, without LEARN
+ op(PICK,k)
+ if op(LEARNING):op(LEARN)
 def get(c,id):return S(call(u,0x8120234,taddr(c),id))
 def say(n):
  u.mem_write(0x24013000,bytes(40));call(u,A4['auto_text'],0x24013000,n);return bytes(u.mem_read(0x24013000,40)).split(b'\0')[0].decode()
 def turn(c,id,v):
  u.mem_write(0x24011000,struct.pack('<H',c));u.reg_write(UC_ARM_REG_SP,0x2407f000);u.mem_write(0x2407f000,bytes(4));call(u,PC['pc_knob'],SES,0x24011000,id,v&0xffffffff);deliver()
-check(op(LEARN)==FIXED and op(TURN,2,1)==FIRST,'the first knob is always the Level; a free one asks for Learn')
-op(TOUCH,2);op(LEARN);main();check(op(LEARNING)==1,'Learn waits');turn(3,0xda,400);r=call(u,A4['auto_main'],0)
+check(op(LEARN)==FIXED,'the first knob is always the Level')
+op(PICK,2);main();check(op(LEARNING)==1,'Learn waits');turn(3,0xda,400);r=call(u,A4['auto_main'],0)
 check(ident(27)==0xda and op(LEARNING)==0 and say(r)=='AUTO KNOB 3: FX1','Learn, then any knob of the track: FX1 is on knob 3 ("%s")'%say(r))
-op(TOUCH,3);op(LEARN);turn(5,0xdb,100);main();check(op(LEARNING)==1 and ident(39)==0,"another track's knob is not it")
+op(PICK,3);turn(5,0xdb,100);main();check(op(LEARNING)==1 and ident(39)==0,"another track's knob is not it")
 u.mem_write(0x24011100,struct.pack('<B7xIHHi',0x39,3,0x11f,0,650));call(u,0x81252e0,SES,0x24011100);r=call(u,A4['auto_main'],0)
 check(ident(39)==0x11f and say(r)=='AUTO KNOB 4: EQ2 FREQ','a mapped CC teaches it too: "%s"'%say(r))
-op(TOUCH,3);op(LEARN);turn(3,0x63,-200);r=call(u,A4['auto_main'],0);check(ident(39)==0x11f and op(LEARNING)==0 and say(r)=='AUTO KNOB 2: PAN','one that already has a knob keeps it: that knob is chosen')
-op(TOUCH,3);op(LEARN);op(TURN,3,1);a=ident(39);op(TURN,3,-1);b=ident(39);op(LEARN);check((a,b)==(0x120,0x11f),'while Learn waits the knob itself steps through the parameters')
-v=get(3,0xda);op(TURN,2,3);x=get(3,0xda);op(TURN,2,-1000);y=get(3,0xda);op(TURN,2,1000);z=get(3,0xda);op(HOME,1);check((v,x,y,z,get(3,0x63))==(400,415,0,1000,0),'the knobs turn their parameters, within their range; two quick taps: 0')
-was=level(3);u.mem_write(0x24013100,bytes(4));[(call(u,A4['auto_view_drag'],0,1,0x24013100)) for _ in range(100)];deliver();check(level(3)-was==6600,'a drag of a tenth of the knob: a tenth of the range');knob(3,-6000)
+op(PICK,3);turn(3,0x63,-200);r=call(u,A4['auto_main'],0);check(ident(39)==0x11f and op(LEARNING)==0 and say(r)=='AUTO KNOB 2: PAN','one that already has a knob keeps it: that knob is chosen')
+op(PICK,3);op(PICK,3);op(TURN,3,1);a=ident(39);op(TURN,3,-1);b=ident(39);op(LEARN);check((a,b)==(0x120,0x11f),'while Learn waits the knob itself steps through the parameters')
+knob(3,-6000)
 
 # Recorded and played: the audio core puts the values in the track's own event queue.
 stub(a7,0x804d1d8,lambda q:None);queue=[];got={};went=set()
@@ -250,22 +257,22 @@ a7.hook_del(hc);play[0]=0;print('36 more lanes: %d instructions per block on ave
 block();call(u,A4['auto_clear']);main()
 
 # CLEAR.
-u.mem_write(SES+0x7398,b'\3\0');auto();start();turn(3,0x63,100);until(BAR//2);turn(3,0x63,300);step();turn(3,0x63,-300);until(BAR);stop();P=points(15);op(TOUCH,1);u.mem_write(SES+0x73f0,bytes(16))
+u.mem_write(SES+0x7398,b'\3\0');auto();start();turn(3,0x63,100);until(BAR//2);turn(3,0x63,300);step();turn(3,0x63,-300);until(BAR);stop();P=points(15);pick(1);u.mem_write(SES+0x73f0,bytes(16))
 check(P and op(CLEAR)==CLEARED and points(15)==[] and op(CLEAR)==NOTHING and op(UNDO)==BACK and points(15)==P and op(UNDO)==BACK and points(15)==[] and op(UNDO)==BACK and points(15)==P,"CLEAR: the chosen knob's automation goes; UNDO: it is back, and again as it was")
 op(LEARN);turn(3,0x15d,500);main();check(ident(15)==0x15d and n(15)==0 and op(UNDO)==BACK and ident(15)==0x63 and points(15)==P,'another parameter learnt over written automation: UNDO brings both back')
-op(TOUCH,2);check(op(CLEAR)==NOTHING,'nothing to clear')
+pick(2);check(op(CLEAR)==NOTHING,'nothing to clear')
 
 # Step 123: CLEAR between IN and OUT.
 def rng(a,b):u.mem_write(SES+0x73f0,struct.pack('<qq',int(a),int(b)))
 def lane(l,pts):
  u.mem_write(LANES+l*16384,b''.join(struct.pack('<ii',*p) for p in pts));u.mem_write(BOX+96+2*l,struct.pack('<H',len(pts)));u.mem_write(BOX+20+l,bytes([(u.mem_read(BOX+20+l,1)[0]+2)&255]))
  w=l//12;h=struct.unpack('<H',u.mem_read(BOX+12+2*w,2))[0];u.mem_write(BOX+12+2*w,struct.pack('<H',h|1<<l%12))
-op(TOUCH,1);Q=[(i*BAR//4,(i*37%19-9)*100) for i in range(33)];lane(15,Q);rng(2*BAR+100,4*BAR+300);r=op(CLEAR);X=points(15)
+pick(1);Q=[(i*BAR//4,(i*37%19-9)*100) for i in range(33)];lane(15,Q);rng(2*BAR+100,4*BAR+300);r=op(CLEAR);X=points(15)
 check(r==RANGE and all(abs(f(X,t)-f(Q,t))<2 for t in [*range(0,2*BAR+99,53),*range(4*BAR+300,8*BAR,53)]) and not [p for p in X if 2*BAR+100<p[0]<4*BAR+300] and sorted(X,key=lambda p:p[0])==X,'CLEAR with a range: only between IN and OUT, the rest exactly as it was')
 check(op(UNDO)==BACK and points(15)==Q,'UNDO');rng(9*BAR,10*BAR);check(op(CLEAR)==NOTHING and points(15)==Q,'a range without points: nothing');rng(0,0)
 
 # DRAW: the finger. The timeline's lines are from y=17 up, 100 px high here.
-GEO=0x24014000;u.mem_write(GEO,struct.pack('<8i',10,280,129,0,0,8*BAR,12,4))
+GEO=0x24014000;u.mem_write(GEO,struct.pack('<8i',10,280,144,0,0,8*BAR,12,4))
 def draw(t,v,first=0,lo=-1000,hi=1000):return call(u,A4['auto_draw'],GEO,int(t),17+round((v-lo)*100/(hi-lo)),first)
 hit=lambda P,t,v:abs(f(P,t)-v)<=10 or any(a==t and abs(b-v)<=10 for a,b in P)   # at a step: either side
 line=[(int(3*BAR+i*300),500-i*40) for i in range(12)];rr=[draw(t,v,i==0) for i,(t,v) in enumerate(line)];X=points(15)
@@ -275,7 +282,7 @@ check(all(hit(Y,t,v) for t,v in line) and all(abs(f(Y,t)-f(Q,t))<2 for t in [*ra
 [draw(*p) for p in line];Z=points(15);check(all(hit(Z,t,v) for t,v in line) and len(Z)<=len(Y)+4 and all(abs(f(Z,t)-f(Q,t))<2 for t in range(line[-1][0]+1,8*BAR,53)),'back and forth in one stroke: no points left over (%d, %d)'%(len(Y),len(Z)))
 W=points(15);draw(5*BAR,0,1);draw(5*BAR,300);draw(5*BAR,-300);check(points(15)==W and op(UNDO)==BACK and points(15)==Q,'a tap or straight up writes nothing, and UNDO is still the last stroke')
 op(UNDO);draw(5*BAR,0,1);draw(5*BAR,-300);draw(5*BAR+500,-300);R=points(15);check(abs(f(R,5*BAR+250)+300)<=10 and all(abs(f(R,t)-f(W,t))<2 for t in [*range(0,5*BAR-1,53),*range(5*BAR+501,8*BAR,53)]),'then sideways: from the height it came to')
-lane(15,[]);draw(BAR,-200,1);draw(2*BAR,600);check(points(15)==[(BAR,-200),(2*BAR,600)],'on an empty knob');op(TOUCH,3)
+lane(15,[]);draw(BAR,-200,1);draw(2*BAR,600);check(points(15)==[(BAR,-200),(2*BAR,600)],'on an empty knob');pick(3)
 check(ident(39) or draw(0,0,1)==FIRST,'a free knob: LEARN FIRST')
 
 # Turned in REC while stopped: written from where Play starts.
@@ -287,7 +294,7 @@ call(u,A4['auto_clear']);main();auto()
 auto()
 
 # The project.
-auto();start();until(3*BAR,mover(9,lambda p:-int(30000+29000*math.sin(p/700))//100*100));knob(0,-60000);until(3.2*BAR);knob(0,6000);until(3.5*BAR);stop();op(TOUCH,2);op(LEARN);turn(3,0xdb,77);main();op(TOUCH,3);op(LEARN);turn(3,0x1bb,77);main()
+auto();start();until(3*BAR,mover(9,lambda p:-int(30000+29000*math.sin(p/700))//100*100));knob(0,-60000);until(3.2*BAR);knob(0,6000);until(3.5*BAR);stop();pick(2);op(LEARN);turn(3,0xdb,77);main();pick(3);op(LEARN);turn(3,0x1bb,77);main()
 start();turn(3,0xdb,100);until(BAR//2);turn(3,0xdb,300);step();turn(3,0xdb,0);until(BAR);stop()
 keep={c:points(c) for c in range(48)};ids=[ident(l) for l in range(48)]
 STR=[0x24070000]

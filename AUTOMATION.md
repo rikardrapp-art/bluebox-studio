@@ -5,23 +5,24 @@ Upp till fyra parametrar per spår spelas in medan låten går och spelas upp ig
 ## Så används den
 - **AUTO** på EDIT, sida 1 och i automationsvyn. Även `Auto:` under Transport i MIDI Controls. Tre lägen:
   - **READ** (efter start och efter att ett projekt laddats): automationen spelas. En rörelse tar över ratten till Stop, inget skrivs.
-  - **REC** (tänd): som READ, men från första rörelsen skrivs ratten (latch), över det gamla, till Stop. Orörda rattar spelar sin automation. När loopen börjar om, eller vid ett markörhopp, slutar skrivningen; nästa rörelse skriver igen. Vrids en ratt medan låten står still (steg 123) skrivs den från det att Play trycks, till Stop; röd prick så länge.
+  - **WRITE**: som READ, men från första rörelsen skrivs ratten (latch), över det gamla, till Stop. Orörda rattar spelar sin automation. När loopen börjar om, eller vid ett markörhopp, slutar skrivningen; nästa rörelse skriver igen. Vrids en ratt medan låten står still (steg 123) skrivs den från det att Play trycks, till Stop; röd prick så länge.
   - **OFF**: automationen spelas inte, rattarna är vanliga rattar.
-  - Ett tryck växlar READ och REC. Två snabba tryck: OFF. Ett tryck från OFF: READ.
-- **B på EDIT** öppnar automationsvyn för det valda spåret, och stänger den. Tidslinjen är kvar, med den valda rattens linje över (gul; röd medan den skrivs; grå: inget skrivet, värdet nu). Under den spårets fyra rattar, samma plats som de riktiga: Level (alltid), Pan (kan bytas), två lediga. Gul prick: har automation. Röd: skrivs.
-- **LEARN**: rör en ratt i vyn så att den får ramen, tryck LEARN, vrid sedan den parameter som ska dit (vilken sida som helst, eller dess MIDI-CC). Eller vrid ratten i vyn: den stegar genom parametrarna. Går med Pan, FX1, FX2, CUE, OUT2, OUT3, Gain, Comp, Gate, EQ (Gain, Freq, Q per band) och insertens Drive, Tone, Mix, Output. Bara det som ligger på en ratt spelas in.
-- **CLEAR** (steg 123) tar bort den valda rattens automation mellan IN och OUT. Utan IN/OUT: all för den ratten.
+  - Varje tryck går ett steg: READ (turkos), WRITE (röd; hette REC till steg 133), OFF (grå) (steg 133).
+- **B på EDIT** öppnar automationsvyn för det valda spåret. En sida (steg 133), A gör ingenting. Överst en rubrik: `AUTOMATION T2: PAN 0.0%` (spår, vald kurva, värdet nu). Under den fyra rutor, spårets kurvor: Level (alltid), Pan (kan bytas), två lediga. Strecket under namnet: gult, har automation; rött, skrivs eller kommer att skrivas från Play; grått, inget skrivet. Den valda har ram och ritas över tidslinjen (gul; röd medan den skrivs; grå: inget skrivet, värdet nu).
+- **Tryck på en ruta** väljer kurvan. På den valda igen, eller på en ledig: LEARN.
+- **Rattarna** är Zoom, Cursor, Track och Range som på tidslinjen. **Knapparna**: IN, <CLP>, OUT, SNAP; COPY, PASTE, DRAW, UNDO, CLEAR; <, S, M, >, AUTO.
+- **LEARN**: rutan blinkar LEARN. Vrid den parameter som ska dit (vilken sida som helst, eller dess MIDI-CC), eller stega med ratten nere till vänster (Cursor). Tryck på rutan igen: klart. Går med Pan, FX1, FX2, CUE, OUT2, OUT3, Gain, Comp, Gate, EQ (Gain, Freq, Q per band) och insertens Drive, Tone, Mix, Output. Bara det som ligger i en ruta spelas in.
+- **CLEAR** tar bort den valda kurvan mellan IN och OUT. Utan IN/OUT: hela. Två snabba tryck (steg 133): spårets alla fyra, efter samma regel; UNDO tar tillbaka alla.
 - **UNDO** i vyn: senaste ändringen (rensning, ritning, inspelning, Learn över en skriven ratt) på det valda spåret. Igen: tillbaka.
 - **DRAW**: fingret ritar den valda rattens linje på tidslinjen. Ett tryck utan drag skriver inget. Ett drag som börjar i linjalen flyttar markören.
-- **Två sidor, A byter** (steg 125). Kurvan (den som öppnas): rattarna är Zoom, Cursor, Track och Range som på tidslinjen, och knapparna ligger som på tidslinjens sida 1 (steg 127): IN, <CLP>, OUT, SNAP; kurvans namn (ett tryck: spårets nästa kurva), DRAW, UNDO, CLEAR; <, S, M, > och AUTO. Rattarna: spårets fyra automationsrattar, COPY, PASTE, UNDO, CLEAR, LEARN, AUTO.
 - På sida 1 och 2 har ett spår med automation glesa ljusgrå prickar på sin rad, ovanpå klippen (steg 129), från första till sista punkten (inga i OFF).
 - **B går runt**: tidslinjen, automationen, klippvyn (om en tagning ligger vid markören), tidslinjen. Två snabba tryck på en tagning öppnar också klippvyn.
-- Ratten i vyn, den vanliga ratten, skärmen och en mappad MIDI-CC räknas lika. En scen som ändrar värdet räknas också som en rörelse.
+- Den vanliga ratten, skärmen och en mappad MIDI-CC räknas lika. En scen som ändrar värdet räknas också som en rörelse.
 - Efter Stop ligger gamla punkter längre fram kvar. Finns inga sådana ligger sista värdet kvar. Före första punkten gäller dess värde.
 - Level-automationen är fadern: Post Fader och Post Bypass spelar in den i tagningen, precis som när man drar i fadern.
 - Nytt projekt ur DEFAULT och SaveAs Template: det skrivna försvinner med klippen, rattarnas parametrar är kvar.
 
-- **COPY och PASTE** på vyns A-sida (steg 126, 127): den valda kurvan mellan IN och OUT, klistras in vid markören. Går också till en annan ratt eller ett annat spår; en annan parameter får samma form över sitt eget område.
+- **COPY och PASTE** (steg 126): den valda kurvan mellan IN och OUT, klistras in vid markören. Går också till en annan ratt eller ett annat spår; en annan parameter får samma form över sitt eget område.
 - **Automationen följer klippen** (steg 126): COPY, CUT, PASTE, RIPL, ALL och MOVE i klippvyn tar med alla fyra rattarna på spåret, och UNDO/REDO tar tillbaka dem. Bara rattar som har punkter i området följer med. CUT lämnar en rak linje. På ett annat spår hamnar kurvan på ratten med samma parameter, annars på en ledig (finns ingen följer den inte med).
 
 ## Så fungerar den

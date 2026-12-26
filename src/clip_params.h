@@ -124,9 +124,9 @@ struct edit_state {uint32_t page;char play_title[32];struct clip_copy copy;struc
     /* when MOVE was turned (ms, direction: its arrow lights), and edit4's
      * redraw (clip4 cannot link to it) */
     uint32_t move_ms;int32_t move_dir;uint32_t redraw;
-    uint32_t auto_back,auto_curve,draw,stroke;
+    uint32_t auto_back,auto_spare,draw,stroke;
     uint32_t auto_clip,auto_move;uint32_t lfo,lfo_was;};   /* lfo: the LFO page is being opened (step 130) */   /* step 126: auto4's, for clip4 (it links before it) */
-/* step 122: the timeline page B comes back to; auto_curve: the automation view's first side (step 125) */
+/* step 122: the timeline page B comes back to; stroke: the finger on the timeline (tl_auto_touch) */
 #define CLIP_KNOBS 8u        /* step 64: two groups of four (A switches them) */
 #define CV_GROUPS 2u
 #define CV_COLS 6u           /* columns of CV_CELL: the knobs' four, then the buttons' two */
