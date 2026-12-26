@@ -52,3 +52,51 @@ static int32_t sd_call(unsigned job,void *a,const char *name,int32_t bpm) {
     return b->result;
 }
 int32_t sd_wav_ticks(const char *name,int32_t bpm,uint8_t *work) {return sd_call(SD_TICKS,work,name,bpm);}
+
+/* Step 128: the file a project save is about to replace is kept beside it,
+ * project.xml as project.bak and assets.xml as assets.bak (a pair: the clips
+ * point into the list in assets.xml). Stock opens the file emptied and writes
+ * it again, so a write that failed left nothing. These run in stock's save,
+ * on PcmThread, in place of its calls of the two writers. */
+#define F_RENAME ((int (*)(const char *,const char *))0x0811b2c3u)
+#define F_UNLINK ((int (*)(const char *))0x0811b087u)
+#define FR_EXIST 8
+#define PATH_MAX_ 256u
+/* path with the last three letters ext instead; 0: not an .xml path. */
+static int beside(char *d,const char *path,const char *ext) {
+    unsigned n=0;
+    while(n<PATH_MAX_ && path[n]){d[n]=path[n];n++;}
+    if(n<5u || n>=PATH_MAX_ || path[n-4u]!='.')return 0;
+    d[n]=0;
+    for(unsigned i=0;i<3u;i++)d[n-3u+i]=ext[i];
+    return 1;
+}
+/* 1: the old file is the .bak now. Through .old, so that the .bak that is
+ * there goes only when there is a file to take its place. */
+static __attribute__((noinline)) int keep(const char *path) {
+    char old[PATH_MAX_],bak[PATH_MAX_];
+    if(!beside(old,path,"old") || !beside(bak,path,"bak"))return 0;
+    int r=F_RENAME(path,old);
+    if(r==FR_EXIST){F_UNLINK(old);r=F_RENAME(path,old);}
+    if(r)return 0;
+    F_UNLINK(bak);
+    if(!F_RENAME(old,bak))return 1;
+    F_RENAME(old,path);
+    return 0;
+}
+static __attribute__((noinline)) void put_back(const char *path) {
+    char bak[PATH_MAX_];
+    if(!beside(bak,path,"bak"))return;
+    F_UNLINK(path);
+    F_RENAME(bak,path);
+}
+int sd_write_project(const char *path,void *a,void *b,void *c,int d) {
+    int kept=keep(path),r=((int (*)(const char *,void *,void *,void *,int))0x08120df1u)(path,a,b,c,d);
+    if(!r && kept)put_back(path);
+    return r;
+}
+int sd_write_assets(const char *path,void *a,void *b,void *c) {
+    int kept=keep(path),r=((int (*)(const char *,void *,void *,void *))0x08121139u)(path,a,b,c);
+    if(!r && kept)put_back(path);
+    return r;
+}

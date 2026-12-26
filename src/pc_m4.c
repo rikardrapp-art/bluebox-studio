@@ -497,7 +497,7 @@ static uint32_t pc_bank_target(unsigned value) {
  *   is done.
  * - Hold A on MAIN: quick save; a scene save then saves the project.
  * - Keeps the message band on screen (pc_band_refresh). */
-enum {T_RECALL=1,T_EMPTY,T_SAVED,T_NOSLOTS,T_BANK,T_BANK_CLEAR,T_BANK_USED,T_MOUT,T_CLOCK,T_LEARN,T_LEARNT,T_SEL,T_SELS,T_AUTO};
+enum {T_RECALL=1,T_EMPTY,T_SAVED,T_NOSLOTS,T_BANK,T_BANK_CLEAR,T_BANK_USED,T_MOUT,T_CLOCK,T_LEARN,T_LEARNT,T_SEL,T_SELS,T_AUTO,T_DEFAULT,T_DEFSCENE};
 static void pc_toast(unsigned kind,unsigned n);
 static void mc_main(uint32_t now);
 void pc_main(void *inputs) {
@@ -934,7 +934,21 @@ void pc_button_b_edit(void *session,unsigned page,unsigned a,unsigned b) {
  * chosen on the scene page for the loaded project is assigned on save
  * (None: the project keeps its number; a number another project has: not
  * applied, "BANK n IN USE"). */
+/* Step 128: the loaded project is the template for new ones. */
+static int pc_on_template(void) {
+    char cur[256];cur[0]=0;
+    ((void (*)(void *,char *))0x08122459u)(PC_SESSION,cur);
+    return pc_is_template(cur);
+}
+#define PC_ASK_MS 4000u
 void pc_project_save(void *session) {
+    if(pc_on_template()) {      /* the first press asks, a second one while the question shows saves */
+        uint32_t *t=sc_field(F_TOAST),*u=sc_field(F_TOAST_UNTIL);
+        if(t && u) {
+            if(*t>>8!=T_DEFAULT || (int32_t)(PC_UI_NOW-*u)>=0){pc_toast(T_DEFAULT,0);*u=PC_UI_NOW+PC_ASK_MS;return;}
+            *u=PC_UI_NOW;
+        }
+    }
     uint32_t *sel=sc_field(F_SEL_BANK),*hash=sc_field(F_BANK_HASH);
     if(sel && *sel && *sel<=PC_SLOTS && *hash){
         char cur[256];cur[0]=0;
@@ -991,6 +1005,7 @@ static void pc_autosave(int busy) {
     uint32_t *a=sc_field(F_AUTOSAVE);
     if(!a || !*a || busy)return;
     *a=0;
+    if(pc_on_template()){PC_SESSION[0x73a1]=1;pc_toast(T_DEFSCENE,0);*sc_field(F_TOAST_UNTIL)=PC_UI_NOW+PC_ASK_MS;return;}   /* step 128: only its own Save writes it */
     ((void (*)(void *))0x081224d5u)(PC_SESSION);
 }
 /* The band is drawn at the screen flip, which only runs when the UI is dirty:
@@ -1106,6 +1121,8 @@ static int pc_message(char *out,unsigned *fill) {
     case T_SEL: d=pc_cat(pc_num(pc_cat(d,"PRESS TRACK "),n),n>1u ? " (LEARN: DONE)" : ""); break;
     case T_SELS: d=pc_cat(pc_num(pc_cat(d,"LEARNT: "),n),n>1u ? " TRACKS" : " TRACK"); break;
     case T_AUTO: d=auto_text(d,n); break;
+    case T_DEFAULT: d=pc_cat(d,"REPLACE DEFAULT? SAVE AGAIN"); break;
+    case T_DEFSCENE: d=pc_cat(d,"SCENE KEPT. PRESS SAVE ON PROJ"); break;
     default: return 0;
     }
     return 1;

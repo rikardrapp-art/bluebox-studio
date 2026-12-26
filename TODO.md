@@ -152,7 +152,7 @@ Lagt åt sidan: scener på tidslinjen (för många knappar; i så fall en SCN-kn
 - [ ] (byggt 2026-12-25, provas på lådan) Steg 123: A = vanliga rattar i automationsvyn, latch från stillastående, DRAW med fingret, CLEAR mellan IN och OUT, UNDO, B två gånger = klippvyn, gul linje på tidslinjen.
 - [ ] (byggt 2026-12-25, provas på lådan) Steg 124: IN eller OUT med markören redan där tar bort markeringen.
 - [ ] (byggt 2026-12-26, provas på lådan) Steg 125: automationen i två sidor (kurvan med vanliga rattar och < >, A = de fyra rattarna med LEARN), B går runt tidslinje/automation/klipp, klippvyn behåller zoomen.
-- [ ] Steg 128 (Rikard 2026-12-26: ja): säkerhetskopia av projektfilen vid Save, och fråga innan DEFAULT skrivs över.
+- [ ] (byggt 2026-12-26, provas på lådan) Steg 128 (Rikard 2026-12-26: ja): säkerhetskopia av projektfilen vid Save, och fråga innan DEFAULT skrivs över.
 - [ ] Steg 129: CPU-toppen vid första Play efter laddning, och pipet. Nästan aldrig, enligt Rikard 2026-12-26: ingen brådska.
 - [x] Automation på Main: nej (Rikard 2026-12-26).
 - [ ] (byggt 2026-12-26, provas på lådan) Steg 126: kopiera en kurva mellan IN och OUT och klistra in den vid markören; undo, split, ripple och copy/paste tar med automationen (pan, sends, EQ m.m. kom med i 122).

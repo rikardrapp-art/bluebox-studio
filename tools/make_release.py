@@ -304,6 +304,8 @@ if len(sdc)>0x800 or len(editui3)>0x2000:raise ValueError('card work code cave t
 sdy={f[2]:int(f[0],16) for line in (ROOT/'build'/'sd4.symbols').read_text().splitlines() if len(f:=line.split())==3}
 add('M4 card work code',0x080cb800,bytes(len(sdc)),sdc)
 add('PcmThread idle pass also does our card work',0x0810bd06,branch(0x0810bd06,0x0811fc2c),branch(0x0810bd06,sdy['sd_idle']))
+add('step 128: project.xml is kept as project.bak before it is written',0x0811f4a4,branch(0x0811f4a4,0x08120df0),branch(0x0811f4a4,sdy['sd_write_project']))
+add('step 128: assets.xml is kept as assets.bak before it is written',0x0811f410,branch(0x0811f410,0x08121138),branch(0x0811f410,sdy['sd_write_assets']))
 add('record stop on transport stop goes through Auto Disarm',0x08126188,branch(0x08126188,0x08125fe8),branch(0x08126188,dsy['disarm_rec_stop']))
 # Step 93: a punch take done while playing: the take list is saved at the next Stop, once.
 add('record stop: its take-list save through Auto Disarm',0x0812614c,branch(0x0812614c,0x08123454),branch(0x0812614c,dsy['disarm_assets_save']))

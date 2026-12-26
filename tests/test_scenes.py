@@ -364,6 +364,7 @@ stub(u,0x8124b44,knobpath)
 stub(u,0x8100730,lambda u:None)
 LOADNAME=0x3001734c;LOADBUF=0x24012000;w32(u,LOADNAME,LOADBUF);u.mem_write(LOADBUF,b'\0')
 clock=[5000]
+curname=['Mine'];stub(u,0x8122458,lambda u:u.mem_write(u.reg_read(UC_ARM_REG_R1),curname[0].encode()+b'\0'))
 def mainpass(program=0,bank=0,dt=5):
  clock[0]+=dt;w32(u,0x3001eb3c,clock[0]);w32(u,STATE+4,program);w32(u,TR+0x18,bank)
  n=len(knob);call(u,PC['pc_main'],0x30000180);return len(knob)-n
@@ -407,7 +408,7 @@ check(current(u)==2 and knob,'and recalls once the load is done')
 call(u,0x8120a52,SETTINGS)
 call(u,0x8120264,SETTINGS,TAG0+5,fnv('Other'))
 names=['Mine','Other'];stub(u,0x810204e,listname)
-curname=['Mine'];stub(u,0x8122458,lambda u:u.mem_write(u.reg_read(UC_ARM_REG_R1),curname[0].encode()+b'\0'))
+curname[0]='Mine'
 del knob[:];mainpass(bank=0x1005,program=0x1000);mainpass(dt=100)
 check(knob==[],'Bank Select (another project) + Program Change: scene waits while the bank settles')
 for _ in range(8):mainpass(dt=50)
@@ -572,6 +573,16 @@ call(u,0x8120264,SETTINGS,TAG0+0,fnv('Other'));w32(u,field(3),fnv('Mine'));w32(u
 check(proj_save()==[SESSION] and call(u,0x8120234,SETTINGS,TAG0+0)==fnv('Other') and call(u,0x8120234,SETTINGS,TAG0+11)==fnv('Mine') and TOAST()==(7<<8)|1,'Bank 1 already used by Other: not taken on save, Mine keeps 12, "BANK 1 IN USE"')
 call(u,0x8120264,SETTINGS,TAG0+0,0)
 w32(u,field(3),0);w32(u,field(2),0)
+# Step 128: DEFAULT, the template for new projects: Save asks first.
+at=u32(u,0x3001eb3c);curname[0]='DEFAULT';w32(u,field(8),0)
+check(proj_save()==[] and TOAST()==15<<8,'PROJ Save on DEFAULT: asks, nothing saved')
+w32(u,0x3001eb3c,at+3000);check(proj_save()==[SESSION],'pressed again within 4 s: saved')
+check(proj_save()==[],'and the next one asks again')
+w32(u,0x3001eb3c,at+7100);check(proj_save()==[],'the question gone (4 s): asks again')
+w32(u,field(8),0);curname[0]='_default';check(proj_save()==[],'_default is the template too');curname[0]='DEFAULT 2';check(proj_save()==[SESSION],'DEFAULT 2 is not')
+curname[0]='DEFAULT';u.mem_write(SESSION+0x73a1,b'\0');del projsaves[:];w32(u,field(10),1);mainpass()
+check(not projsaves and u32(u,field(10))==0 and TOAST()==16<<8 and u.mem_read(SESSION+0x73a1,1)==b'\1','a scene saved in DEFAULT does not write the project; the Save button is there for it')
+curname[0]='Mine';w32(u,0x3001eb3c,at);w32(u,field(8),0)
 # B on Tools opens the MIDI page; B elsewhere is stock.
 bcalls=[];stub(u,0x8123818,lambda u:bcalls.append(u.reg_read(UC_ARM_REG_R1)))
 TL=APP+0x119a88+0x590;w32(u,TL+0x99e8,4)

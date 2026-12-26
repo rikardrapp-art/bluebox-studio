@@ -796,6 +796,14 @@ CC Echo = On, Map CC Sync = MIDI Out (TRS) eller USB.
 4. Faders och rattar på nanon som förut. MIDI Learn på en Mute-knapp fungerar som förut.
 5. Starta om: Toggle är kvar.
 
+## Steg 128: säkerhetskopia vid Save, fråga för DEFAULT
+
+1. Spara ett projekt två gånger. I Disk Mode ligger project.bak och assets.bak bredvid .xml-filerna i projektets mapp.
+2. Ladda DEFAULT, ändra något, Save: "REPLACE DEFAULT? SAVE AGAIN", inget sparat. Save igen inom 4 sekunder: sparat.
+3. Spara en scen i DEFAULT: "SCENE KEPT. PRESS SAVE ON PROJ".
+4. Ett stort projekt: tar Save längre tid än förut?
+Återställa: ta bort de två .xml-filerna och döp om .bak-filerna till .xml.
+
 ## Steg 127: automationsvyns knappar som på tidslinjen
 
 1. B på EDIT: IN, <CLP>, OUT, BAR, UNDO, < S M > och AUTO sitter där de sitter på tidslinjens sida 1, och gör samma sak.
