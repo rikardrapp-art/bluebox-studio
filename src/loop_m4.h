@@ -7,6 +7,7 @@
  *   request once it is done. */
 #include "loop_params.h"
 #include "markers_params.h"
+#include "hear_params.h"
 typedef void (*loop_enum_fn)(void *,unsigned,const char *,const char *const *,unsigned,const char *);
 void clip_defs(void *table);        /* clip fields (clip4, POINTER_CLIPS.md), --defsym */
 void clip_tick(void);               /* B page highlight (clip4), --defsym */
@@ -32,11 +33,17 @@ void loop_set_defaults(void *set,unsigned id,int value) {
     add(set,SNAP_ID,SNAP_BAR);                                       /* Bar */
     add(set,SORT_ID,0);                                              /* Take */
 }
-static void loop_sync(void) {
+static int pc_ram(uint32_t a,uint32_t n);
+static __attribute__((noinline)) int gate_learn_listens(void) {
+    uint32_t g=GL_LINK[1];
+    return GL_LINK[0]==GL_MAGIC && !(g&3u) && pc_ram(g,4u) && *(volatile uint32_t *)g==GL_LISTEN;
+}
+static __attribute__((noinline)) void loop_sync(void) {
     void *set=loop_transport_set();
     if(!set)return;
     int (*get)(void *,unsigned)=(int (*)(void *,unsigned))0x08120235u;
-    uint32_t on=get(set,LOOP_ID_ON)?1u:0u;
+    uint32_t on=get(set,LOOP_ID_ON)?LINE_LOOP:0u;
+    if(get((void *)(0x300173d0u+0x737cu),HEAR_ID)==1 && !gate_learn_listens())on|=LINE_ARMED;
     volatile struct loop_line *l=LOOP_LINE;
     /* a marker jump request ends once the position left its bar (the M7
      * jumps there) or the transport stopped */

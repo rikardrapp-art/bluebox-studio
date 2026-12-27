@@ -102,13 +102,14 @@ Officiell firmware: `~/bluebox/BLUEBOX.BIN` (committas aldrig). Värdtestet för
   | 134 | `box_draw` (`lfo_m4.c`) ritar rutorna i automationsvyn och på LFO-sidan, `tl_box` tar trycken, `AUTO_BOX` 27; rubrikerna borta; LFO: `LO_CLEAR`, `LO_HALF`, `LO_DOUBLE` |
   | 135 | PASTE igen efter den förra kopian: `edit_state.paste_*` (`clip_button`), `auto_more.again*`; LFO `LO_COPY`, `LO_PASTE`, CLEAR igen = tillbaka; `split`, `any`, `cut_under` flyttade till .cave4 |
   | 136 | Gate Learn: `src/gate_learn.h` (cm4), beröringen 0x0812e4d8 går till `gate_mix_press`; läser `GD_AUDIO` som M7 redan fyller när Gate-sidan är uppe, ingen M7-ändring; minne från bootarenan, länk 0x388001d0 |
+  | 137 | **Hear Inputs** (User Settings, id 0x158, Auto / Armed): `hear_input` i `loop_m7.c` i spårspelaren (0x08057334), bit 1 i `LOOP_LINE->on`; Gate Learn släpper igenom ingångarna medan den mäter; se HEAR_INPUTS.md |
 
 - **Minne och adresser:**
   - `cue4` är full (2046 av 2048 byte).
   - Små minnesblock på M7: använd `block_take` (`duck_engine_m7.c`, stockens DTCM-pool). **Ta inget ur SDRAM-arenan efter start:** steg 86–90 gjorde det och lådan kraschade (frysning, digitala pip, svart) när man bytte ingångar och mixer; 84–85 utan det gick bra. Testernas låtsasallokerare ger alltid SDRAM, lådans gör det inte. Lådans startvärden (`booted()` i `test_ext_insert.py`): arena 0xc0000000, gräns 0xc4000000, DTCM tom.
   - Clip4-områdena är nästan fulla (cirka 7,9 kB av 8 kB vardera).
   - Lediga parameter-id: `tools/duck_free_ids.py`. Undvik 501–520 (0x1f5–0x208): stockens knob-väg sparar dem inte. 0x18d–0x19a, 0x1c1–0x1cf, 0x1d7–0x1dd är nu använda av MIDI Controls och CC Echo, 0x1bf, 0x1d1–0x1d3, 0x1da och 0x1db av den externa inserten.
-  - Inställningsminnet använder 192 av 200 platser.
+  - Inställningsminnet använder 194 av 200 platser.
 
 ## Läge (gammalt, 2026-12-06)
 

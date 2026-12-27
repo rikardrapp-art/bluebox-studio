@@ -264,6 +264,8 @@ void pc_defs_hook(void *table,unsigned id,unsigned type,const char *label,int mi
     static const char *const off_on[2]={"Off","On"};
     def_enum(table,PC_HIDE_TEMPLATE,"Hide DEFAULT:",off_on,2,"hidedefault");
     def_enum(table,DISARM_ID,"Auto Disarm:",off_on,2,"autodisarm");
+    static const char *const hear[2]={"Auto","Armed"};
+    def_enum(table,HEAR_ID,"Hear Inputs:",hear,2,"hearinputs");   /* step 137 (HEAR_INPUTS.md) */
     /* FX1 / FX2 return ducking (duck_params.h): FX1 in the delay set, FX2 in
      * the reverb set, so both save with the project and reach their FX. */
     static const char *const duck_src[DUCK_SRC_COUNT]={"Off",
@@ -303,6 +305,7 @@ void pc_settings_defaults(void *set,unsigned id,int value) {
     STOCK_ADD(set,PC_USER_ROW,0);    /* Tools row; a tap opens the User Settings page */
     STOCK_ADD(set,PC_HIDE_TEMPLATE,0); /* User Settings: DEFAULT shown in PROJ */
     STOCK_ADD(set,DISARM_ID,0);      /* User Settings: Auto Disarm Off */
+    STOCK_ADD(set,HEAR_ID,0);        /* User Settings: Hear Inputs Auto, as stock */
     STOCK_ADD(set,PC_MCTRL_ROW,0);   /* MIDI page row; a tap opens the MIDI Controls page */
     STOCK_ADD(set,MC_CH,0);          /* MIDI Controls page: Ctrl Ch All */
     for(unsigned i=0;i<MC_COUNT;i++)STOCK_ADD(set,mc_id(i),0); /* controls Off */
@@ -576,7 +579,7 @@ void pc_after_load(void *session,unsigned page,unsigned a,unsigned b) {
 /* Tools (settings) panel lists every settings tag (0x08121e82): keep the PC slots out. */
 void pc_tools_append(void *list,unsigned id,int value) {
     if(id>=PC_TAG0 && id<=PC_LAST_TAG && id!=PC_MIDI_ROW)return; /* Bank # slots, MIDI and User Settings page settings */
-    if(id==PC_TRACK_KNOB8 || id==PC_HIDE_TEMPLATE || id==DISARM_ID || id==PC_CC_ECHO || id==PC_MCTRL_ROW)return; /* User Settings and MIDI pages */
+    if(id==PC_TRACK_KNOB8 || id==PC_HIDE_TEMPLATE || id==DISARM_ID || id==HEAR_ID || id==PC_CC_ECHO || id==PC_MCTRL_ROW)return; /* User Settings and MIDI pages */
     if(id==0x117u)return; /* MIDIStopRcv: moved to the MIDI page */
     if(mc_index(id)>=0 || MC_IS_HEAD(id))return; /* step 118: the MIDI Controls at ids below PC_TAG0 (step 74) showed on Tools too */
     ((void (*)(void *,unsigned,int))0x08138547u)(list,id,value);
@@ -708,7 +711,7 @@ int pc_page_rows(void *session,uint16_t *cell,void *list) {
         return 1;
     }
     if(*cell==PC_CELL_USER){
-        static const uint16_t ids[]={PC_BANK_CH,PC_TRACK_KNOB8,PC_HIDE_TEMPLATE,DISARM_ID}; /* Dim No Input, Track Knob 8, Hide DEFAULT, Auto Disarm */
+        static const uint16_t ids[]={PC_BANK_CH,PC_TRACK_KNOB8,PC_HIDE_TEMPLATE,DISARM_ID,HEAR_ID}; /* Dim No Input, Track Knob 8, Hide DEFAULT, Auto Disarm, Hear Inputs */
         *(uint32_t *)list=0;
         for(unsigned i=0;i<sizeof ids/sizeof ids[0];i++)append(list,ids[i],fw_get(PC_SETTINGS,ids[i]));
         return 1;

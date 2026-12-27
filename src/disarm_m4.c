@@ -240,7 +240,7 @@ D2 static void disarm_reload(void) {
 D2 static void lap_end_fix(uint8_t *session,const uint32_t *took,unsigned c) {
     volatile struct loop_line *l=LOOP_LINE;
     uint8_t *e=ENGINE;
-    if(!e || l->magic!=LOOP_MAGIC || !l->on || !session[0x7401] || !session[0x7402])return;
+    if(!e || l->magic!=LOOP_MAGIC || !(l->on&LINE_LOOP) || !session[0x7401] || !session[0x7402])return;
     int64_t in=*(const int64_t *)(session+0x73f0u),out=*(const int64_t *)(session+0x73f8u);
     int64_t pos=*(volatile int64_t *)(e+T_OF_ENGINE+0x30u);
     if(out<=in || out>0x3fffffff || pos<in || pos>=in+LOOP_BAR/4)return;

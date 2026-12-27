@@ -40,6 +40,7 @@ cobalt|={0x1e1,0x1e2,0x1e3,0x1e4,0x1e5,0x1f5,0x1f6,0x151,0x152,0x153,0x154,0x156
 cobalt|={0x110,0x111} # Out 2 clock: Clk Out L/R
 cobalt|={0x17d} # transport Loop (loop_params.h)
 cobalt|={0x157} # Auto Disarm (disarm_params.h)
+cobalt|={0x158} # step 137: Hear Inputs (hear_params.h)
 cobalt|={0x17e,0x17f,0x181,0x189} # markers (markers_params.h)
 cobalt|={0x180,0x18a} # EDIT page 2 Snap, B page Sort (loop_params.h)
 cobalt|={0x86,0x87,0x88,0x89,0x8a} # take clip fields (clip_params.h; 0x89 the fades, step 59; 0x8a SLIP, step 97)
@@ -81,7 +82,7 @@ def defaults(image):
 _,sold,scap=defaults(stock);u,snew,cap=defaults(patched)
 check(scap==0x44 and cap==0xc8,'settings capacity 68 -> 200 (160 in S27; 159 used with USB Clock)')
 check(snew[:7]==sold and len(sold)==7,'stock settings defaults unchanged and first')
-check(snew[7:]==[(TAG0+i,0) for i in range(SLOTS)]+[(0x28b,0),(0x28f,0),(0x290,0),(0x291,0),(0x292,0),(0x293,1),(0x1dd,0),(0x294,0),(0x1e8,0),(0x1e9,0),(0x1ea,0),(0x157,0),(0x1dc,0)]+[(t,0) for t in range(0x295,0x2a1)]+[(t,0) for t in range(0x18d,0x19b)]+[(t,0) for t in range(0x1c1,0x1cc)]+[(0x2ac,0),(0x2a2,0)]+[(t,0) for t in range(0x2a3,0x2a7)]+[(0x2a1,0),(0x2a7,0)] and len(snew)<=cap,'Bank # slots, Bank CC (MSB), Scene/Bank channels (All), the MIDI row, MIDI Out (Default), Map CC Sync (USB), CC Echo (Off, step 72), Clock Src (MIDI In) and Track Knob 8 (Gate, S24), Hide DEFAULT, Auto Disarm (Off) and the MIDI Controls (Ctrl Ch All, all Off) appended within capacity (%d of %d)'%(len(snew),cap))
+check(snew[7:]==[(TAG0+i,0) for i in range(SLOTS)]+[(0x28b,0),(0x28f,0),(0x290,0),(0x291,0),(0x292,0),(0x293,1),(0x1dd,0),(0x294,0),(0x1e8,0),(0x1e9,0),(0x1ea,0),(0x157,0),(0x158,0),(0x1dc,0)]+[(t,0) for t in range(0x295,0x2a1)]+[(t,0) for t in range(0x18d,0x19b)]+[(t,0) for t in range(0x1c1,0x1cc)]+[(0x2ac,0),(0x2a2,0)]+[(t,0) for t in range(0x2a3,0x2a7)]+[(0x2a1,0),(0x2a7,0)] and len(snew)<=cap,'Bank # slots, Bank CC (MSB), Scene/Bank channels (All), the MIDI row, MIDI Out (Default), Map CC Sync (USB), CC Echo (Off, step 72), Clock Src (MIDI In) and Track Knob 8 (Gate, S24), Hide DEFAULT, Auto Disarm (Off) and the MIDI Controls (Ctrl Ch All, all Off) appended within capacity (%d of %d)'%(len(snew),cap))
 
 # settings.tml writer/reader loops with the XML object boundary stubbed.
 u=heap_machine();call(u,0x8134cb8,0);call(u,0x8120a52,SETTINGS)
@@ -94,7 +95,7 @@ stub(u,0x81074dc,key);stub(u,0x8106dc6,lambda u:saved.update({last[0]:u.reg_read
 call(u,0x8120264,SETTINGS,TAG0+4,0xdeadbeef);call(u,0x8120264,SETTINGS,TAG0+127,0x1234)
 call(u,0x8137698,0x24010000,0,0,SETTINGS,end=0x813774e)
 check(saved.get('pcmap4')==0xdeadbeef and saved.get('pcmap127')==0x1234 and saved.get('pcmap0')==0,'settings writer emits every PC slot attribute')
-check(len([k for k in saved if k.startswith('pcmap')])==SLOTS and len(saved)==7+SLOTS+12+14+25+1+4+1+1 and saved.get('mcauto')==0 and saved.get('ccbuttons')==0 and saved.get('mcselb')==0 and saved.get('mcsele')==0 and saved.get('mcselect')==0 and saved.get('mcmetro')==0 and saved.get('mcpunch')==0 and saved.get('mctrlmenu')==0 and saved.get('ccecho')==0 and saved.get('usbclk')==0 and saved.get('mcch')==0 and saved.get('mcplay')==0 and saved.get('mcff')==0 and saved.get('autodisarm')==0 and saved.get('hidedefault')==0 and saved.get('usermenu')==0 and saved.get('trkknob8')==0 and saved.get('dimnoinput')==0 and saved.get('bankcc')==0 and saved.get('scenech')==0 and saved.get('midimenu')==0 and saved.get('dinout')==0 and saved.get('ccsync')==1 and saved.get('clksrc')==0,'writer emits 7 stock + 128 slot + 8 MIDI attributes (CC Echo, step 72) + Track Knob 8 (S24) + Hide DEFAULT + Auto Disarm + 12 MIDI Controls + USB Clock')
+check(len([k for k in saved if k.startswith('pcmap')])==SLOTS and len(saved)==7+SLOTS+12+14+25+1+4+1+1+1 and saved.get('hearinputs')==0 and saved.get('mcauto')==0 and saved.get('ccbuttons')==0 and saved.get('mcselb')==0 and saved.get('mcsele')==0 and saved.get('mcselect')==0 and saved.get('mcmetro')==0 and saved.get('mcpunch')==0 and saved.get('mctrlmenu')==0 and saved.get('ccecho')==0 and saved.get('usbclk')==0 and saved.get('mcch')==0 and saved.get('mcplay')==0 and saved.get('mcff')==0 and saved.get('autodisarm')==0 and saved.get('hidedefault')==0 and saved.get('usermenu')==0 and saved.get('trkknob8')==0 and saved.get('dimnoinput')==0 and saved.get('bankcc')==0 and saved.get('scenech')==0 and saved.get('midimenu')==0 and saved.get('dinout')==0 and saved.get('ccsync')==1 and saved.get('clksrc')==0,'writer emits 7 stock + 128 slot + 8 MIDI attributes (CC Echo, step 72) + Track Knob 8 (S24) + Hide DEFAULT + Auto Disarm + 12 MIDI Controls + USB Clock')
 stub(u,0x8137be8,lambda u:u.reg_write(UC_ARM_REG_R0,1))
 def find(u):last[0]=string(u,u.reg_read(UC_ARM_REG_R1)).decode();u.reg_write(UC_ARM_REG_R0,XML if last[0] in saved else 0)
 stub(u,0x810747c,find)
@@ -268,7 +269,7 @@ check(after(0x10a)[0]==2 and after(0x11e)[0]==2,'keyboard/keypad overlay pages f
 
 # Tools panel: PC slots never become rows.
 rows=[];stub(u,0x8138546,lambda u:rows.append(u.reg_read(UC_ARM_REG_R1)))
-for tag in (0x80,0x81,0x117,TAG0,TAG0+127,0x28b,0x28f,0x290,0x291,0x292,0x293,0x294,0x1e8,0x1e9,0x157,0x204,0x18d,0x19a,0x1c1,0x1cb,0x1cd,0x1d7,0x1d9,0x2a2,0x2a5,0x2a7,0x2ac):call(u,PC['pc_tools_append'],0x24070000,tag,0)
+for tag in (0x80,0x81,0x117,TAG0,TAG0+127,0x28b,0x28f,0x290,0x291,0x292,0x293,0x294,0x1e8,0x1e9,0x157,0x158,0x204,0x18d,0x19a,0x1c1,0x1cb,0x1cd,0x1d7,0x1d9,0x2a2,0x2a5,0x2a7,0x2ac):call(u,PC['pc_tools_append'],0x24070000,tag,0)
 check(rows==[0x80,0x81,0x291,0x1e9,0x204],'Tools rows: Bank # slots, MIDI and User settings and MIDIStopRcv hidden (Auto Disarm too), the MIDI Controls rows and headings too (step 118: they showed on Tools); the MIDI and User Settings rows shown (S25)')
 
 
@@ -490,7 +491,7 @@ check(page_rows(0x1b)[2]==[(0x28b,1),(0x28f,3),(0x117,1),(0x292,0),(0x293,1),(0x
 check([r for r,_ in page_rows(0x1f)[2]]==[0x295,0x1d7,0x296,0x297,0x298,0x29f,0x2a0,0x29b,0x18d,0x1cb,0x2ac,0x1d8,0x299,0x29a,0x2a2,0x193,0x194,0x195,0x1cd,0x18e,0x18f,0x190,0x191,0x192,0x1d9,0x196,0x29c,0x29d,0x29e,0x197,0x198,0x199,0x19a,0x1c1,0x1c2,0x1ce,0x1c3,0x1c4,0x1c5,0x1cf,0x1c6,0x1c7,0x1c8,0x1c9,0x1ca],'steps 73-74: MIDI Controls page: Ctrl Ch, then Transport, Track, Edit, Move, Scenes, Pages under headings')
 call(u,0x8120264,SETTINGS,0x28b,0);call(u,0x8120264,SETTINGS,0x28f,0)
 call(u,0x8120264,SETTINGS,0x1e8,1)
-check(page_rows(0x1c)[2]==[(0x290,0),(0x1e8,1),(0x1ea,0),(0x157,0)],'User Settings page rows: Dim No Input, Track Knob 8, Hide _DEFAULT (S27), Auto Disarm')
+check(page_rows(0x1c)[2]==[(0x290,0),(0x1e8,1),(0x1ea,0),(0x157,0),(0x158,0)],'User Settings page rows: Dim No Input, Track Knob 8, Hide _DEFAULT (S27), Auto Disarm, Hear Inputs')
 call(u,0x8120264,SETTINGS,0x1e8,0)
 built=[];stub(u,0x8121cf4,lambda u:(built.append(struct.unpack('<H',u.mem_read(u.reg_read(UC_ARM_REG_R1),2))[0]),u.reg_write(UC_ARM_REG_R0,7)))
 del button[:]

@@ -10,10 +10,8 @@
 #define GL_QUIET (-80000)  /* no hum worth a gate: the track is left as it is */
 #define GL_LOUD (-36000)   /* something is playing: the same */
 #define GL_WORD_MS 1500u
-enum {GL_IDLE,GL_LISTEN,GL_UNDO,GL_STOP,GL_NONE};
-struct gate_learn {uint32_t phase,since,set;int32_t peak[12],was[12];uint32_t seq[12];};   /* seq: each track's report at the start; one that never moves on is old */
-#define GL_LINK ((volatile uint32_t *)0x388001d0u)   /* magic, address: M4 only, after gate_accel */
-#define GL_MAGIC 0x474c524eu
+#include "hear_params.h"   /* GL_LINK, GL_MAGIC, the phases */
+struct gate_learn {uint32_t phase /* first: loop_sync reads it */,since,set;int32_t peak[12],was[12];uint32_t seq[12];};   /* seq: each track's report at the start; one that never moves on is old */
 _Static_assert(0x1c0+sizeof(struct gate_accel)<=0x1d0,"Gate Learn's link after the accel record");
 static void gl_construct(void) {
     backup_enable();PWR_CR1|=1u<<8;

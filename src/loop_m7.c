@@ -68,7 +68,7 @@ static volatile struct loop_line *loop_line(void) {
 }
 static int loop_on(void) {
     volatile struct loop_line *l=loop_line();
-    return l && l->on;
+    return l && (l->on&LINE_LOOP);
 }
 /* Playing, Loop On and a window PUNCH IN < PUNCH OUT. */
 static int loop_active(uint8_t *T) {
@@ -131,4 +131,47 @@ int loop_gate(uint8_t *T,int32_t *offset,int32_t *length) {
     if(to_in>=*length)return 0;
     *offset=to_in;*length-=to_in;
     return 1;
+}
+
+/* Hear Inputs (HEAR_INPUTS.md, step 137). The track player (stock
+ * 0x08057208) leaves the input on the track's bus whenever it has no take to
+ * play (P+0x94 is 0): stopped, after the last take, or a track without
+ * takes. With LINE_ARMED an unarmed track (P+0x96, as the player itself
+ * reads it) is silent there instead. The recorder comes before the player
+ * and records only armed tracks; the effects, sends, cue and Main come after
+ * it. Called in place of the player's own read of P+0x94 (0x08057334). The
+ * input fades out and in over one block. P+0x97 is a byte stock does not use
+ * (the constructor clears 0x94..0x96): what it holds at boot costs one fade
+ * at most. The line was read fresh by this block's transport step. */
+#define P_PLAYING 0x94u
+#define P_ARMED   0x96u
+#define P_SHUT    0x97u
+#define SHUT 0xa5u
+struct hear_bus {uint32_t cap,n;float *l,*r;uint8_t silent,stereo;};
+static void hear_fade(struct hear_bus *b,unsigned n,float g,float d) {
+    if(b->silent)return;
+    for(unsigned i=0;i<n;i++) {
+        g+=d;
+        if(b->l)b->l[i]*=g;
+        if(b->stereo && b->r)b->r[i]*=g;
+    }
+}
+unsigned hear_input(uint8_t *P,struct hear_bus *bus) {
+    unsigned playing=P[P_PLAYING],was=P[P_SHUT]==SHUT;
+    volatile struct loop_line *l=LOOP_LINE;
+    unsigned shut=!P[P_ARMED] && l->magic==LOOP_MAGIC && (l->on&LINE_ARMED);
+    P[P_SHUT]=shut ? SHUT : 0u;
+    if(playing || !bus || !(shut || was))return playing;
+    unsigned n=((unsigned (*)(struct hear_bus *))0x0804cd41u)(bus);
+    if(!n)return playing;
+    if(!shut)hear_fade(bus,n,0.f,1.f/(float)n);
+    else if(!was)hear_fade(bus,n,1.f,-1.f/(float)n);
+    else {
+        ((void (*)(struct hear_bus *))0x0804cd35u)(bus);          /* as the player clears it before a take */
+        ((void (*)(struct hear_bus *,unsigned))0x0804cd29u)(bus,n);
+    }
+    return playing;
+}
+__attribute__((naked)) void hear_hook(void) {   /* r4: the player, r6: the track's bus; the result in r3 */
+    __asm volatile("push {r4,lr}\n\tmov r0,r4\n\tmov r1,r6\n\tbl hear_input\n\tmov r3,r0\n\tpop {r4,pc}");
 }

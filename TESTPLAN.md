@@ -961,3 +961,13 @@ MAIN, B, längst ned under OUT2-raderna.
 3. Spela på maskinen: gaten öppnar, tysta toner klipps inte. Klipps de: säg till, 9 dB kan sänkas.
 4. UNDO: de gamla trösklarna är tillbaka.
 5. Medan låten spelar: knappen visar STOP och inget ändras.
+
+## Steg 137: Hear Inputs
+
+1. TOOLS → User Settings → Hear Inputs: Auto. Allt låter som förut.
+2. Armed: ett oarmat spår med en maskin på ingången är tyst när låten står, efter spårets sista tagning och på ett tomt spår medan låten spelar.
+3. Arma spåret: maskinen hörs direkt. Avarma: tyst, utan knäpp.
+4. Spela in och tryck Stop. Oarmat (eller Auto Disarm On): tyst efter tagningen, ingen kort ljudstöt från ingången.
+5. Punch: utanför fönstret hörs tagningen, i fönstret ingången, som förut.
+6. MIXER → Gate → SET med Armed: ingångarna hörs i 3 s, trösklarna sätts, sedan tyst igen.
+7. Starta om lådan: valet är kvar.

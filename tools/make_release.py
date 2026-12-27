@@ -218,6 +218,9 @@ for at in (0x0804fa24,0x0804fb7e,0x08055902,0x0805762e):
 # input was heard on one side only. The stock view 0x0804ce18 copies left to
 # right first; a stereo input is untouched.
 add('monitored mono input in both channels',0x0805752c,branch(0x0805752c,0x0804ce64),branch(0x0805752c,0x0804ce18))
+# Hear Inputs (HEAR_INPUTS.md, step 137): the player's read of 'a take plays';
+# without one, an unarmed track's input is silenced when the setting says so.
+add('track player: the input of an unarmed track',0x08057334,bytes.fromhex('94f89430'),branch(0x08057334,lps['hear_hook']))
 # Clip fades (FADE.md, fade_m7.c in the loop payload): the track player's
 # messages 0x169 / 0x16a (nothing in stock) keep a segment's fades, 0x16b
 # clears them; a voice starting a segment turns them into samples, and its
