@@ -103,6 +103,7 @@ Officiell firmware: `~/bluebox/BLUEBOX.BIN` (committas aldrig). Värdtestet för
   | 135 | PASTE igen efter den förra kopian: `edit_state.paste_*` (`clip_button`), `auto_more.again*`; LFO `LO_COPY`, `LO_PASTE`, CLEAR igen = tillbaka; `split`, `any`, `cut_under` flyttade till .cave4 |
   | 136 | Gate Learn: `src/gate_learn.h` (cm4), beröringen 0x0812e4d8 går till `gate_mix_press`; läser `GD_AUDIO` som M7 redan fyller när Gate-sidan är uppe, ingen M7-ändring; minne från bootarenan, länk 0x388001d0 |
   | 137 | **Hear Inputs** (User Settings, id 0x158, Auto / Armed): `hear_input` i `loop_m7.c` i spårspelaren (0x08057334), bit 1 i `LOOP_LINE->on`; Gate Learn släpper igenom ingångarna medan den mäter; se HEAR_INPUTS.md |
+  | 138 | Clk Out L/R: Pulsar 1x–4x och LRST 4 Bars (`clock_m7.h`, `CLK_RATES` 12); en loop med en enda klockpuls ger den nu varje varv; se PULSAR.md |
 
 - **Minne och adresser:**
   - `cue4` är full (2046 av 2048 byte).

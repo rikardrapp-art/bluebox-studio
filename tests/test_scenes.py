@@ -54,7 +54,7 @@ check(new[0x178*28:0x179*28]==old[0x178*28:0x178*28+8]+struct.pack('<II',M['symb
 C7=M['symbols']['cue7']
 for i,label,key in [(0x110,'clk_label_l','clk_key_l'),(0x111,'clk_label_r','clk_key_r')]:
  o=old[i*28:(i+1)*28];n=new[i*28:(i+1)*28]
- check(n==o[:4]+struct.pack('<III',C7[label],C7['clk_rate_names'],7)+o[16:24]+struct.pack('<I',C7[key]),'Clk Out definition %#x: only label, list, count 7 and key change'%i)
+ check(n==o[:4]+struct.pack('<III',C7[label],C7['clk_rate_names'],12)+o[16:24]+struct.pack('<I',C7[key]),'Clk Out definition %#x: only label, list, count 12 (step 138) and key change'%i)
 check(all(old[i*28:(i+1)*28]==new[i*28:(i+1)*28] for i in range(0x20b) if i not in cobalt),'stock parameter definitions 0..0x20a are preserved')
 recs=[struct.unpack('<HB',new[i*28:i*28+3]) for i in range(TAG0,TAG0+SLOTS)]
 check(all(r==(TAG0+i,1) for i,r in enumerate(recs)),'128 PC slot records registered at 0x20b..0x28a')

@@ -322,8 +322,8 @@ add('Phones Src CUE MAIN AUTO list',0x08135b28,struct.pack('<I',0x0814bf34),stru
 # defaults. The stock transport handlers for both ids read index 5 (24 PPQ),
 # the stock default, whatever the row says, so MIDI clock keeps working as
 # with untouched settings.
-add('Clk Out L/R seven choices 0x110',0x0813521e,bytes.fromhex('0623'),bytes.fromhex('0723'))
-add('Clk Out L/R seven choices 0x111',0x08135234,bytes.fromhex('0623'),bytes.fromhex('0723'))
+add('Clk Out L/R twelve choices 0x110',0x0813521e,bytes.fromhex('0623'),bytes.fromhex('0c23'))   # 7..11: Pulsar-23 (PULSAR.md)
+add('Clk Out L/R twelve choices 0x111',0x08135234,bytes.fromhex('0623'),bytes.fromhex('0c23'))
 add('Clk Out L/R list',0x08135404,struct.pack('<I',0x0814bcb0),struct.pack('<I',cues['clk_rate_names']))
 add('Clk Out L label',0x08135408,struct.pack('<I',0x08147068),struct.pack('<I',cues['clk_label_l']))
 add('Clk Out R label',0x08135410,struct.pack('<I',0x08147080),struct.pack('<I',cues['clk_label_r']))

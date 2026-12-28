@@ -11,10 +11,15 @@
  * block start (960 ticks per quarter note), +0x38 nonzero while playing, and
  * 0x08058910 turns a tick into a sample offset in this block. Every PPQ
  * divides 960, so each pulse starts on the sample of its tick. Pulses run
- * only while the transport plays; a pulse in progress always finishes. */
+ * only while the transport plays; a pulse in progress always finishes.
+ *
+ * Step 138, SOMA Pulsar-23 (PULSAR.md): Pulsar 1x..4x is its clock, 128
+ * pulses per loop of four bars (8 PPQ) times 1..4; LRST is one pulse every
+ * four bars of the song, whatever the clock's factor, for its looper restart. */
 #define CLK_MAGIC 0x434c4b31u
 #define CLK_ID 0x110u            /* 0x110 left, 0x111 right */
-#define CLK_RATES 7u             /* 0 Off, 1..6 = 1, 2, 4, 8, 12, 24 PPQ */
+#define CLK_RATES 12u            /* 0 Off, 1..6 = 1, 2, 4, 8, 12, 24 PPQ, 7..10 Pulsar 1x..4x, 11 LRST */
+#define CLK_LRST 11u
 #define CLK_PULSE 240u           /* 5 ms at 48 kHz */
 #define CLK_BUS 16u              /* OUT2: the native Met Output OUT2 choice */
 #define CLK_MAX_FRAMES 1024u
@@ -41,12 +46,13 @@ static int clk_ram(uint32_t a,uint32_t n) {
            (a>=0x38000000u && n<=0x10000u && a<=0x38010000u-n);
 }
 
-static const uint16_t clk_ticks[CLK_RATES]={0,960,480,240,120,80,40};
+static const uint16_t clk_ticks[CLK_RATES]={0,960,480,240,120,80,40,120,60,40,30,15360};
 
 /* M4 settings rows (the patcher points the stock registrations here). New
  * keys: old projects' clkinppq/clkoutppq="5" (24 PPQ) are ignored on load
  * and the rows start Off, so no existing project loses its OUT2 audio. */
-const char *const clk_rate_names[CLK_RATES]={"Off","1 PPQ","2 PPQ","4 PPQ","8 PPQ","12 PPQ","24 PPQ"};
+const char *const clk_rate_names[CLK_RATES]={"Off","1 PPQ","2 PPQ","4 PPQ","8 PPQ","12 PPQ","24 PPQ",
+    "Pulsar 1x","Pulsar 2x","Pulsar 3x","Pulsar 4x","LRST 4 Bars"};
 const char clk_label_l[]="Clk Out L:";
 const char clk_label_r[]="Clk Out R:";
 const char clk_key_l[]="o2clkl";
@@ -100,8 +106,16 @@ static void clk_render(struct clk_state *k,void *ctx) {
         if(rate && playing) {
             unsigned step=clk_ticks[rate],r=clk_mod(pos,step);
             int64_t t=pos+(r ? (int64_t)(step-r) : 0);
+            /* A loop jump can land a tick or two past its start: LRST there
+             * is not lost, it comes at the start of this block. */
+            if(rate==CLK_LRST && r) {
+                int64_t was=pos-r;
+                if(clk_offset(tr,&was)>=-(int)n)t=was;
+            }
             for(unsigned i=0;i<4u;i++,t+=step) {
-                if(k->armed[c] && (uint32_t)t==k->last[c])continue;
+                /* Fired already, in the last block. Its pulse still runs then;
+                 * if not, the song came back to it (a loop with one pulse). */
+                if(left && k->armed[c] && (uint32_t)t==k->last[c])continue;
                 int off=clk_offset(tr,&t);
                 if(off>=(int)n)break;
                 start[m++]=off<0 ? 0u : (unsigned)off;

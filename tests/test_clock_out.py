@@ -70,10 +70,10 @@ def widths(x):
 # Static patch layout: rows, lists, keys, defaults, pinned stock handlers.
 m=machine(patched)
 def cstr(a):return bytes(m.mem_read(a,16)).split(b'\0')[0]
-names=[cstr(u32(m,CS['clk_rate_names']+4*i)) for i in range(7)]
-check(names==[b'Off',b'1 PPQ',b'2 PPQ',b'4 PPQ',b'8 PPQ',b'12 PPQ',b'24 PPQ'],'Clk Out list reads Off, 1, 2, 4, 8, 12, 24 PPQ')
+names=[cstr(u32(m,CS['clk_rate_names']+4*i)) for i in range(12)]
+check(names==[b'Off',b'1 PPQ',b'2 PPQ',b'4 PPQ',b'8 PPQ',b'12 PPQ',b'24 PPQ',b'Pulsar 1x',b'Pulsar 2x',b'Pulsar 3x',b'Pulsar 4x',b'LRST 4 Bars'],'Clk Out list reads Off, 1, 2, 4, 8, 12, 24 PPQ, Pulsar 1x-4x, LRST')
 check(u32(m,0x8135404)==CS['clk_rate_names'],'both rows use the new list')
-check(bytes(m.mem_read(0x813521e,2))==bytes.fromhex('0723') and bytes(m.mem_read(0x8135234,2))==bytes.fromhex('0723'),'both rows register seven choices')
+check(bytes(m.mem_read(0x813521e,2))==bytes.fromhex('0c23') and bytes(m.mem_read(0x8135234,2))==bytes.fromhex('0c23'),'both rows register twelve choices')
 check([cstr(u32(m,a)) for a in (0x8135408,0x8135410)]==[b'Clk Out L:',b'Clk Out R:'],'rows read Clk Out L (0x110) and Clk Out R (0x111)')
 check([cstr(u32(m,a)) for a in (0x8135400,0x813540c)]==[b'o2clkl',b'o2clkr'],'new project keys, so old clkinppq/clkoutppq values are ignored')
 check(bytes(m.mem_read(0x81209ba,2))==bytes.fromhex('0022') and bytes(m.mem_read(0x81209c6,2))==bytes.fromhex('0022'),'project defaults are Off')
@@ -114,6 +114,36 @@ for value,ppq in [(1,1),(2,2),(3,4),(4,8),(5,12),(6,24)]:
 u,got=setup()
 l,r=run(u,got,24064,n=64,first=[(0x110,1),(0x111,4)])
 check(edges(l)==[0,24000] and edges(r)==list(range(0,24064,3000)),'left 1 PPQ and right 8 PPQ run together')
+
+# Step 138: Pulsar-23. 120 BPM: a bar is 96000 samples, its loop 128 pulses in four bars.
+for x in (1,2,3,4):
+ u,got=setup()
+ l,r=run(u,got,48000,first=[(0x110,6+x),(0x111,11)])
+ e=edges(l);want=[k*3000/x for k in range(16*x)]
+ check(len(e)==len(want) and all(abs(a-b)<=1 for a,b in zip(e,want)) and set(widths(l)[:-1])=={PULSE},'Pulsar %dx: %d pulses in half a bar (%d in four bars), 5 ms each'%(x,len(e),len(e)*8))
+ check(edges(r)==[0],'LRST with the first pulse, no more in that half bar')
+u,got=setup(bpm=300.)
+l,r=run(u,got,9600,bpm=300.,first=[(0x110,10),(0x111,0)])
+check(len(edges(l))==32 and max(widths(l))<=PULSE,'Pulsar 4x at 300 BPM: the pulses still come apart')
+def at(u,got,p0,blocks,first=(),bpm=120.):
+ """Right channel for blocks from tick p0 on, as after a seek there."""
+ spt=3000./bpm;out=[]
+ for b in range(blocks):
+  s=int(p0*spt)+b*32;_,(l,r,_)=block(u,got,s,int(s/spt),evs=first if b==0 else ());out+=r
+ return out
+u,got=setup()
+r=at(u,got,4*3840-400,1000,first=[(0x111,11)])
+e=edges(r);check(len(e)==1 and abs(e[0]-10000)<=1 and widths(r)==[PULSE],'LRST at bar 5, once')
+r=at(u,got,3840-400,1000);check(edges(r)==[],'not at bar 2')
+# A loop of four bars holds one LRST: it comes on every lap, also landing a tick late
+for land in (0,1):
+ u,got=setup()
+ r=at(u,got,0,40,first=[(0x111,11)]);check(edges(r)==[0],'the first lap')
+ r=at(u,got,land,40);check(edges(r)==[0] and widths(r)==[PULSE],'back at the loop start (tick %d): LRST again, one pulse'%land)
+ r=at(u,got,2*3840,40);check(edges(r)==[],'not at bar 3')
+# Slow: several blocks begin on the same tick, one pulse
+u,got=setup(bpm=40.)
+l,r=run(u,got,12800,bpm=40.,first=[(0x111,11),(0x110,7)]);check(edges(r)==[0] and widths(r)==[PULSE] and edges(l)==[0,9000],'40 BPM: one pulse each')
 
 # Stopped: a channel that is on is silent; a pulse in progress finishes.
 u,got=setup()
@@ -161,8 +191,8 @@ check(mono_block([(0x110,6)])==([1.]*32,None,[.5]*32,0),'Mono, Clk Out L: the cl
 
 # Out-of-range values and other ids leave the clock off; Off stops at once.
 u,got=setup()
-_,(l,r,_)=block(u,got,0,0,evs=[(0x110,7),(0x111,-1),(0x112,6)])
-check(l==[0.25]*32 and r==[-0.25]*32,'values outside 0..6 and neighbouring ids are Off')
+_,(l,r,_)=block(u,got,0,0,evs=[(0x110,12),(0x111,-1),(0x112,6)])
+check(l==[0.25]*32 and r==[-0.25]*32,'values outside 0..11 and neighbouring ids are Off')
 block(u,got,0,0,evs=[(0x110,6)])
 _,(l,r,_)=block(u,got,32,1,evs=[(0x110,0)])
 check(l==[1.]*32,'Off during a pulse: the pulse finishes')

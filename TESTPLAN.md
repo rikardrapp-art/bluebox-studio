@@ -971,3 +971,12 @@ MAIN, B, längst ned under OUT2-raderna.
 5. Punch: utanför fönstret hörs tagningen, i fönstret ingången, som förut.
 6. MIXER → Gate → SET med Armed: ingångarna hörs i 3 s, trösklarna sätts, sedan tyst igen.
 7. Starta om lådan: valet är kvar.
+
+## Steg 138: Pulsar-23 på Out 2
+
+1. PROJ → B: Clk Out L = Pulsar 1x, Clk Out R = LRST 4 Bars. Pulsars omkopplare i mittläget, OUT2 lågt och sedan uppåt.
+2. RST på Pulsar, Play från takt 1: ett varv i loopern = fyra takter. LRST: loopern börjar om på takt 5, 9.
+3. 2x, 3x, 4x: 2, 3 och 4 varv på fyra takter, fortfarande samma start var fjärde takt.
+4. Räcker inte nivån: den svaga signalen genom den styrda INV, CV okopplad. Byt L och R om det behövs.
+5. Bluebox-loop på takt 1–4: LRST varje varv.
+6. De gamla valen (till exempel 4 PPQ) fungerar som förut.
