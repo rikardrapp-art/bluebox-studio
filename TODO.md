@@ -161,7 +161,7 @@ Lagt åt sidan: scener på tidslinjen (för många knappar; i så fall en SCN-kn
 - [ ] (byggt 2026-12-26, provas på lådan) Steg 135: PASTE igen lägger nästa kopia efter den förra (klipp och kurvor), COPY och PASTE på LFO-sidan i stället för /2 och X2, CLEAR två gånger = tillbaka.
 - [ ] (byggt 2026-12-26, provas på lådan) Steg 136: Gate Learn. MIXER → Gate, tryck på knappen igen (SET): 3 s tyst, sedan ligger varje spårs tröskel 9 dB över bruset. UNDO = tillbaka. (Scen på markör och Fånga i efterhand: Rikard behöver dem inte.)
 - [ ] (byggt 2026-12-27, provas på lådan) Steg 137: Hear Inputs i User Settings (Rikard 2026-12-27). Armed = ingången hörs bara på armade spår, även när låten står eller tidslinjen är slut. Se HEAR_INPUTS.md. Manualerna: inte uppdaterade än.
-- [ ] (byggt 2026-12-28, provas på lådan) Steg 138: Pulsar-23 på Out 2 (Rikard 2026-12-28): Clk Out L/R har Pulsar 1x–4x och LRST 4 Bars. Se PULSAR.md. Manualerna: inte uppdaterade än.
+- [x] Pulsar-23 på Out 2 (klocka 1x–4x och LRST): struket (Rikard 2026-12-28: klockan på Pulsar nollställs inte av LRST). Steg 138 byggdes och togs bort.
 - [ ] Senare: CPU-toppen vid första Play efter laddning, och pipet. Nästan aldrig, enligt Rikard 2026-12-26: ingen brådska.
 - [x] Automation på Main: nej (Rikard 2026-12-26).
 - [x] (på lådan 2026-12-26: bra) Steg 126: kopiera en kurva mellan IN och OUT och klistra in den vid markören; undo, split, ripple och copy/paste tar med automationen (pan, sends, EQ m.m. kom med i 122).
