@@ -42,6 +42,7 @@ def machine_with(image):
  blk=HEAP[0];HEAP[0]+=20*160+512;w32(u,LINE+12,blk)
  st=HEAP[0];HEAP[0]+=262144;u.mem_write(st,struct.pack('<I',0x50494c43)+bytes(262140))
  w32(u,blk+20*160+64,st);u.store=st
+ stub(u,0x8125440,lambda q:q.mem_write(APP+0x73e0,bytes(q.mem_read(q.reg_read(UC_ARM_REG_R1),35))))   # stock's transport write: the cursor PASTE moves
  u.name='Proj'
  stub(u,0x8122458,lambda q:q.mem_write(q.reg_read(UC_ARM_REG_R1),u.name.encode()+b'\0'))
  return u
@@ -90,11 +91,13 @@ t1=takes(u,1)
 check(t1[:1]==[('T2.WAV',0,8,0,0,False,2)] and [x[:6] for x in t1[1:]]==[('T1.WAV',20,22,2,0,True)] and t1[1][6]==3,'PASTE: a new clip of T1.WAV on track 2 at bar 21 from bar 3 of the file, with the next take number (on top): '+str(t1))
 check(build(u,1)==[(0,8,0),(20,22,2)],'track 2 plays its take and the clip')
 check(press(u,UNDO)==1 and takes(u,1)==[('T2.WAV',0,8,0,0,False,2)],'UNDO removes the pasted clip')
-# step 135: PASTE pressed again goes after the last copy
+# steps 135, 138: PASTE leaves the cursor at the end of the copy: pressed again, the next one goes after it
+cursor=lambda:struct.unpack('<q',u.mem_read(APP+0x73e0,8))[0]/BAR;transport(u,20*BAR,2*BAR,4*BAR)
 spans=lambda t:sorted((x[1],x[2]) for x in takes(u,t) if x[1]>=20)
-r=[press(u,PASTE) for _ in range(3)];check(r==[1]*3 and spans(1)==[(20,22),(22,24),(24,26)],'PASTE three times: three in a row: '+str(spans(1)))
-press(u,UNDO);press(u,PASTE);check(spans(1)==[(20,22),(22,24),(24,26)],'UNDO, PASTE: the third again')
-press(u,UNDO);press(u,UNDO);press(u,5);press(u,PASTE);check(spans(1)==[(20,22),(22,24),(24,26)],'UNDO twice, REDO, PASTE: counted along')
+r=[press(u,PASTE) for _ in range(3)];check(r==[1]*3 and spans(1)==[(20,22),(22,24),(24,26)],'PASTE three times: three in a row: '+str(spans(1)));check(cursor()==26,'the cursor at the end of the last')
+press(u,UNDO);c=cursor();press(u,PASTE);check(c==24 and cursor()==26 and spans(1)==[(20,22),(22,24),(24,26)],'UNDO: the cursor back with it; PASTE: the third again')
+press(u,UNDO);press(u,UNDO);c=cursor();press(u,5);d=cursor();press(u,PASTE);check((c,d,cursor())==(22,24,26) and spans(1)==[(20,22),(22,24),(24,26)],'UNDO twice, REDO, PASTE: the cursor goes along')
+transport(u,10*BAR,2*BAR,4*BAR);press(u,UNDO);check(cursor()==10 and spans(1)==[(20,22),(22,24)],'moved since: UNDO leaves the cursor');press(u,5);check(cursor()==10 and len(spans(1))==3,'and REDO')
 transport(u,40*BAR,2*BAR,4*BAR);press(u,PASTE);check([x for x in spans(1) if x[0]>=40]==[(40,42)],'the cursor moved: there')
 for _ in range(4):press(u,UNDO)
 check(takes(u,1)==[('T2.WAV',0,8,0,0,False,2)],'and all of it back');transport(u,20*BAR,2*BAR,4*BAR)

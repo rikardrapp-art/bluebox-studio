@@ -22,7 +22,7 @@ Upp till fyra parametrar per spår spelas in medan låten går och spelas upp ig
 - Level-automationen är fadern: Post Fader och Post Bypass spelar in den i tagningen, precis som när man drar i fadern.
 - Nytt projekt ur DEFAULT och SaveAs Template: det skrivna försvinner med klippen, rattarnas parametrar är kvar.
 
-- **PASTE igen** (steg 135): utan att flytta markören hamnar nästa kopia direkt efter den förra, här och på tidslinjen. UNDO tar bort den sista.
+- **PASTE igen** (steg 135, 138): markören flyttar till kopians slut, så nästa kopia hamnar direkt efter, här och på tidslinjen. UNDO tar bort den sista och flyttar tillbaka markören.
 - **COPY och PASTE** (steg 126): den valda kurvan mellan IN och OUT, klistras in vid markören. Går också till en annan ratt eller ett annat spår; en annan parameter får samma form över sitt eget område.
 - **Automationen följer klippen** (steg 126): COPY, CUT, PASTE, RIPL, ALL och MOVE i klippvyn tar med alla fyra rattarna på spåret, och UNDO/REDO tar tillbaka dem. Bara rattar som har punkter i området följer med. CUT lämnar en rak linje. På ett annat spår hamnar kurvan på ratten med samma parameter, annars på en ledig (finns ingen följer den inte med).
 

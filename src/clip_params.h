@@ -126,8 +126,8 @@ struct edit_state {uint32_t page;char play_title[32];struct clip_copy copy;struc
     uint32_t move_ms;int32_t move_dir;uint32_t redraw;
     uint32_t auto_back,auto_spare,draw,stroke;
     uint32_t auto_clip,auto_move;uint32_t lfo,lfo_was;
-    /* PASTE again (step 135): copies after the cursor, that cursor, its track, the edit (clip_store.group) */
-    uint32_t paste_n;int32_t paste_at;uint32_t paste_t,paste_g,paste_back;};   /* lfo: the LFO page is being opened (step 130) */   /* step 126: auto4's, for clip4 (it links before it) */
+    /* PASTE (steps 135, 138): copies in a row, where the last one left the cursor, the edit (clip_store.group), how many UNDO took back */
+    uint32_t paste_n;int32_t paste_at;uint32_t paste_g,paste_back;};   /* lfo: the LFO page is being opened (step 130) */   /* step 126: auto4's, for clip4 (it links before it) */
 /* step 122: the timeline page B comes back to; stroke: the finger on the timeline (tl_auto_touch) */
 #define CLIP_KNOBS 8u        /* step 64: two groups of four (A switches them) */
 #define CV_GROUPS 2u

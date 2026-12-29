@@ -180,8 +180,10 @@ DUP, SORT, FADE, Clean up. Först spåras B-sidan.
 - COPY/CUT/PASTE/UNDO visar vad som hände mitt i tidslinjen (COPIED, CUT,
   PASTED, UNDONE, NOTHING, STOP FIRST).
 
-## PASTE flera gånger (steg 135)
+## PASTE flera gånger (steg 135, 138)
 
-Trycks PASTE igen med markören på samma ställe hamnar nästa kopia direkt efter den förra (PASTED X2, X3 ...), med
-klipp, ALL, RIPL och automation. UNDO tar bort den sista, och nästa PASTE lägger den där igen; REDO räknas med. En
-annan ändring, ett annat spår eller en flyttad markör börjar om. Räknaren: `edit_state.paste_*`, i `clip_button`.
+PASTE lämnar markören vid kopians slut, så att nästa PASTE hamnar direkt efter (PASTED X2, X3 ...), med klipp, ALL,
+RIPL och automation. UNDO och REDO av en PASTE tar markören med sig, om den inte har flyttats och ingen annan ändring
+har kommit emellan. `edit_state.paste_*`, i `clip_button`. I automationsvyn: `paste_next` i `auto_m4.c`; medan låten
+spelar står markören kvar där, men kopiorna hamnar ändå i rad.
+

@@ -603,6 +603,7 @@ B4 static int any(unsigned t,int32_t a,int32_t b) {
 }
 /* Step 126: the automation goes with the edit that was just done (auto_m4.c). was: UNDO, REDO: which edit. */
 static struct edit_state *es_of(void);
+B2 static void cursor_to(int32_t p);
 B4 static void autom(struct clip_store *s,unsigned which,unsigned t,uint32_t mask,int32_t a,int32_t b,int32_t at,uint32_t was) {
     struct edit_state *es=es_of();
     if(!es || !es->auto_clip)return;
@@ -633,17 +634,12 @@ int clip_button(unsigned which,struct clip_copy *unused) {
     int32_t b=tr.out<0 ? 0 : tr.out>0x3fffffff ? 0x3fffffff : (int32_t)tr.out;
     int32_t at=tr.cursor<0 ? 0 : tr.cursor>0x3fffffff ? 0x3fffffff : (int32_t)tr.cursor;
     rec_flush(s);
-    /* Step 135: PASTE pressed again puts the next copy after the last one.
-     * UNDO and REDO count along; any other edit, cursor or track starts over. */
+    /* Step 138: PASTE leaves the cursor at the end of the copy, so the next one
+     * goes after it. UNDO and REDO of it take the cursor along, unless it was
+     * moved or another edit came between. */
     struct edit_state *es=es_of();
-    int32_t from=at;
-    uint32_t more=es && es->paste_g==s->group && es->paste_at==at && es->paste_t==t ? es->paste_n : 0u;
-    if(which==CLIP_B_PASTE && more) {
-        int64_t to=(int64_t)at+(int64_t)more*s->board_len;
-        if(to+s->board_len>0x3ff00000)return 0;
-        at=(int32_t)to;
-    }
-    int counts=es && es->paste_g==s->group && es->paste_t==t && es->paste_at==from;
+    int row=es && es->paste_g==s->group && es->paste_at==at;
+    if(which==CLIP_B_PASTE && (int64_t)at+s->board_len>0x3ff00000)return 0;
     s->touched=0;
     s->group++;
     s->hold=1;                                      /* one save, at the end */
@@ -698,12 +694,14 @@ int clip_button(unsigned which,struct clip_copy *unused) {
     }
     if(done>0)autom(s,which,t,mask,a,b,at,was);
     if(es) {
-        if(which==CLIP_B_PASTE && done>0){es->paste_n=more+1u;es->paste_at=from;es->paste_t=t;es->paste_g=s->group;es->paste_back=0;}
-        else if(counts && done>0 && ((which==CLIP_B_UNDO && more) || (which==CLIP_B_REDO && es->paste_back))) {
-            if(which==CLIP_B_UNDO){es->paste_n=more-1u;es->paste_back++;}else{es->paste_n=more+1u;es->paste_back--;}
-            es->paste_g=s->group;
+        int by=0;
+        if(done>0) {
+            if(which==CLIP_B_PASTE){by=1;es->paste_n=row ? es->paste_n+1u : 1u;es->paste_back=0;}
+            else if(row && which==CLIP_B_UNDO && es->paste_n){by=-1;es->paste_n--;es->paste_back++;}
+            else if(row && which==CLIP_B_REDO && es->paste_back){by=1;es->paste_n++;es->paste_back--;}
         }
-        else es->paste_g=0;
+        es->paste_g=by ? s->group : 0u;
+        if(by)cursor_to(es->paste_at=at+by*s->board_len);
     }
     for(unsigned k=0;k<CLIP_TRACKS;k++)
         if(s->touched>>k&1u) {

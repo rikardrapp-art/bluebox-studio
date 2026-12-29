@@ -31,6 +31,7 @@
 #define HEAP_END (*(volatile uint32_t *)0x30000088u)
 #define NOW (*(volatile uint32_t *)0x3001eb3cu)
 #define T_READ ((void (*)(uint8_t *,struct transport *))0x08122419u)
+#define T_WRITE ((void (*)(uint8_t *,struct transport *))0x08125441u)
 #define X_NEW ((void *(*)(void *,const char *))0x08107b17u)
 #define X_INSERT ((void *(*)(void *,void *))0x08106c93u)
 #define X_FIRST ((void *(*)(void *,const char *))0x08106ae9u)
@@ -253,7 +254,7 @@ static void keep(struct auto_m4 *a,unsigned l) {   /* for UNDO */
     for(unsigned i=0;i<n;i++)a->undo[i]=a->box.p[l][i];
     a->undo_n=(uint16_t)n;a->undo_lane=(uint16_t)l;a->undo_id=a->box.id[l];a->has_undo=1;
     a->undo_all=a->clear_tap=0;
-    if(a->more)a->more->again=a->more->again_was=0;
+    if(a->more)a->more->again=0;
 }
 /* Another parameter on a knob: what it had written goes (UNDO brings it back). */
 static void bind(struct auto_m4 *a,unsigned l,unsigned id) {
@@ -481,13 +482,27 @@ static void swap(struct auto_m4 *a,unsigned l,struct auto_point *q,uint16_t *m,u
     a->last[l]=value(a,l);
     DIRTY=1;
 }
+/* PASTE and its UNDO: the next copy goes to p, and stopped the cursor too,
+ * unless it was moved since. */
+static void paste_next(struct auto_more *m,int32_t p) {
+    struct transport t={0,0,0,0,0,0,0,{0}};
+    T_READ(SES,&t);
+    m->again_next=p;
+    if((int32_t)t.cursor!=m->again_at || SES[0x7408] || SES[0x73d7])return;
+    t.cursor=m->again_at=p;
+    T_WRITE(SES,&t);
+}
 static int undo(struct auto_m4 *a) {               /* the last change, and again: as it was */
     unsigned l=a->undo_lane,c=TRACK_OF(l),at=bound(a,c,a->undo_id);
     if(!a->has_undo || c!=selected() || (at!=KNOB_OF(l) && at<AUTO_PARAMS))return AV_NOTHING;
     a->clear_tap=0;
     swap(a,l,a->undo,&a->undo_n,&a->undo_id);
     struct auto_more *m=a->more;
-    if(m){uint32_t k=m->again;m->again=m->again_was;m->again_was=k;}
+    if(m && m->again) {
+        int by=m->again==1u ? -1 : 1;
+        m->again^=3u;
+        paste_next(m,m->again_next+by*m->one_len);
+    }
     for(unsigned k=0;m && k<AUTO_PARAMS;k++)          /* CLEAR twice: all four */
         if(a->undo_all>>k&1u && a->box.id[k*AUTO_TRACKS+c]==m->all_id[k])swap(a,k*AUTO_TRACKS+c,m->all[k],&m->all_n[k],&m->all_id[k]);
     a->knob=KNOB_OF(l);
@@ -733,12 +748,10 @@ int auto_view_op(unsigned op,unsigned k,int d) {
             if(t.out<=t.in || t.in<0 || t.out>0x3fffffff)return AV_NO_RANGE;
             if(!a->box.n[l])return AV_NOTHING;
             m->one_n=take_out(a,l,(int32_t)t.in,(int32_t)t.out,m->one);
-            m->one_len=(int32_t)(t.out-t.in);m->one_id=id;m->again=m->again_was=0;
+            m->one_len=(int32_t)(t.out-t.in);m->one_id=id;m->again=0;
             return AV_COPIED;
         }
-        /* pressed again: after the last copy */
-        uint32_t k=m->again_l==l && m->again_at==(int32_t)t.cursor ? m->again : 0u;
-        int64_t to=t.cursor+(int64_t)k*m->one_len;
+        int64_t to=m->again && m->again_l==l && m->again_at==(int32_t)t.cursor ? m->again_next : t.cursor;
         if(!m->one_n || to<0 || to>0x3fffffff-m->one_len)return AV_NOTHING;
         const struct def *o=&DEFS[m->one_id];
         for(unsigned i=0;i<m->one_n;i++) {
@@ -747,7 +760,8 @@ int auto_view_op(unsigned op,unsigned k,int d) {
         }
         let_go(a,l);keep(a,l);
         if(!fill(a,l,(int32_t)to,m->one_len,m->tmp,m->one_n,1))return AV_FULL;
-        m->again=k+1u;m->again_was=k;m->again_l=l;m->again_at=(int32_t)t.cursor;
+        m->again=1u;m->again_l=l;m->again_at=(int32_t)t.cursor;
+        paste_next(m,(int32_t)to+m->one_len);
         return AV_PASTED;
     }
     if(op==AV_CLEAR)return clear(a,l);

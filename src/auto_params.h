@@ -80,8 +80,10 @@ struct auto_more {
     struct auto_point tmp[AUTO_MAX+4u];
     /* CLEAR twice (step 133): the track's other lanes as they were, for UNDO */
     uint16_t all_n[AUTO_PARAMS],all_id[AUTO_PARAMS];struct auto_point all[AUTO_PARAMS][AUTO_MAX];
-    /* PASTE again (step 135): how many copies lie after the cursor, that many before the last change, which lane and where */
-    uint32_t again,again_was,again_l;int32_t again_at;
+    /* PASTE (steps 135, 138): the last change is one (1), taken back by UNDO
+     * (2); its lane, the cursor since, and where the next one goes: the cursor,
+     * which moved there, or while the song plays the end of the copy */
+    uint32_t again,again_l;int32_t again_at,again_next;
 };
 enum {AC_COPY,AC_CUT,AC_CLOSE,AC_ROOM,AC_PASTE,AC_MOVE,AC_BACK,AC_AGAIN};   /* auto_clip */
 typedef void (*auto_clip_fn)(unsigned op,uint32_t tracks,int32_t a,int32_t b,uint32_t g);

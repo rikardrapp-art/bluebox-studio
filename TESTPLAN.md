@@ -971,3 +971,11 @@ MAIN, B, längst ned under OUT2-raderna.
 5. Punch: utanför fönstret hörs tagningen, i fönstret ingången, som förut.
 6. MIXER → Gate → SET med Armed: ingångarna hörs i 3 s, trösklarna sätts, sedan tyst igen.
 7. Starta om lådan: valet är kvar.
+
+## Steg 138: PASTE flyttar markören
+
+1. EDIT: kopiera två takter, ställ markören, PASTE tre gånger: tre kopior i rad, markören vid slutet av den sista.
+2. UNDO: kopian bort och markören ett steg tillbaka. REDO: fram igen. Även med ALL och RIPL.
+3. Flytta markören efter en PASTE och tryck UNDO: kopian bort, markören står kvar.
+4. Automationsvyn: samma sak med en kurva.
+5. Fönstret följer med när markören hamnar utanför det som syns.
