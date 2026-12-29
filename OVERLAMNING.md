@@ -101,10 +101,11 @@ Officiell firmware: `~/bluebox/BLUEBOX.BIN` (committas aldrig). Värdtestet för
   | 133 | automationsvyn på en sida: rutorna överst (`auto_view_paint`, `AV_PICK`, `tl_auto_touch`), `clear` med alla fyra (`auto_more.all`), rubriker (`tl_title`, `AUTO_BOX`, `VIEW_TITLE`; `tl_boxes` flyttar flaggor och område nedåt); FX-sidornas knappar 47 x 43, SIDE CHAIN på två rader |
   | 134 | `box_draw` (`lfo_m4.c`) ritar rutorna i automationsvyn och på LFO-sidan, `tl_box` tar trycken, `AUTO_BOX` 27; rubrikerna borta; LFO: `LO_CLEAR`, `LO_HALF`, `LO_DOUBLE` |
   | 135 | PASTE igen efter den förra kopian: `edit_state.paste_*` (`clip_button`), `auto_more.again*`; LFO `LO_COPY`, `LO_PASTE`, CLEAR igen = tillbaka; `split`, `any`, `cut_under` flyttade till .cave4 |
-  | 136 | Gate Learn: `src/gate_learn.h` (cm4), beröringen 0x0812e4d8 går till `gate_mix_press`; läser `GD_AUDIO` som M7 redan fyller när Gate-sidan är uppe, ingen M7-ändring; minne från bootarenan, länk 0x388001d0 |
+  | 136 | Gate Learn: `src/gate_learn.h` (cm4), läser `GD_AUDIO` (knappen på MIXER är borta, se 140); minne från bootarenan, länk 0x388001d0 |
   | 137 | **Hear Inputs** (User Settings, id 0x158, Auto / Armed): `hear_input` i `loop_m7.c` i spårspelaren (0x08057334), bit 1 i `LOOP_LINE->on`; Gate Learn släpper igenom ingångarna medan den mäter; se HEAR_INPUTS.md |
   | 138 | PASTE flyttar markören till kopians slut, UNDO/REDO tar den med sig (`clip_button`, `paste_next` i auto4) |
   | 139 | Save på DEFAULT öppnar tangentbordet (`pc_name_song`, knappens anrop 0x0813e4a8 med sidan i r4); `pc_song_named` i `pc_rename`: mappen byter namn, sparas, och `template_back` (sd4) lägger den ersatta project.xml (.bak) i en ny DEFAULT-mapp. Märket 0xa5 efter det gamla namnet skiljer det från File → Rename. Frågan från 128/129 är borta |
+  | 140 | Gate borta från MIXER (alla dess patchar och `gate_mix_*`, mätarna i M7). Gate Learn: rad 0x16c i User Settings (`GL_ROW`, sparas aldrig), logiken i cm4 (`gate_learn_def/value/press/tick`), tryck i `pc_list_event`; sidan byggs om via edit+0xa3e2. Bit 2 (`LINE_LISTEN`) i `LOOP_LINE->on` får M7 att mäta alla spår medan den lyssnar |
 
 - **Minne och adresser:**
   - `cue4` är full (2046 av 2048 byte).

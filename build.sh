@@ -97,6 +97,9 @@ done
   -Wl,--defsym=sat_defs=0x$(awk '$3=="sat_defs"{print $1}' build/cm4.symbols) \
   -Wl,--defsym=cpu_present=0x$(awk '$3=="cpu_present"{print $1}' build/cm4.symbols) \
   -Wl,--defsym=ext_rows=0x$(awk '$3=="ext_rows"{print $1}' build/cm4.symbols) \
+  -Wl,--defsym=gate_learn_def=0x$(awk '$3=="gate_learn_def"{print $1}' build/cm4.symbols) \
+  -Wl,--defsym=gate_learn_value=0x$(awk '$3=="gate_learn_value"{print $1}' build/cm4.symbols) \
+  -Wl,--defsym=gate_learn_press=0x$(awk '$3=="gate_learn_press"{print $1}' build/cm4.symbols) \
   -Wl,--defsym=ext_knob=0x$(awk '$3=="ext_knob"{print $1}' build/cm4.symbols) \
   -Wl,--defsym=dly_choose_action=0x$(awk '$3=="dly_choose_action"{print $1}' build/cm4.symbols) \
   -Wl,--defsym=dly_param_from_m7=0x$(awk '$3=="dly_param_from_m7"{print $1}' build/cm4.symbols) \

@@ -1,4 +1,4 @@
-"""Native channel defaults/XML and real MIXER constructor, row and value controls."""
+"""Native channel defaults/XML and TRACK value controls; MIXER has no Gate (step 140)."""
 from firmware_harness import *
 import firmware_harness as H
 S=M['symbols']['4'];APP=0x300173d0;P=0x24010000;TMP=0x24008000
@@ -15,52 +15,17 @@ for ch in range(12):
  n,cap=struct.unpack('<HH',u.mem_read(SET+10,4))
  check(n==59 and cap==112 and call(u,0x8120234,SET,0x1ae)==((-96000)&0xffffffff),'track'+str(ch+1)+' defaults to Off in existing capacity (spectral: capacity 112)')
 w32(u,APP+0xe78+4,0x24058000);u.mem_write(APP+0xe78+10,struct.pack('<HH',1,68));u.mem_write(0x24058000,struct.pack('<H2xi',0x18c,0))
-# Full native panel allocation/tree; no widget or drawing math is mocked.
-call(u,S['gate_mix_construct'],P)
-check(struct.unpack('<HH',u.mem_read(P+0xc804+0x34,4))==(5,5),'original first mixer page retains five native controls')
-check(struct.unpack('<HH',u.mem_read(P+0xcb7c+0x34,4))==(6,6),'sends page registers sixth Gate button')
-check(struct.unpack('<HH',u.mem_read(P+0xcef4+0x34,4))==(7,7),'Quad sends page keeps six outputs plus Gate')
-for quad in [0,1]:
- call(u,0x8120264,APP+0xe78,0x18c,1-quad)
- call(u,S['gate_mix_setup'],P,1)
- base,count=(0xc444,7) if quad else (0xc084,6)
- for i in range(count):
-  w=P+(0xbfe4 if i==6 else base+i*0xa0);rect=struct.unpack('<4i',u.mem_read(w+4,16))
-  check(rect[0]>=1 and rect[0]+rect[2]<=320 and rect[2]>=44 and rect[3]==39,'sends button fits native screen '+str((quad,i)))
- gate=P+(0xbfe4 if quad else 0xc3a4)
- check(bytes(u.mem_read(gate+0x30,1))==b'\0','sends Gate button is visible for native hit testing '+str(quad))
- check(cs(gate+0x65)==(b'NG' if quad else b'Gate'),'Gate label belongs to sends page (NG with seven buttons) '+str(quad))
- if quad:check([cs(P+0xc444+i*0xa0+0x65) for i in range(7) if i!=6]==[b'Pan',b'FX1',b'FX2',b'CUE',b'O 2',b'O 3'],'OUT3 present: seven buttons, OUT2/OUT3 shortened to O 2/O 3')
- else:check(cs(P+0xc304+0x65)==b'OUT2','six buttons: OUT2 keeps its native label')
- # Actual native child release dispatch and patched range/selection calls.
- e=0x24062000;u.mem_write(e,struct.pack('<6I',2,0,0,0x163 if quad else 0x162,0,0))
- call(u,0x812e468,P,e)
- check(struct.unpack('<H',u.mem_read(P+0xbca0,2))[0]==0x1ae,'native sends button opens Gate '+str(quad))
- if quad:
-  call(u,S['gate_mix_select'],P,5)
-  check(struct.unpack('<H',u.mem_read(P+0xbca0,2))[0]==0x15f,'Quad OUT3 remains available on MIXER')
-  call(u,S['gate_mix_select'],P,6)
-# First page is unchanged; Gate belongs only to sends selection.
-call(u,S['gate_mix_setup'],P,0);call(u,S['gate_mix_select'],P,0)
-check(struct.unpack('<H',u.mem_read(P+0xbca0,2))[0]==4,'first page Vol selection retains native map')
-call(u,S['gate_mix_setup'],P,1);call(u,S['gate_mix_select'],P,6)
-for ch in range(12):
- w=P+0xbe0+ch*0xd98;k=w+0x8f0
- check(struct.unpack('<2f',u.mem_read(w+0x400,8))==(-96.,-12.) and struct.unpack('<H2xi',u.mem_read(k+0x94,8))==(0x1ae,-96000),'native Gate fader/knob binding for track'+str(ch+1))
- check(cs(k+0xd1) in [b'OFF',b'GATE'], 'Gate preserves native label/value presentation, track'+str(ch+1))
-w=P+0xbe0+12*0xd98;k=w+0x8f0
-check(bytes(u.mem_read(k+0x2d4,1))==b'\1','Main has no editable per-track gate')
-EV=0x24062000;u.mem_write(EV,struct.pack('<6I',0x6e,0x8148664,12,0x1ae,(-40000)&0xffffffff,0))
-seen=[];stub(u,0x812e754,lambda u:(seen.append(1),u.reg_write(UC_ARM_REG_R0,9)))
-check(call(u,S['gate_mix_event'],P,EV)==0 and not seen,'Main gate edits are rejected without reaching native model')
-u.mem_write(EV+8,struct.pack('<I',0));check(call(u,S['gate_mix_event'],P,EV)==9 and seen==[1],'channel gate edit retains native event path')
-# Switching away must restore Main and track faders through the native binder.
-call(u,S['gate_mix_setup'],P,0);call(u,S['gate_mix_select'],P,0)
-main=P+0xbe0+12*0xd98
-check(bytes(u.mem_read(main+0x8f0+0x2d4,1))==b'\0','returning to Vol re-enables the Main knob')
-check(struct.unpack('<2f',u.mem_read(P+0xbe0+0x400,8))!=(-96.,-12.),'returning to Vol restores the native fader bounds')
-call(u,S['gate_mix_setup'],P,1);call(u,S['gate_mix_select'],P,6)
-
+# MIXER as stock (step 140): its code and its page's constants are the original bytes, no patch touches them.
+for a,b in ((0x812dadc,0x812ee00),(0x814b7c0,0x814b840),(0x81349dc,0x81349e0),(0x8134586,0x813458a),(0x804f872,0x804f9f0)):
+ check(bytes(u.mem_read(a,b-a))==stock[a-0x8040000:b-0x8040000],'stock MIXER code and tables at '+hex(a))
+check(not any('MIXER' in p['name'] and 'Gate' in p['name'] or 'Gate input meter' in p['name'] for p in M['patches']),'no Gate patch on MIXER')
+call(u,0x812dadc,P)
+check([struct.unpack('<HH',u.mem_read(P+g+0x34,4))[0] for g in (0xc804,0xcb7c,0xcef4)]==[5,5,6],'five buttons on the first page, five on the sends, six with OUT3')
+for quad in (0,1):
+ call(u,0x8120264,APP+0xe78,0x18c,1-quad);call(u,0x812e54c,P,1)
+ base,count=(0xc444,6) if quad else (0xc084,5)
+ names=[cs(P+base+i*0xa0+0x65) for i in range(count)]
+ check(names==[b'Pan',b'FX1',b'FX2',b'CUE',b'OUT2',b'OUT3'][:count],'the sends carry stock\'s own names '+str(names))
 # Use a standalone numeric knob fixture to check native dB travel and Off formatting.
 W=0x24060000;u.mem_write(W+0x32,b'\0\0');u.mem_write(W+0x3c8,b'\1');u.mem_write(W+0x3c9,b'\1')
 for value,expected in [(-96000,b'OFF'),(-60000,b'-60.0'),(-12000,b'-12.0')]:

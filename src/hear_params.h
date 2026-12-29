@@ -12,4 +12,6 @@
 #define GL_LINK ((volatile uint32_t *)0x388001d0u)   /* magic, address: M4 only, after gate_accel */
 #define GL_MAGIC 0x474c524eu
 enum {GL_IDLE,GL_LISTEN,GL_UNDO,GL_STOP,GL_NONE};
+#define GL_ROW  0x16cu   /* step 140: its row in User Settings, never stored. Id free in stock and Cobalt */
+#define GL_CELL 0x1cu    /* the User Settings page (PC_CELL_USER) */
 #endif

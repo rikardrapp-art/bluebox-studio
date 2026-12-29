@@ -107,7 +107,7 @@ def painted(page):
  return bytes(u.mem_read(FB,320*240*4))
 def mixer_frame(mono,send,l,r):
  put(PROJ,0x18c,0 if mono else 1);put(CLKSET,0x110,l);put(CLKSET,0x111,r)
- call(u,S['gate_mix_setup'],P,1);call(u,S['gate_mix_select'],P,send)
+ call(u,0x812e54c,P,1);call(u,0x812e2e0,P,send)
  show(P);masks(0);before=painted(P);call(u,C4['cue_present'],0,1,0,0)
  return before,bytes(u.mem_read(FB,320*240*4))
 GLYPH={'INS':('###.#.#.###','.#..###.#..','.#..###.###','.#..###...#','###.#.#.###'),'CLK':('###.#...#.#','#...#...#.#','#...#...##.','#...#...#.#','###.###.#.#')}

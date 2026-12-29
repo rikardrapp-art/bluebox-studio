@@ -43,7 +43,8 @@ static __attribute__((noinline)) void loop_sync(void) {
     if(!set)return;
     int (*get)(void *,unsigned)=(int (*)(void *,unsigned))0x08120235u;
     uint32_t on=get(set,LOOP_ID_ON)?LINE_LOOP:0u;
-    if(get((void *)(0x300173d0u+0x737cu),HEAR_ID)==1 && !gate_learn_listens())on|=LINE_ARMED;
+    if(get((void *)(0x300173d0u+0x737cu),HEAR_ID)==1)on|=LINE_ARMED;
+    if(gate_learn_listens())on=(on&~LINE_ARMED)|LINE_LISTEN;
     volatile struct loop_line *l=LOOP_LINE;
     /* a marker jump request ends once the position left its bar (the M7
      * jumps there) or the transport stopped */

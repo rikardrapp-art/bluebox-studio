@@ -1,4 +1,5 @@
-"""Native child input -> one shared model commit -> both pages -> M7 PCM.
+"""Native child input -> one shared model commit -> TRACK -> M7 PCM. P is the
+MIXER page, which has no Gate since step 140: only there to be left alone.
 Only allocation, filename/dirty-file handling, IPC transport and notification
 fan-out boundaries are substituted. UI bubbling and model setter execute.
 A parent capture does NOT commit edits: Gate must commit locally, exactly once.
@@ -16,7 +17,7 @@ w32(u,APP+0xe78+4,0x24058000)
 u.mem_write(APP+0xe78+10,struct.pack('<HH',1,68))
 u.mem_write(0x24058000,struct.pack('<H2xi',0x18c,0))
 stub(u,0x8121f4c,lambda u:u.reg_write(UC_ARM_REG_R0,0))
-call(u,S['gate_mix_construct'],P);call(u,S['insert_track_construct'],T);call(u,0x8132ed4,T)
+call(u,0x812dadc,P);call(u,S['insert_track_construct'],T);call(u,0x8132ed4,T)
 parents=[];commands=[];notifications=[]
 w32(u,ROOTOBJ,RVT);w32(u,RVT+0x30,0x80dfe01)
 for panel in (P,T):w32(u,panel+0x2c,ROOTOBJ)
@@ -31,14 +32,13 @@ clock=[100000]
 def setup(quad,ch,value):
  call(u,0x8120264,APP+0xe78,0x18c,quad)
  call(u,0x8120264,APP+0xc08+ch*0x30,0x1ae,value&0xffffffff)
- call(u,S['gate_mix_setup'],P,1);call(u,S['gate_mix_select'],P,6)
- # Select track using the actual global notification, which binds both pages.
+ # Select track using the actual global notification, which binds the page.
  u.mem_write(TMP,struct.pack('<6I',0x63,0x8148664,ch,0,0,0))
- call(u,S['gate_mix_event'],P,TMP);call(u,0x8133194,T,TMP)
+ call(u,0x8133194,T,TMP)
  commands.clear();notifications.clear();parents.clear()
 def flush():
  pending=notifications[:];notifications.clear()
  for e in pending:
-  u.mem_write(TMP,e);call(u,S['gate_mix_event'],P,TMP);call(u,0x8133194,T,TMP)
+  u.mem_write(TMP,e);call(u,0x8133194,T,TMP)
  return pending
 def val(a):return struct.unpack('<i',u.mem_read(a+0x98,4))[0]

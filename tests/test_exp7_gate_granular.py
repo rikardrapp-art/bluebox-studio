@@ -1,10 +1,9 @@
-"""exp.7 against the pinned exp.6 release: Gate encoder acceleration, MIXER
-Gate meters on the Gate fader's scale, and Granular power normalization for
+"""exp.7 against the pinned exp.6 release: Gate encoder acceleration
+and Granular power normalization for
 decorrelated grains. Emulator checks; feel, display and sound need hardware.
 """
 import sys
 from gate_ui_fixture import *
-import gate_fixture as GF
 import delay_fixture as D
 import firmware_harness as H
 import importlib.util,json
@@ -15,10 +14,10 @@ ref=p6.transform(stock)
 check(hashlib.sha256(ref).hexdigest()=='4a8980a19158acb3473cb08f5a6b8bda1e3641f3ab5dc46cc2c070bfc1586acb','exp.6 reference image rebuilt from stock')
 report={}
 
-# ---- 1. Gate encoder acceleration (real native knob, TRACK and MIXER widgets).
+# ---- 1. Gate encoder acceleration (real native knob, TRACK widget).
 def turn_at(w,delta,ms):
  clock[0]+=ms;w32(u,0x3001eb3c,clock[0]);return call(u,S['gate_turn'],w,delta&0xffffffff)
-setup(1,0,-60000);k=P+0xbe0+0x8f0;t=T+0xde48
+setup(1,0,-60000);k=T+0xde48
 # Slow travel (one event per second) keeps exp.6's fine behavior exactly.
 # Native fine travel: 80 units per 0.1 dB above -48 dB, 160 below.
 for v,delta,expect in ((-60000,80,-60000),(-60000,80,-59900),(-20000,80,-19900)):
@@ -51,45 +50,9 @@ setup(1,0,-50000);w32(u,0x38800a40+8,0)
 for i in range(8):turn_at(k,160,10)
 flush();top=val(k);turn_at(k,-160,10);flush()
 check(top-val(k)<=400,'first detent after reversing drops our multiplier; only the native 2x history remains (moved %d mdB)'%(top-val(k)))
-# MIXER and TRACK share the wrapper; the TRACK knob follows the same value.
-check(val(t)==val(k),'TRACK knob mirrors the accelerated MIXER value')
 report['encoder']=dict(fast_up_events=n_up,fast_down_events=n_down,medium_up_events=n_mid)
 
-# ---- 2. MIXER Gate meters on the Gate fader's scale (real stock dB lookup).
-g,_,_=GF.gsetup()
-pub=[]
-for addr,n in ((0x804bab0,1),(0x804bacc,2)):
- GF.stub(g,addr,lambda q,n=n:pub.append([struct.unpack('<f',struct.pack('<I',q.reg_read(r)))[0] for r in (UC_ARM_REG_S0,UC_ARM_REG_S1)[:n]]))
-mix=0x24048000;GS7=M['symbols']['gate7']
-w32(g,0x38800400,0x4e473937)
-def publish(pid,ch,peak_l,peak_r,stereo):
- g.mem_write(mix+0xe6c,struct.pack('<H',pid))
- g.mem_write(0x38800400+4+12*40+ch*8,struct.pack('<2f',peak_l,peak_r))
- for r,v in zip((UC_ARM_REG_S0,UC_ARM_REG_S1),(-33.,-34.)):g.reg_write(r,struct.unpack('<I',struct.pack('<f',v))[0])
- if stereo:call(g,GS7['gate_meter_stereo'],0x2404a000,ch,mix)
- else:call(g,GS7['gate_meter_mono'],0x2404a000,ch,mix)
- return pub[-1]
-exact=True;checked=0
-for p_db in (-95.,-90.,-72.,-60.,-48.,-36.,-24.,-13.,-12.5):
- amp=10**(p_db/20)
- out=publish(0x1ae,3,amp,amp*.5,True)
- fader=(p_db+96.)/84.
- meter=[(x+60.)/60. for x in out]
- r_db=p_db+20*math.log10(.5);rf=(r_db+96.)/84.
- exact&=abs(meter[0]-fader)<2e-3 and abs(meter[1]-max(0.,rf))<2e-3;checked+=1
-check(exact,'Gate-selected MIXER meter height equals the Gate fader position for the same dB (%d levels, stereo)'%checked)
-top=publish(0x1ae,3,1.,1.,True)
-check(all(-1e-5<x<0. for x in top),'input at or above -12 dB fills the meter without the native >=0 dB clip branch')
-low=publish(0x1ae,3,0.,0.,True)
-check(all(x==-60. for x in low),'silence publishes exactly -60 dB (empty meter)')
-mono=publish(0x1ae,2,10**(-48/20),0.,False)
-check(abs((mono[0]+60)/60-(48./84.))<2e-3,'mono Gate meter uses the same mapping')
-check(publish(4,3,.5,.5,True)==[-33.,-34.],'Vol selection publishes native values unchanged')
-check(publish(0x1ae,12,.5,.5,True)==[-33.,-34.],'MAIN (channel 12) publishes native values unchanged')
-for at in (0x804f8be,0x804f9c6,0x804f9e0):
- check(any(p['name']=='Gate input meter '+hex(at) for p in M['patches']),'MIXER meter publication routed through the Gate wrapper '+hex(at))
-
-# ---- 3. Granular: coherent settings unchanged; decorrelated louder; loop gain unchanged.
+# ---- 2. Granular: coherent settings unchanged; decorrelated louder; loop gain unchanged.
 def granular_pair():
  a=D.dsetup(ref)[0];b=D.dsetup()[0]
  for q in (a,b):D.dblock(q,D.ZERO,evs=D.INITIAL);D.steady(q)
@@ -129,4 +92,4 @@ d2=struct.unpack('<f',bytes(b.mem_read(0x38800000+168,4)))[0]
 check(0.<d1<.05 and d2==1.,'normalization blend ramps (%.4f after one block) and settles at 1 within 30 blocks'%d1)
 report['granular_wet_gain_db_vs_exp6']=levels
 (ROOT/'tests/exp7-gate-granular.json').write_text(json.dumps(dict(version=M['version'],baseline='1.0.0-tape.exp.6',**report,hardware_tested=False),indent=2)+'\n')
-print(H.checks,'exp.7 checks passed; encoder feel, meter display and sound need hardware.')
+print(H.checks,'exp.7 checks passed; encoder feel and sound need hardware.')

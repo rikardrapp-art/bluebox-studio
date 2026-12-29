@@ -3,9 +3,10 @@
 #include "duck_m7.h"
 #include "gate_diag_m7.h"
 #include "insert_drive.h"
+#include "loop_params.h"   /* LINE_LISTEN */
 void insert_drive_audio(struct insert_drive *,float *,float *,unsigned);
 #define NG_MAGIC 0x4e473937u
-struct gate_bank {uint32_t magic;struct noise_gate track[12];float input_peak[12][2];uint8_t *meter_ctx;};
+struct gate_bank {uint32_t magic;struct noise_gate track[12];};
 #define NG_BANK ((struct gate_bank *)0x38800400u)
 _Static_assert(sizeof(struct noise_gate)==40,"gate track ABI");
 _Static_assert(0x400+sizeof(struct gate_bank)<=0x648,"gate before the external insert link (ext_insert_m7.c)");
@@ -17,8 +18,8 @@ typedef unsigned (*ng_fn)(uint8_t *,void *);
 static struct gate_bank *ng_bank(void) {
     backup_enable();PWR_CR1|=1u<<8;
     if(NG_BANK->magic!=NG_MAGIC) {
-        for(unsigned i=0;i<12;i++){ng_reset(&NG_BANK->track[i],0);NG_BANK->input_peak[i][0]=NG_BANK->input_peak[i][1]=0.f;}
-        NG_BANK->meter_ctx=0;NG_BANK->magic=NG_MAGIC;
+        for(unsigned i=0;i<12;i++)ng_reset(&NG_BANK->track[i],0);
+        NG_BANK->magic=NG_MAGIC;
     }
     return NG_BANK;
 }
@@ -28,12 +29,15 @@ static struct gate_bank *ng_bank(void) {
  * test_insert_shared). Same value as duck_is_key(ch). */
 #define NG_DUCK_FLAGS ((uint32_t)DUCK_LINK+__builtin_offsetof(struct duck_link,flags)-(uint32_t)NG_BANK)
 _Static_assert(NG_DUCK_FLAGS<4096u,"duck flags within an immediate offset of the gate bank");
+/* LOOP_LINE->on the same way. */
+#define NG_LINE_ON ((uint32_t)LOOP_LINE+__builtin_offsetof(struct loop_line,on)-(uint32_t)NG_BANK)
+_Static_assert(NG_LINE_ON<4096u,"the loop line within an immediate offset of the gate bank");
 static inline int ng_duck_key(const struct gate_bank *b,unsigned ch) {
     return (int)(*(const uint16_t *)((const uint8_t *)b+NG_DUCK_FLAGS)>>ch&1u);
 }
 void *gate_construct(uint8_t *obj,unsigned bands) {
     void *result=((void *(*)(void *,unsigned))0x08042e61u)(obj,bands);
-    struct gate_bank *b=ng_bank();b->meter_ctx=0;
+    struct gate_bank *b=ng_bank();
     gd_audio_reset();
     *(uint32_t *)(obj+INS_CHANNEL_OFFSET)=0xffffffffu;
     ins_reset((struct insert_drive *)(obj+INS_STATE_OFFSET));
@@ -66,10 +70,9 @@ unsigned gate_process(uint8_t *obj,void *ctx) {
             if(ev.id==NG_ID){ng_event(g,ev.value);received++;}
             else if(insert->magic==INS_MAGIC)ins_event(insert,ev.id,ev.value);
         }
-    /* Outside Gate metering, Off keeps the original cheap exact bypass.
-     * Native report wrappers retain the M7 mixer pointer, never an M4 pointer. */
-    uint8_t *mix=NG_BANK->meter_ctx;
-    int metering=mix && *(uint16_t *)(mix+0xe6c)==NG_ID;
+    /* Off keeps the original cheap exact bypass, except while Gate Learn
+     * listens (LINE_LISTEN, read fresh by this block's transport step). */
+    int metering=(int)(*(volatile const uint32_t *)((const uint8_t *)bank+NG_LINE_ON)&LINE_LISTEN);
     int active=g->threshold!=NG_OFF || g->gain!=1.f;
     /* An FX duck keyed by this track (duck_m7.h) uses the same scan. */
     float diag_left=0.f,diag_right=0.f;
@@ -82,7 +85,6 @@ unsigned gate_process(uint8_t *obj,void *ctx) {
             left=bus->l?ng_scan(bus->l,n):0.f;
             right=bus->stereo && bus->r?ng_scan(bus->r,n):left;
         }
-        if(metering){NG_BANK->input_peak[ch][0]=left;NG_BANK->input_peak[ch][1]=right;}
         if(ng_duck_key(bank,ch))duck_peak(ch,left>right?left:right);
         diag_left=left;diag_right=right;
         if(active) {
@@ -105,41 +107,6 @@ unsigned gate_process(uint8_t *obj,void *ctx) {
     }
     return ng_native(obj,ctx);
 }
-
-/* Gate's meter must show the signal feeding its detector, on the Gate fader's
- * scale. Native meters fill linearly from -60 dB (empty) to 0 dB (full); the
- * Gate fader is linear across -96..-12 dB. Publishing 60*(p+96)/84-60 puts
- * the meter top level with the fader handle exactly when the detector input
- * reaches the threshold, as on TRACK's bar. Capped just below 0 so the
- * native >=0 dB clip branch is never taken. */
-static float gate_meter_db(float peak) {
-    float db=((float (*)(float))0x08055c75u)(peak);
-    float m=(db+96.f)*(60.f/84.f)-60.f;
-    if(!(m>-60.f))m=-60.f;
-    if(m>-.000001f)m=-.000001f;
-    return m;
-}
-static int gate_meter_active(uint8_t *mix,unsigned ch) {
-    if(NG_BANK->magic!=NG_MAGIC)return 0;
-    NG_BANK->meter_ctx=mix;
-    return ch<12 && *(uint16_t *)(mix+0xe6c)==NG_ID;
-}
-void gate_meter_mono(void *report,unsigned ch,uint8_t *mix,float db) {
-    if(gate_meter_active(mix,ch)) {
-        float p=NG_BANK->input_peak[ch][0];if(NG_BANK->input_peak[ch][1]>p)p=NG_BANK->input_peak[ch][1];
-        db=gate_meter_db(p);
-    }
-    ((void (*)(void *,unsigned,float))0x0804bab1u)(report,ch,db);
-}
-void gate_meter_stereo(void *report,unsigned ch,uint8_t *mix,float l,float r) {
-    if(gate_meter_active(mix,ch)) {
-        l=gate_meter_db(NG_BANK->input_peak[ch][0]);
-        r=gate_meter_db(NG_BANK->input_peak[ch][1]);
-    }
-    ((void (*)(void *,unsigned,float,float))0x0804bacdu)(report,ch,l,r);
-}
-__attribute__((naked)) void gate_meter_mono_shim(void) {__asm volatile("mov r2,r8\nb gate_meter_mono");}
-__attribute__((naked)) void gate_meter_stereo_shim(void) {__asm volatile("mov r2,r8\nb gate_meter_stereo");}
 
 /* S9b: the inserts add their ranges and their track-queue routing to the
  * shared MIDI map code (learn_m7.h; Cobalt's own ids, the Gate threshold

@@ -9,8 +9,7 @@ static void gate_ux_reset(void) {
         GX[ch].seq=GX[ch].changed=0;GX[ch].fraction=0;GX[ch].saved=0;
     }
 }
-/* Turn-speed acceleration for the threshold (TRACK and MIXER share this
- * wrapper). Speed is raw encoder units per millisecond, the same measure the
+/* Turn-speed acceleration for the threshold (TRACK). Speed is raw encoder units per millisecond, the same measure the
  * native history getter 0x0813B804 uses (it returns 1 below 2 units/ms, now
  * capped at 2x). Below 2 units/ms the existing fine travel is kept exactly
  * (0.1 dB, half that below -48 dB). Faster turns multiply the step before the
@@ -51,7 +50,7 @@ unsigned gate_turn(uint8_t *w,int delta) {
         *(int *)(w+0x90)=10;
     }
     /* Discard an old partial turn after an external edit or direction change.
-     * Fraction is per track and shared by both views, never a threshold store. */
+     * Fraction is per track, never a threshold store. */
     int f=s->fraction;
     if(s->saved!=value || (delta>0 && f<0) || (delta<0 && f>0))f=0;
     if(delta>32767)delta=32767;
@@ -180,7 +179,6 @@ void gate_ux_draw(uint8_t *px,unsigned stride,unsigned fmt,unsigned bpp) {
     uint32_t app=APP_POINTER;if(!ram_span(app,0x2b8))return;
     uint32_t page=*(volatile uint32_t *)(app+0x2b4);
     uint32_t track=GD_UI->track_knob;
-    /* MIXER uses its unmodified native renderer for every row layout. */
     if(track>=0xde48u && page==track-0xde48u)
         gate_ux_control(px,stride,fmt,bpp,(uint8_t *)track);
 }

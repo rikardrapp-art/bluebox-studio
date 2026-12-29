@@ -12,13 +12,13 @@ def telemetry(ch,threshold,gain,left,right,seq=2):
 def state(ch,v):return call(u,S['gate_ux_state'],ch,v&0xffffffff,OUTPUT)
 def turn(w,delta):
  clock[0]+=1000;w32(u,0x3001eb3c,clock[0]);return call(u,S['gate_turn'],w,delta&0xffffffff)
-setup(1,0,-60000);k=P+0xbe0+0x8f0;w=T+0xde48
+setup(1,0,-60000);k=w=T+0xde48
 # Fine travel is fractional, reversible and shared without editing a threshold.
 start=val(k);turn(k,1)
 check(val(k)==start and u32(u,0x38800a40+8)==1,'one slow unit is retained fractionally without a threshold jump')
 turn(k,-1);check(u32(u,0x38800a40+8)==0xffffffff and val(k)==start,'direction reversal discards the old fraction')
-turn(k,1);turn(w,1)
-check(u32(u,0x38800a40+8)==0,'MIXER and TRACK share the same per-track fractional travel')
+turn(k,1);turn(k,1)
+check(u32(u,0x38800a40+8)==0,'two slow units make one native unit')
 # A known slow native increment takes twice as much travel below -48dB.
 setup(1,0,-60000);w32(u,0x38800a40+8,0)
 turn(k,80);check(val(k)==-60000,'quiet threshold does not move after half the native increment')
@@ -61,14 +61,12 @@ for db,pos in [(-120000,0),(-96000,0),(-72000,24),(-48000,48),(-12000,84),(0,96)
 check(call(u,S['gate_ux_pos'],0,0)==0,'empty ruler cannot underflow')
 # Native layouts establish the actual available control sizes.
 setup(1,ch,-60000)
-for panel in (P,T):
+for panel in (T,):
  u.mem_write(TMP,struct.pack('<4i',0,0,320,220))
  call(u,u32(u,u32(u,panel)+0x20),panel,TMP)
-k=P+0xbe0+ch*0xd98+0x8f0
-check(struct.unpack('<2i',u.mem_read(k+12,8))==(71,19),'native MIXER layout supplies a 71x19 threshold field')
 check(struct.unpack('<2i',u.mem_read(T+0xde48+12,8))==(48,44),'native TRACK layout supplies a 48x44 Gate control')
 # Pixel scope checks for both native rectangle sizes and every supported format.
-setup(1,ch,-60000);k=P+0xbe0+ch*0xd98+0x8f0
+setup(1,ch,-60000)
 for fmt,bpp in [(1,4),(2,3),(3,2),(4,2)]:
  for width,height in [(48,44),(80,80)]:
   x,bottom=40,60;top=240-bottom-height
@@ -92,8 +90,8 @@ w32(u,0x3000d9fc,UIROOT);w32(u,UIROOT+0x2b4,T+0x100)
 u.mem_write(FB,bytes(320*240*4));call(u,S['gate_ux_draw'],FB,320,1,4)
 check(not any(u.mem_read(FB,320*240*4)),'no Gate drawing or diagnostic footer on unrelated menus')
 w32(u,UIROOT+0x2b4,P);call(u,S['gate_ux_draw'],FB,320,1,4)
-check(not any(u.mem_read(FB,320*240*4)),'MIXER Gate page has no custom overlay; native headers and values remain visible')
-call(u,S['gate_mix_setup'],P,0);call(u,S['gate_mix_select'],P,0)
+check(not any(u.mem_read(FB,320*240*4)),'nothing of the Gate on MIXER')
+call(u,0x812e54c,P,0);call(u,0x812e2e0,P,0)
 u.mem_write(FB,bytes(320*240*4));call(u,S['gate_ux_draw'],FB,320,1,4)
 check(not any(u.mem_read(FB,320*240*4)),'native VOL page drawing is unchanged')
 # Bounded redraw even after audio/Vol meter stops changing.
@@ -120,8 +118,6 @@ setup(1,ch,-60000);w=T+0xde48;u.mem_write(FB,bytes(320*240*4))
 for col,(gain,th,left,label) in enumerate([(1.,-60000,amp,'OPEN'),(.4,-48000,amp,'FADE'),(0.,-48000,amp,'CLOSED'),(1.,-96000,-1.,'OFF')]):
  call(u,0x8127b84,w,0x1ae,th&0xffffffff,1);u.mem_write(w+4,struct.pack('<4i',15+col*76,150,48,44))
  telemetry(ch,th,gain,left,left,104+col*2);control(1,4,w)
- k=P+0xbe0+ch*0xd98+0x8f0;call(u,0x8127b84,k,0x1ae,th&0xffffffff,1)
- u.mem_write(k+4,struct.pack('<4i',3+col*79,90,71,19));control(1,4,k)
 # Step 110: the shared acceleration ceiling is stock's 6x again; the Gate holds the native one at 1x
 check(u.mem_read(0x0813b86e,6)==bytes.fromhex('0628a8bf0620'),'step 110: the shared encoder acceleration ceiling is stock 6x')
 setup(1,0,-60000);seen=[]

@@ -954,7 +954,7 @@ MAIN, B, längst ned under OUT2-raderna.
 2. Automationen följer med varje kopia. I automationsvyn: samma sak med en kurva.
 3. LFO: COPY på en, välj en annan, PASTE: vågen följer med, målet står kvar. CLEAR två gånger: tillbaka.
 
-## Steg 136: Gate Learn
+## Steg 136: Gate Learn (knappen på MIXER, ersatt av steg 140)
 
 1. MIXER → Gate. Maskinerna på men tysta, låten stoppad. Tryck på knappen igen (den visar SET): 3, 2, 1, sedan UNDO.
 2. Spår med brum har fått en tröskel strax över det, och brummet tystnar. Spår utan brum är orörda.
@@ -969,7 +969,7 @@ MAIN, B, längst ned under OUT2-raderna.
 3. Arma spåret: maskinen hörs direkt. Avarma: tyst, utan knäpp.
 4. Spela in och tryck Stop. Oarmat (eller Auto Disarm On): tyst efter tagningen, ingen kort ljudstöt från ingången.
 5. Punch: utanför fönstret hörs tagningen, i fönstret ingången, som förut.
-6. MIXER → Gate → SET med Armed: ingångarna hörs i 3 s, trösklarna sätts, sedan tyst igen.
+6. Gate Learn (steg 140) med Armed: ingångarna hörs i 3 s, trösklarna sätts, sedan tyst igen.
 7. Starta om lådan: valet är kvar.
 
 ## Steg 138: PASTE flyttar markören
@@ -992,3 +992,13 @@ Ta en kopia av DEFAULT-mappen i Disk Mode först.
 7. Ändra något i DEFAULT, Save, skriv DEFAULT: "DEFAULT SAVED", mallen har ändringen.
 8. File → Rename på ett annat projekt fungerar som förut.
 Går skrivningen fel ligger allt i låtens mapp, men DEFAULT saknas då.
+
+## Steg 140: Gate Learn i User Settings, Gate borta från MIXER
+
+1. MIXER, andra sidan: Pan, FX1, FX2, CUE, OUT2 (och OUT3 i Mono), som i originalet. Ingen Gate.
+2. TOOLS → User Settings, sista raden: Gate Learn: Start. Maskinerna på men tysta, låten stoppad. Tryck på raden: 3, 2, 1, sedan Undo.
+3. Spår med brum har fått en tröskel strax över det (TRACK, Gate-ratten), och brummet tystnar. Spår utan brum är orörda. Gäller även spår där gaten var Off.
+4. Spela på maskinen: gaten öppnar, tysta toner klipps inte. Klipps de: säg till, 9 dB kan sänkas.
+5. Tryck på Undo innan du lämnar sidan: de gamla trösklarna är tillbaka.
+6. Medan låten spelar: raden visar Stop Song och inget ändras. Bara tysta eller starka spår: No Hum.
+7. Vrid på raden: inget händer.

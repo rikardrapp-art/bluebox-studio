@@ -77,7 +77,7 @@ check(abs(n*40-40000)<=400,'Diffusion keeps its native ~40000-unit travel')
 # ---- 3. Gate fast acceleration is softer than exp.7 (same widget/clock fixture).
 import gate_ui_fixture as GU
 def gate_sweep(img_symbols,delta,ms):
- GU.setup(1,0,-96000);w32(GU.u,0x38800a40+8,0);n=0;k=GU.P+0xbe0+0x8f0
+ GU.setup(1,0,-96000);w32(GU.u,0x38800a40+8,0);n=0;k=GU.T+0xde48
  while GU.val(k)!=-12000 and n<400:
   GU.clock[0]+=ms;w32(GU.u,CLOCK,GU.clock[0]);call(GU.u,img_symbols['gate_turn'],k,delta&0xffffffff);GU.flush();n+=1
  return n

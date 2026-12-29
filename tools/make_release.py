@@ -158,10 +158,6 @@ add('channel EQ gate and inserts process pointer',0x0806a2b4,struct.pack('<I',0x
 # the M7's own definition table, and delivery to the track's own event queue.
 add('M7 MIDI map definitions build',0x0804f41c,branch(0x0804f41c,0x0805342c),branch(0x0804f41c,ngs['learn_defs_build']))
 add('M7 MIDI map event post',0x0804f1ca,branch(0x0804f1ca,0x08053418),branch(0x0804f1ca,ngs['learn_post']))
-# exp.7: MIXER Gate view meters show the detector input on the Gate fader's
-# scale (restores the v0.9.7 publication overrides, with the scale mapping).
-for at,old,new in [(0x0804f8be,0x0804bab0,'gate_meter_mono_shim'),(0x0804f9c6,0x0804bacc,'gate_meter_stereo_shim'),(0x0804f9e0,0x0804bacc,'gate_meter_stereo_shim')]:
- add('Gate input meter '+hex(at),at,branch(at,old),branch(at,ngs[new]))
 for at in [0x0804304a,0x08050c96,0x08051062]:
  add('gate EQ owner constructor '+hex(at),at,branch(at,0x08042e60),branch(at,ngs['gate_construct']))
 # MIDI-mapped CCs for Cobalt parameters: the M7's own definition copy gets
@@ -184,9 +180,6 @@ for at in (0x0812390e,0x0812391a):
 add('TRACK construct insert group button',0x08134a2c,branch(0x08134a2c,0x081323b8),branch(0x08134a2c,symbols(4)['insert_track_construct']))
 add('TRACK actual focus group observer',0x081345fe,branch(0x081345fe,0x081327cc),branch(0x081345fe,symbols(4)['insert_track_group']))
 add('TRACK insert encoder dispatch',0x0814bb70,struct.pack('<I',0x08133195),struct.pack('<I',symbols(4)['insert_track_event']|1))
-add('MIXER construct sixth Gate button',0x081349dc,branch(0x081349dc,0x0812dadc),branch(0x081349dc,symbols(4)['gate_mix_construct']))
-add('MIXER ignore Main gate edits',0x0814b7d8,struct.pack('<I',0x0812e755),struct.pack('<I',symbols(4)['gate_mix_event']|1))
-add('MIXER shared Gate edit commit',0x0814b7d4,struct.pack('<I',0x0812e469),struct.pack('<I',symbols(4)['gate_mix_local']|1))
 add('TRACK shared Gate edit commit',0x0814bb6c,struct.pack('<I',0x08132e39),struct.pack('<I',C4['insert_track_local']|1))
 # Native input-picker header kept the previous track's name when the selected
 # track has no input (parameter 0x112 = 0): the populate's early return skipped
@@ -333,19 +326,8 @@ add('Clk Out L default Off',0x081209ba,bytes.fromhex('0522'),bytes.fromhex('0022
 add('Clk Out R default Off',0x081209c6,bytes.fromhex('0522'),bytes.fromhex('0022'))
 add('transport Clock In PPQ fixed at 24',0x0805802c,bytes.fromhex('069a'),bytes.fromhex('0522'))
 add('transport Clock Out PPQ fixed at 24',0x08058018,bytes.fromhex('069a'),bytes.fromhex('0522'))
-add('MIXER sends Gate selector',0x0814b7f4,bytes(2),struct.pack('<H',0x1ae))
-for at in [0x0812e4c0,0x0812e4d0]:
- add('MIXER seventh button range '+hex(at),at,bytes.fromhex('0528' if at==0x0812e4c0 else '0529'),bytes.fromhex('0628' if at==0x0812e4c0 else '0629'))
-for at in [0x0812e4d8,0x0812e6a4]:
- add('MIXER sends selection '+hex(at),at,branch(at,0x0812e2e0),branch(at,symbols(4)['gate_mix_press' if at==0x0812e4d8 else 'gate_mix_select'])) # the touch: Gate again is Learn (gate_learn.h)
 for at in [0x081331c0,0x081331dc,0x081331fe]:
  add('Track Gate knob binding '+hex(at),at,branch(at,0x081328f8),branch(at,C4['insert_track_bind']))
-# Gate uses native default/Vol metering. The earlier detector-input report
-# overrides are not installed; the compiled Gate processing stays unchanged.
-for at in [0x0812e830,0x08134586]:
- add('MIXER Gate label '+hex(at),at,branch(at,0x0812e54c),branch(at,symbols(4)['gate_mix_setup']))
-for at in [0x0812e3e0,0x0812e77e,0x0812e7ea,0x0812e84e]:
- add('MIXER Gate fader '+hex(at),at,branch(at,0x0812dde8),branch(at,symbols(4)['gate_column']))
 # Overdub/recording throughput fix (from the hardware-tested C16 experiment,
 # without its diagnostics). Three native PCM24 recording call sites and two
 # playback call sites go to the word/burst wrappers; the stereo-left call

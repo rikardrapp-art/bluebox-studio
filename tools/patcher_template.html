@@ -326,8 +326,8 @@ function clockRouting(){const l=PPQN[FS.l],r=PPQN[FS.r],mono=FS.mono===0;let b='
  b+=node(10,40,150,110,'bluebox','Out 2 L · Out 2 R','lit');
  [[l,'L',70],[r,'R',120]].forEach(([n,c,y])=>{b+=wire(`M160 ${y} C 230 ${y} 240 ${y===70?50:140} 300 ${y===70?50:140}`,!!n,n?'':'dim');b+=node(300,y===70?25:115,170,50,n?n+' PPQ clock':'Audio',n?'to a clock input':'Out 2 '+c+' as usual',n?'lit':'');});
  const o2=mono?l>0:(l>0||r>0),o3=mono&&r>0,tile=(x,on,s)=>`<rect class="${on?'fgrey':'ftile'}" x="${x}" y="42" width="52" height="30" rx="5"/>${ftext(x+26,62,s,on?'fgreytext':'fbandtext')}`;
- b+=ftext(500,30,'MIXER sends','fnote','start')+tile(500,o2,'O 2')+(mono?tile(560,o3,'O 3'):'');
- b+=ftext(500,94,mono?(o2||o3?'grey: used by a clock':'both carry audio'):'Stereo: one O 2 send','fnote','start')+(mono&&r>0?ftext(500,114,'TRACK knob 8: Gate','fnote','start'):'');
+ b+=ftext(500,30,'MIXER sends','fnote','start')+tile(500,o2,'OUT2')+(mono?tile(560,o3,'OUT3'):'');
+ b+=ftext(500,94,mono?(o2||o3?'grey: used by a clock':'both carry audio'):'Stereo: one OUT2 send','fnote','start')+(mono&&r>0?ftext(500,114,'TRACK knob 8: Gate','fnote','start'):'');
  return fsvg(660,170,'Out 2 clock routing',b);}
 // ---- User Settings template flow, MIDI Learn
 function tplFlow(){return fsvg(660,120,'DEFAULT template',node(10,30,180,60,'DEFAULT','your template project','lit')+wire('M190 60 L 250 60',true)+node(250,30,160,60,'PROJ › File › New','name the project')+wire('M410 60 L 470 60',true)+node(470,30,180,60,'New project','settings kept · clips cleared','lit'));}

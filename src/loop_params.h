@@ -24,9 +24,12 @@
  * position is in another bar or the transport stops. */
 struct loop_line {uint32_t magic;uint32_t on;uint32_t seq;uint32_t ui_button;uint32_t jump_to;uint32_t jump_from;uint32_t spare[2];};
 #define LOOP_LINE ((volatile struct loop_line *)0x38800ee0u)
-/* on: bit 0 Loop On, bit 1 Hear Inputs Armed (hear_params.h) */
+/* on: bit 0 Loop On, bit 1 Hear Inputs Armed (hear_params.h), bit 2 Gate
+ * Learn listens: the gate measures every track, also with its gate Off
+ * (gate_m7.c) */
 #define LINE_LOOP  1u
 #define LINE_ARMED 2u
+#define LINE_LISTEN 4u
 #define LOOP_MAGIC 0x4c4f4f51u   /* "LOOQ": punch-point layout */
 #ifdef __cplusplus
 static_assert(sizeof(struct loop_line)==32,"loop line fills the 0xee0 line");

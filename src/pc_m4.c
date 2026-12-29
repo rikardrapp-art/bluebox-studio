@@ -11,7 +11,11 @@
  * Built as its own payload, so Cobalt's M4 code layout is unchanged. */
 #include "shared.h"
 #include "duck_params.h"
-#include "loop_m4.h"   /* transport loop (LOOP.md) */
+#include "loop_m4.h"
+/* cm4: Gate Learn, User Settings' last row (gate_learn.h) */
+void gate_learn_def(void *table);
+int gate_learn_value(void);
+void gate_learn_press(unsigned tap);   /* transport loop (LOOP.md) */
 #include "disarm_params.h" /* Auto Disarm (DISARM.md) */
 #include "sd_m4.h"    /* card work on PcmThread (step 78) */
 #include "midi_ctrl_names.h" /* MIDI Controls value names */
@@ -266,6 +270,7 @@ void pc_defs_hook(void *table,unsigned id,unsigned type,const char *label,int mi
     def_enum(table,DISARM_ID,"Auto Disarm:",off_on,2,"autodisarm");
     static const char *const hear[2]={"Auto","Armed"};
     def_enum(table,HEAR_ID,"Hear Inputs:",hear,2,"hearinputs");   /* step 137 (HEAR_INPUTS.md) */
+    gate_learn_def(table);   /* step 140 (gate_learn.h) */
     /* FX1 / FX2 return ducking (duck_params.h): FX1 in the delay set, FX2 in
      * the reverb set, so both save with the project and reach their FX. */
     static const char *const duck_src[DUCK_SRC_COUNT]={"Off",
@@ -677,6 +682,7 @@ static void pc_select_button(const char *on) {   /* step 73: "Select" (scenes), 
     ((void (*)(void *,int32_t *))*(uint32_t *)(*(uint32_t *)b+0x20u))(b,r);
 }
 /* cm4: the external insert's rows and knob path (ext_insert_m4.h). */
+_Static_assert(PC_CELL_USER==GL_CELL,"the page Gate Learn is on");
 int ext_rows(void *session,uint16_t *cell,void *list);
 void ext_knob(void *session,uint16_t *cell,unsigned id,int value,int extra);
 /* Edit page builder (0x0813d20a). */
@@ -714,6 +720,7 @@ int pc_page_rows(void *session,uint16_t *cell,void *list) {
         static const uint16_t ids[]={PC_BANK_CH,PC_TRACK_KNOB8,PC_HIDE_TEMPLATE,DISARM_ID,HEAR_ID}; /* Dim No Input, Track Knob 8, Hide DEFAULT, Auto Disarm, Hear Inputs */
         *(uint32_t *)list=0;
         for(unsigned i=0;i<sizeof ids/sizeof ids[0];i++)append(list,ids[i],fw_get(PC_SETTINGS,ids[i]));
+        append(list,GL_ROW,gate_learn_value());
         return 1;
     }
     return ext_rows(session,cell,list);   /* stock rows; OUT2/OUT3 Insert on Main's page */
@@ -763,6 +770,7 @@ void pc_knob(void *session,uint16_t *cell,unsigned id,int value,int extra) {
     }
     if(fx_side(session,*cell,id,value,extra))return;
     if(*cell==PC_CELL_MCTRL && MC_IS_HEAD(id))return;   /* a heading has nothing to change */
+    if(id==GL_ROW){gate_learn_press(0);return;}   /* step 140: only a tap */
     if(*cell==PC_CELL_MIDI || *cell==PC_CELL_USER || *cell==PC_CELL_MCTRL){
         uint16_t settings=0x18;
         knob(session,&settings,id,value,extra);
@@ -788,6 +796,7 @@ int pc_list_event(uint8_t *list,struct pc_event *e) {
         if(id==PC_MIDI_ROW)pc_open_midi();
         else if(id==PC_USER_ROW)pc_open_user();
         else if(id==PC_MCTRL_ROW)pc_open_mctrl();
+        else if(id==GL_ROW)gate_learn_press(1);
     }
     return r;
 }
