@@ -90,9 +90,32 @@ static __attribute__((noinline)) void put_back(const char *path) {
     F_UNLINK(path);
     F_RENAME(bak,path);
 }
+/* Step 139: Save on the template DEFAULT renamed its folder to the song's name
+ * (pc_rename, pc_m4.c) and then saves the song in it. What that save replaced,
+ * the .bak, is the template as it was: it goes back into a folder of its own.
+ * The recordings and their list stay with the song. */
+#define F_MKDIR ((int (*)(const char *))0x0811b153u)
+static __attribute__((noinline)) void template_back(const char *path,const char *name) {
+    char bak[PATH_MAX_],to[PATH_MAX_];
+    if(!beside(bak,path,"bak"))return;
+    unsigned n=0,file=0,dir=0,i=0;
+    for(;path[n];n++)if(path[n]=='/' || path[n]=='\\'){dir=file;file=n+1u;}
+    if(!dir)return;
+    for(;i<dir;i++)to[i]=path[i];
+    while(*name && i<PATH_MAX_-16u)to[i++]=*name++;
+    to[i]=0;
+    F_MKDIR(to);
+    for(n=file-1u;path[n] && i<PATH_MAX_-1u;)to[i++]=path[n++];
+    to[i]=0;
+    F_RENAME(bak,to);
+}
 int sd_write_project(const char *path,void *a,void *b,void *c,int d) {
+    struct sd_box *x=box();
+    const char *name=x ? x->keep : 0;
+    if(x)x->keep=0;
     int kept=keep(path),r=((int (*)(const char *,void *,void *,void *,int))0x08120df1u)(path,a,b,c,d);
     if(!r && kept)put_back(path);
+    if(r && kept && name)template_back(path,name);
     return r;
 }
 int sd_write_assets(const char *path,void *a,void *b,void *c) {

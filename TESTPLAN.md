@@ -979,3 +979,16 @@ MAIN, B, längst ned under OUT2-raderna.
 3. Flytta markören efter en PASTE och tryck UNDO: kopian bort, markören står kvar.
 4. Automationsvyn: samma sak med en kurva.
 5. Fönstret följer med när markören hamnar utanför det som syns.
+
+## Steg 139: Save i DEFAULT
+
+Ta en kopia av DEFAULT-mappen i Disk Mode först.
+1. Ladda DEFAULT, spela in något, PROJ → Save: tangentbordet kommer upp, tomt. Skriv ett namn, ENTER: "SONG SAVED, DEFAULT KEPT".
+2. Låten är laddad under sitt nya namn, med inspelningen. Spela den direkt, utan att ladda om. Båda projekten finns i listan.
+3. Ladda DEFAULT: tom, med mallens inställningar. Ladda låten: inspelningen finns.
+4. Save igen i låten: sparar direkt, inget tangentbord.
+5. File → New: utgår från DEFAULT som förut.
+6. Save i DEFAULT och avbryt: inget händer.
+7. Ändra något i DEFAULT, Save, skriv DEFAULT: "DEFAULT SAVED", mallen har ändringen.
+8. File → Rename på ett annat projekt fungerar som förut.
+Går skrivningen fel ligger allt i låtens mapp, men DEFAULT saknas då.

@@ -575,13 +575,12 @@ call(u,0x8120264,SETTINGS,TAG0+0,fnv('Other'));w32(u,field(3),fnv('Mine'));w32(u
 check(proj_save()==[SESSION] and call(u,0x8120234,SETTINGS,TAG0+0)==fnv('Other') and call(u,0x8120234,SETTINGS,TAG0+11)==fnv('Mine') and TOAST()==(7<<8)|1,'Bank 1 already used by Other: not taken on save, Mine keeps 12, "BANK 1 IN USE"')
 call(u,0x8120264,SETTINGS,TAG0+0,0)
 w32(u,field(3),0);w32(u,field(2),0)
-# Step 128: DEFAULT, the template for new projects: Save asks first.
+# Step 139: DEFAULT, the template for new projects: its Save asks for a name (test_default_save.py).
 at=u32(u,0x3001eb3c);curname[0]='DEFAULT';w32(u,field(8),0)
-check(proj_save()==[] and TOAST()==15<<8,'PROJ Save on DEFAULT: asks, nothing saved')
-w32(u,0x3001eb3c,at+3000);check(proj_save()==[SESSION],'pressed again within 4 s: saved')
-check(proj_save()==[],'and the next one asks again')
-w32(u,0x3001eb3c,at+7100);check(proj_save()==[],'the question gone (4 s): asks again')
-w32(u,field(8),0);curname[0]='_default';check(proj_save()==[],'_default is the template too');curname[0]='DEFAULT 2';check(proj_save()==[SESSION],'DEFAULT 2 is not')
+asked=[];PV=0x24060000;w32(u,PV+0x1bd8,PV+0x4000);stub(u,0x81405ac,lambda u:None);stub(u,0x813a414,lambda u:asked.append(struct.unpack('<H',u.mem_read(u.reg_read(UC_ARM_REG_R1),2))[0]))
+def press_save():del projsaves[:],asked[:];call(u,PC['pc_project_save'],SESSION,PV);return list(projsaves),list(asked)
+check(press_save()==([],[0xd0]),'PROJ Save on DEFAULT: the keyboard, nothing saved')
+curname[0]='_default';check(press_save()==([],[0xd0]),'_default is the template too');curname[0]='DEFAULT 2';check(press_save()==([SESSION],[]),'DEFAULT 2 is not')
 curname[0]='DEFAULT';u.mem_write(SESSION+0x73a1,b'\0');del projsaves[:];w32(u,field(10),1);mainpass()
 check(not projsaves and u32(u,field(10))==0 and TOAST()==16<<8 and u.mem_read(SESSION+0x73a1,1)==b'\1','a scene saved in DEFAULT does not write the project; the Save button is there for it')
 curname[0]='Mine';w32(u,0x3001eb3c,at);w32(u,field(8),0)
@@ -678,10 +677,10 @@ w32(u,field(9),clock[0]+1000);w32(u,0x3001eb3c,clock[0])
 img=present(1)
 check(flips==[1] and img.count(b'\xff\xff')>20 and img[:2]!=b'\x00\x00','message band and text drawn on layer 1, then Cobalt/stock flip')
 check(present(0)==bytes(320*12*2) and flips[-1]==0,'other layers untouched')
-# Step 129: the question about DEFAULT is a box in the middle, two lines at 2x.
+# Steps 129, 139: what a Save on DEFAULT did is a box in the middle, two lines at 2x.
 w32(u,field(8),15<<8);u.mem_write(FB,bytes(320*240*2));call(u,PC['pc_present'],0x30001d80,1,0,0);img=bytes(u.mem_read(FB,320*240*2))
 at=lambda x,y:struct.unpack_from('<H',img,(y*320+x)*2)[0];on={(x,y) for y in range(240) for x in range(320) if at(x,y)}
-check(img[:320*80*2]==bytes(320*80*2) and (min(on),max(on))==((50,88),(269,151)),'the question: a box in the middle of the screen, nothing at the top')
+check(img[:320*80*2]==bytes(320*80*2) and (min(on),max(on))==((50,88),(269,151)),'the message: a box in the middle of the screen, nothing at the top')
 ink={p for p in on if 52<=p[0]<268 and 90<=p[1]<150 and at(*p)!=at(55,95)};xs=[x for x,y in ink]
 check(len(ink)>500 and 60<=min(xs) and max(xs)<=262,'its two lines fit inside (x %d-%d)'%(min(xs),max(xs)))
 if os.environ.get('PREVIEW'):

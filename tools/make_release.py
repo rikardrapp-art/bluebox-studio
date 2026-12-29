@@ -450,7 +450,7 @@ add('Projects scan list clear notes the template',0x0811f726,branch(0x0811f726,0
 for at in (0x0811f770,0x0811f7be):
  add('Projects scan list add filters the template '+hex(at),at,branch(at,0x08101e9a),branch(at,PC['pc_list_add']))
 add('Scene page Select button',0x0814ca40,struct.pack('<I',0x0813cfb9),struct.pack('<I',PC['pc_edit_event']|1))
-add('PROJ Save assigns the chosen Bank #',0x0813e4a8,branch(0x0813e4a8,0x081224d4),branch(0x0813e4a8,PC['pc_project_save']))
+add('PROJ Save assigns the chosen Bank #',0x0813e4a8,branch(0x0813e4a8,0x081224d4),branch(0x0813e4a8,PC['pc_project_save_button']))
 add('Cue icons and Scenes feedback before Cobalt flip',0x08137496,branch(0x08137496,0x0810134c),branch(0x08137496,cue4['cue_present']))
 add('Scenes page cell on page 0x19',0x081227f8,branch(0x081227f8,0x0813c384),branch(0x081227f8,PC['pc_projset_post']))
 add('Scenes edit page rows',0x0813d20a,branch(0x0813d20a,0x08121cf4),branch(0x0813d20a,PC['pc_page_rows']))

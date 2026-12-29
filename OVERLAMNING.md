@@ -104,6 +104,7 @@ Officiell firmware: `~/bluebox/BLUEBOX.BIN` (committas aldrig). Värdtestet för
   | 136 | Gate Learn: `src/gate_learn.h` (cm4), beröringen 0x0812e4d8 går till `gate_mix_press`; läser `GD_AUDIO` som M7 redan fyller när Gate-sidan är uppe, ingen M7-ändring; minne från bootarenan, länk 0x388001d0 |
   | 137 | **Hear Inputs** (User Settings, id 0x158, Auto / Armed): `hear_input` i `loop_m7.c` i spårspelaren (0x08057334), bit 1 i `LOOP_LINE->on`; Gate Learn släpper igenom ingångarna medan den mäter; se HEAR_INPUTS.md |
   | 138 | PASTE flyttar markören till kopians slut, UNDO/REDO tar den med sig (`clip_button`, `paste_next` i auto4) |
+  | 139 | Save på DEFAULT öppnar tangentbordet (`pc_name_song`, knappens anrop 0x0813e4a8 med sidan i r4); `pc_song_named` i `pc_rename`: mappen byter namn, sparas, och `template_back` (sd4) lägger den ersatta project.xml (.bak) i en ny DEFAULT-mapp. Märket 0xa5 efter det gamla namnet skiljer det från File → Rename. Frågan från 128/129 är borta |
 
 - **Minne och adresser:**
   - `cue4` är full (2046 av 2048 byte).

@@ -164,7 +164,7 @@ Lagt åt sidan: scener på tidslinjen (för många knappar; i så fall en SCN-kn
 - [x] Pulsar-23 på Out 2 (klocka 1x–4x och LRST): struket (Rikard 2026-12-28: klockan på Pulsar nollställs inte av LRST). Steg 138 byggdes och togs bort.
 - [-] (Rikard 2026-12-29: kör Pulsar via MIDI från en annan maskin) Klockutgången: ryms bara en puls i loopen (t.ex. 1 PPQ i en loop på ett slag) kommer den troligen bara första varvet. Sett i emulatorn under steg 138, inte provat på lådan.
 - [ ] (byggt 2026-12-29, provas på lådan) Steg 138: PASTE flyttar markören till kopians slut, på tidslinjen och i automationsvyn; UNDO tar den tillbaka (Rikard 2026-12-29: annars som en falsk ripple).
-- [ ] Steg 139: Save i DEFAULT frågar efter ett namn, sparar låten där och lämnar DEFAULT orörd (Rikard 2026-12-29: ja).
+- [ ] (byggt 2026-12-29, provas på lådan) Steg 139: Save i DEFAULT frågar efter ett namn, sparar låten där och lämnar DEFAULT orörd (Rikard 2026-12-29: ja). Namnet DEFAULT: mallen själv sparas.
 - [ ] Steg 140: namnbyte till **bluebox:studio** 1.0, by Riko Mods (Rikard 2026-12-29: ja): startskärmen (får det plats?), patchern, manualerna, README, hemsidan. "Unofficial, based on Cobalt, not affiliated with 1010music". `bluebox-studio` i filnamn och adresser; firmwarefilen heter fortfarande BLUEBOX.BIN.
 - [ ] Senare: CPU-toppen vid första Play efter laddning, och pipet. Nästan aldrig, enligt Rikard 2026-12-26: ingen brådska.
 - [x] Automation på Main: nej (Rikard 2026-12-26).

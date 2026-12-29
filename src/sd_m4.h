@@ -20,7 +20,8 @@ struct sd_box {
     uint32_t job;
     void *a;const char *name;int32_t bpm;
     int32_t result;
-    uint32_t spare[2];                   /* the file job and its last step until step 114 (the scene bank keeps its layout) */
+    const char *volatile keep;           /* step 139: the next project save makes this project again from the file it replaces */
+    uint32_t spare;                      /* (the scene bank keeps its layout) */
 };
 #define SD_BANK_MAGIC 0x53434e31u   /* SC_MAGIC, pc_m4.c */
 #define SD_BOX_AT 53488u   /* its last part; pc_m4.c checks it */

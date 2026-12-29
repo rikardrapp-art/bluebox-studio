@@ -1,6 +1,5 @@
 """Step 128: a project save keeps the file before it (project.bak,
-assets.bak), puts it back when the write failed, and asks before the
-template DEFAULT is replaced. Stock's save job (0x0811f44c) runs as it is,
+assets.bak), and puts it back when the write failed. Stock's save job (0x0811f44c) runs as it is,
 with the two XML writers, f_rename and f_unlink replaced by a card in memory."""
 from firmware_harness import *
 SD=M['symbols']['sd4']
@@ -44,4 +43,4 @@ card[O]='left';was=card[P];save();check(card[B]==was and O not in card,'a file l
 fail.add((O,B));was=card[P];save();check(card[P]=='p%d'%gen[0] and O not in card,'the backup could not be made: saved all the same');fail.clear()
 fail.add((P,O));bak=card.get(B);save();check(card[P]=='p%d'%gen[0] and card.get(B)==bak,'nor when the file cannot be moved');fail.clear()
 
-print('The question for DEFAULT is checked in test_scenes.py; a real card needs the box.')
+print('Save on DEFAULT is checked in test_default_save.py; a real card needs the box.')

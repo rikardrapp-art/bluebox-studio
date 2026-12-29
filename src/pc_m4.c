@@ -946,14 +946,51 @@ static int pc_on_template(void) {
     return pc_is_template(cur);
 }
 #define PC_ASK_MS 4000u
-void pc_project_save(void *session) {
-    if(pc_on_template()) {      /* the first press asks, a second one while the question shows saves */
-        uint32_t *t=sc_field(F_TOAST),*u=sc_field(F_TOAST_UNTIL);
-        if(t && u) {
-            if(*t>>8!=T_DEFAULT || (int32_t)(PC_UI_NOW-*u)>=0){pc_toast(T_DEFAULT,0);*u=PC_UI_NOW+PC_ASK_MS;return;}
-            *u=PC_UI_NOW;
-        }
+/* Step 139: Save on the template asks for the song's name, on stock's own
+ * keyboard, as File > Rename does (0x0813e25c). view: the PROJ page; +0x1bd8 its
+ * keyboard (the text at +0x31), +0x1bdc a rename waits for it, +0x1bdf the name
+ * it had. A mark after that name tells pc_rename the two apart; stock's Rename
+ * fills the field with zeros behind the name. */
+#define PC_SONG_MARK 0xa5u
+PC2 static int pc_name_song(uint8_t *view) {
+    uint8_t *kb=*(uint8_t **)(view+0x1bd8u),*old=view+0x1bdfu;
+    if(!kb)return 0;
+    for(unsigned i=0;i<255u;i++)old[i]=0;
+    ((void (*)(void *,char *))0x08122459u)(PC_SESSION,(char *)old);
+    unsigned n=0;
+    while(old[n] && n<200u)n++;
+    old[n]=0;old[n+1u]=PC_SONG_MARK;
+    ((void (*)(void *,const char *))0x081405adu)(kb,"");
+    view[0x1cdeu]=0;
+    struct pc_event e={0xd0u,0,0x08148664u,0,0,0,0,0};
+    ((void (*)(void *,void *))0x0813a415u)(view,&e);
+    view[0x1bdcu]=1;
+    return 1;
+}
+/* The name is there: the folder with its recordings becomes the song, and the
+ * save puts the template back (sd_m4.c). DEFAULT typed: the template itself. */
+PC2 static int pc_song_named(void *session,char *old,char *name) {
+    unsigned n=0;
+    while(old[n])n++;
+    if((uint8_t)old[n+1u]!=PC_SONG_MARK)return 0;
+    old[n+1u]=0;
+    int same=pc_is_template(*(const char **)(old-7)+0x31);
+    if(same)for(unsigned i=0;i<=n;i++)name[i]=old[i];        /* the page selects it */
+    else {
+        ((struct sd_box *)((uint8_t *)sc_bank()+SD_BOX_AT))->keep=old;
+        ((void (*)(void *,const char *,const char *))0x08122469u)(session,old,name);
     }
+    ((void (*)(void *))0x081224d5u)(session);
+    if(!same)((void (*)(void *))0x0811e491u)((void *)0x30016fd0u);   /* then the list of projects is read again: DEFAULT is back on the card */
+    pc_toast(T_DEFAULT,(unsigned)same);
+    return 1;
+}
+/* The button's call has the page in r4. */
+__attribute__((section(".cave2"),naked,used)) void pc_project_save_button(void) {
+    __asm volatile("mov r1,r4\n b.w pc_project_save");
+}
+void pc_project_save(void *session,uint8_t *view) {
+    if(pc_on_template() && view && sc_bank() && pc_name_song(view))return;
     uint32_t *sel=sc_field(F_SEL_BANK),*hash=sc_field(F_BANK_HASH);
     if(sel && *sel && *sel<=PC_SLOTS && *hash){
         char cur[256];cur[0]=0;
@@ -1140,7 +1177,7 @@ static int pc_message(char *out,unsigned *fill) {
     case T_SEL: d=pc_cat(pc_num(pc_cat(d,"PRESS TRACK "),n),n>1u ? " (LEARN: DONE)" : ""); break;
     case T_SELS: d=pc_cat(pc_num(pc_cat(d,"LEARNT: "),n),n>1u ? " TRACKS" : " TRACK"); break;
     case T_AUTO: d=auto_text(d,n); break;
-    case T_DEFAULT: d=pc_cat(d,"REPLACE DEFAULT?\nYES: SAVE AGAIN"); break;
+    case T_DEFAULT: d=pc_cat(d,n ? "DEFAULT SAVED" : "SONG SAVED,\nDEFAULT KEPT"); break;
     case T_DEFSCENE: d=pc_cat(d,"SCENE KEPT. THEN\nSAVE ON PROJ"); break;
     default: return 0;
     }
@@ -1238,7 +1275,8 @@ static void pc_list_scroll(uint32_t now) {
     *key=k;*at=now;*off=o;
 }
 /* Rename 0x0813e822 / delete 0x0813e5c0: keep assignments following the name. */
-void pc_rename(void *session,const char *old,const char *name) {
+void pc_rename(void *session,char *old,char *name) {
+    if(old && name && pc_song_named(session,old,name))return;     /* its Bank # stays with the template */
     ((void (*)(void *,const char *,const char *))0x08122469u)(session,old,name);
     if(!old||!name)return;
     int slot=pc_slot_of(pc_hash(old));
@@ -1379,7 +1417,7 @@ static void sc_boot(void) {
     struct sc_bank *b=SC_ALLOC(sizeof(struct sc_bank),1);
     if(!pc_ram((uint32_t)b,sizeof *b))return;
     b->n=0;b->used=0;b->current=0;b->recall=0;b->cursor=0;b->want=0;b->spare=0;
-    b->sd.state=SD_IDLE;b->sd.spare[0]=0;b->mc_pick=0;b->light_known=0;b->light_on=0;b->mc_sel_n=0;b->cb_n=0;b->cb_at=0;b->autom=auto_boot();b->duck_mem[0]=b->duck_mem[1]=DUCK_MEM;
+    b->sd.state=SD_IDLE;b->sd.keep=0;b->mc_pick=0;b->light_known=0;b->light_on=0;b->mc_sel_n=0;b->cb_n=0;b->cb_at=0;b->autom=auto_boot();b->duck_mem[0]=b->duck_mem[1]=DUCK_MEM;
     for(unsigned i=0;i<12u;i++)b->mc_sel[i]=0;
     b->sel_scene=1;b->sel_save=1;b->sel_bank=0;b->bank_hash=0;b->page=0;
     b->abtn=0;b->held_since=0;b->hold_done=0;b->toast=0;b->toast_until=0;
