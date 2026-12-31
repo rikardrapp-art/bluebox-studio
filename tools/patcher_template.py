@@ -37,7 +37,7 @@ def transform(data,restore=False,accent=None,theme=None):
     source=normalize_theme(data) if restore else data
     expected=MANIFEST['patched_sha256' if restore else 'stock_sha256']
     if len(source)!=MANIFEST['size'] or hashlib.sha256(source).hexdigest()!=expected:
-        raise ValueError('Firmware mismatch. '+('Expected this Cobalt v'+MANIFEST['version']+' build with valid theme palette entries.' if restore else 'Expected the original desktop 1.5.2 BLUEBOX.BIN. Modified, Eurorack and other versions are refused.'))
+        raise ValueError('Firmware mismatch. '+('Expected this bluebox:studio v'+MANIFEST['version']+' build with valid theme palette entries.' if restore else 'Expected the original desktop 1.5.2 BLUEBOX.BIN. Modified, Eurorack and other versions are refused.'))
     output=bytearray(source)
     for p in MANIFEST['patches']:
         old=base64.b64decode(p['new' if restore else 'old']);new=base64.b64decode(p['old' if restore else 'new']);o=p['offset']
@@ -73,7 +73,7 @@ def main():
         print('Output SHA256:',hashlib.sha256(out).hexdigest())
         if a.check:
             print('Check only: no firmware file was written.');return 0
-        dest=a.output or pathlib.Path('restored' if a.restore else 'cobalt')/'BLUEBOX.BIN'
+        dest=a.output or pathlib.Path('restored' if a.restore else 'studio')/'BLUEBOX.BIN'
         if dest.resolve()==a.firmware.resolve():raise ValueError('Output cannot be the input')
         if dest.exists():raise ValueError('Output already exists; choose a new path: '+str(dest))
         dest.parent.mkdir(parents=True,exist_ok=True)

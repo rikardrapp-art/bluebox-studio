@@ -1002,3 +1002,9 @@ Går skrivningen fel ligger allt i låtens mapp, men DEFAULT saknas då.
 5. Tryck på Undo innan du lämnar sidan: de gamla trösklarna är tillbaka.
 6. Medan låten spelar: raden visar Stop Song och inget ändras. Bara tysta eller starka spår: No Hum.
 7. Vrid på raden: inget händer.
+
+## Steg 141: bluebox:studio 1.0
+
+1. Starta lådan: nere till höger står "1.5.2 Studio 1.0", hela texten syns.
+2. TOOLS: mittenfältet överst visar "STUD 1.0", kortets storlek och 1.5.2 står kvar bredvid.
+3. Ladda ett projekt: allt fungerar som i steg 140. Bara texterna är ändrade.

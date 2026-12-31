@@ -1,8 +1,9 @@
-# Bruksanvisning: bluebox-modden
+# Bruksanvisning: bluebox:studio 1.0
 
-Modden bygger på **Cobalt** 1.3.0, en fri firmware-modd till 1010music
-bluebox desktop (firmware 1.5.2). Den här bruksanvisningen går igenom allt
-som skiljer sig från originalet, alltså stock:
+**bluebox:studio**, av Riko Mods, är en fri och inofficiell modd till
+1010music bluebox desktop (firmware 1.5.2). Den bygger på **Cobalt** 1.3 av
+sbsmnt och har inget samband med 1010music. Den här bruksanvisningen går
+igenom allt som skiljer sig från originalet, alltså stock:
 
 - **Del 1** beskriver det som är nytt i den här modden: EDIT och tidslinjen,
   klippen, inspelningen, ducking, extern insert, MIDI-styrning med mera.
@@ -10,7 +11,7 @@ som skiljer sig från originalet, alltså stock:
   arbete**, inte den här moddens. Cobalts egen manual (engelska) finns i
   `MANUAL.md`.
 
-Gäller firmware från steg 135.
+Gäller bluebox:studio 1.0 (steg 141).
 
 ---
 
@@ -23,7 +24,9 @@ Gäller firmware från steg 135.
 - **SD-kort:** använd ett snabbt kort (A2). Ett långsamt kort ger pip och
   tappat ljud vid inspelning.
 - **Installera:** sätt lådan i Disk Mode, kopiera `BLUEBOX.BIN` till kortet,
-  mata ut och starta om.
+  mata ut, slå av strömmen och håll A medan du slår på den.
+- **Kontrollera versionen:** startskärmen visar `1.5.2 Studio 1.0`, och
+  mittenfältet överst i TOOLS visar `STUD 1.0`.
 
 ## 2. EDIT-sidan
 
@@ -62,8 +65,10 @@ Tryck EDIT en gång till för fillistan (avsnitt 5).
 - **COPY**, **CUT** och **PASTE:** kopierar eller klipper ut området IN–OUT
   och klistrar in vid markören. CUT och sedan PASTE flyttar alltså.
 - **PASTE flera gånger:** varje nytt tryck lägger nästa kopia direkt efter
-  den förra. Kopiera fyra takter och tryck tre gånger, så har du tolv. UNDO
-  tar bort en i taget. Flyttar du markören börjar det om där.
+  den förra. Kopiera fyra takter och tryck tre gånger, så har du tolv.
+  Markören följer med och står vid slutet av den senaste kopian. UNDO tar
+  bort en i taget och flyttar tillbaka markören. Flyttar du markören själv
+  börjar det om där.
 - **ALL:** redigeringen gäller alla spår på en gång. PASTE lägger då
   bitarna på sina egna spår.
 - **RIPL:** CUT drar ihop luckan, så att det som kommer efter flyttas bakåt.
@@ -183,6 +188,12 @@ Att tänka på:
 - **Armat spår:** du hör ingången, inte det som redan är inspelat. Det gäller
   stillastående, under uppspelning och, med punch, inom punch-fönstret.
 - **Avarmat spår:** du hör tagningarna.
+- **Hear Inputs** (TOOLS → User Settings) bestämmer när ingångarna hörs:
+  - **Auto** (standard, som stock): ett spår utan tagning att spela släpper
+    igenom sin ingång, även oarmat. Det gäller när låten står still, efter
+    spårets sista tagning och på tomma spår.
+  - **Armed:** ingången hörs bara på armade spår, även när låten står still
+    eller tidslinjen är slut.
 - **Auto Disarm** (TOOLS → User Settings): med **On** avarmas alla spår när
   en inspelning slutar. **Off** är standard.
 
@@ -226,6 +237,8 @@ tillbaka det på ett spår. Så kan du slå ihop spår eller bränna in effekter
   ljud har tappats. Spela in igen.
 - **Tyst spår efter en tagning:** står spåret armat hör du ingången. Avarma
   det.
+- **Ingången hörs inte:** står Hear Inputs på Armed måste spåret vara armat.
+- **Brus eller brum från maskinerna:** se Gate Learn i avsnitt 13.
 
 ## 7. Extern insert på Out 2
 
@@ -296,7 +309,8 @@ på en MIDI-knapp: MIDI Controls, **Auto**. Varje tryck går ett steg:
   snabba tryck tömmer alla fyra.
 - **COPY** tar kurvan mellan IN och OUT och **PASTE** lägger den vid markören,
   även på en annan ratt eller ett annat spår. Tryck PASTE igen för en till
-  direkt efter.
+  direkt efter. Markören följer med till kopians slut. Medan låten spelar står
+  den kvar, men kopiorna läggs ändå på rad.
 - **UNDO** ångrar den senaste ändringen här, en gång till tar tillbaka den.
 - Rattarna är samma som på tidslinjen.
 
@@ -403,12 +417,43 @@ nanoKONTROL2. Inställningen är global, så kontrollern lärs in en gång.
   i stock. (Cobalt hade begränsat det till 2 gånger.)
 - Touch-drag på insert- och Gate-rattarna går som på stockens rattar.
 
-## 13. Spara
+## 13. Gate Learn
 
-- **Mall:** ett projekt som heter `DEFAULT` är utgångspunkten för nya projekt.
-  Lådan frågar innan du sparar över det.
-- **Säkerhetskopia:** Save behåller den förra projektfilen som `.bak` tills den
-  nya är skriven, och lägger tillbaka den om skrivningen misslyckas.
+Lyssnar på bruset från dina maskiner och ställer varje spårs noise gate
+strax över det. TOOLS → **User Settings**, sista raden.
+
+1. Stoppa låten. Ha maskinerna på, men tysta.
+2. Tryck på **Gate Learn: Start**. Raden räknar ned 3, 2, 1. Ett tryck under
+   nedräkningen avbryter.
+3. Raden visar **Undo**. Tryck där om du vill ha tillbaka de gamla värdena. Det
+   går bara tills du lämnar sidan.
+
+- Tröskeln hamnar 9 dB över det starkaste bruset. Gaten stänger när ljudet
+  faller 6 dB under tröskeln.
+- Spår som är tystare än −80 dB eller starkare än −36 dB lämnas orörda.
+- Raden visar **Stop Song** om låten spelar, och **No Hum** om det inte fanns
+  något att ställa.
+- Ett enskilt spår ställer du med Gate-ratten på TRACK.
+
+## 14. Spara och mallen DEFAULT
+
+Ett projekt som heter `DEFAULT` är mallen för nya projekt. PROJ → File →
+**New** börjar då med mallens inställningar, ingångar och effekter, men utan
+klipp, inspelningar och automationskurvor.
+
+**Göra mallen:**
+1. Ladda ett projekt som är inställt som du vill ha det.
+2. PROJ → File → **SaveAs Template** och spara.
+3. File → **Rename** på det nya projektet, och döp det till `DEFAULT`.
+
+**Spara när DEFAULT är laddat:** tangentbordet kommer upp.
+- Skriv ett namn på låten. Den sparas där med sina inspelningar, och mallen är
+  orörd (`SONG SAVED, DEFAULT KEPT`).
+- Skriv `DEFAULT` om du vill ändra själva mallen (`DEFAULT SAVED`). Gör det
+  utan inspelningar i projektet.
+
+**Säkerhetskopia:** Save behåller den förra projektfilen som `.bak` tills den
+nya är skriven, och lägger tillbaka den om skrivningen misslyckas.
 
 ---
 
@@ -420,7 +465,7 @@ moddens. Detaljer finns i Cobalts manual, `MANUAL.md` (engelska).
 | Område | Funktion |
 |---|---|
 | **Insert på varje spår** | En insert per spår efter EQ och gate. På TRACK stegar A till insertens rattar, och **INSRT** slår på den. Grupper: **DRV** (CLIP, SAT, FOLD, WRAP), **FLTR** (LP, BP, HP, DJ, med resonans och envelope) och **SPEC** (frekvensskiftare SHFT/SPRD/RING och resonatorer HARM/CHRD/BELL) |
-| **Noise gate** | En gate per spår, med tröskeln på TRACK:s åttonde ratt |
+| **Noise gate** | En gate per spår, med tröskeln på TRACK:s åttonde ratt. Gate Learn (avsnitt 13) ställer alla på en gång |
 | **FX1 delaylägen** | Utöver stockens Delay och Tape: Warp, Granular, Ducked, Reverse och de spektrala Stasis, Flux och Spiral (FX1 → B) |
 | **FX2 Gazer** | En stor, modulerad shoegaze-reverb med fuzz |
 | **Master** | Saturation (Soft och Tape), kompressor- och CPU-mätare |
@@ -428,7 +473,7 @@ moddens. Detaljer finns i Cobalts manual, `MANUAL.md` (engelska).
 | **Phones AUTO cue** | Automatisk cue i hörlurarna (av Milan Wulf) |
 | **MIDI** | MIDI Learn på alla Cobalt-kontroller, Map CC Sync för kontroller med LED-ringar, MIDI Out thru, Clock Src och projektbyte med Bank Select |
 | **Studio** | Klockpulser på Out 2 (1–24 PPQ) och en rättning av overdub-inspelning |
-| **User Settings** | Dim No Input, Track Knob 8 (Gate eller OUT3) och Hide DEFAULT. Ett projekt som heter `DEFAULT` blir mallen för nya projekt |
+| **User Settings** | Dim No Input, Track Knob 8 (Gate eller OUT3) och Hide DEFAULT, och mallen `DEFAULT` för nya projekt. Auto Disarm, Hear Inputs och Gate Learn är den här moddens |
 | **Utseende** | Teman: 20 färdiga eller egna, i patchern |
 
 **Borttaget ur Cobalt i den här modden:**

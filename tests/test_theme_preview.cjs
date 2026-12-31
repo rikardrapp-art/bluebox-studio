@@ -11,7 +11,7 @@ const ctx={document:{getElementById:id=>elements[id]},URL,Blob,atob};ctx.globalT
 let n=0;function check(c,msg){assert(c,msg);n++;console.log('PASS',msg);}
 function run(s){return vm.runInContext(s,ctx);}
 (async()=>{
-check(html.includes('bluebox desktop firmware 1.5.2 · v'+manifest.version)&&manifest.version==='1.3.0'&&!html.includes('Tools shows')&&!html.includes('__MOD_VERSION__'),'page shows the firmware and Cobalt versions, without the TOOLS label');
+check(html.includes('bluebox desktop firmware 1.5.2 · v'+manifest.version)&&manifest.version==='1.0.0'&&!html.includes('Tools shows')&&!html.includes('__MOD_VERSION__'),'page shows the firmware and mod versions, without the TOOLS label');
 check(!html.includes("'35.2%'"),'preview header has no numeric CPU percentage (the diagnostic was removed)');
 const views=run('SCREEN_LIST.map(x=>x[0])'),show=v=>run('setView('+JSON.stringify(v)+')');
 check(views.length===27&&!views.includes('delay'),'27 photo-based screens, no invented FX1 Delay page');
@@ -63,19 +63,19 @@ elements.previewDepth.value='rgb565';elements.previewDepth.onchange();check(!ele
 run("applyTheme({background:'#141414',text:'#141414',button_idle:'#141414',slot15:'#141414',knob:'#0b0b0b'})");check(elements.contrast.textContent.includes('low contrast'),'low-contrast feedback covers invisible text/knobs');
 elements.knobHex.value='#fff';elements.knobHex.oninput();check(elements.knobHex.ariaInvalid==='true'&&elements.contrast.textContent.includes('complete #RRGGBB'),'invalid hex is explained beside retained valid preview');
 check(!/<(?:script|link|iframe)[^>]+(?:src|href)\s*=\s*"(?!data:)/i.test(html)&&!html.includes('fetch('),'preview introduces no remote assets or network requests');
-check(html.includes('<title>Bluebox Cobalt mod</title>')&&html.includes('<h1>Bluebox Cobalt mod</h1>')&&!/Development build|<code>dev<\/code>|Cblt 1\.3d/.test(html)&&html.includes('Cblt 1.3'),'page is the release build, with its TOOLS label');
+check(html.includes('<title>bluebox:studio</title>')&&html.includes('<h1>bluebox:studio</h1>')&&!/Development build|<code>dev<\/code>|Cblt|Bluebox Cobalt/.test(html)&&html.includes('STUD 1.0')&&html.includes('Based on Cobalt 1.3 by sbsmnt'),'page is the release build, with its TOOLS label');
 check(/<div class="toolbar"><label>Preset <select id="themePreset">[\s\S]*?<\/select><\/label><\/div>\n<div class="toolbar actions"><button id="themeReset"[^>]*>Reset<\/button><button id="themeExport"[^>]*>Export<\/button><button id="themeImport"/.test(html),'Reset, Export and Import sit in a row under the preset selector');
 check(/<details class="contrast"><summary>Contrast check<\/summary><small id="contrast">/.test(html),'contrast report is collapsible');
 check(html.includes('max-width:1500px')&&!html.includes('class="badge'),'page is up to 1500px wide with no status badges');
 let picks=0;elements.file.click=()=>picks++;elements.dropzone.onclick();check(picks===1,'clicking the dropzone opens the firmware picker');
 let prevented=0;const ev={preventDefault:()=>prevented++,dataTransfer:{files:[{name:'BLUEBOX.BIN',size:2097152}]}};elements.dropzone.ondragover(ev);elements.dropzone.ondrop(ev);
 check(prevented===2&&elements.file.files[0].name==='BLUEBOX.BIN'&&elements.fileName.textContent==='BLUEBOX.BIN · 2.00 MB','dropping a firmware file selects it and shows its name');
-// New in v1.3 feature docs: every tab renders its text, above the guide.
-check(html.indexOf('id="features"')>html.indexOf('id="go"')&&html.indexOf('id="features"')<html.indexOf('id="guide"')&&html.includes('href="#features"'),'New in v1.3 section sits between Generate and the guide, linked from the header');
+// Feature docs: every tab renders its text, above the guide.
+check(html.indexOf('id="features"')>html.indexOf('id="go"')&&html.indexOf('id="features"')<html.indexOf('id="guide"')&&html.includes('href="#features"'),'What it does section sits between Generate and the guide, linked from the header');
 for(const t of run('FEATURES.map(f=>f[0])')){elements.features.onclick({target:{closest:s=>s==='[data-f-topic]'?{dataset:{fTopic:t}}:null}});
  const body=elements.featBody.innerHTML;check(body.length>300&&!body.includes('undefined')&&elements.featTabs.innerHTML.includes('data-f-topic="'+t+'" aria-pressed="true"'),'feature tab '+t+' renders');}
 const fclick=(attr,v)=>elements.features.onclick({target:{closest:s=>s==='[data-'+attr+']'?{dataset:attr==='f-topic'?{fTopic:v}:{fSet:v}}:null}});
-check(run('FEATURES.map(f=>f[0]).join()')==='inserts,spectral,clock,user','feature tabs: inserts first, then spectral FX1, clock, User Settings');
+check(run('FEATURES.map(f=>f[0]).join()')==='studio,inserts,spectral,clock,user','feature tabs: studio first, then inserts, then spectral FX1, clock, User Settings');
 fclick('f-topic','clock');fclick('f-set','l:3');fclick('f-set','r:0');fclick('f-set','mono:0');fclick('f-set','play:1');
 let fb=elements.featBody.innerHTML;check((fb.match(/class="fpulse"/g)||[]).length===16&&fb.includes('Off: Out 2 R plays audio')&&fb.includes('4 PPQ clock'),'clock: 4 PPQ on L draws 16 pulses in a bar, R Off keeps audio');
 fclick('f-set','play:0');fb=elements.featBody.innerHTML;check(!fb.includes('class="fpulse"')&&fb.includes('no pulses while stopped'),'clock: no pulses while the transport is stopped');

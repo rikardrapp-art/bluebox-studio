@@ -1,26 +1,63 @@
 # Changelog
 
-## Unreleased (branch `duck`, not yet tested on hardware)
+## bluebox:studio 1.0
 
-- **FX return ducking:** FX1 and FX2 each get a Duck page (A on the FX
-  page): Src (Track 1–12 level, Clock 1/16–1 bar, MIDI Ch 1–16), Thresh,
-  Depth, Attack, Hold, Release. Works on every delay mode and reverb style;
-  saved in projects and scenes, MIDI-learnable. See the
-  [manual](MANUAL.md#fx-return-ducking).
-- **External insert on Out 2:** one track (OUT2 Mode Stereo) or two (Mono)
-  through hardware effects and back on any input, on the track's input (the
-  effect is recorded) or on the whole track. See the
-  [manual](MANUAL.md#external-insert-on-out-2).
-- **Rec Source Post Fader on a mono track** records both sides as (L+R)/2; it
+The first version under its own name, by Riko Mods. Built on Cobalt 1.3 for
+bluebox desktop firmware 1.5.2. TOOLS shows `STUD 1.0`, and the start-up screen
+reads `1.5.2 Studio 1.0`. The [manual](MANUAL.md) has it all.
+
+**Recording and arranging**
+
+- **EDIT** is a timeline with zoom, markers and a grid. SPLIT, COPY, CUT and
+  PASTE work between IN and OUT, on one track or all, with ripple. PASTE again
+  puts the next copy after the last one, and the cursor follows.
+- **Clips** point into the recordings, which are never changed. Trim, move,
+  slip, repeat, fade and mute them.
+- **UNDO and REDO** for edits and recordings, up to 1024 steps.
+- **Punch and loop recording**, and takes of the master on a track.
+- **Rec Source Post Bypass** records EQ, insert, gate and compressor, and plays
+  the take back without adding them twice.
+- **The file list** shows real file names and how many clips play each file.
+- **Hear Inputs:** hear inputs on armed tracks only. **Auto Disarm:** disarm
+  when a recording stops.
+
+**Movement**
+
+- **Automation** of four knobs per track, written while playing or drawn.
+- **Four LFOs** on any parameter the automation can have.
+- **FX return ducking** on FX1 and FX2, from a track, the clock or a MIDI note.
+
+**Hardware**
+
+- **External insert on Out 2:** one stereo or two mono, back on any input.
+- **MIDI Controls:** transport, tracks, markers, editing and scenes from a
+  controller. **CC Echo** keeps its lights in step, **CC Buttons** takes
+  momentary buttons as toggles, **USB Clock** sends clock to USB-A.
+- **Gate Learn** sets every track's gate just above the noise it hears.
+
+**Saving**
+
+- **Save on DEFAULT** asks for the song's name and leaves the template as it was.
+- Save keeps the previous project file as `.bak` until the new one is written.
+
+**Fixed**
+
+- Rec Source Post Fader on a mono track records both sides as (L+R)/2; it
   recorded the left side only.
-- **Clk Out in OUT2 Mode Mono:** Clk Out R now comes out on Out 2 right; it
-  was mixed into the left output.
-- **DJ EQ removed** (with its DJ view, kills, DJ settings and parameters):
-  the box is used as a mixer for external gear. The FLTR insert keeps its
-  DJ filter type.
-- **Synth tracks removed** (VA/Plaits and Cluster engines, the Synth page on
-  TRACK, its B menu, settings and MIDI-learn ranges): the TRACK button
-  works as stock again. FX duck keyed by MIDI channel still counts note-ons.
+- Clk Out R in OUT2 Mode Mono comes out on Out 2 right; it was mixed into the
+  left output.
+- A mono input is heard in both ears while the timeline runs.
+
+**Removed from Cobalt**
+
+- The DJ EQ, with its view, kills and settings. The FLTR insert keeps its DJ
+  filter.
+- The synth tracks. The TRACK button works as stock again.
+- MIXER's Gate page. The gate is on TRACK, and the sends page is stock again.
+
+# Cobalt's changelog
+
+The versions below are Cobalt's own, by sbsmnt.
 
 ## v1.3.0
 

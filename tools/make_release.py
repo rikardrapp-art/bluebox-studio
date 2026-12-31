@@ -43,9 +43,9 @@ for at,name,imm,exit_b in [(0x08121c42,'xy_fx1_x','0e23','a6e7'),(0x08121c4a,'xy
 # XY page: the only call of the pad refresh goes through xy_pad_refresh,
 # which also names the FX1 pad SPECTRAL in the spectral modes.
 add('XY FX1 pad label follows the FX1 mode',0x08133c02,branch(0x08133c02,0x08133b48),branch(0x08133c02,symbols(4)['xy_pad_refresh']))
-# Boot screen version label: Cobalt's text, and a 160 px label (x 160) so it
+# Boot screen version label: the mod's text, and a 160 px label (x 160) so it
 # fits; it still ends at the right edge. The shared 1.5.2 string is untouched.
-add('boot screen version text',0x08141ab4,struct.pack('<I',0x08146bd0),struct.pack('<I',symbols(4)['cobalt_boot_version']))
+add('boot screen version text',0x08141ab4,struct.pack('<I',0x08146bd0),struct.pack('<I',symbols(4)['mod_boot_version']))
 add('boot screen version label x 200 to 160',0x08141a78,bytes.fromhex('c823'),bytes.fromhex('a023'))
 add('boot screen version label width 120 to 160',0x08141a82,bytes.fromhex('c4f8f8b1'),bytes.fromhex('c4f8f831'))
 add('clock label width 140 to 128 pixels',0x08139790,bytes.fromhex('8c23'),bytes.fromhex('8023'))
@@ -457,7 +457,7 @@ add('MIDI notes to duck and native mappings',0x0804f5dc,branch(0x0804f5dc,0x0804
 # knob formatter, at all six of its call sites.
 for at in (0x08127d06,0x08127de6,0x08127e8c,0x081325de,0x08132604,0x0813262a):
  add('insert filter knob text '+hex(at),at,branch(at,0x081278b0),branch(at,symbols(4)['insert_knob_text']))
-manifest=dict(name='Cobalt for 1010music bluebox desktop',version='1.3.0',firmware='desktop 1.5.2',size=len(stock),stock_sha256=STOCK_HASH,patched_sha256=hashlib.sha256(patched).hexdigest(),patches=patches,symbols={str(c):symbols(c) for c in [7,4]})
+manifest=dict(name='bluebox:studio for 1010music bluebox desktop',version='1.0.0',firmware='desktop 1.5.2',size=len(stock),stock_sha256=STOCK_HASH,patched_sha256=hashlib.sha256(patched).hexdigest(),patches=patches,symbols={str(c):symbols(c) for c in [7,4]})
 manifest['symbols']['gate7']=ngs
 manifest['symbols']['pcm4']=PC
 manifest['symbols'].update(autoy)
@@ -477,7 +477,7 @@ if parent['patched_sha256']!='341d1039d9e18360a30e3c32ef71cdb26e6b991429d0d887ce
 for name in ('M7 additional code','M7 compressor telemetry code',
              'in-place bank2 PCM24 burst recording loop','in-place bank2 PCM24 burst mono playback loop','in-place bank2 PCM24 burst stereo playback loop'):
  if next(p for p in parent['patches'] if p['name']==name)!=next(p for p in patches if p['name']==name):raise ValueError('Insert experiment changed unrelated I4 audio: '+name)
-manifest['insert_experiment']=dict(tools='Cblt 1.3',baseline_version='1.2.0',baseline_sha256=baseline['patched_sha256'],
+manifest['insert_experiment']=dict(tools='STUD 1.0',baseline_version='1.2.0',baseline_sha256=baseline['patched_sha256'],
     parameter_ids=list(range(0x1ba,0x1bf))+[0x1d5,0x1de],native_object_bytes=0x1cc,insert_state_offset=0x1d0,
     insert_state_bytes=112,object_allocation_bytes=0x240,all_13_eq_objects_extra_bytes=13*(0x240-0x1cc),
     selector_raw_units=400,selector_max_step_per_event=1,
@@ -615,5 +615,5 @@ field_html='<div class="swatches">'+''.join(row(f) for f in fields)+'</div>'
 (ROOT/'docs').mkdir(exist_ok=True)
 (ROOT/'docs'/'index.html').write_text((ROOT/'patch_bluebox.html').read_text())
 (ROOT/'docs'/'.nojekyll').write_text('')
-print('Built Cobalt 1.3.0. Expected output SHA256:',manifest['patched_sha256'])
+print('Built bluebox:studio 1.0.0. Expected output SHA256:',manifest['patched_sha256'])
 print('Added code bytes:',sum(len(base64.b64decode(p['new'])) for p in patches if p['name'].endswith('code')))

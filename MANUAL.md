@@ -1,8 +1,8 @@
 # User manual
 
-Every feature this mod adds to the bluebox desktop (firmware 1.5.2), control by
-control. It builds on Cobalt 1.3; EDIT, recording, automation, LFOs, FX ducking,
-the external insert and MIDI Controls are new here. For installing, see the [README](README.md#install); for what changed
+Every feature **bluebox:studio 1.0**, by Riko Mods, adds to the bluebox desktop
+(firmware 1.5.2), control by control. It builds on Cobalt 1.3 by sbsmnt; EDIT, recording, automation, LFOs, FX ducking,
+the external insert, Hear Inputs, Gate Learn and MIDI Controls are new here. For installing, see the [README](README.md#install); for what changed
 in each version, the [CHANGELOG](CHANGELOG.md).
 
 ## Contents
@@ -288,13 +288,27 @@ turning or while a mapped CC moves them.
 
 ## Noise gate
 
-A gate on every track. Set it on TRACK (GATE knob) or in MIXER → Gate (`NG`
-when OUT3 is present). The
-threshold runs from −96 dB to −12 dB; the lowest setting is Off. It takes fine
-steps when turned slowly and speeds up when spun. MIXER → Gate meters show
-the level the gate listens to on the Gate fader's scale, so the meter crosses
-the fader exactly when the gate opens. The threshold can be MIDI-learned on
-TRACK and MIXER, and TRACK shows the gate's state (OPN / CLS) as it moves.
+A gate on every track, set with the GATE knob on TRACK. The threshold runs
+from −96 dB to −12 dB; the lowest setting is Off. It takes fine steps when
+turned slowly and speeds up when spun. It closes 6 dB under the threshold.
+The threshold can be MIDI-learned, and TRACK shows the gate's state
+(OPN / CLS) as it moves.
+
+### Gate Learn
+
+Listens to the noise of your machines and sets every track's gate just above
+it. It is the last row in TOOLS → **User Settings**.
+
+1. Stop the song. Leave the machines on, but silent.
+2. Tap **Gate Learn: Start**. The row counts 3, 2, 1. A tap while it counts
+   cancels.
+3. The row reads **Undo**: tap it to get the old thresholds back. It is there
+   until you leave the page.
+
+- The threshold lands 9 dB above the loudest noise heard.
+- Tracks under −80 dB or over −36 dB are left alone.
+- **Stop Song** means the song is playing, **No Hum** that there was nothing
+  to set.
 
 ## Phones AUTO cue
 
@@ -346,7 +360,7 @@ MAIN → B adds four rows after the compressor:
 engine is. It is green up to 70 %, amber to 90 % and red above. A white mark
 shows the recent peak.
 
-**Compressor gain reduction.** When the master compressor is on, Cobalt
+**Compressor gain reduction.** When the master compressor is on, the mod
 shows how much it is turning the level down:
 
 - **Header bar:** the bar just left of the CPU bar. Half height is 10 dB of
@@ -384,7 +398,7 @@ module's clock input and 1 PPQ for another.
   - in Stereo, either channel takes the OUT2 send.
 - While Clk Out R is on, TRACK treats OUT3 as absent.
 
-**Saving.** The rates are saved with the project. Projects from before v1.3
+**Saving.** The rates are saved with the project. Stock projects
 start with both Off, so no project loses its Out 2 audio.
 
 **Pulse level.** At full level the pulses can be too hot for some gear: a
@@ -399,7 +413,7 @@ that your module accepts its pulse level.
 ## Overdub recording fix
 
 Stock 1.5.2 can stop with an error while overdubbing long takes because the
-storage task falls behind. Cobalt converts recorded and played-back audio in
+storage task falls behind. The mod converts recorded and played-back audio in
 word-sized bursts instead of byte by byte. The audio is bit-identical.
 
 ## EDIT: timeline and clips
@@ -427,7 +441,8 @@ round: timeline, [automation](#automation), clip view.
 - **SPLIT:** divides the clip at the cursor.
 - **COPY, CUT, PASTE:** what is between IN and OUT, put at the cursor.
   **Press PASTE again** and the next copy lands right after the last one: copy
-  four bars, press three times, and you have twelve. UNDO takes away one.
+  four bars, press three times, and you have twelve. The cursor moves to the end
+  of the copy. UNDO takes away one and moves the cursor back.
 - **ALL:** the edit takes every track.
 - **RIPL:** CUT closes the gap, PASTE pushes what comes after later. With ALL,
   markers and S move too.
@@ -472,6 +487,10 @@ Rename, Delete (from the card) and Clean (every file no clip uses).
   loop, the PUNCH lines blink and it waits for the next lap. The new take is
   heard from the next bar.
 - **An armed track** plays its input, not its takes. Disarm it to hear them.
+- **An unarmed track** with no take to play lets its input through, as stock:
+  while stopped, after its last take and on empty tracks. Set **Hear Inputs** to
+  Armed in [User Settings](#user-settings-and-the-default-template) to hear
+  inputs on armed tracks only.
 - **The master:** select the track the mix should land on, arm the master and
   record. The take lies at its place on that track, switched off. Turn it on
   in the file list.
@@ -557,7 +576,8 @@ goes on to the clip view (with a clip at the cursor) and then back.
 - **CLR** clears the chosen curve between IN and OUT, or all of it without a
   range. Two quick presses clear all four.
 - **COPY** takes the curve between IN and OUT, **PASTE** puts it at the cursor,
-  also on another knob or track. Press PASTE again for one more after it.
+  also on another knob or track. Press PASTE again for one more after it. The
+  cursor moves to the end of the copy, except while the song plays.
 - **UNDO** takes back the last change here; again puts it back.
 - The knobs are the timeline's: zoom, cursor, track and hop.
 
@@ -695,13 +715,27 @@ TOOLS → **User Settings** (tap it, or press B with it selected; B goes back):
 | Track Knob 8 | `Gate` (default): TRACK's eighth knob is the Gate threshold. `OUT3`: it stays the stock OUT3 send. This setting only applies in OUT2 Mode Mono, and there A reaches the other one on a third TRACK page |
 | Hide DEFAULT | `On`: the template project (below) is left out of the PROJ list |
 | Auto Disarm | `On`: when a recording stops, every armed track is disarmed. That includes a punch take: with PUNCH on, recording ends by itself at OUT (or after one loop lap) and playback goes on. `Off` (default): tracks stay armed, as stock |
+| Hear Inputs | `Auto` (default): inputs are heard as in stock, armed or not. `Armed`: an input is heard on armed tracks only, also while stopped and after the last take |
+| Gate Learn | Sets every track's gate just above the noise it hears. See [Gate Learn](#gate-learn) |
 
-**New-project template.** Save a project named `DEFAULT` (any case; a
-computer-made `_DEFAULT` works too). From then on, PROJ → File → **New**
+**New-project template.** A project named `DEFAULT` (any case; a
+computer-made `_DEFAULT` works too) is the template. While there is one, PROJ → File → **New**
 starts from it: its settings, routing and effects are kept, and clips and
-recordings are cleared. Without a `DEFAULT` project, New works as stock. Saving over
-DEFAULT asks first. Its automation curves are cleared too; which knobs they
+recordings are cleared. Without a `DEFAULT` project, New works as stock. Its automation curves are cleared too; which knobs they
 belong to is kept.
+
+To make the template:
+
+1. Load a project that is set up the way you want to start.
+2. PROJ → File → **SaveAs Template**, and save.
+3. File → **Rename** the new project to `DEFAULT`.
+
+**Save while DEFAULT is loaded** opens the keyboard:
+
+- Type a name for the song. It is saved there with its recordings and the
+  template is left as it was (`SONG SAVED, DEFAULT KEPT`).
+- Type `DEFAULT` to change the template itself (`DEFAULT SAVED`). Do that with
+  no recordings in the project.
 
 **Safe saving.** Save keeps the previous project file as `.bak` until the new
 one is written, and puts it back if the writing fails.

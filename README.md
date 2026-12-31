@@ -1,64 +1,49 @@
+
 <p align="center">
-  <a href="https://sbsmnt.github.io/bluebox-cobalt-mod/"><img src="assets/readme/hero.svg" alt="Cobalt: firmware mod for the 1010music bluebox desktop" width="900"></a>
+  <a href="https://rikardrapp-art.github.io/riko-mods/bluebox.html"><img src="assets/readme/hero.svg" alt="bluebox:studio, a firmware mod for the 1010music bluebox desktop" width="900"></a>
 </p>
 
 <p align="center">
-  <b>Insert effects, spectral FX, scenes and more for the 1010music bluebox desktop.</b>
+  <b>A full multitrack studio inside your 1010music bluebox desktop. By Riko Mods.</b>
 </p>
 
 <p align="center">
-  <a href="https://sbsmnt.github.io/bluebox-cobalt-mod/"><img src="https://img.shields.io/badge/patch-in%20your%20browser-9455fa" alt="Patch in your browser"></a>
-  <a href="https://github.com/sbsmnt/bluebox-cobalt-mod/tags"><img src="https://img.shields.io/github/v/tag/sbsmnt/bluebox-cobalt-mod?sort=semver&label=version&color=4b93bb" alt="Latest version"></a>
-  <img src="https://img.shields.io/badge/bluebox%20desktop-1.5.2-2f6d93" alt="For bluebox desktop firmware 1.5.2">
-  <a href="https://github.com/sbsmnt/bluebox-cobalt-mod/actions/workflows/pages.yml"><img src="https://github.com/sbsmnt/bluebox-cobalt-mod/actions/workflows/pages.yml/badge.svg?branch=main" alt="Checks"></a>
-</p>
-
-<p align="center">
-  <a href="https://sbsmnt.github.io/bluebox-cobalt-mod/"><b>Open the patcher</b></a> ·
-  <a href="MANUAL.md">User manual</a> ·
+  <a href="https://rikardrapp-art.github.io/riko-mods/bluebox-patcher.html"><b>Open the patcher</b></a> ·
+  <a href="MANUAL.md">Manual</a> ·
+  <a href="BRUKSANVISNING.md">Bruksanvisning (svenska)</a> ·
   <a href="CHANGELOG.md">Changelog</a> ·
-  <a href="#faq">FAQ</a> ·
-  <a href="#support">Support</a>
+  <a href="#faq">FAQ</a>
 </p>
 
-Cobalt is a free, unofficial firmware mod for the bluebox desktop. The
-patcher runs entirely in your browser: it takes your own copy of the
-official 1.5.2 firmware and writes a new `BLUEBOX.BIN`. Nothing is uploaded,
-no firmware is distributed here, and the same page turns a Cobalt file back
-into the exact official one.
+bluebox:studio is a free firmware mod. Record, cut, arrange and automate a whole
+song on the box itself, and keep every original take. The patcher runs in your
+browser: it takes your own copy of the official 1.5.2 firmware and writes a new
+`BLUEBOX.BIN`. Nothing is uploaded, no firmware is distributed here, and the
+same page turns the modded file back into the exact official one.
 
 > [!WARNING]
-> Cobalt is not made, endorsed or supported by 1010music. Keep a copy of your
-> original firmware and back up your projects before installing.
+> Unofficial, based on [Cobalt](https://github.com/sbsmnt/bluebox-cobalt-mod),
+> and not affiliated with 1010music. Keep a copy of your original firmware and
+> back up your projects before installing.
 
-## What's new in 1.3
-
-| | |
-|---|---|
-| **Track inserts** | One insert per track in three groups: **DRV** (CLIP, SAT, FOLD, WRAP), **FLTR** (LP, BP, HP, DJ, with resonance and an envelope follower) and **SPEC** (frequency shifter and a tuned resonator bank that rings chords). [More](MANUAL.md#track-inserts) |
-| **Spectral FX1** | A second page of FX1 sends: **Stasis** (spectral freeze, synced or held by hand), **Flux** (spectral blur that smears notes into a wash) and **Spiral** (a frequency-shift delay whose repeats climb or fall forever). The XY pad plays them. [More](MANUAL.md#stasis) |
-| **Out 2 clock** | Out 2 left and right send analog clock pulses, 1–24 PPQ each, for modular gear. [More](MANUAL.md#out-2-clock) |
-| **And also** | Scenes now hold inserts · MIDI Learn on every Cobalt control · a `DEFAULT` project becomes your new-project template · User Settings · the start-up screen shows the Cobalt version |
-
-<p align="center">
-  <img src="assets/readme/spiral.svg" alt="Spiral: each repeat is shifted by the same number of Hz again" width="49%">
-</p>
-
-Thanks to [Milan Wulf](https://github.com/milanwulf) for Phones AUTO cue and
-[Alex Bonhomme](https://github.com/alexbonhomme) for the SAT saturation.
-
-## Everything Cobalt adds
+## What it adds
 
 | Area | Features |
 |---|---|
-| **On every track** | [Track inserts](MANUAL.md#track-inserts) · [Noise gate](MANUAL.md#noise-gate) |
-| **FX1 sends** | [Delay modes](MANUAL.md#fx1-delay-modes): Warp, Granular, Tape, Ducked, Reverse · Spectral: [Stasis](MANUAL.md#stasis), [Flux](MANUAL.md#flux), [Spiral](MANUAL.md#spiral) |
-| **FX2 send** | [Gazer](MANUAL.md#fx2-gazer-reverb): a huge modulated shoegaze reverb with fuzz |
-| **Master** | [Saturation](MANUAL.md#master-saturation) (Soft and Tape) · [compressor and CPU meters](MANUAL.md#meters) |
-| **Performance** | [Scenes](MANUAL.md#scenes): 16 per project, instant recall, by Program Change · [Phones AUTO cue](MANUAL.md#phones-auto-cue) |
-| **MIDI** | [MIDI Learn](MANUAL.md#midi) on everything · Map CC Sync for LED-ring and motor-fader controllers · MIDI Out thru · Clock Src · project load by Bank Select |
-| **Studio** | [Out 2 clock](MANUAL.md#out-2-clock) · [overdub recording fix](MANUAL.md#overdub-recording-fix) · [DEFAULT template and User Settings](MANUAL.md#user-settings-and-the-default-template) |
-| **Look** | [Themes](MANUAL.md#themes): 20 presets or your own, with a live preview of the device screens |
+| **Arranging** | [Timeline and clips](MANUAL.md#edit-timeline-and-clips): split, copy, cut, paste, trim, move, slip, repeat, fade and mute, with markers and up to 1024 steps of undo |
+| **Recording** | [Punch and loop](MANUAL.md#recording) · [Post Bypass](MANUAL.md#rec-source-post-bypass), so effects are not heard twice · takes of the master · Hear Inputs and Auto Disarm |
+| **Movement** | [Automation](MANUAL.md#automation) of four knobs per track · [four LFOs](MANUAL.md#lfos) · [ducking on FX1 and FX2](MANUAL.md#fx-return-ducking) |
+| **Hardware** | [Outboard effects as inserts](MANUAL.md#external-insert-on-out-2) on Out 2 · MIDI Controls for a controller, with its lights · [Gate Learn](MANUAL.md#gate-learn) for noisy machines |
+| **Projects** | A [DEFAULT template](MANUAL.md#user-settings-and-the-default-template) that Save leaves alone · safe saving |
+
+**From Cobalt**, by sbsmnt: [track inserts](MANUAL.md#track-inserts),
+[noise gate](MANUAL.md#noise-gate), [delay modes and spectral
+effects](MANUAL.md#fx1-delay-modes), the [Gazer reverb](MANUAL.md#fx2-gazer-reverb),
+[master saturation](MANUAL.md#master-saturation), [meters](MANUAL.md#meters),
+[scenes](MANUAL.md#scenes), [Phones AUTO cue](MANUAL.md#phones-auto-cue),
+[MIDI Learn](MANUAL.md#midi), the [Out 2 clock](MANUAL.md#out-2-clock) and
+[themes](MANUAL.md#themes). Cobalt's synth tracks and DJ EQ are removed: this is
+a mixer and recorder for external gear. If you want them, use Cobalt.
 
 <p align="center">
   <img src="assets/readme/screens-synthwave.svg" alt="MIXER, EQ and MAIN screens in the Synthwave theme (patcher preview)" width="100%">
@@ -67,20 +52,19 @@ Thanks to [Milan Wulf](https://github.com/milanwulf) for Phones AUTO cue and
 
 ## Install
 
-1. Open the patcher at
-   [sbsmnt.github.io/bluebox-cobalt-mod](https://sbsmnt.github.io/bluebox-cobalt-mod/),
-   or open `patch_bluebox.html` from this repository in any modern browser.
-2. Drop the **original official desktop 1.5.2 `BLUEBOX.BIN`** on the drop
-   zone (or click to browse). Other versions and already-patched files are
-   refused.
-3. Pick a theme preset or build your own, then **Verify and prepare
-   download**.
-4. Install the new `BLUEBOX.BIN` with the usual SD-card procedure.
-5. Check the version: the start-up screen reads **1.5.2 Cobalt 1.3** in the
-   bottom-right corner, and the middle TOOLS field shows **Cblt 1.3**.
+1. Open the [patcher](https://rikardrapp-art.github.io/riko-mods/bluebox-patcher.html), or
+   `patch_bluebox.html` from this repository, in any modern browser.
+2. Drop the **original official desktop 1.5.2 `BLUEBOX.BIN`** on the drop zone.
+   Other versions and already patched files are refused.
+3. Pick a theme or build your own, then **Verify and prepare download**.
+4. On the bluebox, choose TOOLS → DiskMode, or use a card reader, and copy the
+   new `BLUEBOX.BIN` to the card.
+5. Eject the card, switch the power off, then hold A while you switch it on.
+6. Check the version: the start-up screen reads **1.5.2 Studio 1.0**, and the
+   middle field at the top of TOOLS shows **STUD 1.0**.
 
-**Going back:** tick **Restore the original** on the same page and choose
-your Cobalt `BLUEBOX.BIN`. The page rebuilds the exact official 1.5.2 file.
+**Going back:** tick **Restore the original** on the same page and choose your
+modded `BLUEBOX.BIN`. The page rebuilds the exact official 1.5.2 file.
 
 <details>
 <summary>Command-line patcher</summary>
@@ -89,56 +73,41 @@ your Cobalt `BLUEBOX.BIN`. The page rebuilds the exact official 1.5.2 file.
 python3 patch_bluebox.py /path/to/BLUEBOX.BIN --check
 python3 patch_bluebox.py /path/to/BLUEBOX.BIN --output /path/to/new/BLUEBOX.BIN
 python3 patch_bluebox.py /path/to/BLUEBOX.BIN --theme themes/synthwave.json --output /path/to/new/BLUEBOX.BIN
-python3 patch_bluebox.py /path/to/cobalt/BLUEBOX.BIN --restore --output /path/to/original/BLUEBOX.BIN
+python3 patch_bluebox.py /path/to/studio/BLUEBOX.BIN --restore --output /path/to/original/BLUEBOX.BIN
 ```
 
 </details>
 
 ## FAQ
 
-**Which bluebox and firmware does it work with?**
-The bluebox desktop with the official firmware 1.5.2 only. The patcher
-checks the file and refuses anything else. For the bluebox Euro, see
-[BlueLex](https://github.com/lexnels/bluelex-bluebox-euro).
+**Which bluebox does it work with?**
+The bluebox desktop with the official firmware 1.5.2 only. For the bluebox Euro,
+see [BlueLex](https://github.com/lexnels/bluelex-bluebox-euro).
 
 **Where do I get the 1.5.2 firmware?**
-From 1010music's own firmware download. Cobalt never distributes it.
+From [1010music's downloads](https://1010music.com/downloads).
 
-**How do I update from an older Cobalt?**
-Patch your original 1.5.2 `BLUEBOX.BIN` with the new page. If you no longer
-have it, **Restore the original** rebuilds it from your Cobalt file first.
+**How do I come from Cobalt, or from an older build of this mod?**
+Patch your original 1.5.2 `BLUEBOX.BIN` with the new page. If you no longer have
+it, use **Restore the original** on the page your current file was made with.
 
-**How much CPU do the new features use?**
-Roughly 1–3 % per insert. The CPU bar next to the clock shows
-the load at all times.
+**It beeps, restarts or loses audio.**
+Use a power adapter of at least 3 A and a fast card (A2).
 
 **Something doesn't work. Where do I report it?**
-Open an [issue](https://github.com/sbsmnt/bluebox-cobalt-mod/issues) with
-what you did, what you expected and your Cobalt version from the start-up
-screen.
+Open an [issue](https://github.com/rikardrapp-art/bluebox-cobalt-riko/issues) with what you did, what you expected and the version
+from the start-up screen. Please don't report it to Cobalt.
 
 ## Contributing
 
-Pull requests go to the `dev` branch and are tested on hardware before a
-release. [CONTRIBUTING.md](CONTRIBUTING.md) explains the branches, how to
-build from source with the Arm GNU Toolchain 13.2.Rel1, and how to run the
-emulator tests.
-
-## Support
-
-Cobalt is free and made in my spare time. If it's become part of your
-setup and you'd like to support its development, you can buy me a coffee
-on Ko-fi. Thank you!
-
-[![Support Cobalt on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/D5Y72BR72P)
+[CONTRIBUTING.md](CONTRIBUTING.md) explains how to build from source with the
+Arm GNU Toolchain 13.2.Rel1 and how to run the emulator tests.
 
 ## Credits
 
-Cobalt builds on **[BlueLex](https://github.com/lexnels/bluelex-bluebox-euro)**,
-the modded firmware for the bluebox Euro by lexnels: the CPU load indicator,
-the compressor level and meter approach, the Soft master saturation and the
-delay pitch and send to reverb were adapted from it, with every desktop
-address and hook traced independently. Phones AUTO cue is by [Milan Wulf](https://github.com/milanwulf),
-and the SAT saturation by
-[Alex Bonhomme](https://github.com/alexbonhomme).
+bluebox:studio is built on **[Cobalt](https://github.com/sbsmnt/bluebox-cobalt-mod)**
+1.3 by sbsmnt, and much of what you get is Cobalt's work. Cobalt in turn builds
+on **[BlueLex](https://github.com/lexnels/bluelex-bluebox-euro)** by lexnels.
+Phones AUTO cue is by [Milan Wulf](https://github.com/milanwulf), and the SAT
+saturation by [Alex Bonhomme](https://github.com/alexbonhomme).
 [NOTICE.md](NOTICE.md) has the full attribution and disclaimer.

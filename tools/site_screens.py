@@ -55,6 +55,6 @@ if not lit(12):button(12)                                    # ALL
 u.mem_write(SEL,b'\2\0')
 for n in range(4):
     for i,c in enumerate(part):put_take(n*len(part)+i,c[0],c[1]+8*n,c[2]+8*n,c[3])
-    view(0,32*BAR,8,0,8)
+    view(0,32*BAR,min(8*(n+1),31.99),0,8)      # PASTE leaves the cursor at the end of the copy
     if n:w32(u,ST+104,8 if n==1 else 0x40000000|n);w32(u,ST+100,clock[0]+60000)
     shot('paste-%d'%n)

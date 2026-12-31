@@ -1,4 +1,4 @@
-# Överlämning – bluebox Cobalt-mod (Rikard)
+# Överlämning – bluebox:studio (Rikard, Riko Mods)
 
 Fork: `rikardrapp-art/bluebox-cobalt-riko`, branch `duck` (bygger på Cobalt 1.3, commit 908073b).
 Maskin: 1010music bluebox **desktop**, firmware 1.5.2. Teknisk beskrivning av duckingen: `DUCK.md`.
@@ -106,6 +106,7 @@ Officiell firmware: `~/bluebox/BLUEBOX.BIN` (committas aldrig). Värdtestet för
   | 138 | PASTE flyttar markören till kopians slut, UNDO/REDO tar den med sig (`clip_button`, `paste_next` i auto4) |
   | 139 | Save på DEFAULT öppnar tangentbordet (`pc_name_song`, knappens anrop 0x0813e4a8 med sidan i r4); `pc_song_named` i `pc_rename`: mappen byter namn, sparas, och `template_back` (sd4) lägger den ersatta project.xml (.bak) i en ny DEFAULT-mapp. Märket 0xa5 efter det gamla namnet skiljer det från File → Rename. Frågan från 128/129 är borta |
   | 140 | Gate borta från MIXER (alla dess patchar och `gate_mix_*`, mätarna i M7). Gate Learn: rad 0x16c i User Settings (`GL_ROW`, sparas aldrig), logiken i cm4 (`gate_learn_def/value/press/tick`), tryck i `pc_list_event`; sidan byggs om via edit+0xa3e2. Bit 2 (`LINE_LISTEN`) i `LOOP_LINE->on` får M7 att mäta alla spår medan den lyssnar |
+  | 141 | Namnbyte till **bluebox:studio** 1.0: `dly_tools_version` och `mod_boot_version` (`delay_m4.h`), manifestet 1.0.0, patchern (fliken Studio), manualer, README, CHANGELOG, NOTICE, hemsidan. Interna namn i koden och referensfilerna i `tests/references` heter fortfarande cobalt |
 
 - **Minne och adresser:**
   - `cue4` är full (2046 av 2048 byte).

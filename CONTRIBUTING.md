@@ -1,18 +1,9 @@
-# Contributing to Cobalt
+# Contributing to bluebox:studio
 
-Thanks for helping. Cobalt patches real hardware, so changes reach `main`
-only after they have been tested on a bluebox desktop.
-
-## Branches
-
-- **`dev`**: open pull requests here. New features are collected and tested
-  on hardware on this branch.
-- **`main`**: releases only. Every push to `main` republishes the patcher
-  page on GitHub Pages, so `main` changes only when `dev` is merged for a
-  tagged release.
-
-If a pull request was opened against `main`, its base will be changed to
-`dev`.
+Thanks for helping. The mod patches real hardware, so changes are tested on a
+bluebox desktop before a release. Work happens on the `duck` branch: open pull
+requests there. Fixes to Cobalt's own features are often better sent to
+[Cobalt](https://github.com/sbsmnt/bluebox-cobalt-mod).
 
 ## Before opening a pull request
 
@@ -57,7 +48,7 @@ Playwright end-to-end test. Regression tests compare against earlier
 development builds kept in `tests/references/` (patch data only, no
 firmware). The tests cover correctness, not sound or CPU load on the device.
 
-### Continuous integration and GitHub Pages
+### Continuous integration
 
 `.github/workflows/pages.yml` runs on every push and pull request. It checks
 that no firmware image is committed, that the Python sources compile, that
@@ -66,11 +57,8 @@ the theme presets load, and that `docs/index.html` matches
 DSP host tests. The emulator suite needs the original firmware, so run
 `tests/run_checks.py` locally before pushing.
 
-Pull requests go to the `dev` branch; `main` only receives tested releases
-(see [Branches](#branches)). On `main`, the workflow then publishes `docs/` (the self-contained patcher
-page) to GitHub Pages at [https://sbsmnt.github.io/bluebox-cobalt-mod/](https://sbsmnt.github.io/bluebox-cobalt-mod/).
-Enable it once under **Settings → Pages → Build and
-deployment → Source: GitHub Actions**.
+The patcher page people use is on the Riko Mods website, in its own
+repository. It is a copy of `patch_bluebox.html`.
 
 ## Layout
 
@@ -80,8 +68,8 @@ deployment → Source: GitHub Actions**.
 | `tools/` | Release builder and patcher templates |
 | `tests/` | Emulator, host and patcher tests |
 | `themes/` | Theme presets as JSON |
-| `docs/` | GitHub Pages copy of the patcher |
+| `docs/` | Second copy of the patcher page |
 | `assets/readme/` | README and manual images, made by `node tools/readme_images.cjs` from the patcher page |
-| `MANUAL.md` | The user manual: every feature, control by control |
+| `MANUAL.md`, `BRUKSANVISNING.md` | The user manual in English and Swedish |
 | `.github/workflows/` | Checks and Pages deployment |
 | `patch_bluebox.html`, `patch_bluebox.py` | Ready-to-use patchers |

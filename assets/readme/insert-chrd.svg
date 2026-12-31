@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" class="gflow" width="552" height="202" viewBox="-16 -16 552 202"><style>.gflow .fnote,.gflow .fnote2{fill:#9fb0c3;font-size:12px;font-weight:400}.gflow .fnote2{fill:#f0b24a}
 .gflow .fbox{fill:#1c2835;stroke:#2b3a4a}.gflow .fref{fill:none;stroke:#2b3a4a;stroke-width:1.5;stroke-dasharray:4 4}.gflow .fcurve{fill:none;stroke:#9455fa;stroke-width:3}.gflow .fcurve2{fill:none;stroke:#f0b24a;stroke-width:3;stroke-dasharray:7 5}
 .gflow .fref2{stroke:#2b3a4a;stroke-width:5}.gflow .fbar{stroke:#9455fa;stroke-width:4}.gflow .fbar2{stroke:#f0b24a;stroke-width:4}
-.gflow .fband0{fill:#1c2835;stroke:#9455fa}.gflow .fband1{fill:#2a2140;stroke:#9455fa}.gflow .fbandtext{fill:#e9eef4;font-size:13px}.gflow .fkill{fill:#ff8a8a;opacity:.85}.gflow .fkilltext{fill:#ff8a8a;font-size:12px}.gflow .fxover{stroke:#f0b24a;stroke-width:2;stroke-dasharray:3 3}
+.gflow .fband0{fill:#1c2835;stroke:#9455fa}.gflow .fband1{fill:#2a2140;stroke:#9455fa}.gflow .fbandtext{fill:#e9eef4;font-size:13px}.gflow .fxover{stroke:#f0b24a;stroke-width:2;stroke-dasharray:3 3}
 .gflow .fgrid{stroke:#2b3a4a;stroke-width:1}.gflow .fbase{stroke:#2b3a4a;stroke-width:2}.gflow .fpulse{fill:#9455fa}.gflow .fhead{stroke:#e9eef4;stroke-width:2;}
 .gflow .ftile{fill:#1c2835;stroke:#9455fa}.gflow .fgrey{fill:#202630;stroke:#333}.gflow .fgreytext{fill:#556;font-size:13px}
 .gflow{font:600 14px system-ui,-apple-system,"Segoe UI",sans-serif}

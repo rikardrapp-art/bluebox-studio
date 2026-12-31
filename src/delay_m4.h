@@ -557,7 +557,7 @@ float dly_knob_fraction(uint8_t *w) {
  * middle at +d4, official version at +34. Reuse the empty field. */
 void dly_tools_version(void *label,const char *stock) {
     ((void (*)(void *,const char *))0x0813820du)(label,stock);
-    ((void (*)(void *,const char *))0x0813820du)((uint8_t *)label+0xa0,"Cblt 1.3");
+    ((void (*)(void *,const char *))0x0813820du)((uint8_t *)label+0xa0,"STUD 1.0");
 }
 
 
@@ -594,4 +594,4 @@ void xy_pad_refresh(void *page,const uint16_t *layer,unsigned pad) {
  * pointer now points here, and the label is widened leftwards (x 200 -> 160,
  * width 120 -> 160, still ending at the right edge) so this fits. The shared
  * "1.5.2" string itself is untouched (TOOLS and others still use it). */
-__attribute__((used)) const char cobalt_boot_version[]="1.5.2 Cobalt 1.3";
+__attribute__((used)) const char mod_boot_version[]="1.5.2 Studio 1.0";

@@ -1,7 +1,8 @@
 # Notice
 
-Cobalt is an unofficial modification of the 1010music bluebox desktop
-firmware 1.5.2. It is not made, endorsed or supported by 1010music.
+bluebox:studio, by Riko Mods, is an unofficial modification of the 1010music
+bluebox desktop firmware 1.5.2. It is based on Cobalt 1.3 by sbsmnt. It is not
+made, endorsed or supported by 1010music, and not affiliated with 1010music.
 
 The official firmware is proprietary to 1010music and is not distributed
 here. The patchers only work on a copy of the original firmware that you
@@ -9,6 +10,16 @@ supply, and they verify it before writing anything. No licence over 1010music
 firmware is granted or implied.
 
 ## Attribution
+
+bluebox:studio starts from **Cobalt 1.3**, the bluebox desktop mod by sbsmnt:
+https://github.com/sbsmnt/bluebox-cobalt-mod. The effects, inserts, scenes,
+Out 2 clock, meters, themes, patchers and most of the MIDI features are
+Cobalt's work. Added here: the EDIT timeline and clips, punch and loop
+recording, automation, LFOs, FX return ducking, the external insert, Post
+Bypass, MIDI Controls, Hear Inputs and Gate Learn. Cobalt's synth tracks and DJ
+EQ are removed. Please report problems with bluebox:studio here, not to Cobalt.
+
+The rest of this section is Cobalt's own notice.
 
 Parts of Cobalt were adapted from **BlueLex**, the modded firmware for the
 1010music Bluebox Euro by lexnels:
