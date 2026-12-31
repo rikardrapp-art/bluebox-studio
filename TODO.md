@@ -166,7 +166,7 @@ Lagt åt sidan: scener på tidslinjen (för många knappar; i så fall en SCN-kn
 - [ ] (byggt 2026-12-29, provas på lådan) Steg 138: PASTE flyttar markören till kopians slut, på tidslinjen och i automationsvyn; UNDO tar den tillbaka (Rikard 2026-12-29: annars som en falsk ripple).
 - [ ] (byggt 2026-12-29, provas på lådan) Steg 139: Save i DEFAULT frågar efter ett namn, sparar låten där och lämnar DEFAULT orörd (Rikard 2026-12-29: ja). Namnet DEFAULT: mallen själv sparas.
 - [x] (på lådan 2026-12-31: verkar funka) Steg 140: Gate-knappen borta från MIXER, sidan som i originalet igen; Gate Learn är en rad i User Settings (Rikard 2026-12-29: fult med 6 knappar, ja).
-- [ ] (byggt 2026-12-31, provas på lådan) Steg 141: namnbyte till **bluebox:studio** 1.0, by Riko Mods. TOOLS: "STUD 1.0" ("Studio 1.0" får inte plats), startskärmen: "1.5.2 Studio 1.0". Patchern, manualerna (allt till och med steg 140), README, CHANGELOG, NOTICE och hemsidan har nya namnet. Inget är publicerat eller pushat.
+- [x] (på lådan 2026-12-31: verkar funka) Steg 141: namnbyte till **bluebox:studio** 1.0, by Riko Mods. TOOLS: "STUD 1.0" ("Studio 1.0" får inte plats), startskärmen: "1.5.2 Studio 1.0". Patchern, manualerna (allt till och med steg 140), README, CHANGELOG, NOTICE och hemsidan har nya namnet. Publicerat 2026-12-31, `duck` är standardbranch.
 - [ ] Senare: CPU-toppen vid första Play efter laddning, och pipet. Nästan aldrig, enligt Rikard 2026-12-26: ingen brådska.
 - [x] Automation på Main: nej (Rikard 2026-12-26).
 - [x] (på lådan 2026-12-26: bra) Steg 126: kopiera en kurva mellan IN och OUT och klistra in den vid markören; undo, split, ripple och copy/paste tar med automationen (pan, sends, EQ m.m. kom med i 122).
