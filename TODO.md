@@ -11,7 +11,7 @@ Senast byggt: steg 119 (`~/bluebox/steg/119-cc-buttons/BLUEBOX.BIN`, innehåller
 - [x] (steg 91, testa på lådan) **Lådan kraschar** (frysning, digitala pip, sedan svart) när man väljer ingångar, slår kanaler av/på och växlar till MIXER. Kom med steg 86 (84 och 85 kraschar inte). Blocken ligger nu i DTCM i stället för SDRAM-arenan. Steg 91 testat: verkar fixat.
 - [x] (steg 92, testa på lådan) FX Duck med Src = klocka duckar inte.
 - [x] (steg 92, testa på lådan) Post Bypass: ingången hörs samtidigt som tagningen på samma spår.
-- [ ] Digitalt pip (0,5–1 s) ibland vid uppspelning från tidslinjen, samma som när USB sätts i/dras ur. Mest direkt efter inspelning (loop/punch) och vid start av uppspelning; CPU-stapeln inte röd. (Rikard 2026-12-29: någon gång ibland, oftast med USB inkopplat.) Steg 93: tagningslistan sparas vid Stop i stället för två gånger under uppspelning. Rikard provar ett snabbare SD-kort.
+- [-] (Rikard 2026-12-31: nästan aldrig, bara med USB inkopplat; släpps) Digitalt pip (0,5–1 s) ibland vid uppspelning från tidslinjen, samma som när USB sätts i/dras ur. Mest direkt efter inspelning (loop/punch) och vid start av uppspelning; CPU-stapeln inte röd. (Rikard 2026-12-29: någon gång ibland, oftast med USB inkopplat.) Steg 93: tagningslistan sparas vid Stop i stället för två gånger under uppspelning. Rikard provar ett snabbare SD-kort.
 - [x] (steg 96, testa på lådan) Masterplupp vid tidslinjen: armad röd, mutad ihålig.
 - [x] (steg 100, testa på lådan) Ingen blinkning och tomt klipp över loopen när Record trycks mitt i loopen (steg 99 på lådan).
 - [x] (steg 103, testa på lådan) Efter en loop-tagning spelades ett varv till med det gamla klippet eller ingången; ingen blinkning när loopen väntar (steg 102 på lådan: arm står kvar och klippet hörs).
@@ -167,7 +167,7 @@ Lagt åt sidan: scener på tidslinjen (för många knappar; i så fall en SCN-kn
 - [ ] (byggt 2026-12-29, provas på lådan) Steg 139: Save i DEFAULT frågar efter ett namn, sparar låten där och lämnar DEFAULT orörd (Rikard 2026-12-29: ja). Namnet DEFAULT: mallen själv sparas.
 - [x] (på lådan 2026-12-31: verkar funka) Steg 140: Gate-knappen borta från MIXER, sidan som i originalet igen; Gate Learn är en rad i User Settings (Rikard 2026-12-29: fult med 6 knappar, ja).
 - [x] (på lådan 2026-12-31: verkar funka) Steg 141: namnbyte till **bluebox:studio** 1.0, by Riko Mods. TOOLS: "STUD 1.0" ("Studio 1.0" får inte plats), startskärmen: "1.5.2 Studio 1.0". Patchern, manualerna (allt till och med steg 140), README, CHANGELOG, NOTICE och hemsidan har nya namnet. Publicerat 2026-12-31, `duck` är standardbranch.
-- [ ] Senare: CPU-toppen vid första Play efter laddning, och pipet. Nästan aldrig, enligt Rikard 2026-12-26: ingen brådska.
+- [-] (Rikard 2026-12-31: CPU-toppen är naturlig; släpps) Senare: CPU-toppen vid första Play efter laddning, och pipet. Nästan aldrig, enligt Rikard 2026-12-26: ingen brådska.
 - [x] Automation på Main: nej (Rikard 2026-12-26).
 - [x] (på lådan 2026-12-26: bra) Steg 126: kopiera en kurva mellan IN och OUT och klistra in den vid markören; undo, split, ripple och copy/paste tar med automationen (pan, sends, EQ m.m. kom med i 122).
 - [x] (på lådan 2026-12-26: bra) Steg 127: automationsvyns knappar som på tidslinjen, diskretare markering på tidslinjen
