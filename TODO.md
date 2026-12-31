@@ -163,13 +163,13 @@ Lagt åt sidan: scener på tidslinjen (för många knappar; i så fall en SCN-kn
 - [x] (på lådan 2026-12-28: funkar) Steg 137: Hear Inputs i User Settings (Rikard 2026-12-27). Armed = ingången hörs bara på armade spår, även när låten står eller tidslinjen är slut. Se HEAR_INPUTS.md. Manualerna uppdaterade i steg 141.
 - [x] Pulsar-23 på Out 2 (klocka 1x–4x och LRST): struket (Rikard 2026-12-28: klockan på Pulsar nollställs inte av LRST). Steg 138 byggdes och togs bort.
 - [-] (Rikard 2026-12-29: kör Pulsar via MIDI från en annan maskin) Klockutgången: ryms bara en puls i loopen (t.ex. 1 PPQ i en loop på ett slag) kommer den troligen bara första varvet. Sett i emulatorn under steg 138, inte provat på lådan.
-- [ ] (byggt 2026-12-29, provas på lådan) Steg 138: PASTE flyttar markören till kopians slut, på tidslinjen och i automationsvyn; UNDO tar den tillbaka (Rikard 2026-12-29: annars som en falsk ripple).
-- [ ] (byggt 2026-12-29, provas på lådan) Steg 139: Save i DEFAULT frågar efter ett namn, sparar låten där och lämnar DEFAULT orörd (Rikard 2026-12-29: ja). Namnet DEFAULT: mallen själv sparas.
+- [x] (på lådan 2026-12-31: funkar) Steg 138: PASTE flyttar markören till kopians slut, på tidslinjen och i automationsvyn; UNDO tar den tillbaka (Rikard 2026-12-29: annars som en falsk ripple).
+- [x] (inte provat på lådan; Rikard utgår från att det funkar, 2026-12-31) Steg 139: Save i DEFAULT frågar efter ett namn, sparar låten där och lämnar DEFAULT orörd (Rikard 2026-12-29: ja). Namnet DEFAULT: mallen själv sparas.
 - [x] (på lådan 2026-12-31: verkar funka) Steg 140: Gate-knappen borta från MIXER, sidan som i originalet igen; Gate Learn är en rad i User Settings (Rikard 2026-12-29: fult med 6 knappar, ja).
 - [x] (på lådan 2026-12-31: verkar funka) Steg 141: namnbyte till **bluebox:studio** 1.0, by Riko Mods. TOOLS: "STUD 1.0" ("Studio 1.0" får inte plats), startskärmen: "1.5.2 Studio 1.0". Patchern, manualerna (allt till och med steg 140), README, CHANGELOG, NOTICE och hemsidan har nya namnet. Publicerat 2026-12-31, `duck` är standardbranch.
 - [-] (Rikard 2026-12-31: CPU-toppen är naturlig; släpps) Senare: CPU-toppen vid första Play efter laddning, och pipet. Nästan aldrig, enligt Rikard 2026-12-26: ingen brådska.
 - [x] Automation på Main: nej (Rikard 2026-12-26).
 - [x] (på lådan 2026-12-26: bra) Steg 126: kopiera en kurva mellan IN och OUT och klistra in den vid markören; undo, split, ripple och copy/paste tar med automationen (pan, sends, EQ m.m. kom med i 122).
 - [x] (på lådan 2026-12-26: bra) Steg 127: automationsvyns knappar som på tidslinjen, diskretare markering på tidslinjen
-- [ ] (byggt 2026-12-26, provas på lådan) Steg 130: LFO-sidan, MAIN A, fyra LFO:er på valfri parameter (Rikard 2026-12-26: "bygg hela på en gång"). Raderna på MAIN B är borta. Se LFO.md.
+- [x] (på lådan 2026-12-31: funkar) Steg 130: LFO-sidan, MAIN A, fyra LFO:er på valfri parameter (Rikard 2026-12-26: "bygg hela på en gång"). Raderna på MAIN B är borta. Se LFO.md.
   Rikard 2026-12-25: steg 120 funkar på lådan. LFO:n hellre på MAIN, A, med det vanliga grafiska gränssnittet (rattar) i stället för rader på B. Förslag: kort tryck på A öppnar sidan (håll A = snabbspara scen, finns redan; kolla att kort tryck är ledigt), 4 gemensamma LFO:er som var och en binds till ett spår och en parameter. Per spår eller gemensamt är inte bestämt.
