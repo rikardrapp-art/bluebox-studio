@@ -111,3 +111,10 @@ on **[BlueLex](https://github.com/lexnels/bluelex-bluebox-euro)** by lexnels.
 Phones AUTO cue is by [Milan Wulf](https://github.com/milanwulf), and the SAT
 saturation by [Alex Bonhomme](https://github.com/alexbonhomme).
 [NOTICE.md](NOTICE.md) has the full attribution and disclaimer.
+
+## Licence
+
+bluebox:studio is free software under the [GNU General Public License v3.0](LICENSE),
+like Cobalt and BlueLex. It comes without any warranty, and you use it at your own
+risk. 1010music's firmware is not covered and not included. Don't share a patched
+`BLUEBOX.BIN`: share the patcher instead.

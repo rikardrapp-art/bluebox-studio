@@ -19,6 +19,11 @@ requests there. Fixes to Cobalt's own features are often better sent to
 - Say what you tested on hardware, and with which firmware.
 - Never commit firmware images (`BLUEBOX.BIN`, patched or original).
 
+## Licence of contributions
+
+By sending a contribution you agree that it is licensed under the
+[GPL-3.0](LICENSE), like the rest of the project.
+
 ## Building from source
 
 Requirements: Arm GNU Toolchain **13.2.Rel1** (other GCC versions produce

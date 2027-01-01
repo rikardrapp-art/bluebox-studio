@@ -1,0 +1,30 @@
+name: Report a problem
+description: Something does not work as the manual says.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This page is public. Do not attach firmware files, and do not write anything private. Please do not report problems with bluebox:studio to Cobalt.
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      placeholder: "for example 1.5.2 Studio 1.0, from the start-up screen"
+    validations:
+      required: true
+  - type: textarea
+    id: happened
+    attributes:
+      label: What did you do, and what happened?
+      description: Step by step, so that it can be repeated.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+  - type: textarea
+    id: gear
+    attributes:
+      label: Connected gear, computer and browser
+      description: Only if it could matter.
