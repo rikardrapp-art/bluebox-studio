@@ -1,6 +1,6 @@
 # Överlämning – bluebox:studio (Rikard, Riko Mods)
 
-Fork: `rikardrapp-art/bluebox-cobalt-riko`, branch `duck` (bygger på Cobalt 1.3, commit 908073b).
+Fork: `rikardrapp-art/bluebox-studio`, branch `duck` (bygger på Cobalt 1.3, commit 908073b).
 Maskin: 1010music bluebox **desktop**, firmware 1.5.2. Teknisk beskrivning av duckingen: `DUCK.md`.
 
 ## Bygga och testa (Fedora)

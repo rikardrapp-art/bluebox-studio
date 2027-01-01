@@ -95,7 +95,7 @@ it, use **Restore the original** on the page your current file was made with.
 Use a power adapter of at least 3 A and a fast card (A2).
 
 **Something doesn't work. Where do I report it?**
-Open an [issue](https://github.com/rikardrapp-art/bluebox-cobalt-riko/issues) with what you did, what you expected and the version
+Open an [issue](https://github.com/rikardrapp-art/bluebox-studio/issues) with what you did, what you expected and the version
 from the start-up screen. Please don't report it to Cobalt.
 
 ## Contributing

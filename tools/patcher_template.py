@@ -5,7 +5,7 @@ No third-party Python packages required. The stock input is never overwritten.
 Copyright (C) 2026 sbsmnt and the Cobalt contributors.
 Changes for bluebox:studio Copyright (C) 2026 Riko Mods.
 Licensed under the GNU General Public License v3.0, without any warranty.
-Source, licence and credits: https://github.com/rikardrapp-art/bluebox-cobalt-riko
+Source, licence and credits: https://github.com/rikardrapp-art/bluebox-studio
 """
 import argparse,base64,hashlib,json,os,pathlib,re,sys
 MANIFEST=json.loads(__MANIFEST_JSON__)
