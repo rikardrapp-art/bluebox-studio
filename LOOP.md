@@ -17,7 +17,7 @@ Spårningen står i `EDIT_SPARNING.md`.
   med spelhuvudet. **Inte byggt:** filen skrivs rakt fram på M4 och måste
   spolas tillbaka vid hoppet. Nästa spårningssteg. Tills dess spelar
   inspelningen in allt, som stock.
-- Tidigare L2 (LOOP-kolumn med egna Från/Till, commit `fb1f658`) är ersatt.
+- Tidigare L2 (LOOP-kolumn med egna Från/Till, commit `257f795`) är ersatt.
 
 ## Läge
 
